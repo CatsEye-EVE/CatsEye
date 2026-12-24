@@ -12,7 +12,11 @@
    access token proves who you are to a member of a locked room (app/roomlock.js); it reads nothing private, so handing
    it to that member gives them nothing but your character's name.
    Wallet key (WCSSO.key): a login of the owner's own character for reading its wallet and nothing else. Its refresh token is
-   handed to the owner window once (app/admin.js, for tools/gift-bot.js) and never stored here. */
+   handed to the owner window once (app/admin.js, for tools/gift-bot.js) and never stored here.
+   Proof (WCSSO.proof): an access token that says who somebody is and opens nothing else, for the store of player reports
+   (app/optell.js, server/reports). The token of a login with other permissions is never sent there.
+   Owner's list (WCSSO.mine): a login of the owner's own character for reading those reports. Only its access token is kept,
+   in the memory of the page; the refresh token is given back at once. */
 (function () {
   'use strict';
   var CLIENT_ID = 'ba0bf39e7e7245c2a1ebd19695489560';
@@ -39,7 +43,8 @@
   var EXTRA = featureScopes(Object.keys(FEATURES)).concat(['esi-killmails.read_killmails.v1', 'esi-markets.read_character_orders.v1',
     'esi-characters.read_standings.v1', 'esi-assets.read_assets.v1', 'esi-wallet.read_character_wallet.v1',
     'esi-universe.read_structures.v1', 'esi-contracts.read_character_contracts.v1']);
-  var KEY = 'wcmap:sso', PENDING = 'wcmap:ssoPending', PASS = 'wcmap:ssoRoom', PASS_SCOPE = 'publicData', KEY_PASS = 2, KEY_SCOPE = 'esi-wallet.read_character_wallet.v1';
+  var KEY = 'wcmap:sso', PENDING = 'wcmap:ssoPending', PASS = 'wcmap:ssoRoom', PASS_SCOPE = 'publicData', KEY_PASS = 2, KEY_SCOPE = 'esi-wallet.read_character_wallet.v1',
+    MINE_PASS = 3, MINE_SCOPE = 'esi-ui.write_waypoint.v1';   // a scope no room pass has: see server/reports/worker.js
   var LAST = 'wcmap:ssoLast', LAST_MS = 30 * 60e3;   // the last login made for one character: who was meant, who came back
   var TIMEOUT_MS = 20000;
   var FRESH_MS = 5 * 60e3;   // a token is renewed this long before it runs out: a slow ESI page can take minutes
@@ -237,7 +242,7 @@
     return null;
   }
   // more: scopes from EXTRA to ask for this time (never inherit another character’s grants)
-  // pass: the room pass login (scope publicData only, stored apart), or KEY_PASS
+  // pass: the room pass login (scope publicData only, stored apart), KEY_PASS or MINE_PASS
   // want: the character this login is for. CCP's login page cannot be told which character to pick, so the one that
   // comes back is checked against it (lastLogin()). In the desktop app, a second try after the wrong character came
   // back starts from a signed-out login page, where another EVE account can be entered
@@ -248,7 +253,7 @@
     want = +want || 0;
     var epoch = loginEpoch, prior = want && charOf(want);
     var before = lastLogin(), fresh = !!(want && before && before.want === want && before.got !== want);
-    var v = rand(32), state = rand(16), add = extras(more), ask = pass === KEY_PASS ? [KEY_SCOPE] : pass ? [PASS_SCOPE] : extras(extras(prior && prior.scp || []).concat(add));
+    var v = rand(32), state = rand(16), add = extras(more), ask = pass === KEY_PASS ? [KEY_SCOPE] : pass === MINE_PASS ? [PASS_SCOPE, MINE_SCOPE] : pass ? [PASS_SCOPE] : extras(extras(prior && prior.scp || []).concat(add));
     if (!ask.length) ask = SCOPES;
     busy = challenge(v).then(function (c) {
       if (epoch !== loginEpoch) throw new Error('state');
@@ -274,6 +279,11 @@
         checkIdle();
         if (epoch !== loginEpoch) throw new Error('state');
         if (pass === KEY_PASS) { var kc = claims(j.access_token); return { id: kc.id, name: kc.name, pass: true, key: kc.id === PLAN.to.id && covers(kc.scp, KEY_SCOPE) ? j.refresh_token || '' : '' }; }
+        if (pass === MINE_PASS) {
+          var mc = claims(j.access_token);
+          if (j.refresh_token) post('revoke', { token_type_hint: 'refresh_token', token: j.refresh_token, client_id: CLIENT_ID }).catch(function () { /* best effort */ });
+          return { id: mc.id, name: mc.name, pass: true, mine: mc.id === PLAN.to.id ? j.access_token : '', exp: mc.exp || Date.now() + 1199e3 };
+        }
         if (idleDays && storeIdle(idleDays, Date.now())) scheduleIdle();
         if (pass) { var pc = passTake(j); emit(); return { id: pc.id, name: pc.name, pass: true }; }
         var meant = want ? charOf(want) : null, c = take(j, true), x = read();
@@ -529,6 +539,24 @@
     passWrite({ cur: 0, chars: [] }); if (!silent) { if (!desktop && !hasLegacyLogin()) tabOnly = true; emit(); }
   }
 
+  // ---------- proof of who somebody is, for the store of player reports ----------
+  // The current character when its login has the scope publicData alone, else the character of the room pass, which never
+  // has another one. null: neither, so a login for the name is needed first (pass.login)
+  function plain() {
+    var v = read(), c = charOf(v.cur), p = passRead(), q = p.chars.filter(function (x) { return x.id === p.cur && x.rt; })[0];
+    if (c && !c.bad && c.rt && (c.scp || []).length === 1 && c.scp[0] === PASS_SCOPE) return { id: c.id, name: c.name, pass: false };
+    return q ? { id: q.id, name: q.name, pass: true } : null;
+  }
+  function proof() {
+    var w = plain();
+    if (!w) return Promise.reject(new Error('pass'));
+    return (w.pass ? passToken() : token(w.id)).then(function (at) {
+      var c = claims(at);
+      if (c.id !== w.id || c.scp.length !== 1 || c.scp[0] !== PASS_SCOPE) throw new Error('pass');   // never a token that opens more
+      return at;
+    });
+  }
+
   // Drop local credentials immediately. Remote revocation is best-effort, including when offline.
   function logoutAll() {
     loginEpoch++;
@@ -753,6 +781,8 @@
     member: member, tiers: tiers, recheck: recheck,
     PLAN: PLAN,
     key: function () { return login(null, KEY_PASS); },
+    mine: function () { return login(null, MINE_PASS); },
+    plain: plain, proof: proof,
     openFor: openFor,
     onMember: function (f) { allySubs.push(f); },
     CLIENT_ID: CLIENT_ID,

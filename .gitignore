@@ -9,3 +9,7 @@ Thumbs.db
 _site/
 grp/
 km/
+# what players reported (tools/reports-lab.js): never in this public repository
+reports-export-*.json
+catseye-reports-lab/
+.wrangler/

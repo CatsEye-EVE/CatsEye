@@ -2528,12 +2528,19 @@
       '<div class="opi-sh-go"><button type="button" class="mbtn" data-opi-shfull>' + esc(T('opi.sh.go')) + '</button><span class="note">' + esc(count) + '</span></div><p class="note">' + esc(T('opi.sh.note')) + '</p>' +
       (!one && !g.free ? '<p class="note">' + esc(T('opi.sh.tier')) + '</p>' + tierTable() : '') + '</section></article>';
   }
+  // what players know and killmails do not show: the form under a pilot's report (app/optell.js)
+  var tellOn = null;
+  function tell() {
+    var c = S.c;
+    if (root.WCTell || tellOn || !c.loadScript || !S.rep || S.rep.kind !== 'character') return;
+    tellOn = Promise.resolve(c.loadScript('app/optell.js')).then(function () { if (root.WCTell) root.WCTell.init(c, { esc: esc, face: face, link: function (id, n) { return zkA('character', id, n); }, rep: function () { return S.rep; } }, function () { if (!S.busy) draw(); }); }, function () { /* the report is all there is */ });
+  }
   function draw() {
     var el = S.el, c = S.c;
     if (!el || !c) return;
     if (S.share && !S.busy) { el.innerHTML = sharedHtml(S.share); return; }
     var now = Date.now(), g = gate(c, now), who = g.who || (c.sso && c.sso.current && c.sso.current());
-    var focus = document.activeElement && document.activeElement.id === 'opiQ';
+    var at = document.activeElement, focus = at && (at.id === 'opiQ' || at.id === 'opiTellA') ? [at.id, at.selectionStart] : null;
     var h = (S.from === 'local' ? '<button type="button" class="mbtn opi-back" id="opiBack">← ' + esc(T('opi.closeLocal')) + '</button>' : '') + '<div class="opi-form"><textarea id="opiQ" rows="' + boxRows(S.q) + '" autocomplete="off" spellcheck="false" maxlength="200000" placeholder="' + esc(T('opi.ph')) + '" aria-label="' + esc(T('opi.ph')) + '">' + esc(S.q) + '</textarea>' +
       '<button type="button" id="opiGo"' + (S.busy ? ' disabled' : '') + '>' + esc(goText()) + '</button>' +
       (who || !(c.sso && c.sso.available && c.sso.available()) ? '' : '<button type="button" class="mbtn" id="opiLogin">' + esc(T('opi.loginBtn')) + '</button>') + '</div>';
@@ -2548,9 +2555,9 @@
     if (S.pick) h += '<div class="opi-pick"><p class="note">' + esc(T(S.pick.length ? 'opi.pick' : 'opi.none', S.q)) + '</p>' + S.pick.map(function (x, i) {
       return '<button type="button" class="mbtn" data-opi-pick="' + i + '">' + esc(T('opi.kind.' + x.kind)) + ' · ' + esc(x.name) + '</button>';
     }).join(' ') + '</div>';
-    if (S.rep) h += '<div class="opi-bar-top"><button type="button" class="link" id="opiClose">' + esc(T('opi.close')) + '</button></div>' + reportHtml(S.rep);
-    el.innerHTML = h;
-    if (focus) { var q = el.querySelector('#opiQ'); q.focus(); q.setSelectionRange(q.value.length, q.value.length); }
+    if (S.rep) h += '<div class="opi-bar-top"><button type="button" class="link" id="opiClose">' + esc(T('opi.close')) + '</button></div>' + reportHtml(S.rep) + (root.WCTell && !S.busy ? root.WCTell.html(S.rep) : '');
+    el.innerHTML = h; tell();
+    if (focus) { var q = el.querySelector('#' + focus[0]), to = q && (focus[0] === 'opiQ' ? q.value.length : focus[1]); if (q) { q.focus(); q.setSelectionRange(to, to); } }
     needFits();
   }
   // which tier a report is from. Reports kept from before there were tiers say nothing
@@ -2700,10 +2707,16 @@
   function putBack() {
     try { var x = JSON.parse(sessionStorage.getItem(BACK) || 'null'); sessionStorage.removeItem(BACK); if (x && Date.now() - x.at < BACK_MS) { S.q = String(x.q || ''); S.token = x.sh || null; } } catch (e) { /* nothing kept */ }
   }
+  // back from the login made for a report on a pilot (app/optell.js keeps what stood in its form): that pilot's report again
+  function toldOf(c) {
+    var id = 0; try { id = JSON.parse(sessionStorage.getItem('wcmap:opiTell') || '{}').id; } catch (e) { /* nothing kept */ }
+    return id && saved(c, c.sso && c.sso.current && c.sso.current(), Date.now()).filter(function (x) { return x.r.kind === 'character' && x.r.id === id; })[0];
+  }
   function mount(el, c) {
     if (c.sso && c.sso.login) {
       var sso = c.sso, own = Object.create(sso);
       own.login = function () { remember(); return sso.login.apply(sso, arguments); };
+      if (sso.pass) own.pass = Object.assign({}, sso.pass, { login: function () { remember(); return sso.pass.login(); } });   // for a report on a pilot (app/optell.js)
       c = Object.assign({}, c, { sso: own });
     }
     S.el = el; S.c = c; el.hidden = false; putBack();
@@ -2731,6 +2744,7 @@
       else if (e.target.closest('[data-opi-more]')) { if (S.rep && !S.busy) run({ kind: S.rep.kind, id: S.rep.id, name: S.rep.name }); }
       else if (e.target.closest('[data-opi-shot]')) shotGo(e.target.closest('[data-opi-shot]').dataset.opiShot);
       else if (e.target.closest('[data-opi-refit]')) { S.flyBad = {}; draw(); }
+      else if (root.WCTell && root.WCTell.click(e)) return;
       else if (root.WCFit && root.WCFit.tap(e)) return;
       else { var p = e.target.closest('[data-opi-pick]'); if (p && S.pick) run(S.pick[+p.dataset.opiPick]); }
     });
@@ -2750,12 +2764,12 @@
       if (Math.abs(dx) > 60 && Math.abs(dx) > 2.5 * Math.abs(dy)) slideTo(S.slide + (dx < 0 ? 1 : -1));
     }, { passive: true });
     el.addEventListener('change', function (e) { if (/^opiPl/.test(e.target.id)) placeChange(e.target.id, e.target.value); });
-    el.addEventListener('input', function (e) { if (e.target.id !== 'opiQ') return; S.q = e.target.value; e.target.rows = boxRows(S.q); el.querySelector('#opiGo').textContent = goText(); });
+    el.addEventListener('input', function (e) { if ((root.WCTell && root.WCTell.input(e)) || e.target.id !== 'opiQ') return; S.q = e.target.value; e.target.rows = boxRows(S.q); el.querySelector('#opiGo').textContent = goText(); });
     if (c.sso && c.sso.on) c.sso.on(function () { if (!S.busy) draw(); });
     if (c.sso && c.sso.onMember) c.sso.onMember(function () { if (!S.busy) draw(); });
     draw();
     if (S.token) shared(S.token);
-    else if (last && !S.q) reopen(targetKey(last.r));
+    else if ((last = toldOf(c) || (!S.q && last))) reopen(targetKey(last.r));
   }
   // from a local intel group or pilot: fills the box and runs at once. target.from 'local': a button leads back to that list
   function tiers() {   // the membership table, open and in view

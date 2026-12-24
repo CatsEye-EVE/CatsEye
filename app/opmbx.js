@@ -929,6 +929,6 @@
   }
 
   return { W: W, THRESH: THRESH, build: build, cluster: cluster, mergeMade: mergeMade, report: report, pairChars: pairChars,
-    playerOf: playerOf, playersIn: playersIn, roles: roles, similarNames: similarNames, nameInside: nameInside, nameKin: nameKin, syncOf: syncOf, twinOf: twinOf, dhash: dhash, bgSig: bgSig, bgDist: bgDist, portraitSig: portraitSig, hamming: hamming, nameStyle: nameStyle, OWNER: OWNER, NEW_ID: NEW_ID, NEAR: NEAR, nameGroups: nameGroups,
+    playerOf: playerOf, playersIn: playersIn, roles: roles, similarNames: similarNames, nameInside: nameInside, nameKin: nameKin, syncOf: syncOf, twinOf: twinOf, dhash: dhash, bgSig: bgSig, bgDist: bgDist, portraitSig: portraitSig, hamming: hamming, sameFace: sameFace, nameStyle: nameStyle, OWNER: OWNER, NEW_ID: NEW_ID, NEAR: NEAR, nameGroups: nameGroups,
     nearIds: nearIds, nearSign: nearSign, bioKey: bioKey, bioHash: bioHash, saidIn: saidIn, linkedIn: linkedIn, saidOf: saidOf, said: said, followOf: followOf, altsOf: altsOf, boxed: boxed, joinTimes: joinTimes, signsOf: signsOf, supportHull: supportHull };
 });

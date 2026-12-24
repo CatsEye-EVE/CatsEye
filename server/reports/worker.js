@@ -1,0 +1,251 @@
+/* The store for what players report in the pilot analysis: "B-1 is an alt of B", "B is an FC, a logi FC, a streamer, a
+   capital character". One file without packages, so it can be pasted into Cloudflare's editor as it is; it needs a D1
+   database bound as DB and makes its own tables.
+
+   Who reports: a character signed in with EVE. The page sends a short-lived EVE access token that carries the scope
+   publicData and nothing else (app/sso.js proof()); CCP's signature on it is checked here with CCP's public keys, then the
+   token is forgotten. A token that could read anything private is refused, so nobody can hand one over by mistake.
+   What is kept: the reporter's character id, who and what was reported, the day, and the numbers the check found. No
+   name, no address, no token. Only the owner can read it; a reporter hears whether it was kept and how many are left today.
+
+   Nothing here is shown to other players, and nothing here is proof. The numbers come from the reporter's browser, which
+   can be made to say anything, so they only sort (sort()): the owner's page checks again by itself (/owner/check), and
+   tools/reports-lab.js reads the public records anew before it counts an entry. */
+
+const OWNER = 2115848793;                                  // Enso Mighty (public: app/sso.js PLAN)
+const CLIENT = 'ba0bf39e7e7245c2a1ebd19695489560';         // the app's public client id (app/sso.js)
+const JWKS = 'https://login.eveonline.com/oauth/jwks';
+const KNOWN = 'https://catseye-eve.github.io/CatsEye/data/known.js';
+const PLAIN = 'publicData';                                // the only scope a reporter's token may have
+// The owner's own login for this list asks for one harmless scope more. A plain token is also what a member of a locked room
+// is shown (app/roomlock.js), so a plain token of the owner's must not open the list to that member
+const MINE = 'esi-ui.write_waypoint.v1';
+
+const KINDS = ['alt', 'fc', 'lc', 'media', 'cap'];
+const LIMIT = { day: 10, all: 1000, items: 10, body: 16384, page: 100, export: 5000 };
+const DAY = 86400000, TURN = 11 * 3600000;                 // the day turns at downtime, as everywhere in the analysis
+
+// ---------- sorting: valid, hold or bad ----------
+// signs of one owner, as app/opmbx.js names them. twice: enough by itself there as well
+const HARD = ['said', 'made', 'join', 'joins', 'bio', 'face', 'died', 'follow', 'sync', 'twin', 'box'], SOFT = ['name', 'kin', 'fit', 'day', 'via'];
+const TWICE = ['said', 'joins'];
+// foe: days on which one shot the other. split: times both did damage in two systems within 90 seconds. Measured on 45 days
+// of all public killmails (2026-12-24): of 500 pairs who fought each other on 3+ days 19 carry a sure owner sign (joined
+// corporations in the same two minutes on two dates, born within ten minutes, named in a bio), which keeps them out of "bad".
+// Fewer days say nothing: 18 of 121 pairs of one owner had shot each other at least once. Of pairs often on one killmail
+// 3 of 111 with 3+ splits carry such a sign, 118 of 589 of the others.
+const CLASH = { foe: 3, split: 3 };
+const NUM = { d: 4000, n: 100000, foe: 4000, split: 1000, a: 1000, b: 1000, kl: 100000, lo: 10000, fl: 4000, lg: 4000, cp: 100000 };
+const FLAG = ['bio', 'known', 'miss'];
+
+function clean(kind, ev) {   // the numbers of the check, nothing else gets in
+  const o = {}, x = ev && typeof ev === 'object' ? ev : {};
+  for (const k of Object.keys(NUM)) { const v = Math.floor(+x[k]); if (v > 0) o[k] = Math.min(v, NUM[k]); }
+  for (const k of FLAG) if (x[k]) o[k] = 1;
+  if (kind === 'alt') {
+    o.s = (Array.isArray(x.s) ? x.s : []).filter((s, i, l) => (HARD.includes(s) || SOFT.includes(s)) && l.indexOf(s) === i);
+    if (x.lv === 'high' || x.lv === 'maybe') o.lv = x.lv;
+  }
+  return o;
+}
+/* What the numbers say. An alt that nothing points to is no nonsense: the alts the estimate misses are what this store is
+   for, so those wait ("hold") and are looked at again. Only two characters who plainly are two people are "bad": they fight
+   each other on several days, or are in two places at once again and again, and no sign says otherwise. A commander can sit
+   in any hull and a logi FC leaves no trace that says so, so nothing about FC, LC, streamer or capital is ever "bad". */
+function sort(kind, ev) {
+  if (kind === 'alt') {
+    const hard = ev.s.filter((s) => HARD.includes(s)), like = ev.s.includes('name') || ev.s.includes('kin');
+    const n = hard.length + (hard.some((s) => TWICE.includes(s)) ? 1 : 0), strong = ev.lv === 'high' || n >= 2 || (n && like);
+    const clash = (ev.foe || 0) >= CLASH.foe ? 'foe' : (ev.split || 0) >= CLASH.split ? 'split' : '';
+    if (clash) return strong ? ['hold', 'mixed'] : n || ev.lv ? ['hold', 'mixed'] : ['bad', clash];
+    if (strong) return ['valid', 'signs'];
+    return ['hold', n || like || ev.lv || ev.s.length ? 'some' : 'none'];
+  }
+  if (kind === 'fc') return ev.known || ev.lo || (ev.kl || 0) >= 3 ? ['valid', 'signs'] : ['hold', ev.kl ? 'some' : 'none'];
+  if (kind === 'media') return ev.known || ev.bio ? ['valid', 'signs'] : ['hold', 'none'];
+  if (kind === 'cap') return ev.cp ? ['valid', 'signs'] : ['hold', 'none'];
+  return ['hold', (ev.lg || 0) >= 3 ? 'some' : 'none'];    // lc: flying logi is no proof of leading it
+}
+
+// ---------- how far a reporter can be trusted ----------
+/* From all of a reporter's own entries, worked out anew each time: 50 to begin with. Up with entries that hold, down with
+   two people who fight each other, well-known pilots named here and there, one character named as the alt of many, and
+   many at once about different pilots. "Nothing found" alone costs nothing. One mistake never brings anyone under MUTED;
+   under it none of their entries counts for the learning, and nobody tells them. Two friends taken for one player (split) is
+   an honest mistake: the entry is out, the trust stays. rows: {kind, who, cand, state, why, at, fame} */
+const TRUST = { start: 50, valid: 8, up: 40, bad: 20, fame: 12, wide: 15, burst: 25 }, MUTED = 30, WIDE = 3, BURST = { ms: 600000, n: 8, who: 3 };
+function trust(rows) {
+  const flags = {}, got = rows.filter((r) => r.state === 'valid').length, bad = rows.filter((r) => r.state === 'bad' && r.why === 'foe').length;
+  const empty = rows.filter((r) => r.state !== 'valid' && r.why !== 'some' && r.why !== 'mixed');
+  let t = TRUST.start + Math.min(TRUST.up, got * TRUST.valid) - bad * TRUST.bad;
+  if (bad) flags.foe = bad;
+  const alts = empty.filter((r) => r.kind === 'alt'), fame = new Set(alts.filter((r) => r.fame).map((r) => r.cand + ':' + r.who)).size;
+  if (fame > 1) { t -= (fame - 1) * TRUST.fame; flags.fame = fame; }   // the first may be meant
+  const by = {}; alts.forEach((r) => { (by[r.cand] = by[r.cand] || new Set()).add(r.who); });
+  const wide = Object.values(by).filter((s) => s.size >= WIDE).length;
+  if (wide) { t -= wide * TRUST.wide; flags.wide = wide; }
+  const at = empty.slice().sort((a, b) => a.at - b.at); let burst = 0;
+  for (let i = 0; i + BURST.n <= at.length;) {
+    const l = at.slice(i, i + BURST.n);
+    if (l[BURST.n - 1].at - l[0].at <= BURST.ms && new Set(l.map((r) => r.who)).size >= BURST.who) { burst++; i += BURST.n; } else i++;
+  }
+  if (burst) { t -= burst * TRUST.burst; flags.burst = burst; }
+  return { t: Math.max(0, Math.min(100, t)), flags };
+}
+// does an entry count for the learning? Agreement of several reporters is never asked: one person has many characters
+function counts(state, own, t) { return own ? own === 'valid' : state !== 'bad' && t >= MUTED; }
+
+// ---------- CCP's word for who is asking ----------
+function b64(s) { s = String(s || '').replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; return Uint8Array.from(atob(s), (c) => c.charCodeAt(0)); }
+class Refuse extends Error { constructor(status, code) { super(code); this.status = status; } }
+let keys = { at: 0, list: [] };
+async function ccpKeys(kid, now, get) {
+  const have = () => keys.list.find((k) => k.kid === kid);
+  // asked again after an hour, or for a key nobody has seen, at most once a minute
+  if (now - keys.at > 3600000 || (!have() && now - keys.at > 60000)) {
+    const r = await get(JWKS), j = r.ok ? await r.json() : null;
+    if (j && Array.isArray(j.keys)) keys = { at: now, list: j.keys }; else if (!have()) throw new Refuse(503, 'keys');
+  }
+  return have();
+}
+async function pilot(req, now, get) {
+  const m = /^Bearer ([\w-]{10,2000}\.[\w-]{10,6000}\.[\w-]{10,2000})$/.exec(req.headers.get('Authorization') || '');
+  if (!m) throw new Refuse(401, 'login');
+  const p = m[1].split('.'); let head, c;
+  try { head = JSON.parse(new TextDecoder().decode(b64(p[0]))); c = JSON.parse(new TextDecoder().decode(b64(p[1]))); } catch (e) { throw new Refuse(401, 'login'); }
+  const alg = head.alg === 'RS256' ? { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' } : head.alg === 'ES256' ? { name: 'ECDSA', namedCurve: 'P-256' } : null;
+  // what is said in the token first: it costs nothing, and an old or foreign token needs no key
+  const aud = [].concat(c.aud || []), id = /^CHARACTER:EVE:(\d+)$/.exec(String(c.sub || '')), scp = [].concat(c.scp || []);
+  if (!alg || !id || !/^(https:\/\/)?login\.eveonline\.com\/?$/.test(String(c.iss || '')) || !aud.includes(CLIENT) || !aud.includes('EVE Online')) throw new Refuse(401, 'login');
+  if (!(c.exp * 1000 > now)) throw new Refuse(401, 'old');
+  if (!scp.length || scp.some((s) => s !== PLAIN && s !== MINE)) throw new Refuse(403, 'scope');
+  const k = await ccpKeys(head.kid, now, get);
+  if (!k || (k.alg && k.alg !== head.alg)) throw new Refuse(401, 'login');
+  const jwk = {}; for (const f of ['kty', 'n', 'e', 'crv', 'x', 'y']) if (k[f] != null) jwk[f] = k[f];
+  const key = await crypto.subtle.importKey('jwk', jwk, alg, false, ['verify']);
+  if (!await crypto.subtle.verify(alg.name === 'ECDSA' ? { name: 'ECDSA', hash: 'SHA-256' } : alg, key, b64(p[2]), new TextEncoder().encode(p[0] + '.' + p[1]))) throw new Refuse(401, 'login');
+  return { id: +id[1], owner: +id[1] === OWNER && scp.includes(MINE) };
+}
+
+// ---------- well-known pilots: the app's own public list of FCs and streamers ----------
+let fame = { at: 0, set: new Set() };
+async function famous(now, get) {
+  if (now - fame.at < DAY) return fame.set;
+  try {
+    const t = await (await get(KNOWN)).text(), m = /WC_KNOWN\s*=\s*(\{[\s\S]*\})/.exec(t), k = m && JSON.parse(m[1]);
+    if (k) fame = { at: now, set: new Set((k.fc || []).concat(Object.keys(k.media || {})).map(Number)) };
+  } catch (e) { fame.at = now - DAY + 600000; }   // without the list nobody is well known; asked again in ten minutes
+  return fame.set;
+}
+
+// ---------- the store ----------
+const TABLES = [
+  `CREATE TABLE IF NOT EXISTS entries (id INTEGER PRIMARY KEY, at INTEGER NOT NULL, day INTEGER NOT NULL, by INTEGER NOT NULL, kind TEXT NOT NULL,
+    who INTEGER NOT NULL, cand INTEGER NOT NULL, ev TEXT NOT NULL, state TEXT NOT NULL, why TEXT NOT NULL, fame INTEGER NOT NULL DEFAULT 0,
+    ck TEXT, ckat INTEGER NOT NULL DEFAULT 0, own TEXT NOT NULL DEFAULT '', UNIQUE (by, kind, who, cand))`,
+  'CREATE INDEX IF NOT EXISTS entries_day ON entries (day, by)',
+  'CREATE INDEX IF NOT EXISTS entries_state ON entries (state, id)',
+  'CREATE TABLE IF NOT EXISTS people (id INTEGER PRIMARY KEY, trust INTEGER NOT NULL, flags TEXT NOT NULL)'
+];
+const made = new WeakSet();
+async function tables(db) { if (!made.has(db)) { await db.batch(TABLES.map((q) => db.prepare(q))); made.add(db); } }
+const dayOf = (now) => Math.floor((now - TURN) / DAY);
+const isPilot = (v) => Number.isInteger(v) && v >= 90000000 && v < 4000000000 && !(v >= 98000000 && v < 100000000);   // no corporation or alliance
+
+async function rate(db, by) {
+  const rows = (await db.prepare("SELECT kind, who, cand, CASE own WHEN '' THEN state ELSE own END AS state, CASE own WHEN 'bad' THEN 'foe' ELSE why END AS why, at, fame FROM entries WHERE by = ? ORDER BY id DESC LIMIT 500").bind(by).all()).results;
+  if (!rows.length) { await db.prepare('DELETE FROM people WHERE id = ?').bind(by).run(); return; }
+  const x = trust(rows);
+  await db.prepare('INSERT INTO people (id, trust, flags) VALUES (?, ?, ?) ON CONFLICT (id) DO UPDATE SET trust = excluded.trust, flags = excluded.flags').bind(by, x.t, JSON.stringify(x.flags)).run();
+}
+async function used(db, by, day) { return (await db.prepare('SELECT COUNT(*) AS n FROM entries WHERE day = ? AND by = ?').bind(day, by).first()).n; }
+
+async function report(db, me, b, now, get) {
+  const who = b && b.who, items = b && Array.isArray(b.items) ? b.items : [];
+  if (!isPilot(who) || !items.length || items.length > LIMIT.items) throw new Refuse(400, 'form');
+  const list = items.map((x) => {
+    const kind = x && x.kind, cand = kind === 'alt' ? x.cand : 0;
+    if (!KINDS.includes(kind) || (kind === 'alt' && (!isPilot(cand) || cand === who))) throw new Refuse(400, 'form');
+    const ev = clean(kind, x.ev); return { kind, cand, ev, sorted: sort(kind, ev) };
+  });
+  const day = dayOf(now), stars = list.some((x) => x.kind === 'alt') ? await famous(now, get) : new Set();
+  // the caps stand inside the statement, so ten requests at once cannot slip past them. The same entry again only brings
+  // newer numbers: none when the records did not come (miss), and none once the owner's page has checked it
+  const put = db.prepare(`INSERT INTO entries (at, day, by, kind, who, cand, ev, state, why, fame)
+    SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10 WHERE EXISTS (SELECT 1 FROM entries WHERE by = ?3 AND kind = ?4 AND who = ?5 AND cand = ?6)
+      OR ((SELECT COUNT(*) FROM entries WHERE day = ?2 AND by = ?3) < ${LIMIT.day} AND (SELECT COUNT(*) FROM entries WHERE day = ?2) < ${LIMIT.all})
+    ON CONFLICT (by, kind, who, cand) DO UPDATE SET ev = IIF(ckat + ?11, ev, excluded.ev), state = IIF(ckat + ?11, state, excluded.state), why = IIF(ckat + ?11, why, excluded.why)`);
+  const done = await db.batch(list.map((x) => put.bind(now, day, me.id, x.kind, who, x.cand, JSON.stringify(x.ev), x.sorted[0], x.sorted[1], stars.has(x.cand) ? 1 : 0, x.ev.miss || 0)));
+  const kept = done.map((r) => (r.meta.changes ? 1 : 0));
+  if (kept.some(Boolean)) await rate(db, me.id);
+  // no word about how an entry was sorted, nor about trust: whoever plays the system would come back with a new character
+  return { kept, left: Math.max(0, LIMIT.day - await used(db, me.id, day)) };
+}
+
+const row = (r) => ({ id: r.id, at: r.at, by: r.by, kind: r.kind, who: r.who, cand: r.cand, ev: JSON.parse(r.ev), state: r.state, why: r.why, own: r.own, ck: r.ck ? JSON.parse(r.ck) : null, ckat: r.ckat,
+  self: r.by === r.who || r.by === r.cand ? 1 : 0, trust: r.trust, flags: r.flags ? JSON.parse(r.flags) : {}, use: counts(r.state, r.own, r.trust) ? 1 : 0 });
+const ROWS = 'SELECT e.*, COALESCE(p.trust, 50) AS trust, p.flags FROM entries e LEFT JOIN people p ON p.id = e.by';
+
+async function owner(db, path, b, now) {
+  const id = Math.floor(+b.id) || 0, one = async () => { const r = await db.prepare(ROWS + ' WHERE e.id = ?').bind(id).first(); if (!r) throw new Refuse(404, 'gone'); return r; };
+  if (path === 'list') {
+    const st = ['valid', 'hold', 'bad'].includes(b.state) ? b.state : '', kind = KINDS.includes(b.kind) ? b.kind : '', before = Math.floor(+b.before) || Number.MAX_SAFE_INTEGER;
+    const l = (await db.prepare(ROWS + " WHERE e.id < ?1 AND (?2 = '' OR CASE e.own WHEN '' THEN e.state ELSE e.own END = ?2) AND (?3 = '' OR e.kind = ?3) ORDER BY e.id DESC LIMIT " + (LIMIT.page + 1)).bind(before, st, kind).all()).results;
+    const sum = (await db.prepare(`SELECT kind, CASE own WHEN '' THEN state ELSE own END AS state, COUNT(*) AS n FROM entries GROUP BY 1, 2`).all()).results;
+    const quiet = (await db.prepare(`SELECT COUNT(*) AS n FROM people WHERE trust < ${MUTED}`).first()).n;
+    return { list: l.slice(0, LIMIT.page).map(row), more: l.length > LIMIT.page, sum, quiet, muted: MUTED };
+  }
+  if (path === 'due') {   // waiting for the owner's page to look at them: never checked first, then those checked longest ago
+    const l = (await db.prepare(ROWS + " WHERE e.own = '' AND e.kind <> 'lc' AND (e.ckat = 0 OR (e.state = 'hold' AND e.ckat < ?)) ORDER BY e.ckat, e.id LIMIT 20").bind(now - 14 * DAY).all()).results;
+    return { list: l.map(row) };
+  }
+  if (path === 'check') {
+    const r = await one(), ev = clean(r.kind, b.ev), s = ev.miss ? [r.state, r.why] : sort(r.kind, ev);
+    await db.prepare('UPDATE entries SET ck = ?, ckat = ?, state = ?, why = ? WHERE id = ?').bind(JSON.stringify(ev), now, s[0], s[1], id).run();
+    await rate(db, r.by); return { entry: row(await one()) };
+  }
+  if (path === 'set') {   // the owner's own word goes before every estimate; '' takes it back
+    const r = await one(); if (!['', 'valid', 'bad'].includes(b.own)) throw new Refuse(400, 'form');
+    await db.prepare('UPDATE entries SET own = ? WHERE id = ?').bind(b.own, id).run();
+    await rate(db, r.by); return { entry: row(await one()) };
+  }
+  if (path === 'drop') {   // one entry, or everything a reporter ever sent
+    const by = Math.floor(+b.by) || 0;
+    if (by) { await db.batch([db.prepare('DELETE FROM entries WHERE by = ?').bind(by), db.prepare('DELETE FROM people WHERE id = ?').bind(by)]); return { ok: 1 }; }
+    const r = await one(); await db.prepare('DELETE FROM entries WHERE id = ?').bind(id).run(); await rate(db, r.by); return { ok: 1 };
+  }
+  if (path === 'export') {   // for tools/reports-lab.js: who reported is replaced by a number that means nothing outside this file
+    const l = (await db.prepare(ROWS + ' ORDER BY e.id DESC LIMIT ' + LIMIT.export).all()).results.map(row), n = new Map();
+    return { v: 1, at: now, muted: MUTED, entries: l.map((x) => { if (!n.has(x.by)) n.set(x.by, n.size + 1); return { r: n.get(x.by), t: x.trust, at: dayOf(x.at), kind: x.kind, who: x.who, cand: x.cand, state: x.state, why: x.why, own: x.own, self: x.self, use: x.use, ck: x.ck ? 1 : 0 }; }) };
+  }
+  throw new Refuse(404, 'path');
+}
+
+// ---------- the door ----------
+// Any page may ask: who somebody is comes from the token alone, never from a cookie, so there is nothing another site could use
+const HEAD = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'Authorization, Content-Type', 'Access-Control-Allow-Methods': 'GET, POST, OPTIONS', 'Access-Control-Max-Age': '86400', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' };
+const say = (status, j) => new Response(JSON.stringify(j), { status, headers: Object.assign({ 'Content-Type': 'application/json' }, HEAD) });
+async function handle(req, env, now, get) {
+  const path = new URL(req.url).pathname;
+  if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: HEAD });
+  try {
+    const open = String(env.OPEN || '1') !== '0';   // the variable OPEN = 0 closes the form everywhere without a release
+    if (path === '/status') return say(200, { open, day: LIMIT.day });
+    if (req.method !== 'POST') throw new Refuse(404, 'path');
+    if (+req.headers.get('Content-Length') > LIMIT.body) throw new Refuse(413, 'form');
+    const me = await pilot(req, now, get), text = await req.text(); let b;
+    if (text.length > LIMIT.body) throw new Refuse(413, 'form');
+    try { b = JSON.parse(text || '{}'); } catch (e) { throw new Refuse(400, 'form'); }
+    if (!b || typeof b !== 'object') throw new Refuse(400, 'form');
+    if (path === '/report') { if (!open) throw new Refuse(403, 'closed'); await tables(env.DB); return say(200, await report(env.DB, me, b, now, get)); }
+    if (path.startsWith('/owner/')) { if (!me.owner) throw new Refuse(403, 'owner'); await tables(env.DB); return say(200, await owner(env.DB, path.slice(7), b, now)); }
+    throw new Refuse(404, 'path');
+  } catch (e) {
+    if (e instanceof Refuse) return say(e.status, { error: e.message });
+    return say(503, { error: 'store' });   // the daily limit of the free plan among them: the page says to try again later
+  }
+}
+export default {
+  fetch: (req, env) => handle(req, env, Date.now(), (u) => fetch(u, { cf: { cacheTtl: 3600 } })),
+  parts: { handle, sort, clean, trust, counts, MUTED, LIMIT, CLASH, OWNER, MINE, PLAIN, CLIENT, dayOf, reset() { keys = { at: 0, list: [] }; fame = { at: 0, set: new Set() }; } }   // for the tests and the tool
+};

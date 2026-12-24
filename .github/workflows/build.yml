@@ -35,6 +35,8 @@ on:
       - 'app/opgroup.js'
       - 'app/opcorp.js'
       - 'app/opknown.js'
+      - 'app/optell.js'
+      - 'app/admin-reports.js'
       - 'app/opshare.js'
       - 'app/shot.js'
       - 'data/combat.js'

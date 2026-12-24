@@ -2720,6 +2720,25 @@ button.fit-aim:focus-visible { outline: 1px solid var(--accent); outline-offset:
 .opi-kl i { background: var(--good); } .opi-kl i.l { background: var(--bad); }
 .opi-rows .num { text-align: right; font-variant-numeric: tabular-nums; color: var(--muted); }
 .opi-peak { color: var(--ink); font-size: calc(13px * var(--fz)); }
+/* what players report about a pilot (app/optell.js), below the report */
+.opi-tell { margin-top: 10px; padding: 12px; border: 1px solid var(--line); background: var(--sunk); font-size: calc(13px * var(--fz)); }
+.opi-tell h4 { margin: 0 0 6px; font-size: calc(13px * var(--fz)); color: var(--ink); }
+.opi-tell p { margin: 6px 0; } .opi-tell .note { max-width: 78ch; }
+.tell-l { display: block; margin: 8px 0 4px; }
+.opi-tell textarea { display: block; box-sizing: border-box; width: 100%; max-width: 420px; padding: 8px 10px; border: 1px solid var(--line2); border-radius: var(--radius); background: var(--raised); color: var(--ink); font: inherit; font-size: calc(14px * var(--fz)); resize: vertical; }
+.tell-k { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin: 10px 0; padding: 0; border: 0; min-width: 0; }
+.tell-k legend { padding: 0; margin-bottom: 4px; }
+.tell-k label { display: inline-flex; align-items: center; gap: 6px; min-height: 28px; cursor: pointer; }
+.tell-go { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 10px 0; }
+.tell-go .tell-send { min-height: 34px; padding: 0 16px; border-color: var(--accent); color: var(--ink); }
+.tell-go .note { flex: 1 1 200px; min-width: 0; }
+.tell-res { list-style: none; margin: 8px 0; padding: 0; display: grid; gap: 6px; }
+.tell-res li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
+.tell-w { display: inline-flex; align-items: center; gap: 6px; }
+@media (pointer: coarse) { .tell-k label { min-height: 36px; } .opi-tell textarea { font-size: 16px; } .tell-go .link { padding: 8px 0; } }
+.rp-row { flex-wrap: wrap; } .rp-row .note { display: block; } .rp-row .adm-row-main { flex: 1 1 320px; min-width: 0; } .rp-row .adm-row-acts { flex-wrap: wrap; }
+.rp-valid { border-color: var(--good, #4caf7a); } .rp-bad { border-color: var(--bad, #d0605e); }
+#admTell .adm-acts { margin: 8px 0; } #admTell .adm-acts .on { border-color: var(--accent); color: var(--ink); }
 .opi-sec p.opi-peak:first-of-type { margin-top: 0; }
 .opi-day { display: flex; align-items: flex-end; gap: 2px; height: 56px; margin-top: 8px; }
 .opi-day i { flex: 1; background: var(--line2); min-height: 2px; }

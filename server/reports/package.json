@@ -1,0 +1,6 @@
+{
+  "name": "catseye-reports",
+  "private": true,
+  "type": "module",
+  "description": "The store for what players report in the pilot analysis (Cloudflare Worker with a D1 database). No packages needed."
+}

@@ -14,7 +14,7 @@
   var IMG_MAX = 1024 * 1024, TEXT_MAX = 2000, TITLE_MAX = 120, SECS = 8, SECS_MIN = 3, SECS_MAX = 120, PW_MIN = 12, ITER = 600000, SESSION = 'wcmap:adminToken';
   var S = {
     ko: {
-      title: '관리자', close: '닫기', tNotice: '공지', tBanner: '배너', tFree: '후원자 등급', tStats: '접속 통계', tSet: '설정',
+      title: '관리자', close: '닫기', tNotice: '공지', tBanner: '배너', tFree: '후원자 등급', tTell: '제보', tStats: '접속 통계', tSet: '설정',
       loading: '불러오는 중입니다.', loadFail: '불러오지 못했습니다: {0}', saving: '저장하는 중입니다.',
       saved: '저장했습니다. 새로 여는 화면에는 5분, 이미 열려 있는 화면에는 15분 안에 뜹니다.',
       saveFail: '저장하지 못했습니다: {0}', conflict: '그사이 다른 곳에서 파일이 바뀌었습니다. 새로 불러왔으니 다시 저장해 주세요.',
@@ -74,7 +74,7 @@
       sApp: '웹 / 앱', sLang: '화면 언어', sVer: '버전', web: '웹', app: '앱'
     },
     en: {
-      title: 'Admin', close: 'Close', tNotice: 'Notices', tBanner: 'Banners', tFree: 'Supporters', tStats: 'Usage', tSet: 'Settings',
+      title: 'Admin', close: 'Close', tNotice: 'Notices', tBanner: 'Banners', tFree: 'Supporters', tTell: 'Reports', tStats: 'Usage', tSet: 'Settings',
       loading: 'Loading.', loadFail: 'Could not load: {0}', saving: 'Saving.',
       saved: 'Saved. New pages show it within 5 minutes, pages already open within 15 minutes.',
       saveFail: 'Could not save: {0}', conflict: 'The file changed elsewhere in the meantime. It was loaded again; save once more.',
@@ -650,13 +650,14 @@
     if (!box || box.hidden) return;
     if (form && form.fresh) form.fresh = false; else capture();   // fresh: the draft was just changed here, not on the screen
     var T = L(), h = '';
-    var tabs = [['notice', T.tNotice], ['banner', T.tBanner], ['free', T.tFree], ['stats', T.tStats], ['set', T.tSet]];
+    var tabs = [['notice', T.tNotice], ['banner', T.tBanner], ['free', T.tFree], ['tell', T.tTell], ['stats', T.tStats], ['set', T.tSet]];
     box.querySelector('.adm-tabs').innerHTML = ready() ? tabs.map(function (x) {
       return '<button type="button" role="tab" data-adm-tab="' + x[0] + '" aria-selected="' + (tab === x[0]) + '"' + (tab === x[0] ? ' class="on"' : '') + '>' + esc(x[1]) + '</button>';
     }).join('') : '';
     if (!ready()) h = lockedHtml();
     else if (tab === 'set') h = setHtml();
     else if (tab === 'stats') h = statsHtml();
+    else if (tab === 'tell') h = '<div id="admTell"></div>';
     else if (!doc) h = '';
     else if (form) h = form.kind === 'notice' ? noticeForm() : form.kind === 'free' ? freeForm() : bannerForm();
     else h = tab === 'notice' ? noticeList() : tab === 'free' ? freeList() : bannerList();
@@ -664,7 +665,14 @@
     body.innerHTML = (oldKey ? '<p class="note bad adm-oldkey">' + esc(L().oldKey) + '</p>' : '') + h;
     body.querySelectorAll('button, input, textarea, select').forEach(function (el) { if (busy && !el.closest('.adm-keep')) el.disabled = true; });
     paintMsg();
+    if (tab === 'tell' && ready()) tellTab(body.querySelector('#admTell'));
   }
+  // what players reported (app/admin-reports.js, loaded with the first look)
+  function tellTab(el) {
+    if (root.WCAdminReports) root.WCAdminReports.mount(el, api);
+    else if (api.loadScript) api.loadScript('app/admin-reports.js').then(function () { if (el.isConnected) root.WCAdminReports.mount(el, api); }, function (e) { msg = f(L().loadFail, e.message); msgBad = true; paintMsg(); });
+  }
+  function start() { return api.reports && api.reports.who() ? 'tell' : api.key && api.key() ? 'free' : 'notice'; }   // back from a login made for one of the tabs
   function setupForm(T) {
     var steps = T.setupSteps.map(function (x) { return '<li>' + esc(f(x, owner(), api.repo.split('/')[1])) + '</li>'; }).join('');
     return '<ol class="adm-help">' + steps + '</ol><p><a href="' + esc(tokenUrl(owner())) + '" target="_blank" rel="noopener noreferrer">' + esc(T.tokenLink) + '</a></p>' +
@@ -969,7 +977,7 @@
       keep(tok);
       return dropOldKey(tok).catch(function () { return false; });
     }).then(function (dropped) {
-      busy = false; tab = api.key && api.key() ? 'free' : 'notice';
+      busy = false; tab = start();
       return load().then(function () { msg = T.setupDone + (dropped ? ' ' + T.oldGone : ''); msgBad = false; paint(); });
     }, function (x) {
       busy = false;
@@ -985,7 +993,7 @@
       // a token sealed before this check is held to it too; only a clear answer refuses it
       return narrow(tok).catch(function (x) { if (x.message === T.wideCheck) return true; throw x; }).then(function () {
         keep(tok);
-        busy = false; msg = ''; tab = api.key && api.key() ? 'free' : 'notice';
+        busy = false; msg = ''; tab = start();
         load();
       }, function (x) { busy = false; msg = x.message; msgBad = true; paint(); });
     }, function () { busy = false; msg = T.pwBad; msgBad = true; paint(); });
@@ -1164,7 +1172,7 @@
       fetchKeybox().then(function (k) { keybox = k; paint(); }, function (e) { keybox = false; msg = f(L().loadFail, e.message); msgBad = true; paint(); });
       return;
     }
-    if (tab !== 'set' && tab !== 'stats' && !doc) { load(); return; }
+    if (tab !== 'set' && tab !== 'stats' && tab !== 'tell' && !doc) { load(); return; }
     if (tab === 'stats') startStats();
     paint();
   }
