@@ -2963,6 +2963,7 @@
     'opt.r.found': ['기록에서 확인됨', 'seen in the records', 'есть в записях', '記録で確認', 'in den Aufzeichnungen', 'visto en los registros', 'vu dans les archives'],
     'opt.r.some': ['근거 일부 있음', 'some signs', 'есть признаки', '一部の根拠あり', 'einige Anzeichen', 'algunos indicios', 'quelques indices'],
     'opt.r.none': ['공개 기록에서는 근거를 못 찾았어요', 'nothing found in the public records', 'в открытых записях ничего не найдено', '公開記録では根拠が見つかりませんでした', 'in den öffentlichen Aufzeichnungen nichts gefunden', 'nada en los registros públicos', 'rien trouvé dans les archives publiques'],
+    'opt.r.lc': ['킬메일로는 확인할 수 없어요', 'killmails cannot tell', 'по киллмейлам не определить', 'キルメールでは確認できません', 'an Killmails nicht zu erkennen', 'los killmails no lo muestran', 'les killmails ne le montrent pas'],
     'opt.r.miss': ['기록을 다 받지 못했어요', 'not all records arrived', 'получены не все записи', '記録をすべて受け取れませんでした', 'nicht alle Aufzeichnungen kamen an', 'no llegaron todos los registros', 'toutes les archives ne sont pas arrivées'],
     'opt.r.full': ['오늘은 더 받지 못했어요', 'not taken, today’s limit is reached', 'не принято: лимит на сегодня', '本日の上限に達したため受け付けていません', 'nicht angenommen, Tageslimit erreicht', 'no se aceptó: límite de hoy', 'non pris : limite du jour atteinte'],
     'opi.est': ['추정', 'estimate', 'оценка', '推定', 'Schätzung', 'estimación', 'estimation'],

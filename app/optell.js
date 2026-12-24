@@ -177,7 +177,7 @@
       var why = SHOWN.filter(function (w) { return (ev.s || []).indexOf(w) >= 0; }).map(function (w) { return T('opi.why.' + w); });
       if (ev.lv || why.length) { if (ev.d) why.push(T('opi.why.n', ev.d)); return tag('opi-alv-' + (ev.lv || 'maybe'), ev.lv ? 'opi.alv.' + ev.lv : 'opt.r.some') + '<span class="note">' + esc(why.join(' · ')) + '</span>'; }
     } else if (ev.known || ev.lo || ev.kl >= 3 || ev.bio || ev.cp) return tag('opi-alv-high', 'opt.r.found');
-    return tag('', ev.miss ? 'opt.r.miss' : 'opt.r.none');
+    return tag('', ev.miss ? 'opt.r.miss' : x.kind === 'lc' ? 'opt.r.lc' : 'opt.r.none');
   }
   function paint() {   // the form alone: the report above it stays as it is
     var el = root.document && root.document.getElementById('opiTell'), r = U && U.rep(), h;
