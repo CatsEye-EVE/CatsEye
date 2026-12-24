@@ -36,8 +36,17 @@ test('pictures', { skip: !chrome, timeout: 500000 }, async (t) => {
   const run = async ([name, w, h, qs, prep, scale]) => {
     const site = await open(before); t.after(() => site.close());
     if (prep) await site.other({ bm: { items: { 30000142: mark('지타'), 30002187: mark('집결지', '#4fb8d4') }, avoid: [30000144], area: [] }, follows: [{ id: 95000001, kind: 'character', name: 'Foe Sample', c: '#5fca86' }], jdc: 5 }, [90000002]);
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sync-'));
-    await exec(chrome, ['--headless', '--no-first-run', '--hide-scrollbars', '--user-data-dir=' + dir, '--window-size=' + Math.max(w, 500) + ',' + h, '--force-device-scale-factor=' + scale, '--virtual-time-budget=25000', '--screenshot=' + path.join(dir, 'x.png'), site.url + '/device?d=x&w=' + w + '&h=' + h + '&' + qs], { timeout: 100000, maxBuffer: 2e7 });
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sync-')), nap = (ms) => new Promise((r) => setTimeout(r, ms));
+    const kid = require('node:child_process').spawn(chrome, ['--headless', '--no-first-run', '--hide-scrollbars', '--user-data-dir=' + dir, '--remote-debugging-port=0', 'about:blank'], { stdio: 'ignore' }); t.after(() => kid.kill());
+    const pf = path.join(dir, 'DevToolsActivePort'); for (let i = 0; i < 100 && !fs.existsSync(pf); i++) await nap(100); await nap(200);
+    const port = fs.readFileSync(pf, 'utf8').split('\n')[0], tab = (await (await fetch('http://127.0.0.1:' + port + '/json')).json()).find((x) => x.type === 'page');
+    const ws = new WebSocket(tab.webSocketDebuggerUrl); await new Promise((r) => { ws.onopen = r; }); let n = 0; const wait = {};
+    ws.onmessage = (e) => { const m = JSON.parse(e.data); if (wait[m.id]) wait[m.id](m.result || m.error); };
+    const cdp = (method, params) => new Promise((r) => { wait[++n] = r; ws.send(JSON.stringify({ id: n, method, params: params || {} })); });
+    await cdp('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: scale, mobile: false });
+    await cdp('Page.navigate', { url: site.url + '/device?d=x&w=' + w + '&h=' + h + '&' + qs }); await nap(20000);
+    const png = (await cdp('Page.captureScreenshot', { format: 'png' })).data; ws.close(); kid.kill();
+    fs.writeFileSync(path.join(dir, 'x.png'), Buffer.from(png, 'base64'));
     return [name, fs.readFileSync(path.join(dir, 'x.png')).toString('base64')];
   };
   const list = [['pc-menu', 1280, 800, 'v=menu', 1, 1], ['pc-start', 1280, 800, 'v=start', 0, 1], ['pc-code', 1280, 800, 'v=new', 0, 1], ['pc-on-light', 1280, 860, 'v=on&t=light', 1, 1], ['ph-start', 390, 844, 'v=start', 0, 2], ['ph-enter', 390, 844, 'v=enter', 1, 2], ['ph-both', 390, 844, 'v=both', 1, 2], ['ph-on', 390, 844, 'v=on', 1, 2], ['ph-tier', 390, 844, 'v=tier', 1, 2], ['ph-menu', 390, 844, 'v=menu0', 0, 2]];
