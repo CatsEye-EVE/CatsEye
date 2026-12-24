@@ -7,9 +7,10 @@
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.5.2 · Jeder Banner mit eigener Anzeigedauer](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.5.2)**
+**[5.6.0 · Routen von und zu Wurmlöchern deiner Kette](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.6.0)**
 
-- Jeder Banner bleibt jetzt so lange stehen, wie es für ihn eingestellt ist. Bisher wechselten alle nach 8 Sekunden.
+- Ein Wurmlochsystem deiner Kette kann jetzt Start oder Ziel einer Route sein. Klicke es im Tab „Kette“ rechts an oder tippe seine J-Nummer ins Routenfenster.
+- Die Route zeigt den schnellsten Ausgang und die Wurmlöcher der Reihe nach mit ihren Signaturen. Schiffsgröße und gemiedene Systeme gelten weiterhin.
 <!-- release:end -->
 
 Kostenlose Karte und Routenplaner für EVE Online, im Browser oder als Desktop-App. Eine Route zeigt gleich die Gatecamps und Roaming-Gangs auf ihr. Sprungwege für Capitals halten dort, wo man andocken kann, Thera und Turnur bieten den kürzeren Weg, wenn es einen gibt, und vor dem Transport stehen die fünf Handelshubs nebeneinander.

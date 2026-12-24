@@ -7,9 +7,10 @@
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.5.2 · Cada banner con su propio tiempo](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.5.2)**
+**[5.6.0 · Rutas desde y hasta los agujeros de tu cadena](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.6.0)**
 
-- Cada banner permanece ahora en pantalla el tiempo fijado para él. Hasta ahora todos cambiaban cada 8 segundos.
+- Un sistema de agujero de gusano de tu cadena ya puede ser el inicio o el destino de una ruta. Haz clic derecho en él en la pestaña Cadena o escribe su número J en la ventana de ruta.
+- La ruta muestra la salida más rápida y los agujeros por orden, con sus firmas. Se respetan el tamaño de tu nave y los sistemas evitados.
 <!-- release:end -->
 
 Mapa y planificador de rutas gratuito para EVE Online, en el navegador o como app de escritorio. Al trazar una ruta ves los gatecamps y gangs en roaming que hay en ella. Los saltos de capitales paran donde puedes atracar, Thera y Turnur ofrecen el camino corto cuando lo hay, y antes de transportar comparas los cinco hubs comerciales lado a lado.

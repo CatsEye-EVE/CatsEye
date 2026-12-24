@@ -7,9 +7,10 @@
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.5.2 · Chaque bannière a sa propre durée](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.5.2)**
+**[5.6.0 · Itinéraires depuis et vers les trous de ver de votre chaîne](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.6.0)**
 
-- Chaque bannière reste maintenant affichée pendant la durée fixée pour elle. Jusqu’ici, toutes changeaient toutes les 8 secondes.
+- Un système de trou de ver de votre chaîne peut désormais être le départ ou la destination d’un itinéraire. Faites un clic droit dessus dans l’onglet Chaîne ou tapez son numéro J dans la fenêtre d’itinéraire.
+- L’itinéraire montre la sortie la plus rapide et les trous de ver dans l’ordre, avec leurs signatures. La taille de votre vaisseau et les systèmes évités restent pris en compte.
 <!-- release:end -->
 
 Carte et planificateur d’itinéraires gratuits pour EVE Online, dans le navigateur ou en app de bureau. Un itinéraire montre tout de suite les gatecamps et les gangs en roaming sur son chemin. Les sauts de capitaux s’arrêtent là où l’on peut docker, Thera et Turnur proposent le chemin court quand il existe, et les cinq hubs commerciaux se comparent côte à côte avant un transport.

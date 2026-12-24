@@ -1750,7 +1750,7 @@ Owner, 16:18 Korean time, with a picture of the owner window: "이거 왜 마지
 - Goes out as 5.5.2 outside the weekly release on the owner's word ("당장 배포해 5.5.2로 공지도 해"), so that installed apps follow the times too.
 - Seen, not changed: a page left open does not take up a banner when its first day comes, because `fetchList()` stops when the list text is the same; a reload shows it.
 
-### 2026-12-24 — Claude — A wormhole of the chain as the start or goal of a route (branch `feat/chain-route`, not on main; waits for the owner's word)
+### 2026-12-24 — Claude — A wormhole of the chain as the start or goal of a route (5.6.0)
 - A player, passed on by the owner: with a wormhole in the chain, see the fastest way from it to a k-space system without checking every exit by hand. Owner: "체인쪽에서도 출발지 도착지로 해줘야할듯?".
 - *Use:* the chain's right-click menu (long press on a phone) has "Set as start" and "Set as destination" for every system, k-space too; the chain stays open and a message gives jumps and holes with a button to the route. The Route window's two boxes also find the chain's wormhole systems by J number (with or without J) or by the name given in the chain (`searchEnds`). Hole to k-space, k-space to hole, hole to hole.
 - *How:* like Thera, such an end is a node of its own after the k-space systems. `WCRoute.holeEnds()` joins it to every exit of the chain (`WCChain.ways`), so the one search picks the exit and keeps to ship size, avoided systems, stops, Thera, Turnur and the safer setting. These links count for the ends also with wormholes in routes switched off or the Chain layer off, and only as the first or last leg. `state.hole.start/goal` hold the system id while `state.start/goal` stay -1; ask `endNode(k)`, `endId(k)`, `bothEnds()`, `canSave()` instead of `state.start >= 0`. Thera inside the chain uses the existing Thera ends, and its own links in the chain count there too.
@@ -1760,5 +1760,5 @@ Owner, 16:18 Korean time, with a picture of the owner window: "이거 왜 마지
 - Mended on the way: *Best order* of the stops counted a way through the chain as one jump, whatever its holes; the small window's "jumps left" too.
 - Seen, not changed: the wormhole systems on the way count in "low/null", as they did for ways through the chain.
 - Tests: `tests/chain-route.test.js` (real map, against trying every exit by hand), `tests/chain-route-browser.test.js` (Chrome on the GitHub runner, 1440 px Korean, 390 px English: menu, boxes, ship size, switch, copy, save, swap, clear, reload). All 1,152 pass there, desktop start on Linux and Windows too. Not checked: Safari, a real phone, the installed desktop app, a chain shared in a room.
-- Next: on the owner's word a new version (feature, so a minor step) with its seven-language entry in `data/patches.json`. `claude/alt-reports` also edits `app/i18n.js`; merge order does not matter, the new texts stand beside the Thera ones.
+- Goes out as 5.6.0 outside the weekly release on the owner's word ("지금 배포", 2026-12-24). `claude/alt-reports` also edits `app/i18n.js`; the new texts stand beside the Thera ones.
 - `tmp/chain-route-shots` only took the pictures and can be deleted.
