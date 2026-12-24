@@ -31,7 +31,7 @@ function before() {
       let all = ''; for (let c = 0xac00; c < 0xd7a4; c++) all += String.fromCharCode(c);
       Promise.all([400, 500, 600, 700].map((w) => document.fonts.load(w + ' 14px "IBM Plex Sans KR"', all))).then(() => { dispatchEvent(new Event('resize')); document.title = 'fonts'; });
       const tab = (v) => $('.view-tab[data-view="' + v + '"]').click();
-      if (sub) { tab('map'); }
+      if (sub) $('#mapSw [data-mapsub="' + sub + '"]').click();
       if (shot === 'map' && q.get('fold') === '0') $('#mapMenu').click();
       if (shot === 'ind') { tab('ind'); if (q.get('menu')) { await nap(1500); $('#utilMenuToggle').click(); } }
       if (shot === 'mkt') tab('mkt');
@@ -41,7 +41,7 @@ function before() {
         const S = [[17738, 'A', 'Machariel', '12 km'], [17738, 'B', 'Machariel', '15 km'], [17738, 'C', 'Machariel', '18 km'], [11987, 'D', 'Guardian', '32 km'], [11987, 'E', 'Guardian', '35 km'], [22456, 'F', 'Sabre', '6 km'], [11969, 'G', 'Arazu', '48 km'], [12005, 'H', 'Ishtar', '22 km'], [12005, 'I', 'Ishtar', '25 km'], [12005, 'J', 'Ishtar', '27 km'], [587, 'K', 'Rifter', '3.2 AU'], [670, 'L', 'Capsule', '1.1 AU']];
         $('#dsIn').value = S.map((x) => x.join('\t')).join('\n'); $('#dsAsScan').click();
       }
-      if (shot === 'help') { $('#help').click(); }
+      if (q.get('help')) { $('#helpMenu').hidden = false; }
     } catch (e) { document.body.insertAdjacentHTML('beforeend', '<pre style="position:fixed;left:0;top:0;z-index:999;background:#fff;color:#000">' + e.stack + '</pre>'); }
   });
 }
@@ -65,7 +65,7 @@ function login() {   // invented characters; nobody's ids, so EVE's grey portrai
     old(req, res);
   });
   const base = 'http://127.0.0.1:' + server.address().port + '/map.html?';
-  for (const [name, w, h, scale, qs, wait] of JSON.parse(read('tests/menu-mockup-list.json'))) {
+  const one = async ([name, w, h, scale, qs, wait, clip]) => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'shot-'));
     const kid = require('node:child_process').spawn(chrome, ['--headless', '--no-first-run', '--hide-scrollbars', '--user-data-dir=' + dir, '--remote-debugging-port=0', 'about:blank'], { stdio: 'ignore' });
     const pf = path.join(dir, 'DevToolsActivePort'); for (let i = 0; i < 100 && !fs.existsSync(pf); i++) await nap(100); await nap(300);
@@ -79,9 +79,11 @@ function login() {   // invented characters; nobody's ids, so EVE's grey portrai
     // anything wider than the screen, or a tab or switch whose text does not fit
     const chk = await cdp('Runtime.evaluate', { returnByValue: true, expression: "JSON.stringify({over: document.documentElement.scrollWidth - innerWidth, bar: document.querySelector('.bar').className + ' ' + document.querySelector('.bar').offsetHeight, cut: [...document.querySelectorAll('.bar button, .util-nav button')].filter(b => b.offsetParent && b.scrollWidth > b.clientWidth + 1).map(b => b.textContent.trim().slice(0, 30))})" });
     console.log('CHECK ' + name + ' ' + (chk.result && chk.result.value));
-    const v = (await cdp('Page.captureScreenshot', { format: 'png' })).data; ws.close(); kid.kill();
+    const v = (await cdp('Page.captureScreenshot', Object.assign({ format: 'png' }, clip && { clip: { x: clip[0], y: clip[1], width: clip[2], height: clip[3], scale: 1 } }))).data; ws.close(); kid.kill();
     for (let i = 0; i * 3000 < v.length; i++) { console.log('SHOT ' + name + ' ' + i + ' ' + v.slice(i * 3000, i * 3000 + 3000) + ' END'); if (i % 4 === 0) await nap(15); }
     console.log('LEN ' + name + ' ' + v.length);
-  }
+  };
+  const list = JSON.parse(read('tests/menu-mockup-list.json'));
+  await Promise.all([0, 1, 2, 3].map(async () => { while (list.length) await one(list.shift()); }));
   process.exit(0);
 })();
