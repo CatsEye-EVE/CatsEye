@@ -18,8 +18,8 @@ function before() {
       const nx = q('.notice-x'); if (nx && nx.getClientRects().length) nx.click();
       if (v === 'look') { q('#look').click(); await wait(200); q('.look-mem').scrollIntoView({ block: 'center' }); }
       if (v === 'room') await window.looks.room();
-      if (v === 'tiers') { WCUtil.tiers(); await wait(2500); const e = [...document.querySelectorAll('.opi-tt-g')].slice(-3)[0]; if (e) e.scrollIntoView({ block: 'center' }); }
-      if (v === 'market') { q('[data-view="market"]').click(); await wait(1500); }
+      if (v === 'tiers') { q("[data-view=util]").click(); await wait(300); WCUtil.tiers(); await wait(3000); const e = [...document.querySelectorAll('.opi-tt-g')].slice(-3)[0]; if (e) e.scrollIntoView({ block: 'center' }); }
+      if (v === 'market') { q('[data-view="mkt"]').click(); await wait(1500); }
       if (v === 'chain') { q('[data-view="chain"]').click(); await wait(1500); }
       if (v === 'util') { q('[data-view="util"]').click(); await wait(1500); }
     } catch (e) { document.title = e.message; document.body.insertAdjacentHTML('beforeend', '<pre style="position:fixed;left:0;top:0;z-index:999;background:#fff;color:#000">' + e.message + '</pre>'); }
