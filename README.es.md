@@ -7,11 +7,11 @@
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.8.0 · 21 roles para informar y nuevas tarjetas de rol](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.8.0)**
+**[5.9.0 · Sincronizar dispositivos y ocultar los banners](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.9.0)**
 
-- Al informar sobre un piloto ya puedes elegir entre 21 roles, como tackle, transportista, carguero de salto o escaramuza, hasta cinco por piloto.
-- 11 tarjetas de rol nuevas junto al nombre, entre ellas solo, escaramuza, dictor / HIC, Black Ops y gatecamper. Línea continua: registro; discontinua: estimación.
-- Las naves Navy llevan la esquina verde del juego en vez de la letra N.
+- Los mismos marcadores y ajustes en PC, portátil y móvil (desde Ruby). Activa «Sincronizar dispositivos» en el menú del personaje. Los ajustes se guardan cifrados: ni siquiera nosotros podemos leerlos.
+- Desde Ruby puedes ocultar los banners en Ajustes, y la tabla de membresías empieza ahora por el precio.
+- El número de sesiones ya no se pierde al volver de otra ventana.
 <!-- release:end -->
 
 Mapa y planificador de rutas gratuito para EVE Online, en el navegador o como app de escritorio. Al trazar una ruta ves los gatecamps y gangs en roaming que hay en ella. Los saltos de capitales paran donde puedes atracar, Thera y Turnur ofrecen el camino corto cuando lo hay, y antes de transportar comparas los cinco hubs comerciales lado a lado.

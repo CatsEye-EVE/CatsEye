@@ -7,11 +7,11 @@
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.8.0 · 21 Rollen zum Melden und neue Rollenkarten](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.8.0)**
+**[5.9.0 · Geräte abgleichen und Banner ausblenden](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.9.0)**
 
-- Beim Melden eines Piloten stehen jetzt 21 Rollen zur Wahl, etwa Tackler, Transporter, Sprungfrachter oder Skirmisher, bis zu fünf je Pilot.
-- 11 neue Rollenkarten neben dem Namen, darunter Solo, Kleingruppe, Dictor / HIC, Black Ops und Gatecamper. Durchgezogene Linie: Aufzeichnung, gestrichelt: Schätzung.
-- Navy-Schiffe tragen die grüne Ecke aus dem Spiel statt des Buchstabens N.
+- Dieselben Lesezeichen und Einstellungen auf PC, Laptop und Handy (ab Ruby). Einschalten im Charaktermenü unter „Geräte abgleichen“. Die Einstellungen werden verschlüsselt gespeichert, auch wir können sie nicht lesen.
+- Ab Ruby lassen sich Banner in den Einstellungen ausblenden, und die Mitgliedschaftstabelle beginnt jetzt mit dem Preis.
+- Die Sitzungszahl bricht nicht mehr ab, wenn du aus einem anderen Fenster zurückkommst.
 <!-- release:end -->
 
 Kostenlose Karte und Routenplaner für EVE Online, im Browser oder als Desktop-App. Eine Route zeigt gleich die Gatecamps und Roaming-Gangs auf ihr. Sprungwege für Capitals halten dort, wo man andocken kann, Thera und Turnur bieten den kürzeren Weg, wenn es einen gibt, und vor dem Transport stehen die fünf Handelshubs nebeneinander.

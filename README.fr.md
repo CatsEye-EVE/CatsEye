@@ -7,11 +7,11 @@
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.8.0 · 21 rôles à signaler et de nouvelles cartes de rôle](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.8.0)**
+**[5.9.0 · Synchro entre appareils et bannières masquées](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.9.0)**
 
-- Pour signaler un pilote, vous avez maintenant le choix entre 21 rôles, comme tackleur, transporteur, jump freighter ou escarmouche, jusqu’à cinq par pilote.
-- 11 nouvelles cartes de rôle à côté du nom, dont solo, escarmouche, dictor / HIC, Black Ops et gatecampeur. Trait plein : archives ; trait pointillé : estimation.
-- Les vaisseaux Navy portent le coin vert du jeu au lieu de la lettre N.
+- Les mêmes signets et réglages sur PC, portable et téléphone (dès Ruby). Activez « Synchro entre appareils » dans le menu du personnage. Les réglages sont chiffrés avant d’être stockés : même nous ne pouvons pas les lire.
+- Dès Ruby, vous pouvez masquer les bannières dans les réglages, et le tableau des adhésions commence maintenant par le prix.
+- Le nombre de sessions ne se perd plus quand vous revenez d’une autre fenêtre.
 <!-- release:end -->
 
 Carte et planificateur d’itinéraires gratuits pour EVE Online, dans le navigateur ou en app de bureau. Un itinéraire montre tout de suite les gatecamps et les gangs en roaming sur son chemin. Les sauts de capitaux s’arrêtent là où l’on peut docker, Thera et Turnur proposent le chemin court quand il existe, et les cinq hubs commerciaux se comparent côte à côte avant un transport.
