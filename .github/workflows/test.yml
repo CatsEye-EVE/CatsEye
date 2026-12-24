@@ -30,7 +30,7 @@ jobs:
         with:
           python-version: '3.12'
       - name: Node tests
-        run: node --test tests/tmp-sync.test.js
+        run: node --test tests/tmp-sync.test.js; for i in 1 2 3 4 5 6; do node --test tests/asset-tabs-browser.test.js | grep -E "in1280 |in390 |^# (pass|fail)" | cut -c1-120; done
       - name: Python tools compile
         run: python -m py_compile tools/*.py
       # what ships must stay clean: the desktop app's runtime packages and the site's build tools.
