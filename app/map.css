@@ -3514,6 +3514,11 @@ html[data-theme="light"] .ch-lab .lb-eol1 { color: #7c3aed; } html[data-theme="l
 .adm-st.stHidden, .adm-st.stOver { color: var(--bad-text); }
 .adm-st.stSoon { color: var(--amber); }
 .adm-ban { display: block; width: 100%; max-width: 480px; aspect-ratio: 6 / 1; object-fit: cover; border: 1px solid var(--line); background: var(--sunk); }
+.adm-secs { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-top: 3px; }
+.adm-secs label { display: flex; align-items: center; gap: 6px; color: var(--muted); }
+.adm-secs input { width: 64px; min-height: 28px; padding: 3px 6px; border: 1px solid var(--line2); border-radius: var(--radius); background: var(--sunk); color: var(--text); text-align: right; font-variant-numeric: tabular-nums; }
+.adm-secs input:focus-visible { outline: none; border-color: var(--accent); }
+.adm-secs button { min-height: 28px; padding: 0 12px; }
 .adm-form { display: grid; gap: 8px; }
 .adm-form label { display: grid; gap: 3px; color: var(--muted); }
 .adm-form label.check { display: flex; align-items: center; gap: 6px; color: var(--text); }
