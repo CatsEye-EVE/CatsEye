@@ -18,7 +18,7 @@ async function ctx(kind, opt = {}) {
     window.__lcp = 0; try { new PerformanceObserver((l) => l.getEntries().forEach((e) => { window.__lcp = Math.round(e.startTime); })).observe({ type: 'largest-contentful-paint', buffered: true }); } catch (e) { /* none */ }
     window.__cls = 0; try { new PerformanceObserver((l) => l.getEntries().forEach((e) => { if (!e.hadRecentInput) window.__cls += e.value; })).observe({ type: 'layout-shift', buffered: true }); } catch (e) { /* none */ }
   }, { lang: opt.lang || 'ko', me: opt.me });
-  if (opt.me) await c.route('https://login.eveonline.com/**', (r) => r.request().url().includes('token') ? r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ access_token: b64({ alg: 'none' }) + '.' + b64({ sub: 'CHARACTER:EVE:' + opt.me.id, name: opt.me.name, scp: 'publicData', exp: Math.floor(Date.now() / 1000) + 1200 }) + '.x', refresh_token: 'test', expires_in: 1199 }) }) : r.abort());
+  if (opt.me) await c.route('https://login.eveonline.com/**', (r) => r.request().url().includes('token') ? r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ access_token: b64({ alg: 'none' }) + '.' + b64({ aud: ['ba0bf39e7e7245c2a1ebd19695489560', 'EVE Online'], iss: 'https://login.eveonline.com', sub: 'CHARACTER:EVE:' + opt.me.id, name: opt.me.name, scp: 'publicData', exp: Math.floor(Date.now() / 1000) + 1200 }) + '.x', refresh_token: 'test', expires_in: 1199 }) }) : r.abort());
   return c;
 }
 async function open(c, hash = '') {
@@ -84,6 +84,9 @@ if (part === 'tools') {
 }
 if (part === 'analysis') {
   const { default: run } = await import('./analysis.mjs'); await run({ ctx, open, shot, scan, metrics, gc, closeDialogs, wait, R, hosts });
+}
+if (part === 'again') {
+  const { default: run } = await import('./again.mjs'); await run({ ctx, open, shot, scan, metrics, gc, closeDialogs, wait, R, hosts });
 }
 fs.writeFileSync('out/result.json', JSON.stringify(R, null, 1));
 console.log('RESULT_BEGIN'); console.log(JSON.stringify(R, null, 1)); console.log('RESULT_END');

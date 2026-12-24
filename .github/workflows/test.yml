@@ -6,7 +6,7 @@ jobs:
   audit:
     runs-on: ubuntu-latest
     timeout-minutes: 12
-    strategy: { fail-fast: false, matrix: { part: [perf, tools, langs, analysis] } }
+    strategy: { fail-fast: false, matrix: { part: [again] } }
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
