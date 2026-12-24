@@ -1834,3 +1834,4 @@ Owner, 16:18 Korean time, with a picture of the owner window: "이거 왜 마지
 - Not tried: a real EVE login (the owner value in a real token), the Worker at Cloudflare, the installed app with it, Safari, a real phone.
 - `claude/member-looks` changes some of the same lines: `app/map.js`, `tests/ledger.test.js`, and the number of crosses in `tests/oplimit.test.js`, to be counted again.
 - To release: the owner sets up Cloudflare first and `/status` answers `{"open":true}`; then merge main, the next minor version with its patch notes. `tmp/pilot-sync-shot` only takes the pictures and can be deleted.
+- `tests/asset-tabs-browser.test.js` failed now and then on the runner (2 of 6 runs): the virtual clock of the browser ran out before IndexedDB answered. It waits with a request now; 12 of 12 passed. The page itself was right.
