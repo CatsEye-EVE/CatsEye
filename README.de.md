@@ -7,10 +7,11 @@
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.6.0 · Routen von und zu Wurmlöchern deiner Kette](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.6.0)**
+**[5.7.0 · Twinks und FCs in der Pilotenanalyse melden](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.7.0)**
 
-- Ein Wurmlochsystem deiner Kette kann jetzt Start oder Ziel einer Route sein. Klicke es im Tab „Kette“ rechts an oder tippe seine J-Nummer ins Routenfenster.
-- Die Route zeigt den schnellsten Ausgang und die Wurmlöcher der Reihe nach mit ihren Signaturen. Schiffsgröße und gemiedene Systeme gelten weiterhin.
+- Ganz unten in der Analyse eines Piloten kannst du jetzt seine Twinks melden oder angeben, dass er FC, Logi-FC (LC), Streamer oder Capital-Charakter ist. Dafür ist eine EVE-Anmeldung nötig, bis zu 10 am Tag.
+- Meldungen werden mit öffentlichen Aufzeichnungen verglichen und verbessern nur die Schätzungen. Andere Spieler sehen sie nicht.
+- Wahrscheinliche FCs und Stammpiloten zeigen nur noch Piloten, die weiterhin in der Gruppe sind.
 <!-- release:end -->
 
 Kostenlose Karte und Routenplaner für EVE Online, im Browser oder als Desktop-App. Eine Route zeigt gleich die Gatecamps und Roaming-Gangs auf ihr. Sprungwege für Capitals halten dort, wo man andocken kann, Thera und Turnur bieten den kürzeren Weg, wenn es einen gibt, und vor dem Transport stehen die fünf Handelshubs nebeneinander.

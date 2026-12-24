@@ -7,10 +7,11 @@
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.6.0 · Rutas desde y hasta los agujeros de tu cadena](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.6.0)**
+**[5.7.0 · Informa de alts y FC en el análisis de piloto](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.7.0)**
 
-- Un sistema de agujero de gusano de tu cadena ya puede ser el inicio o el destino de una ruta. Haz clic derecho en él en la pestaña Cadena o escribe su número J en la ventana de ruta.
-- La ruta muestra la salida más rápida y los agujeros por orden, con sus firmas. Se respetan el tamaño de tu nave y los sistemas evitados.
+- Al final del análisis de un piloto ya puedes informar de sus alts o de que es FC, FC de logi (LC), streamer o personaje de capital. Requiere iniciar sesión con EVE y admite hasta 10 al día.
+- Los informes se comparan con los registros públicos y solo sirven para mejorar las estimaciones. Los demás jugadores no los ven.
+- Los posibles FC y los habituales de la flota muestran solo a pilotos que siguen en el grupo.
 <!-- release:end -->
 
 Mapa y planificador de rutas gratuito para EVE Online, en el navegador o como app de escritorio. Al trazar una ruta ves los gatecamps y gangs en roaming que hay en ella. Los saltos de capitales paran donde puedes atracar, Thera y Turnur ofrecen el camino corto cuando lo hay, y antes de transportar comparas los cinco hubs comerciales lado a lado.

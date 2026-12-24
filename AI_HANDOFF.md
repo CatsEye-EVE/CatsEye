@@ -1767,7 +1767,7 @@ Owner, 16:18 Korean time, with a picture of the owner window: "이거 왜 마지
 - Owner, on Dark Venture Corporation: "얘는 다크벤처 유력 FC로 나오면 어떡하냐 ,,, 다른꼽 간지가 언젠데". The Monitor's page of zKillboard reaches back years and a killmail keeps the corporation of its day; nobody asked where the pilot is now.
 - `app/opgroup.js`: `read(..., { pool: true })` leaves more pilots than fit and the new `trim(g, stays)` cuts them to the numbers shown, so the next one takes the place of one who left. `app/opintel.js`: `stayed()` asks ESI's affiliation once per report (likely FCs, regulars, roles); the count of the free tier goes by it too. Without ESI's answer a likely FC is named only when last seen in a Monitor under 30 days ago.
 - The corporation beside a name in an alliance's report is today's. "Fleet regulars" as a count still covers everybody of the 90 days.
-- Tests: `tests/opgroup.test.js`. Not checked against the live zKillboard and ESI: neither can be reached from the work machine.
+- Tests: `tests/opgroup.test.js`. Before the release, with the live records of zKillboard and ESI: the pilot the owner named was the one likely FC of Dark Venture Corporation, is in another corporation now and is no longer named.
 
 ### 2026-12-24 — Claude — Players report alts, FCs, logi FCs, streamers and capital characters (5.7.0)
 - Owner: "이걸 데이터를 쌓아서 중간중간 학습을 하는게 목적", "터무니없는걸 입력하면 그 입력한 사람은 트롤러라고 어느정도 시스템이 감지하고 유효한데이터로 쌓지 않으려는 행위도 필요", then "얘가 FC다, 얘가 LC다 (로지FC), 얘는 스트리머다, 얘는 캐피탈툰이다". A player told him that an FC sits in any hull and almost never in logi, so an odd hull is no sign of a false report.
