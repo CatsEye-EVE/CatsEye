@@ -156,3 +156,12 @@ test('the new texts exist in all seven languages', () => {
   });
   assert.ok(D);
 });
+
+test('the left menu names its list of usual prices; what the prices are stays with the prices', () => {
+  const nav = { innerHTML: '' }, box = { addEventListener() { } };
+  const run = new Function('I', 'st', 'QUICK', 't', '$', 'esc', 'watch', 'mineCount', 'asOk', 'quickName', 'treeNode', 'markNav', fn('renderNav') + '\nrenderNav();');
+  run({ tops: [] }, { page: null }, [{ key: 'plex' }], (k) => '[' + k + ']', (id) => (id === 'mnav' ? nav : box), String, () => [], () => 0, () => false, (q) => q.key, () => '', () => { });
+  assert.match(nav.innerHTML, /<div class="mnav-h">\[mkt\.quick\]<\/div><div class="mnav-list"><button[^>]*data-board="q:plex"/);
+  assert.ok(!nav.innerHTML.includes('mkt.listTip'));
+  assert.match(src, /class="mquick" title="' \+ esc\(t\('mkt\.listTip'\)\)/);
+});

@@ -7,11 +7,11 @@
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.9.0 · Synchro entre appareils et bannières masquées](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.9.0)**
+**[5.10.0 · Bénéfice PI repensé et pilotes de l’Alliance Tournament](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.10.0)**
 
-- Les mêmes signets et réglages sur PC, portable et téléphone (dès Ruby). Activez « Synchro entre appareils » dans le menu du personnage. Les réglages sont chiffrés avant d’être stockés : même nous ne pouvons pas les lire.
-- Dès Ruby, vous pouvez masquer les bannières dans les réglages, et le tableau des adhésions commence maintenant par le prix.
-- Le nombre de sessions ne se perd plus quand vous revenez d’une autre fenêtre.
+- Ajoutez des systèmes au bénéfice PI : seul ce que leurs planètes peuvent produire reste affiché, trié par bénéfice. Le transport et le volume par jour y figurent aussi.
+- Dans « Matériaux en un coup d’œil », cliquez sur un produit : des lignes et des couleurs montrent ce qui le compose.
+- L’analyse de pilote et l’intel du local signalent les pilotes qui ont volé à l’Alliance Tournament (AT), d’après les killmails publiques des matchs.
 <!-- release:end -->
 
 Carte et planificateur d’itinéraires gratuits pour EVE Online, dans le navigateur ou en app de bureau. Un itinéraire montre tout de suite les gatecamps et les gangs en roaming sur son chemin. Les sauts de capitaux s’arrêtent là où l’on peut docker, Thera et Turnur proposent le chemin court quand il existe, et les cinq hubs commerciaux se comparent côte à côte avant un transport.

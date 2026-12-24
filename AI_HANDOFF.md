@@ -1891,3 +1891,8 @@ Owner, 16:18 Korean time, with a picture of the owner window: "이거 왜 마지
   - de: "Pilotenanalyse und Local-Intel kennzeichnen Piloten, die im Alliance Tournament (AT) geflogen sind, laut den öffentlichen Killmails der Matches."
   - es: "El análisis de pilotos y la intel de local señalan a quienes participaron en el Alliance Tournament (AT), según las killmails públicas de los combates."
   - fr: "L’analyse de pilote et l’intel du local signalent les pilotes qui ont volé à l’Alliance Tournament (AT), d’après les killmails publiques des matchs."
+
+### 2026-12-25 — Claude — 5.10.0, prepared, not released
+- `release/5.10.0` on `db46e1a` (5.9.0): `claude/pi-systems` (b17a255), `claude/amazing-carson-lyuoks` (3a96fcf) and one fix. The owner's word is for the preparation only ("응 묶어서 준비해", 2026-12-25). Main, the tag and the release wait for the owner; if that is on a later day, set `date` in `data/patches.json`.
+- Market: the left menu had the long explanation of the prices (`mkt.listTip`) where the group title belongs, since 4.4.2. The title is `mkt.quick` again; the explanation stays as the tooltip of the prices it is about. Test in `tests/market-reliability.test.js`.
+- The guides name PI profit only in the list of tools, so nothing there was wrong. The four-tab menu the owner chose is not in here.

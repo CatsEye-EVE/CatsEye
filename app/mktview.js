@@ -514,7 +514,7 @@
     var h = '<div class="mnav-chips"><div class="mnav-list mnav-top">' + nb('heat', '▦ ' + t('mkt.ov')) + nb('watch', '★ ' + t('mkt.watch'), watch().length) + '</div>' +
       '<div class="mnav-h">' + esc(t('mkt.my')) + '</div><div class="mnav-list">' + nb('mine', '◆ ' + t('mine.title'), mineCount()) +
       (asOk() ? nb('assets', '◈ ' + t('as.title')) + nb('contracts', '▤ ' + t('ct.title')) + nb('wallet', '⇄ ' + t('wl.title')) : '') + '</div>' +
-      '<div class="mnav-h">' + esc(t('mkt.listTip')) + '</div><div class="mnav-list">' +
+      '<div class="mnav-h">' + esc(t('mkt.quick')) + '</div><div class="mnav-list">' +
       QUICK.map(function (q) {
         return '<button type="button" class="mnav-btn' + (cur === 'q:' + q.key ? ' on' : '') + '" data-board="q:' + q.key + '">' + esc(quickName(q)) + '</button>';
       }).join('') + '</div></div>' +

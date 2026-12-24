@@ -2,6 +2,29 @@
  "v": 1,
  "patches": [
   {
+   "v": "5.10.0",
+   "date": "2026-12-25",
+   "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.10.0",
+   "title": {
+    "ko": "PI 계산기 개편과 AT 출전 표시",
+    "en": "PI profit reworked, and Alliance Tournament pilots",
+    "ru": "Обновлённый расчёт ПИ и участники Alliance Tournament",
+    "ja": "PI計算の刷新とAT出場の表示",
+    "de": "PI-Gewinn überarbeitet, AT-Piloten markiert",
+    "es": "Beneficio de PI renovado y pilotos del Alliance Tournament",
+    "fr": "Bénéfice PI repensé et pilotes de l’Alliance Tournament"
+   },
+   "text": {
+    "ko": "· PI 수익 계산에 성계를 넣으면 그 성계 행성으로 만들 수 있는 것만 수익순으로 보여 줍니다. 운송비와 일 거래량도 나옵니다.\n· 재료 한눈에 보기에서 품목을 누르면 필요한 재료가 선과 색으로 이어집니다.\n· 파일럿 분석과 로컬 인텔에 얼라이언스 토너먼트(AT) 출전 기록을 표시합니다. 공개된 경기 킬메일로 확인한 기록입니다.",
+    "en": "· Add systems to PI profit and it lists only what their planets can make, by profit. Hauling cost and daily volume are there too.\n· In Materials at a glance, press a product and lines and colours show what goes into it.\n· The pilot analysis and local intel now mark pilots who flew in the Alliance Tournament (AT), read from the public killmails of its matches.",
+    "ru": "· Добавьте системы в «Доход с ПИ», и останется только то, что можно сделать на их планетах, по убыванию дохода. Видны также перевозка и объём торгов в день.\n· В «Сырьё наглядно» нажмите на продукт: линии и цвета покажут, из чего он делается.\n· Анализ пилота и разведка локала отмечают участников Alliance Tournament (AT) по публичным киллмейлам матчей.",
+    "ja": "· PI収益計算に星系を入れると、その惑星で作れるものだけを利益順に表示します。輸送費と1日の出来高も見られます。\n· 「材料をひと目で」で品目を押すと、必要な材料が線と色でつながります。\n· パイロット分析とローカル情報に、アライアンストーナメント(AT)の出場記録を表示します。公開された試合のキルメールで確認した記録です。",
+    "de": "· Gib im PI-Gewinn Systeme ein, und es bleibt nur, was ihre Planeten herstellen können, nach Gewinn sortiert. Transportkosten und Tagesvolumen stehen dabei.\n· Unter „Materialien im Blick“ zeigen Linien und Farben, was in ein angeklicktes Produkt eingeht.\n· Pilotenanalyse und Local-Intel kennzeichnen Piloten, die im Alliance Tournament (AT) geflogen sind, laut den öffentlichen Killmails der Matches.",
+    "es": "· Añade sistemas al beneficio de PI y verás solo lo que sus planetas pueden fabricar, ordenado por beneficio. También salen el transporte y el volumen diario.\n· En «Materiales de un vistazo», pulsa un producto y verás con líneas y colores qué lleva.\n· El análisis de pilotos y la intel de local señalan a quienes participaron en el Alliance Tournament (AT), según las killmails públicas de los combates.",
+    "fr": "· Ajoutez des systèmes au bénéfice PI : seul ce que leurs planètes peuvent produire reste affiché, trié par bénéfice. Le transport et le volume par jour y figurent aussi.\n· Dans « Matériaux en un coup d’œil », cliquez sur un produit : des lignes et des couleurs montrent ce qui le compose.\n· L’analyse de pilote et l’intel du local signalent les pilotes qui ont volé à l’Alliance Tournament (AT), d’après les killmails publiques des matchs."
+   }
+  },
+  {
    "v": "5.9.0",
    "date": "2026-12-25",
    "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.9.0",

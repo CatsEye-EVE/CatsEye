@@ -7,11 +7,11 @@
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.9.0 · Geräte abgleichen und Banner ausblenden](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.9.0)**
+**[5.10.0 · PI-Gewinn überarbeitet, AT-Piloten markiert](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.10.0)**
 
-- Dieselben Lesezeichen und Einstellungen auf PC, Laptop und Handy (ab Ruby). Einschalten im Charaktermenü unter „Geräte abgleichen“. Die Einstellungen werden verschlüsselt gespeichert, auch wir können sie nicht lesen.
-- Ab Ruby lassen sich Banner in den Einstellungen ausblenden, und die Mitgliedschaftstabelle beginnt jetzt mit dem Preis.
-- Die Sitzungszahl bricht nicht mehr ab, wenn du aus einem anderen Fenster zurückkommst.
+- Gib im PI-Gewinn Systeme ein, und es bleibt nur, was ihre Planeten herstellen können, nach Gewinn sortiert. Transportkosten und Tagesvolumen stehen dabei.
+- Unter „Materialien im Blick“ zeigen Linien und Farben, was in ein angeklicktes Produkt eingeht.
+- Pilotenanalyse und Local-Intel kennzeichnen Piloten, die im Alliance Tournament (AT) geflogen sind, laut den öffentlichen Killmails der Matches.
 <!-- release:end -->
 
 Kostenlose Karte und Routenplaner für EVE Online, im Browser oder als Desktop-App. Eine Route zeigt gleich die Gatecamps und Roaming-Gangs auf ihr. Sprungwege für Capitals halten dort, wo man andocken kann, Thera und Turnur bieten den kürzeren Weg, wenn es einen gibt, und vor dem Transport stehen die fünf Handelshubs nebeneinander.
