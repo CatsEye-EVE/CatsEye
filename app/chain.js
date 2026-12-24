@@ -558,31 +558,40 @@
       return Object.assign({}, s, { k: k, n: n, p: s.p == null ? o.p : o.p == null ? s.p : Math.max(s.p, o.p), t: Math.min(s.t, o.t) });
     });
   }
-  // k-space systems joined through the chain, each pair once: {a, b, n: wormhole jumps, z: smallest size on the way
-  // (-1 when one is unknown), via: wormhole space systems between, sa, sb: signatures to warp to at a and b,
-  // m: worst mass state and e: worst end-of-life state on the way}.
-  // A link of unknown size only counts for the smallest ships (minSize 0).
-  function tunnelsOf(c, minSize) {
-    var out = [], adj = {};
+  // the links a ship of this size fits through, by system; a link of unknown size only counts for the smallest ships (minSize 0)
+  function linkMap(c, minSize) {
+    var adj = {};
     c.l.forEach(function (l) {
       if (!(l.z >= minSize || (l.z < 0 && !minSize))) return;
       (adj[l.a] = adj[l.a] || []).push(l); (adj[l.b] = adj[l.b] || []).push(l);
     });
+    return adj;
+  }
+  // every system reached from one through wormhole space only (a k-space system ends the way), fewest wormholes first:
+  // {a, b, n: wormhole jumps, z: smallest size on the way (-1 when one is unknown), via: wormhole space systems between,
+  // sa, sb: signatures to warp to at a and b, m: worst mass state and e: worst end-of-life state on the way,
+  // pts: [[system, signature back toward a, signature on toward b]...]}
+  function waysFrom(adj, id) {
+    var info = {}, q = [id], out = [];
+    info[id] = { n: 0, z: 4, pts: [[id, '', '']], m: 0, e: 0 };
+    for (var h = 0; h < q.length; h++) {
+      var u = q[h], iu = info[u];
+      (adj[u] || []).forEach(function (l) {
+        var v = l.a === u ? l.b : l.a, p = iu.pts[iu.n];
+        if (info[v]) return;
+        var iv = info[v] = { n: iu.n + 1, z: iu.z < 0 || l.z < 0 ? -1 : Math.min(iu.z, l.z), m: Math.max(iu.m, l.m || 0), e: Math.max(iu.e, l.e ? l.el || 1 : 0),
+          pts: iu.pts.slice(0, -1).concat([[u, p[1], l.a === u ? l.sa : l.sb], [v, l.a === v ? l.sa : l.sb, '']]) };
+        if (isJ(v)) q.push(v);
+        out.push({ a: id, b: v, n: iv.n, z: iv.z, via: iv.pts.slice(1, -1).map(function (x) { return x[0]; }), sa: iv.pts[0][2], sb: iv.pts[iv.n][1], m: iv.m, e: iv.e, pts: iv.pts });
+      });
+    }
+    return out;
+  }
+  // k-space systems joined through the chain, each pair once
+  function tunnelsOf(c, minSize) {
+    var out = [], adj = linkMap(c, minSize);
     c.n.forEach(function (st) {
-      if (isJ(st.s) || !adj[st.s]) return;
-      var info = {}, q = [st.s];
-      info[st.s] = { n: 0, z: 4, via: [], sa: '', m: 0, e: 0 };
-      for (var h = 0; h < q.length; h++) {
-        var u = q[h], iu = info[u];
-        adj[u].forEach(function (l) {
-          var v = l.a === u ? l.b : l.a;
-          if (info[v]) return;
-          var iv = info[v] = { n: iu.n + 1, z: iu.z < 0 || l.z < 0 ? -1 : Math.min(iu.z, l.z), via: iu.via.concat(isJ(v) ? [v] : []), sa: iu.n ? iu.sa : (l.a === u ? l.sa : l.sb),
-            m: Math.max(iu.m, l.m || 0), e: Math.max(iu.e, l.e ? l.el || 1 : 0) };
-          if (isJ(v)) { if (adj[v]) q.push(v); }
-          else if (v > st.s) out.push({ a: st.s, b: v, n: iv.n, z: iv.z, via: iv.via, sa: iv.sa, sb: l.a === v ? l.sa : l.sb, m: iv.m, e: iv.e });
-        });
-      }
+      if (!isJ(st.s) && adj[st.s]) waysFrom(adj, st.s).forEach(function (w) { if (!isJ(w.b) && w.b > st.s) out.push(w); });
     });
     return out;
   }
@@ -1430,7 +1439,7 @@
     } else if (what.k === 'n') {
       var n = node(what.id);
       if (!n) return;
-      items = [['connect', t('ch.connect')], ['rename', t('ch.rename')]].concat(n.h ? [] : [['home', t('ch.home')]])
+      items = [['start', t('ctx.start')], ['goal', t('ctx.goal')], ['connect', t('ch.connect')], ['rename', t('ch.rename')]].concat(n.h ? [] : [['home', t('ch.home')]])
         .concat(api.myHome && api.myHome() != null ? [['myhome', t(api.myHome() === n.s ? 'home.unset' : 'home.set')]] : [])   // the logged-in character's own home
         .concat([['lock', t(n.lk ? 'ch.unlock' : 'ch.lock')]]).concat(isJ(what.id) ? [] : [['map', t('ch.onMap')]]).concat(n.lk ? [] : [['delnode', t('ch.del')]]);
       tags = tagRow(n.c, false);
@@ -1509,6 +1518,7 @@
     if (!what) return;
     var n = what.k === 'n' ? node(what.id) : null, l = what.k === 'l' ? link(what.id) : null;
     if (a === 'map' && n) { api.goSys(n.s); return; }
+    if ((a === 'start' || a === 'goal') && n) { var r = api.setRouteEnd(a, n.s); say(r.text, false, r.ready); return; }
     if (a === 'whref' && n && api.openRef) { var wi = whInfo(n.s); api.openRef('fx', wi ? wi.c : 0); return; }
     if (a === 'close') { select(null); return; }
     if (a === 'home' && n) { ch.n.forEach(function (x) { x.h = x === n ? 1 : 0; }); store(); render(); return; }
@@ -1978,12 +1988,14 @@
     if (b) b.focus();
   }
   // withUndo: a button that takes the last removal back
-  function say(msg, withUndo) {
+  // route: a button to the map's route window beside the message
+  function say(msg, withUndo, route) {
     var el = $('chMsg');
     if (!el || (incoming && el.querySelector('[data-imp]'))) return;   // a question waiting for its answer stays
-    el.innerHTML = esc(msg) + (withUndo && undos.length ? ' <button type="button" class="link" data-undo>' + esc(api.t('ch.undo')) + '</button>' : '');
+    el.innerHTML = esc(msg) + (withUndo && undos.length ? ' <button type="button" class="link" data-undo>' + esc(api.t('ch.undo')) + '</button>' : '') +
+      (route ? ' <button type="button" class="link" data-route>' + esc(api.t('end.show')) + '</button>' : '');
     clearTimeout(sayTimer);
-    sayTimer = setTimeout(function () { el.textContent = ''; }, withUndo ? 12000 : 6000);
+    sayTimer = setTimeout(function () { el.textContent = ''; }, withUndo || route ? 12000 : 6000);
   }
   // top: on a phone the panel covers the lower half, so the system goes to the upper part of the board
   function scrollTo(id, top) {
@@ -2160,6 +2172,7 @@
     $('chMenu').addEventListener('input', function (e) { if (e.target.id === 'chMenuIn') suggest(e.target, $('chMenuList')); });
     $('chMsg').addEventListener('click', function (e) {
       if (e.target.closest('[data-undo]')) { undo(); return; }
+      if (e.target.closest('[data-route]')) { api.showRoute(); return; }
       var b = e.target.closest('[data-imp]'), got = incoming;
       if (!b) return;
       incoming = null; $('chMsg').textContent = '';
@@ -2471,6 +2484,10 @@
     on: function (f) { subs.push(f); },
     // for the map: k-space pairs joined through the chain, k-space systems with a link, a name given in the chain
     tunnels: function (minSize) { return tunnelsOf(ch, minSize || 0); },
+    // a start or goal of a route in wormhole space: the ways from it, and the chain's wormhole systems with name and class
+    ways: function (id, minSize) { return waysFrom(linkMap(ch, minSize || 0), +id); },
+    holes: function () { return ch.n.filter(function (n) { return isJ(n.s); }).map(function (n) { return n.s; }); },
+    about: function (id) { var c = clsOf(+id); return { name: sysName(+id), nick: this.nick(id), c: c.c, b: c.b }; },
     exits: function () { return ch.n.filter(function (n) { return !isJ(n.s) && linksOf(n.s).length; }).map(function (n) { return n.s; }); },
     nick: function (id) { var n = node(+id); return n && n.k ? n.k : ''; },
     label: function (id) { return label(+id); },
@@ -2483,7 +2500,7 @@
     cleanPasses: cleanPasses, addPasses: addPasses, massBy: massBy, autoMass: autoMass, PASS_MAX: PASS_MAX, MASS_VAR: MASS_VAR, shipCounts: shipCounts,
     parseSigs: parseSigs, mergeSigs: mergeSigs, layout: layout, sizeOf: sizeOf, isWormholeMove: isWormholeMove, kindOf: kindOf,
     mergeChain: mergeChain, mergeFile: mergeFile, fromFile: fromFile, fromRoom: fromRoom, unnamed: unnamed, addPasses: addPasses, MAX_LINKS: MAX_LINKS, TOMB_MAX: TOMB_MAX, SKEW_MS: SKEW_MS, undoInto: undoInto, massLeft: massLeft, shipFit: shipFit, touch: touch, capTimes: capTimes, NODE_G: NODE_G, LINK_G: LINK_G,
-    tunnelsOf: tunnelsOf, clean: clean, snap: snap, GRID: GRID, spotAt: spotAt, boardCtx: boardCtx, ctlRows: ctlRows, boardItems: boardItems, trimUndos: trimUndos, UNDO_MAX: UNDO_MAX, UNDO_AGE: UNDO_AGE, UNDO_CHARS: UNDO_CHARS,
+    tunnelsOf: tunnelsOf, linkMap: linkMap, waysFrom: waysFrom, clean: clean, snap: snap, GRID: GRID, spotAt: spotAt, boardCtx: boardCtx, ctlRows: ctlRows, boardItems: boardItems, trimUndos: trimUndos, UNDO_MAX: UNDO_MAX, UNDO_AGE: UNDO_AGE, UNDO_CHARS: UNDO_CHARS,
     closesAt: closesAt, EOL_MS: EOL_MS, EOL2_MS: EOL2_MS,
     foundAt: foundAt, closedSigs: closedSigs, markClosed: markClosed, oldSigs: oldSigs, dropSigs: dropSigs, countIds: countIds, SIG_OLD_MS: SIG_OLD_MS, SIG_WH_MS: SIG_WH_MS,
     zoomPct: zoomPct, zoomStep: zoomStep, Z_STEPS: Z_STEPS, BGS: BGS, Z_BASE: Z_BASE, Z_MIN: Z_MIN, Z_MAX: Z_MAX,

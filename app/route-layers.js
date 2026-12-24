@@ -12,7 +12,7 @@
       });
       return on;
     }
-    function seg(l) { ctx.beginPath(); if (l.a === S.length || l.b === S.length) return; ctx.moveTo(sx(S[l.a]), sy(S[l.a])); ctx.lineTo(sx(S[l.b]), sy(S[l.b])); }
+    function seg(l) { ctx.beginPath(); if (l.a >= S.length || l.b >= S.length) return; ctx.moveTo(sx(S[l.a]), sy(S[l.a])); ctx.lineTo(sx(S[l.b]), sy(S[l.b])); }
     function drawRoutes(state) {
       // routes: safer under shortest; wormhole legs dashed in the hub colour
       var shown = [];

@@ -20,7 +20,8 @@
     if (!o.path || !o.path.length) return { state: 'none' };
     var k = place(o.path, o.here, o.last), known = o.here != null && o.here >= 0;
     var from = Math.max(0, k), end = o.path.length - 1;
-    var m = { state: !known ? 'plan' : k < 0 ? 'off' : k === end ? 'there' : 'on', k: k, total: end, left: end - from, next: [], danger: null, calm: false };
+    function at(n) { return o.at ? o.at[n] : n; }   // jumps to there: a way through the chain is one step of several jumps
+    var m = { state: !known ? 'plan' : k < 0 ? 'off' : k === end ? 'there' : 'on', k: k, total: end, left: at(end) - at(from), next: [], danger: null, calm: false };
     var seen = null;
     for (var n = from; n <= end; n++) {
       var x = o.info(o.path[n]);
@@ -30,12 +31,12 @@
       if (x.camp && x.camp.sb) { hot = true; kinds.push('sb'); }
       if (x.camp && x.camp.bubble) kinds.push('bubble');
       if (x.gank && x.gank.status) { hot = hot || x.gank.status === 'gank'; kinds.push('gank'); }
-      var row = { i: o.path[n], d: n - from, name: x.name, sec: x.sec, kinds: kinds, hot: hot, lost: x.lost };
+      var row = { i: o.path[n], d: at(n) - at(from), name: x.name, sec: x.sec, kinds: kinds, hot: hot, lost: x.lost };
       if (hot && !m.danger) m.danger = row;
       if (kinds.length) seen = seen || row;
       if (m.next.length < AHEAD) m.next.push(row);
     }
-    m.more = Math.max(0, m.left + 1 - m.next.length);
+    m.more = Math.max(0, end - from + 1 - m.next.length);
     m.watch = m.danger ? null : seen;
     // never an all-clear from a feed that is off, late or has not read far enough back
     m.calm = !seen && !!(o.feed && o.feed.ready);

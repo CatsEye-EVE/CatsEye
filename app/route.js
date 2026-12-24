@@ -1,7 +1,8 @@
 /* Cat's Eye routing core: the gate route search behind the map's shortest and safer routes, kept apart from
    app/map.js so it can be tested in Node (tests/route.test.js). No state of its own: the map hands in its graph.
    g = { S: systems (ds = security, poch = Pochven, noRoute, id), adj: gate neighbours by index,
-         whAdj: wormhole links by index ({ to, hub, c, t }), thera: index of the Thera node (S.length) }.
+         whAdj: wormhole links by index ({ to, hub, c, t }), thera: index of the Thera node (S.length),
+         ends: links of a start or goal in wormhole space (holeEnds), nodes: how many nodes there are with those ends }.
    window.WCRoute. */
 (function (root) {
   'use strict';
@@ -19,9 +20,9 @@
   // useWh: true = Turnur and Thera links, 'thera' = Thera links only (the destination is Thera)
   function findRoute(g, a, b, safe, useWh, avoid, wAdj) {
     if (a < 0 || b < 0) return null;
-    var S = g.S, adj = g.adj, THERA = g.thera, WA = wAdj || g.whAdj || [], none = [];
+    var S = g.S, adj = g.adj, THERA = g.thera, WA = wAdj || g.whAdj || [], EN = g.ends || {}, none = [];
     function isHi(i) { return isHigh(S, i); }
-    var N = S.length + 1, dist = new Float64Array(N).fill(Infinity), prev = new Int32Array(N).fill(-1), via = {}, viaT = {}, heap = [[0, a]];
+    var N = Math.max(S.length + 1, g.nodes || 0), dist = new Float64Array(N).fill(Infinity), prev = new Int32Array(N).fill(-1), via = {}, viaT = {}, heap = [[0, a]];
     dist[a] = 0;
     // e: a wormhole edge; a chain edge of n jumps passes n - 1 wormhole space systems
     function relax(u, v, hub, e) {
@@ -37,14 +38,18 @@
       for (var j = 0; j < nb.length; j++) relax(u, nb[j], null);
       var wa = useWh ? (WA[u] || none) : none;
       for (var k = 0; k < wa.length; k++) if (useWh !== 'thera' || wa[k].hub === 'thera') relax(u, wa[k].to, wa[k].hub, wa[k]);
+      // the way out of a start in wormhole space and into such a goal, also with wormholes in routes switched off
+      var en = EN[u] || none;
+      for (var m = 0; m < en.length; m++) if (en[m].t.dir > 0 ? u === a : en[m].to === b) relax(u, en[m].to, en[m].hub, en[m]);
     }
     if (dist[b] === Infinity) return null;
     var path = [b];
     while (prev[path[path.length - 1]] >= 0) path.push(prev[path[path.length - 1]]);
     path.reverse();
-    var legs = [], whJumps = 0, risky = 0, extra = 0;
+    var legs = [], whJumps = 0, risky = 0, extra = 0, at = [0];   // at: jumps made when each system of the path is reached
     for (var n = 1; n < path.length; n++) {
       var x = path[n - 1], y = path[n];
+      at.push(at[n - 1] + (via[y] === 'chain' && viaT[y] ? viaT[y].n : 1));
       if (y !== THERA && !isHi(y)) risky++;
       if (via[y] === 'chain' && viaT[y]) {
         var ct = viaT[y];
@@ -58,7 +63,19 @@
       if (via[y]) whJumps++;
       legs.push({ a: x, b: y, hub: via[y] || null });
     }
-    return { path: path, legs: legs, jumps: path.length - 1 + extra, whJumps: whJumps, risky: risky, key: path.join(',') };
+    return { path: path, legs: legs, jumps: path.length - 1 + extra, whJumps: whJumps, risky: risky, at: at, key: path.join(',') };
+  }
+
+  /* A start or goal in wormhole space: a node of its own after Thera, joined to every k-space system the wormhole chain
+     leads to from there (and straight to the other end when both are in one chain).
+     o = {from, to: {node, id, ways} or null, idx(id) -> node of a k-space system or -1}; ways: WCChain.ways of that system
+     Returns {node: [{to, hub: 'chain', c: wormhole jumps, t: the way, with dir 1 (out of the start) or -1 (into the goal)}]} */
+  function holeEnds(o) {
+    var out = {}, A = o.from, B = o.to;
+    function add(u, v, w, dir) { if (u >= 0 && v >= 0) (out[u] = out[u] || []).push({ to: v, hub: 'chain', c: w.n, t: Object.assign({}, w, { dir: dir }) }); }
+    if (A) A.ways.forEach(function (w) { add(A.node, B && w.b === B.id ? B.node : o.idx(w.b), w, 1); });
+    if (B) B.ways.forEach(function (w) { if (!A || w.b !== A.id) add(o.idx(w.b), B.node, w, -1); });
+    return out;
   }
 
   /* "Home": from where the character is to their home system, which may be in wormhole space.
@@ -131,6 +148,6 @@
     return best ? { kind: 'out', exit: best.exit, gate: best.gate, wh: forth(me, best.exit) } : { kind: 'none' };
   }
 
-  root.WCRoute = { isHigh: isHigh, heapPush: heapPush, heapPop: heapPop, findRoute: findRoute, homePlan: homePlan };
+  root.WCRoute = { isHigh: isHigh, heapPush: heapPush, heapPop: heapPop, findRoute: findRoute, holeEnds: holeEnds, homePlan: homePlan };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.WCRoute;
 })(typeof window !== 'undefined' ? window : globalThis);
