@@ -1,5 +1,5 @@
 // The real page with invented characters and assets, for tests/asset-tabs-browser.test.js: no login, no ESI.
-// ?many=1: twelve characters. window.release() lets the character that is still loading come in.
+// The ids are nobody's, so the portrait is EVE's grey one. ?many=1: twelve characters. window.release() lets the character that is still loading come in.
 'use strict';
 const http = require('node:http');
 const fs = require('node:fs');
@@ -11,16 +11,16 @@ function mock() {
   const item = (type, qty, loc, more) => Object.assign({ type_id: type, quantity: qty, location_id: loc || JITA, location_flag: 'Hangar' }, more);
   const PRICE = { 34: 5, 35: 12, 12005: 250e6, 28352: 2.5e9, 17738: 180e6, 40519: 900e6, 11129: 9e6, 28606: 1.1e9 };
   const P = [
-    { id: 90000001, name: 'Aria Sample', isk: 1e9, items: [item(34, 1000), item(12005, 2), item(34, 200, AMARR)] },
-    { id: 90000002, name: 'Bo Sample', isk: 2e9, items: [item(34, 500), item(28352, 1, KEEP), item(12005, 1, 2004, { location_flag: 'AssetSafety' })] },
-    { id: 90000003, name: 'Cyn Sample', none: true },
-    { id: 90000004, name: 'Dee Sample', isk: 0, wait: true, items: [item(17738, 1, AMARR)] },
-    { id: 90000005, name: 'Eko Sample', isk: 5, items: [] },
-    { id: 90000006, name: 'Fay Sample', isk: 0, fail: true, items: [] }
+    { id: 101, name: 'Aria Sample', isk: 1e9, items: [item(34, 1000), item(12005, 2), item(34, 200, AMARR)] },
+    { id: 102, name: 'Bo Sample', isk: 2e9, items: [item(34, 500), item(28352, 1, KEEP), item(12005, 1, 2004, { location_flag: 'AssetSafety' })] },
+    { id: 103, name: 'Cyn Sample', none: true },
+    { id: 104, name: 'Dee Sample', isk: 0, wait: true, items: [item(17738, 1, AMARR)] },
+    { id: 105, name: 'Eko Sample', isk: 5, items: [] },
+    { id: 106, name: 'Fay Sample', isk: 0, fail: true, items: [] }
   ];
   if (many) {
     P.length = 0;
-    for (let i = 1; i <= 12; i++) P.push({ id: 90000100 + i, name: 'Pilot ' + String.fromCharCode(64 + i) + ' Sample', isk: 0, items: [item(12005, i)] });
+    for (let i = 1; i <= 12; i++) P.push({ id: 200 + i, name: 'Pilot ' + String.fromCharCode(64 + i) + ' Sample', isk: 0, items: [item(12005, i)] });
   }
   const held = new Promise((ok) => { window.release = ok; }), of = (id) => P.find((p) => p.id === +id);
   P.forEach((p) => (p.items || []).forEach((x, i) => { x.item_id = p.id * 100 + i; }));

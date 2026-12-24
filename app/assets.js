@@ -480,7 +480,9 @@
         return charState(A, c, SCOPES[0]) === 'ok' && (force || !x || Date.now() > until(x) || (A.has(ORD_SCOPE, c.id) && Date.now() > x.ordNext));
       });
       if (due.length || !prices || Date.now() - pricesAt >= PRICE_TTL) show(true);
-      return Promise.all([loadPrices().catch(function () { return null; }), pool(due.map(function (c) {
+      // lists that came in before the prices are shown again with them
+      var had = !!prices;
+      return Promise.all([loadPrices().catch(function () { return null; }).then(function () { if (!had && prices) show(true); }), pool(due.map(function (c) {
         return function () {
           return readOne(A, c, force).then(function () { res[c.id] = {}; }, function (e) { res[c.id] = { err: e }; }).then(function () { show(); });
         };

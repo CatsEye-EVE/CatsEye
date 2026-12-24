@@ -28,9 +28,9 @@ function exercise() {
         check(all('.as-tab').length === 6 && q('#asChar').options.length === 13, 'five largest and a list: ' + all('.as-tab').length);
         check(tab('Pilot L') && tab('Pilot H') && !tab('Pilot A'), 'the largest have tabs');
         narrow('many');
-        q('#asChar').value = '90000101'; q('#asChar').dispatchEvent(new Event('change', { bubbles: true }));
+        q('#asChar').value = '201'; q('#asChar').dispatchEvent(new Event('change', { bubbles: true }));
         check(total() === 250e6 && tab('Pilot A').getAttribute('aria-selected') === 'true' && all('.as-tab').length === 7, 'picked from the list');
-        check(q('#asChar').value === '90000101' && !q('.as-chars-fold'), 'the list shows who is chosen');
+        check(q('#asChar').value === '201' && !q('.as-chars-fold'), 'the list shows who is chosen');
         press('All characters'); check(total() === 78 * 250e6 && q('.as-chars-fold'), 'back to all');
         q('.as-chars-fold').open = true; all('.as-clist button').find((b) => b.innerText === 'Pilot B Sample').click();
         check(total() === 500e6, 'picked from the folded list');

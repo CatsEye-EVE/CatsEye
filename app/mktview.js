@@ -790,7 +790,7 @@
     var tab = function (id, body, off, tip) {
       return '<button type="button" role="tab" class="as-tab' + (off ? ' off' : '') + '" data-act="asChar" data-id="' + (+id) + '" aria-selected="' + (cur === id) + '"' + (tip || '') + '>' + body + '</button>';
     };
-    return '<div class="as-tabs"><div class="as-tabl" role="tablist" aria-label="' + esc(t('as.who')) + '">' + tab(0, '<b>' + esc(t('wl.allChars')) + '</b>') + list.map(function (c) {
+    return '<div class="as-tabs"><div class="as-tabl" role="tablist" aria-label="' + esc(t('as.who')) + '">' + tab(0, '<span class="as-tabt"><b>' + esc(t('wl.allChars')) + '</b><span>' + esc(isk(all.reduce(function (a, c) { return a + (c.state === 'ok' ? num(c) : 0); }, 0))) + '</span></span>') + list.map(function (c) {
       return tab(c.id, '<img src="https://images.evetech.net/characters/' + (+c.id) + '/portrait?size=64" width="26" height="26" alt="" loading="lazy"><span class="as-tabt"><b>' + esc(c.name) + '</b><span>' + asChipVal(c, val) + '</span></span>', c.state !== 'ok', asChipTip(c));
     }).join('') + '</div>' + (many ? '<select id="asChar" aria-label="' + esc(t('as.who')) + '"><option value="0">' + esc(t('as.nChars', nf(all.length, 0))) + '</option>' +
       all.slice().sort(function (a, b) { return String(a.name).localeCompare(String(b.name)); }).map(function (c) {
@@ -1464,7 +1464,7 @@
         '<span class="as-hero-split"><span>' + esc(t('as.items')) + ' <b>' + esc(isk(sum.total)) + '</b></span><span>' + esc(t('wl.bal')) + ' <b>' +
         esc(w && !(cur && bal[cur] == null) ? isk(wv) : asWalErr || w ? '–' : wv > 0 ? isk(wv) + ' …' : '…') + '</b></span>' + (sum.escrow > 0 ? '<span>' + esc(t('as.escrow')) + ' <b>' + esc(isk(sum.escrow)) + '</b></span>' : '') + '</span>' +
         '<div class="as-val"><span>' + esc(t('as.val')) + '</span>' + asSeg('asVal', asF.val, [['avg', t('as.valAvg')], ['buy', t('as.valBuy')], ['sell', t('as.valSell')]]) + '</div>' +
-        asFarLine(far, valued, sum) + '<p class="as-src">' + esc(asSrcLine(base)) + '</p></div>';
+        asFarLine(far, valued, sum) + '<p class="as-src">' + esc(asSrcLine(full)) + '</p></div>';
       var rng = pts.length >= 2 ? pts[pts.length - 1].v - pts[0].v : 0;
       var trend = '<figure class="wl-chart as-chart"><figcaption><span class="as-cap"><span>' + esc(t('as.trend')) + (valued ? ' <small>' + esc(t('as.trendAvg')) + '</small>' : '') + '</span>' +
         (pts.length >= 2 ? '<span class="as-rng' + wlTone(rng) + '">' + esc(wlSigned(rng) + ' (' + asPctChg(rng, pts[0].v) + ')') + ' <small>' + esc(t('as.chg', asDate(pts[0].d))) + '</small></span>' : '') + '</span>' +
