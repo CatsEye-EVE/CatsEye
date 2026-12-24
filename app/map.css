@@ -2784,18 +2784,27 @@ button.fit-aim:focus-visible { outline: 1px solid var(--accent); outline-offset:
 .opi-tell p { margin: 6px 0; } .opi-tell .note { max-width: 78ch; }
 .tell-l { display: block; margin: 8px 0 4px; }
 .opi-tell textarea { display: block; box-sizing: border-box; width: 100%; max-width: 420px; padding: 8px 10px; border: 1px solid var(--line2); border-radius: var(--radius); background: var(--raised); color: var(--ink); font: inherit; font-size: calc(14px * var(--fz)); resize: vertical; }
-.tell-k { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin: 10px 0; padding: 0; border: 0; min-width: 0; }
-.tell-k legend { padding: 0; margin-bottom: 4px; }
-.tell-k label { display: inline-flex; align-items: center; gap: 6px; min-height: 28px; cursor: pointer; }
+.tell-k { display: grid; gap: 8px; margin: 12px 0; padding: 0; border: 0; min-width: 0; }
+.tell-k legend { padding: 0; margin-bottom: 6px; }
+.tell-g { display: grid; grid-template-columns: 6.5em minmax(0, 1fr); gap: 4px 10px; align-items: baseline; }
+.tell-gn { color: var(--muted); font-size: calc(12px * var(--fz)); }
+.tell-gl { display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; }
+.tell-c { position: relative; display: inline-flex; align-items: center; min-height: 28px; padding: 0 11px; border: 1px solid var(--line2); border-radius: 14px; background: var(--raised); color: var(--text); cursor: pointer; }
+.tell-c input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: inherit; }
+.tell-c.on { border-color: var(--accent); color: var(--ink); background: color-mix(in srgb, var(--accent) 22%, transparent); font-weight: 600; }
+.tell-c:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+.tell-c:has(input:disabled) { opacity: .45; cursor: default; }
+@media (max-width: 560px) { .tell-g { grid-template-columns: minmax(0, 1fr); } }
 .tell-go { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 10px 0; }
 .tell-go .tell-send { min-height: 34px; padding: 0 16px; border-color: var(--accent); color: var(--ink); }
 .tell-go .note { flex: 1 1 200px; min-width: 0; }
 .tell-res { list-style: none; margin: 8px 0; padding: 0; display: grid; gap: 6px; }
 .tell-res li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
 .tell-w { display: inline-flex; align-items: center; gap: 6px; }
-@media (pointer: coarse) { .tell-k label { min-height: 36px; } .opi-tell textarea { font-size: 16px; } .tell-go .link { padding: 8px 0; } }
+@media (pointer: coarse) { .tell-c { min-height: 38px; padding: 0 13px; border-radius: 19px; } .tell-gl { gap: 8px; } .opi-tell textarea { font-size: 16px; } .tell-go .link { padding: 8px 0; } }
 .adr-row .note { display: block; } .adr-row .adm-row-main { flex: 1 1 auto; } .adr-row .opi-tag { justify-self: start; }
 .adr-valid { border-color: var(--good, #4caf7a); } .adr-bad { border-color: var(--bad, #d0605e); }
+.adr-kind { display: inline-flex; align-items: center; gap: 8px; margin: 4px 0 8px; } .adr-kind select { min-height: 32px; max-width: 100%; }
 #admTell .adm-acts { margin: 8px 0; } #admTell .adm-acts .on { border-color: var(--accent); color: var(--ink); }
 .opi-sec p.opi-peak:first-of-type { margin-top: 0; }
 .opi-day { display: flex; align-items: flex-end; gap: 2px; height: 56px; margin-top: 8px; }
@@ -2814,13 +2823,47 @@ button.fit-aim:focus-visible { outline: 1px solid var(--accent); outline-offset:
 .opi-alt-m { flex-basis: 100%; }
 .opi-alt-fly { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
 .opi-alt-fly > span { display: inline-flex; align-items: center; gap: 4px; }
-/* role marks: one glowing colour a role, the word always there */
+/* role marks: one glowing colour and one shape a role, the word always there. A whole line: it stands on the killmails or in
+   the pilot's own words; a broken line without glow: an estimate (FIRM in app/opintel.js, tests/opmarks.test.js) */
 .opi-neons { display: inline-flex; flex-wrap: wrap; gap: 5px; margin: 0 4px; vertical-align: middle; }
-.opi-neon { --n: #cfd6de; padding: 1px 8px; border: 1px solid var(--n); border-radius: 3px; background: color-mix(in srgb, var(--n) 10%, transparent); color: color-mix(in srgb, var(--n) 78%, #fff);
+.opi-neon { --n: #cfd6de; display: inline-flex; align-items: center; gap: 5px; padding: 1px 8px 1px 6px; border: 1px solid var(--n); border-radius: 3px; background: color-mix(in srgb, var(--n) 10%, transparent); color: color-mix(in srgb, var(--n) 78%, #fff);
   font-size: calc(12px * var(--fz)); font-weight: 600; line-height: 1.5; white-space: nowrap; text-shadow: 0 0 7px var(--n); box-shadow: 0 0 8px color-mix(in srgb, var(--n) 55%, transparent), inset 0 0 7px color-mix(in srgb, var(--n) 28%, transparent); }
-.opi-n-main { --n: #ffffff; } .opi-n-fc { --n: #ffd23f; } .opi-n-media, .opi-n-tube { --n: #b48cff; } .opi-n-capital { --n: #ff4d6d; } .opi-n-titan { --n: #ff3b30; } .opi-n-fax { --n: #38e0b8; } .opi-n-hauler { --n: #d9b98a; } .opi-n-cyno { --n: #2ff3ff; }
-.opi-n-tackle { --n: #ff9f2e; } .opi-n-logi { --n: #3dffa2; } .opi-n-command { --n: #c6ff3d; } .opi-n-ewar { --n: #5f9dff; } .opi-n-bomber { --n: #ff63d8; } .opi-n-covert { --n: #7fd6c2; } .opi-n-rat { --n: #ffb59e; } .opi-n-mine { --n: #9fd0ff; }
+.opi-neon::before { content: ""; flex: none; width: calc(9px * var(--fz)); height: calc(9px * var(--fz)); background: currentColor; clip-path: var(--i); }
+.opi-n-main { --n: #ffffff; --i: polygon(0 100%,0 20%,27% 50%,50% 5%,73% 50%,100% 20%,100% 100%); }
+.opi-n-fc { --n: #ffd23f; --i: polygon(50% 0,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%); }
+.opi-n-media { --n: #b48cff; --i: polygon(10% 0,100% 50%,10% 100%); }
+.opi-n-tube { --n: #e08cff; --i: polygon(10% 0,100% 50%,10% 100%); }
+.opi-n-capital { --n: #ff4d6d; --i: polygon(25% 5%,75% 5%,100% 50%,75% 95%,25% 95%,0 50%); }
+.opi-n-titan { --n: #ff3b30; --i: polygon(50% 0,100% 38%,82% 100%,18% 100%,0 38%); }
+.opi-n-super { --n: #ff5f9e; --i: polygon(0 60%,50% 10%,100% 60%,100% 95%,50% 50%,0 95%); }
+.opi-n-lancer { --n: #ff8f7a; --i: polygon(50% 0,72% 42%,58% 42%,58% 100%,42% 100%,42% 42%,28% 42%); }
+.opi-n-fax { --n: #38e0b8; --i: polygon(40% 0,60% 0,60% 40%,100% 40%,100% 60%,60% 60%,60% 100%,40% 100%,40% 60%,0 60%,0 40%,40% 40%); }
+.opi-n-hauler { --n: #d9b98a; --i: polygon(0 15%,100% 15%,100% 90%,0 90%); }
+.opi-n-jf { --n: #ecd48a; --i: polygon(0 5%,45% 43%,45% 5%,100% 50%,45% 95%,45% 57%,0 95%); }
+.opi-n-cyno { --n: #2ff3ff; --i: polygon(50% 0,60% 40%,100% 50%,60% 60%,50% 100%,40% 60%,0 50%,40% 40%); }
+.opi-n-tackle { --n: #ff9f2e; --i: polygon(20% 0,50% 30%,80% 0,100% 20%,70% 50%,100% 80%,80% 100%,50% 70%,20% 100%,0 80%,30% 50%,0 20%); }
+.opi-n-dic { --n: #ffc061; --i: circle(50%); }
+.opi-n-camp { --n: #ff8a4c; --i: polygon(0 0,100% 0,100% 100%,72% 100%,72% 30%,28% 30%,28% 100%,0 100%); }
+.opi-n-logi { --n: #3dffa2; --i: polygon(33% 0,67% 0,67% 33%,100% 33%,100% 67%,67% 67%,67% 100%,33% 100%,33% 67%,0 67%,0 33%,33% 33%); }
+.opi-n-command { --n: #c6ff3d; --i: polygon(50% 0,100% 50%,72% 50%,72% 100%,28% 100%,28% 50%,0 50%); }
+.opi-n-ewar { --n: #5f9dff; --i: polygon(62% 0,12% 58%,45% 58%,35% 100%,88% 40%,54% 40%); }
+.opi-n-bomber { --n: #ff63d8; --i: polygon(50% 100%,0 30%,25% 0,75% 0,100% 30%); }
+.opi-n-covert { --n: #7fd6c2; --i: polygon(50% 0,100% 50%,50% 100%,0 50%); }
+.opi-n-blops { --n: #8f86ff; --i: polygon(0 0,100% 0,60% 50%,100% 100%,0 100%,40% 50%); }
+.opi-n-gank { --n: #ff5c5c; --i: polygon(0 5%,100% 5%,50% 100%); }
+.opi-n-smart { --n: #ffe66b; --i: polygon(50% 0,60% 26%,85% 15%,74% 40%,100% 50%,74% 60%,85% 85%,60% 74%,50% 100%,40% 74%,15% 85%,26% 60%,0 50%,26% 40%,15% 15%,40% 26%); }
+.opi-n-dps { --n: #cfd6de; --i: polygon(0 32%,60% 32%,100% 50%,60% 68%,0 68%); }
+.opi-n-solo { --n: #a9c3de; --i: polygon(35% 0,65% 0,65% 100%,35% 100%); }
+.opi-n-skirm { --n: #a9c3de; --i: polygon(0 40%,22% 40%,22% 90%,39% 90%,39% 0,61% 0,61% 90%,78% 90%,78% 40%,100% 40%,100% 100%,0 100%); }
+.opi-n-fleet { --n: #a9c3de; --i: polygon(0 55%,14% 55%,14% 88%,22% 88%,22% 25%,36% 25%,36% 88%,43% 88%,43% 0,57% 0,57% 88%,64% 88%,64% 25%,78% 25%,78% 88%,86% 88%,86% 55%,100% 55%,100% 100%,0 100%); }
+.opi-n-rat { --n: #ffb59e; --i: polygon(50% 5%,100% 95%,0 95%); }
+.opi-n-mine { --n: #9fd0ff; --i: polygon(0 45%,50% 8%,100% 45%,85% 58%,60% 38%,60% 100%,40% 100%,40% 38%,15% 58%); }
+.opi-n-main, .opi-n-tackle, .opi-n-logi, .opi-n-command, .opi-n-ewar, .opi-n-covert, .opi-n-dps, .opi-n-camp, .opi-n-rat { border-style: dashed; box-shadow: none; text-shadow: none; }
+.opi-mks { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.opi-mks li { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 8px; min-width: 0; }
+.opi-mks .opi-neons { margin: 0; } .opi-mks .note { overflow-wrap: anywhere; }
 html[data-theme="light"] .opi-neon { color: color-mix(in srgb, var(--n) 30%, #10151b); border-color: color-mix(in srgb, var(--n) 70%, #10151b); background: color-mix(in srgb, var(--n) 26%, transparent); text-shadow: none; box-shadow: 0 0 7px color-mix(in srgb, var(--n) 60%, transparent); }
+html[data-theme="light"] .opi-n-main, html[data-theme="light"] .opi-n-tackle, html[data-theme="light"] .opi-n-logi, html[data-theme="light"] .opi-n-command, html[data-theme="light"] .opi-n-ewar, html[data-theme="light"] .opi-n-covert, html[data-theme="light"] .opi-n-dps, html[data-theme="light"] .opi-n-camp, html[data-theme="light"] .opi-n-rat { box-shadow: none; }
 /* the place of the fight */
 .opi-place { display: flex; flex-wrap: wrap; gap: 6px 12px; margin: 0 0 10px; }
 .opi-place label { display: grid; gap: 2px; min-width: 0; font-size: calc(11.5px * var(--fz)); color: var(--muted); }
@@ -3876,12 +3919,11 @@ html[data-theme="light"] .ws-tag-dta { color: #1c7a48; }
 .mt-w > img { vertical-align: top; }
 .mt-w > .gk-ship { margin-right: 0; }
 .mt-w.gk { margin-right: 4px; vertical-align: -3px; }
-/* CCP's /icon already carries the grade. Keep a transparent tooltip target. */
+/* CCP's /icon carries the grade itself, though not on every hull. Keep a transparent tooltip target. */
 .mt { position: absolute; left: 0; top: 0; width: 32%; height: 32%; min-width: 7px; min-height: 7px; }
-.mt-navy { left: auto; right: 0; width: auto; height: auto; }
-.mt-navy::after { content: "N"; display: block; padding: 1px; color: white; background: #005570;
-  font: 800 max(8px, 1em)/1 system-ui, sans-serif; border-radius: 0 0 0 3px; }
-.mt-navy:not([data-g])::after { font-size: 7px; }
+/* half the navy hulls come without it from the image server (26 of 52 on 2026-12-24), so the game's green corner with
+   the white ring is drawn on all of them; it is solid and larger than CCP's, so a picture that has its own shows only one */
+.mt-navy { min-width: 8px; min-height: 8px; max-width: 32px; max-height: 32px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M0 0H32L0 32z' fill='%2313500e'/%3E%3Ccircle cx='9' cy='9' r='4' fill='none' stroke='%23fff' stroke-width='2.6'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat; }
 
 
 

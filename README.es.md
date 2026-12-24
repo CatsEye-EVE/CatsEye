@@ -7,11 +7,11 @@
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.7.1 · Una pestaña por personaje en Mis activos](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.7.1)**
+**[5.8.0 · 21 roles para informar y nuevas tarjetas de rol](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.8.0)**
 
-- Mis activos tiene ahora una pestaña por personaje: solo su total, evolución, objetos y lugares.
-- El análisis conoce a 61 comandantes de flota más y a 10 pilotos más con canal de EVE.
-- Pequeñas correcciones, como una cantidad 0 que la tasación contaba como 1.
+- Al informar sobre un piloto ya puedes elegir entre 21 roles, como tackle, transportista, carguero de salto o escaramuza, hasta cinco por piloto.
+- 11 tarjetas de rol nuevas junto al nombre, entre ellas solo, escaramuza, dictor / HIC, Black Ops y gatecamper. Línea continua: registro; discontinua: estimación.
+- Las naves Navy llevan la esquina verde del juego en vez de la letra N.
 <!-- release:end -->
 
 Mapa y planificador de rutas gratuito para EVE Online, en el navegador o como app de escritorio. Al trazar una ruta ves los gatecamps y gangs en roaming que hay en ella. Los saltos de capitales paran donde puedes atracar, Thera y Turnur ofrecen el camino corto cuando lo hay, y antes de transportar comparas los cinco hubs comerciales lado a lado.

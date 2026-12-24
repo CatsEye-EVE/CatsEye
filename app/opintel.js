@@ -1047,6 +1047,8 @@
     if (!c.loadScript) return Promise.resolve(null);
     return Promise.resolve(c.loadScript('data/combat.js')).then(function () { return root.WC_COMBAT || null; }, function () { return null; });
   }
+  // where the stargates are, for kills made at one
+  function loadGates(c) { return root.WC_GATES || !c.loadScript ? Promise.resolve() : Promise.resolve(c.loadScript('data/gates.js')).catch(function () { /* that mark is left out */ }); }
   // module names: the app's item tables (data/items.js and the language file), loaded when a fit is shown
   function loadItems(c, lang) {
     if (!c.loadScript) return Promise.resolve();
@@ -1092,11 +1094,19 @@
       both: near.filter(function (d) { return own[d]; }).length, last: Math.max.apply(null, Object.keys(used).map(function (t) { return used[t]; })) };
     return out;
   }
-  // Roles shown as neon marks, the surest first. fc: the Monitor, a hull only fleet commanders fly (all-time record of the
-  // pilot, the killmails read for an alt). media: a channel in their own bio. titan, capital, fax: used lately, each on its
-  // own (capitalProfile). hauler, like the other roles, when it is a third of the sorties.
-  // cyno: fitted on 2+ losses and 30% of them. One role by lost fits and hulls when it is a third of the sorties.
-  // rat, mine: 3+ ships lost while ratting or mining in the last 120 days (pve in app/opcombat.js).
+  /* Roles shown as neon marks, the surest first. fc: the Monitor, a hull only fleet commanders fly (all-time record of the
+     pilot, the killmails read for an alt). media: a channel in their own bio. titan, super, lancer, capital (dreadnoughts and
+     carriers), fax: used lately, each on its own (capitalProfile). cyno: fitted on 2+ losses and 30% of them, or on one when a third of the sorties look like it. dic, blops,
+     jf, gank, smart: by the hull, the weapon or CONCORD on the killmails (KEEP). Then one role by lost fits and hulls when it is a
+     third of the sorties, one word on the size of the fights (solo, skirm, fleet), camp when half of the kills outside wormholes are
+     at stargates, and rat, mine: 3+ ships lost while ratting or mining in the last 120 days (pve in app/opcombat.js).
+     The shares were set on 75 days of public killmails (2026-10-09 to 12-22, 1,999 random pilots with 10+ sorties) and tried on
+     1,349 of them, the first 42 days against the rest: marked solo, 48% of the later kills were alone (others 8%); skirm, 73%
+     with 2 to 9 pilots (34%); fleet, 53% with 30+ (14%); dic, 41% of the later sorties (3%); blops, 27% (1%); smart, 16% of the
+     later days (1%); gank, 88% lost a ship to CONCORD again (3%). why, when given, takes what each mark stands on: [kind, n, of]. */
+  var KEEP = { dic: [3, 0.2], blops: [3, 0.1], smart: [2, 0.2], gank: 3, solo: [5, 1 / 3], skirm: [10, 0.75], fleet: [10, 0.5], camp: [10, 0.5] };
+  // what stands on the killmails or in the pilot's own words; the other marks are estimates and drawn with a broken line
+  var FIRM = { fc: 1, media: 1, tube: 1, capital: 1, titan: 1, 'super': 1, lancer: 1, fax: 1, cyno: 1, dic: 1, blops: 1, bomber: 1, jf: 1, hauler: 1, gank: 1, smart: 1, solo: 1, skirm: 1, fleet: 1, mine: 1 };
   var MONITOR = 45534, FLAG = 1972;
   // Every killmail of the pilot in or with a Monitor (owner, 2026-12-23: "모니터 타고 몇번 출격했었다 이런게 있어야하지않나"): one
   // request of a few rows. The pages read otherwise reach back some hundred killmails, the all-time totals name ten hulls.
@@ -1115,8 +1125,12 @@
       r.fcLog = o;
     }).catch(function () { /* the all-time totals decide */ });
   }
-  function marksOf(CB, id, kms, losses, roles, types, more, pv) {
-    var out = [], M = root.WCMbx, every = kms.concat(losses.filter(function (k) { return k && k.victim && k.victim.character_id === id; })), own = more.own[id] || {}, lost = 0, flew = 0;
+  var CAPS = { titan: [30], 'super': [659], lancer: [4594], capital: [485, 547], fax: [1538] };
+  function lastIn(kms, id, types, gs) {
+    return kms.reduce(function (t, k) { return k.killmail_time > t && [k.victim || {}].concat(k.attackers || []).some(function (a) { return a.character_id === id && gs.indexOf(types.group(a.ship_type_id)) >= 0; }) ? k.killmail_time : t; }, '').slice(0, 10);
+  }
+  function marksOf(CB, id, kms, losses, roles, types, more, pv, why) {
+    var out = [], W = why || {}, M = root.WCMbx, every = kms.concat(losses.filter(function (k) { return k && k.victim && k.victim.character_id === id; })), own = more.own[id] || {}, lost = 0, flew = 0;
     if (id === more.id && more.st) {
       lost = ((more.st.groups || {})[FLAG] || {}).shipsLost || 0;
       (more.st.topAllTime || []).forEach(function (t) { if (t.type === 'ship') (t.data || []).forEach(function (x) { if (x.shipTypeID === MONITOR) flew = x.kills; }); });
@@ -1126,21 +1140,36 @@
       if (id !== more.id && (k.attackers || []).some(function (a) { return a.character_id === id && a.ship_type_id === MONITOR; })) flew++;
     });
     var log = id === more.id && more.fcLog;
-    if (log ? log.lost || log.kills >= 3 : lost || flew >= (id === more.id ? 10 : 3)) out.push('fc');
-    if (own.media) out.push('media');
+    if (log ? log.lost || log.kills >= 3 : lost || flew >= (id === more.id ? 10 : 3)) { out.push('fc'); W.fc = ['fc']; }
+    if (own.media) { out.push('media'); W.media = ['bio']; }
     var cap = CB.capitalProfile(every, id, types, Date.now() / 1000);
     if (cap.capital && cap.strength !== 'old') {
-      var K = { titan: 0, capital: 0, fax: 0 }, seen = Object.keys(K);
+      var K = { titan: 0, 'super': 0, lancer: 0, capital: 0, fax: 0 }, seen = Object.keys(K);
       Object.keys(cap.kindScore).forEach(function (k) { K[K[k] == null ? 'capital' : k] += cap.kindScore[k]; });
       var clear = seen.filter(function (k) { return K[k] >= 1; });   // the least that counts as lately; when only all of them together do, the one used most
-      out = out.concat(clear.length ? clear : seen.sort(function (a, b) { return K[b] - K[a]; }).slice(0, 1));
+      clear = clear.length ? clear : seen.sort(function (a, b) { return K[b] - K[a]; }).slice(0, 1);
+      clear.forEach(function (k) { W[k] = ['cap', lastIn(every, id, types, CAPS[k])]; });
+      out = out.concat(clear);
     }
+    var sorties = (id === more.id && more.S) || CB.sorties(CB.records(kms, id, types)), gone = id === more.id && more.st ? (more.st.groups || {})[902] : null;
+    var hulls = function (gs) { return sorties.filter(function (x) { return gs.indexOf(types.group(x.hull)) >= 0; }).length; };
+    var add = function (k, n, of, kind) { var R = KEEP[k]; if (n >= R[0] && n >= R[1] * of) { out.push(k); W[k] = [kind, n, of]; return true; } return false; };
+    var T = CB.traces(every, id, types), N = T.k;
     var f = M && M.roles ? M.roles(every, id, { group: types.group }) : { roles: [], losses: 0 }, sh = {};
     ((roles && roles.shares) || []).forEach(function (x) { sh[x.role] = x.share; });
-    if (sh.cyno >= 1 / 3 || f.roles.some(function (x) { return x.role === 'cyno' && x.n >= 2 && x.n >= 0.3 * f.losses; })) out.push('cyno');
-    var main = Object.keys(sh).filter(function (k) { return ['dps', 'other', 'capital', 'titan', 'fax', 'cyno'].indexOf(k) < 0 && sh[k] >= 1 / 3; }).sort(function (a, b) { return sh[b] - sh[a]; })[0];
-    if (main) out.push(main); else if (!out.length && sh.dps >= 0.5) out.push('dps');
-    return out.concat(['rat', 'mine'].filter(function (k) { return pv && pv[k] && pv[k].n >= CB.PVE.mark; }));
+    if ((T.cyno && sh.cyno >= 1 / 3) || f.roles.some(function (x) { return x.role === 'cyno' && x.n >= 2 && x.n >= 0.3 * f.losses; })) { out.push('cyno'); W.cyno = ['cyno', T.cyno || 0]; }
+    add('blops', hulls([898]), sorties.length, 'sortie');
+    var dic = add('dic', hulls([541, 894]), sorties.length, 'sortie');
+    if (T.jf || (gone && gone.shipsLost)) { out.push('jf'); W.jf = ['jf', (gone && gone.shipsLost) || T.jf]; }
+    if (T.gank >= KEEP.gank) { out.push('gank'); W.gank = ['gank', T.gank]; }
+    add('smart', T.smart || 0, T.all || 0, 'smart');
+    var skip = ['dps', 'other', 'capital', 'titan', 'fax', 'cyno'].concat(dic ? 'tackle' : [], out.indexOf('jf') >= 0 ? 'hauler' : [], out.indexOf('blops') >= 0 ? 'covert' : []);
+    var main = Object.keys(sh).filter(function (k) { return skip.indexOf(k) < 0 && sh[k] >= 1 / 3; }).sort(function (a, b) { return sh[b] - sh[a]; })[0];
+    if (!main && !out.length && sh.dps >= 0.5) main = 'dps';
+    if (main) { out.push(main); W[main] = ['role', Math.round(sh[main] * 100)]; }
+    if (!add('solo', N.solo, N.n, 'solo') && !add('skirm', N.small, N.n, 'small')) add('fleet', N.big, N.n, 'big');
+    add('camp', N.gate, N.ks, 'gate');
+    return out.concat(['rat', 'mine'].filter(function (k) { if (!(pv && pv[k] && pv[k].n >= CB.PVE.mark)) return false; W[k] = [k, pv[k].n, CB.PVE.days]; return true; }));
   }
   // the groups the wormhole card names, those who live there first
   function holeGroups(d) {
@@ -1152,10 +1181,11 @@
     var CB = root.WCCombat;
     if (!CB) return Promise.resolve(r);
     var whs = (r.systems || []).some(function (x) { return isWh(x[0]); });
-    return Promise.all([loadPack(c), whs ? daily(c, function () { return 'holes'; }) : null, whs && !root.WC_WH && c.loadScript ? Promise.resolve(c.loadScript('data/wh.js')).catch(function () { /* the class is optional */ }) : null]).then(function (got) {
+    return Promise.all([loadPack(c), whs ? daily(c, function () { return 'holes'; }) : null, whs && !root.WC_WH && c.loadScript ? Promise.resolve(c.loadScript('data/wh.js')).catch(function () { /* the class is optional */ }) : null, r.kind === 'character' ? loadGates(c) : null]).then(function (got) {
       var P = got[0], HF = got[1] && got[1].h, items = (P && P.items) || {};
       var types = { group: function (ty) { var g = ships && ships.group(ty); if (g) return g; var x = items[ty]; return x ? x[0] : 0; },
         cat: function (ty) { var x = items[ty]; return x ? x[1] : (ships && ships.group(ty) ? 6 : 0); } };
+      if (root.WC_GATES) types.gate = CB.gateTest(root.WC_GATES);
       var d = r.duet = { g: groupKey(r), pack: P ? String(P.made || '').slice(0, 10) : '' }, seen = {}, mine = [];
       (Array.isArray(kms) ? kms : []).concat((more && more.older) || [], losses || []).forEach(function (k) { if (k && k.killmail_id && !seen[k.killmail_id]) { seen[k.killmail_id] = 1; mine.push(k); } });
       if (r.kind === 'character') {
@@ -1169,9 +1199,9 @@
         if (P && P.next && recs.length >= 10) d.nextReady = { recs: recs, now: now };
         d.cap = CB.capitalProfile(mine, r.id, types, Date.now() / 1000);
         var alts = (r.mbx && r.mbx.alts) || [];
-        more = more || { own: {}, full: {} }; more.id = r.id;
+        more = more || { own: {}, full: {} }; more.id = r.id; more.S = S; r.why = {};
         d.pve = CB.pve(mine, r.id, types, now);
-        r.marks = marksOf(CB, r.id, year, [], d.roles, types, more, d.pve);
+        r.marks = marksOf(CB, r.id, year, [], d.roles, types, more, d.pve, r.why);
         if (alts.length && more.all) {
           var once = {}, every = more.all.filter(function (k) { return k && k.killmail_id && !(k.zkb && k.zkb.npc) && !once[k.killmail_id] && (once[k.killmail_id] = 1); });
           alts.slice(0, ALT_LIST).forEach(function (x) {
@@ -1522,10 +1552,19 @@
   // the pilot's own role marks beside the name; "Tackle alt" when somebody else looks like the main
   function headMarks(r) {
     if (r.kind !== 'character') return '';
-    var m = (r.marks || []).slice();
-    if (root.WCKnown) m = root.WCKnown.join(r.id, m);
-    var main = mainId(r);
-    return neon(main === r.id ? ['main'].concat(m) : m, main && main !== r.id);
+    var m = ownMarks(r), main = mainId(r);
+    return neon(main === r.id ? ['main'].concat(m) : m, main && main !== r.id, 6);
+  }
+  function ownMarks(r) { var m = (r.marks || []).slice(); return root.WCKnown ? root.WCKnown.join(r.id, m) : m; }
+  // every mark of the pilot with what it stands on, and whether that is a record or an estimate
+  function markRows(r) {
+    var W = r.why || {}, SAY = { fc: ['fc'], media: ['bio'], tube: ['bio'] };
+    return ownMarks(r).filter(function (k) { return k !== 'rat' && k !== 'mine'; }).map(function (k) {   // those two have their own lines below
+      var w = W[k] || SAY[k], n = w && w.slice(1).map(function (x) { return typeof x === 'number' ? fmtN(x) : x; });
+      if (!w || (w[0] === 'cyno' && !w[1])) return '';
+      if (w[0] === 'cap') n = [dayS(w[1])];
+      return '<li>' + neon([k]) + '<span class="opi-tag' + (FIRM[k] ? '' : ' opi-guess') + '">' + esc(T(FIRM[k] ? 'opi.mk.rec' : 'opi.est')) + '</span><span class="note">' + esc(T.apply(null, ['opi.mk.' + w[0]].concat(n))) + '</span></li>';
+    }).join('');
   }
   function headHtml(r) {
     var img = r.kind === 'character' ? 'characters/' + r.id + '/portrait?size=64' : (r.kind === 'corporation' ? 'corporations/' : 'alliances/') + r.id + '/logo?size=64';
@@ -1646,6 +1685,8 @@
       var rt = sum(r.roles.map(function (x) { return x[1]; }));
       h += '<div class="fac-sub">' + esc(T('opi.roles', fmtN(F.wideK || F.kf || 0))) + '</div><div class="opi-tags">' + r.roles.map(function (x) { return '<span class="opi-tag">' + esc(T('opi.r.' + x[0])) + ' <b>' + pct(x[1] / rt) + '</b></span>'; }).join('') + '</div>';
     }
+    var mk = r.kind === 'character' ? markRows(r) : '';
+    if (mk) { h += '<div class="fac-sub">' + esc(T('opi.mk.t')) + '</div><ul class="opi-mks">' + mk + '</ul>'; help.push(T('opi.mk.note')); }
     var pv = r.duet && r.duet.pve, PV = root.WCCombat && root.WCCombat.PVE;
     if (pv && PV && (pv.rat || pv.mine)) {
       ['rat', 'mine'].forEach(function (k) {
@@ -2088,9 +2129,10 @@
   function face(id) { return '<img class="opi-ic" src="https://images.evetech.net/characters/' + (+id) + '/portrait?size=32" width="18" height="18" alt="" loading="lazy">'; }
   // a pilot's estimated alts one per line, each with how sure and why; the likely ones (2+ reasons) first
   // role marks; alt: named as an alt's ("Tackle alt")
-  function neon(list, alt) {
-    return (list || []).length ? '<span class="opi-neons">' + list.slice(0, 4).map(function (k) {
-      var n = T('opi.nb.' + k); return '<span class="opi-neon opi-n-' + k + '">' + esc(alt && !/^(main|fc|media|tube)$/.test(k) ? T('opi.nb.alt', n) : n) + '</span>';
+  var NO_ALT = { main: 1, fc: 1, media: 1, tube: 1, solo: 1, skirm: 1, fleet: 1, gank: 1, camp: 1, smart: 1 };
+  function neon(list, alt, max) {
+    return (list || []).length ? '<span class="opi-neons">' + list.slice(0, max || 4).map(function (k) {
+      var n = T('opi.nb.' + k); return '<span class="opi-neon opi-n-' + k + '" title="' + esc(T(FIRM[k] ? 'opi.mk.rec' : 'opi.est')) + '">' + esc(alt && !NO_ALT[k] ? T('opi.nb.alt', n) : n) + '</span>';
     }).join('') + '</span>' : '';
   }
   // the marks of one of the pilot's other characters: "Main", "Tackle alt", or only "Tackle" while the main is not known
@@ -2816,7 +2858,7 @@
   }
 
   var part = function (f) { return function (r) { var o = S.c; S.c = o || { t: function (k) { return k; }, lang: function () { return 'en'; } }; try { return f(r, shipTable()); } finally { S.c = o; } }; };
-  root.WCOpIntel = { FLY: FLY, likely: part(likely), flyMore: part(flyMore), flyCover: part(flyCover), shipTable: shipTable, disown: disown, marksOf: marksOf,   // the analysis of a whole local uses these (app/oplocal.js)
+  root.WCOpIntel = { FLY: FLY, likely: part(likely), flyMore: part(flyMore), flyCover: part(flyCover), shipTable: shipTable, disown: disown, marksOf: marksOf, FIRM: FIRM,   // the analysis of a whole local uses these (app/oplocal.js)
     mount: mount, open: open, tiers: tiers, gem: gem, GEM: GEM, setLang: function () { draw(); }, analyze: analyze, estimate: estimate, crewOf: crewOf, altPages: altPages, named: named, companions: companions, nearOf: nearOf, neighbours: neighbours, mainOf: mainOf, mainFacts: mainFacts, pilotFights: pilotFights, foesOf: foesOf, helpOf: helpOf, DEEP: DEEP, DEEP_TEST: DEEP_TEST, fetchReport: fetchReport, deepen: deepen, owners: owners, ownerIds: ownerIds, risk: risk, skill: skill, hours: hours, styles: styles,
     candidates: candidates, resolve: resolve, clean: clean, gate: gate, spend: spend, LIMIT: LIMIT, TIERS: TIERS, WORTH: WORTH, HOLD: HOLD, LOCAL: LOCAL, wanted: wanted, day: day, untilReset: untilReset, shared: shared, shareMessage: function (r, c) { S.c = S.c || c; return shareMessage(r); },
     render: function (r, c) { var o = S.c; S.c = c; try { return r.shared ? sharedHtml(r) : reportHtml(r); } finally { S.c = o; } } };

@@ -758,8 +758,11 @@
             if (im) x.drawImage(im, X, Y, S, S);
             else txt(name.slice(0, 3), X + S/2, Y + 29, 14, CARD.muted, {align:'center',max:S-4});
             if (a.isNavy && a.isNavy(t.ship)) {
-              box(X + S - 15, Y, 15, 15, 2, '#005570');
-              txt('N', X + S - 7.5, Y + 12, 12, '#fff', {bold:true,align:'center'});
+              // the game's green corner with the white ring, as .mt-navy in map.css
+              x.fillStyle = '#13500e';
+              x.beginPath(); x.moveTo(X, Y); x.lineTo(X + 16, Y); x.lineTo(X, Y + 16); x.closePath(); x.fill();
+              x.strokeStyle = '#fff'; x.lineWidth = 1.3;
+              x.beginPath(); x.arc(X + 4.5, Y + 4.5, 2, 0, Math.PI * 2); x.stroke();
             }
             if (t.lost) {
               x.strokeStyle = CARD.s1; x.lineWidth = 2;

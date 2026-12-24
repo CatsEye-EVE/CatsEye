@@ -2,6 +2,29 @@
  "v": 1,
  "patches": [
   {
+   "v": "5.8.0",
+   "date": "2026-12-24",
+   "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.8.0",
+   "title": {
+    "ko": "역할 제보 21종과 새 역할 카드",
+    "en": "Report 21 roles, and new role cards",
+    "ru": "21 роль для сообщений и новые метки ролей",
+    "ja": "21種類の役割を報告、役割カードも追加",
+    "de": "21 Rollen zum Melden und neue Rollenkarten",
+    "es": "21 roles para informar y nuevas tarjetas de rol",
+    "fr": "21 rôles à signaler et de nouvelles cartes de rôle"
+   },
+   "text": {
+    "ko": "· 분석기 제보하기에서 태클러, 운송러, 점프 프레이터, 스커미쉬 등 역할 21가지를 고를 수 있습니다. 한 파일럿에 5개까지입니다.\n· 이름 옆 역할 카드에 솔로, 스커미쉬, 딕터·힉터, 블랙옵스, 게이트캠프 등 11종을 더했습니다. 실선은 기록, 점선은 추정입니다.\n· 네이비 함선 표시를 N 글자 대신 게임과 같은 녹색 모서리로 바꿨습니다.",
+    "en": "· When you report a pilot, you can now pick from 21 roles, such as tackler, hauler, jump freighter or skirmisher, up to five for a pilot.\n· 11 new role cards beside a pilot's name, among them solo, skirmisher, dictor / HIC, black ops and gate camper. A solid line is a record, a broken line an estimate.\n· Navy ships carry the game's green corner instead of the letter N.",
+    "ru": "· Сообщая о пилоте, теперь можно выбрать из 21 роли: таклер, перевозчик, джамп-фрейтер, скирмиш и другие, до пяти на пилота.\n· 11 новых меток роли рядом с именем: соло, малая группа, диктор / хик, Black Ops, кемпер ворот и другие. Сплошная линия — запись, пунктир — оценка.\n· Корабли Navy отмечены зелёным уголком, как в игре, а не буквой N.",
+    "ja": "· パイロットの報告で、タックラー、運び屋、ジャンプフレイター、スカーミッシュなど21種類の役割を選べます。1人につき5つまでです。\n· 名前の横の役割カードに、ソロ、スカーミッシュ、ディクター・HIC、ブラックオプス、ゲートキャンパーなど11種類を加えました。実線は記録、破線は推定です。\n· 海軍仕様の艦船の印を、Nの文字からゲームと同じ緑の角に変えました。",
+    "de": "· Beim Melden eines Piloten stehen jetzt 21 Rollen zur Wahl, etwa Tackler, Transporter, Sprungfrachter oder Skirmisher, bis zu fünf je Pilot.\n· 11 neue Rollenkarten neben dem Namen, darunter Solo, Kleingruppe, Dictor / HIC, Black Ops und Gatecamper. Durchgezogene Linie: Aufzeichnung, gestrichelt: Schätzung.\n· Navy-Schiffe tragen die grüne Ecke aus dem Spiel statt des Buchstabens N.",
+    "es": "· Al informar sobre un piloto ya puedes elegir entre 21 roles, como tackle, transportista, carguero de salto o escaramuza, hasta cinco por piloto.\n· 11 tarjetas de rol nuevas junto al nombre, entre ellas solo, escaramuza, dictor / HIC, Black Ops y gatecamper. Línea continua: registro; discontinua: estimación.\n· Las naves Navy llevan la esquina verde del juego en vez de la letra N.",
+    "fr": "· Pour signaler un pilote, vous avez maintenant le choix entre 21 rôles, comme tackleur, transporteur, jump freighter ou escarmouche, jusqu’à cinq par pilote.\n· 11 nouvelles cartes de rôle à côté du nom, dont solo, escarmouche, dictor / HIC, Black Ops et gatecampeur. Trait plein : archives ; trait pointillé : estimation.\n· Les vaisseaux Navy portent le coin vert du jeu au lieu de la lettre N."
+   }
+  },
+  {
    "v": "5.7.1",
    "date": "2026-12-24",
    "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.7.1",

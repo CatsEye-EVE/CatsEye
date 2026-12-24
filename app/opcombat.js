@@ -525,6 +525,68 @@
     return out;
   }
 
-  return { PVE: PVE, pve: pve, comesAlong: comesAlong, isCapital: function (g) { return !!CAP[g]; }, prior: prior, regionKey: regionKey, fitRole: fitRole, pilotRoles: pilotRoles, contrib: contrib, weightOf: weightOf, records: records, sorties: sorties, sortieHulls: sortieHulls, nextSortie: nextSortie, capitalProfile: capitalProfile, holeCapitalPilots: holeCapitalPilots, to100: to100, CAP_GROUP: { titan: 30, super: 659, carrier: 547, dread: 485, fax: 1538, lancer: 4594 }, matchDoctrine: matchDoctrine, threats: threats, whoAt: whoAt, relation: relation, pilotFits: pilotFits, flagsOf: flagsOf, slots: slots, rackOf: rackOf, isCharge: isCharge, SCRAM: SCRAM, tankOf: tankOf,
+  /* ---- what the killmails show of each role (the report form, the role marks, tools/reports-lab.js) ----
+     A day counts once for a role, however many killmails it left (the day turns at downtime). kinds: tackle (an interceptor,
+     interdictor or heavy interdictor, a scrambler, disruptor or web on the killmail, or lost on a small hull), dic (the two
+     interdictors), boost (lost with a command burst fitted; the hull alone is no proof, some fleets fly command ships for
+     their damage), logi (a logistics hull, or lost with two remote repairers), ewar
+     (recon or electronic attack ship, or lost with two e-war modules), bomber, blops, cyno (lost with one in a high slot),
+     scout (covert ops, or lost with a probe launcher and at most one gun), haul (an industrial, transport or freighter), jf
+     (a jump freighter), gank (lost a ship to CONCORD), smart (a smartbomb did it). all: days with a killmail of players.
+     k: kills, counted one by one: n, solo (alone), small (2 to 9 pilots), big (30 or more), ks (outside wormholes) and gate
+     (of those, within 300 km of a stargate; only with types.gate, see gateTest) */
+  var CONCORD = 1000125, CYNO_FIT = 658, BURST = 1770, BIG = 30, AT_GATE = 3e5;
+  var T_HULL = { 831: ['tackle'], 541: ['tackle', 'dic'], 894: ['tackle', 'dic'], 832: ['logi'], 1527: ['logi'], 833: ['ewar'], 906: ['ewar'], 893: ['ewar'], 834: ['bomber'], 898: ['blops'], 830: ['scout'],
+    28: ['haul'], 380: ['haul'], 1202: ['haul'], 513: ['haul'], 902: ['haul', 'jf'] };
+  function fitTraces(v, types) {
+    var w = 0, rem = 0, ew = 0, tk = 0, probe = 0, out = [], cmd = 0, cy = 0;
+    (v.items || []).forEach(function (it) {
+      if (!(it.flag >= 11 && it.flag <= 34)) return;
+      var g = types.group(it.item_type_id);
+      if (R_WEAPON[g]) w++; if (R_REMOTE[g]) rem++; if (R_EWAR[g]) ew++; if (R_TACKLE[g]) tk++; if (g === 481) probe++; if (g === BURST) cmd++; if (g === CYNO_FIT && it.flag >= 27) cy++;
+    });
+    if (tk && R_SMALL[types.group(v.ship_type_id)]) out.push('tackle');
+    if (cmd) out.push('boost'); if (rem >= 2) out.push('logi'); if (ew >= 2) out.push('ewar'); if (cy) out.push('cyno'); if (probe && w <= 1) out.push('scout');
+    return out;
+  }
+  // G: data/gates.js. Whether a killmail happened at a stargate: zKillboard names the nearest object, which can be far away
+  function gateTest(G) {
+    var at = {}, id = 0, g = (G && G.g) || [], i;
+    for (i = 0; i + 4 < g.length; i += 5) { id += g[i]; at[id] = i; }
+    return function (k) {
+      var x = at[(k.zkb || {}).locationID], p = (k.victim || {}).position, a, b, c;
+      if (x == null || !p) return false;
+      a = p.x - g[x + 2] * G.u; b = p.y - g[x + 3] * G.u; c = p.z - g[x + 4] * G.u;
+      return a * a + b * b + c * c <= AT_GATE * AT_GATE;
+    };
+  }
+  function traces(kms, charId, types) {
+    var D = {}, seen = {}, out = { k: { n: 0, solo: 0, small: 0, big: 0, ks: 0, gate: 0 } }, K = out.k;
+    (kms || []).forEach(function (k) {
+      var t = k && Date.parse(k.killmail_time) / 1000, v = (k && k.victim) || {}, day, me, put, n, z = (k && k.zkb) || {};
+      if (!t || seen[k.killmail_id]) return;
+      seen[k.killmail_id] = 1; day = Math.floor((t - 39600) / DAYS);
+      put = function (r) { (D[r] = D[r] || {})[day] = 1; };
+      if (v.character_id === charId) {
+        if (SKIP_G[types.group(v.ship_type_id)]) return;
+        if ((k.attackers || []).some(function (a) { return a.corporation_id === CONCORD; })) put('gank');
+        (T_HULL[types.group(v.ship_type_id)] || []).concat(fitTraces(v, types)).forEach(put);
+        if (!z.npc) put('all');
+        return;
+      }
+      if (z.npc) return;
+      n = 0; (k.attackers || []).forEach(function (a) { if (a.character_id) n++; if (a.character_id === charId) me = a; });
+      if (!me || SKIP_G[types.group(me.ship_type_id)]) return;
+      put('all'); K.n++; if (n === 1) K.solo++; else if (n <= SMALL) K.small++; else if (n >= BIG) K.big++;
+      if (!isWh(k.solar_system_id)) { K.ks++; if (types.gate && types.gate(k)) K.gate++; }
+      (T_HULL[types.group(me.ship_type_id)] || []).forEach(put);
+      var g = types.group(me.weapon_type_id);
+      if (g === 52 || g === 65) put('tackle'); if (g === 72) put('smart');
+    });
+    Object.keys(D).forEach(function (r) { out[r] = Object.keys(D[r]).length; });
+    return out;
+  }
+
+  return { traces: traces, gateTest: gateTest, PVE: PVE, pve: pve, comesAlong: comesAlong, isCapital: function (g) { return !!CAP[g]; }, prior: prior, regionKey: regionKey, fitRole: fitRole, pilotRoles: pilotRoles, contrib: contrib, weightOf: weightOf, records: records, sorties: sorties, sortieHulls: sortieHulls, nextSortie: nextSortie, capitalProfile: capitalProfile, holeCapitalPilots: holeCapitalPilots, to100: to100, CAP_GROUP: { titan: 30, super: 659, carrier: 547, dread: 485, fax: 1538, lancer: 4594 }, matchDoctrine: matchDoctrine, threats: threats, whoAt: whoAt, relation: relation, pilotFits: pilotFits, flagsOf: flagsOf, slots: slots, rackOf: rackOf, isCharge: isCharge, SCRAM: SCRAM, tankOf: tankOf,
     M: M, TH: TH };
 });
