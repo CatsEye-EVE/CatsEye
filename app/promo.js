@@ -300,7 +300,8 @@
     };
     s.pick = function () {
       var day = utcDay(), lang = o.lang(), closed = kind === 'notice' ? closedIds() : [];
-      var next = kind === 'promo' ? data.items.filter(function (b) { return usable(b, lang, day); })
+      // a member may switch the banners off (app/map.js); notices are not banners and always show
+      var next = kind === 'promo' ? o.off && o.off() ? [] : data.items.filter(function (b) { return usable(b, lang, day); })
         : data.notices.filter(function (n) { return noticeOk(n, lang, day); });
       // somebody on the map for the first time knows no older version: what changed in it stays folded
       if (kind === 'notice' && o.fresh && next.length) { o.fresh = false; closed = next.map(noticeId); o.save('noticeClosed', closed); }
@@ -486,7 +487,7 @@
       }).catch(function () { /* keep what is shown */ });
   }
 
-  // opt: {el, notice, below, t, lang: () => code, load, save, srcs: banners.json addresses tried in order (pictures resolve beside the one read), site: base for data/patches.json,
+  // opt: {el, notice, below, off: () => true where no banner is to be shown, t, lang: () => code, load, save, srcs: banners.json addresses tried in order (pictures resolve beside the one read), site: base for data/patches.json,
   //   onVersion: (v) => the newest version, at every look (about every RECHECK), who: () => logged-in character {id, name} or null, login: () => open the login, onWho: (f) => call f when who changes}
   function init(opt) {
     o = opt;
@@ -513,8 +514,9 @@
     setInterval(function () { if (!document.hidden) fetchList(); }, RECHECK);
   }
   function setLang() { if (o && strips.length) pickAll(); }
+  function refresh() { if (o && strips.length) strips[0].pick(); }   // the answer of off() may have changed
   function report(k) { return strips.some(function (x) { return x.report && x.report(k); }); }
 
-  root.WCPromo = { current: function () { return release; }, releaseNotice: releaseNotice, mergeNotices: mergeNotices, init: init, setLang: setLang, report: report, usable: usable, stay: stay, noticeOk: noticeOk, noticeLang: noticeLang, patchOk: patchOk, reportFields: reportFields, repKey: repKey };
+  root.WCPromo = { current: function () { return release; }, releaseNotice: releaseNotice, mergeNotices: mergeNotices, init: init, setLang: setLang, refresh: refresh, report: report, usable: usable, stay: stay, noticeOk: noticeOk, noticeLang: noticeLang, patchOk: patchOk, reportFields: reportFields, repKey: repKey };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.WCPromo;
 })(typeof window !== 'undefined' ? window : globalThis);

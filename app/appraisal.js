@@ -695,7 +695,7 @@
   function show() { if (el) paint(); }
 
   var pub = { count: count, parse: parse, merge: merge, best5: best5, reaches: reaches, bookOf: bookOf, fill: fill, unit: unit, totals: totals, trend: trend, reprocess: reprocess, cheapest: cheapest, plan: plan,
-    payload: payload, fromPayload: fromPayload, YIELD: YIELD, CLASSES: CLASSES, MARKETS: MARKETS, init: init, show: show, setLang: setLang, open: open };
+    payload: payload, fromPayload: fromPayload, YIELD: YIELD, CLASSES: CLASSES, MARKETS: MARKETS, init: init, show: show, setLang: setLang, open: open, reload: function () { if (el) { loadCfg(); setLang(); } } };
   if (typeof module !== 'undefined' && module.exports) module.exports = pub;
   root.WCAppraisal = pub;
 }(typeof window !== 'undefined' ? window : globalThis));

@@ -68,10 +68,11 @@
   // nothing of the map kept here yet: the first time on it (the About page keeps its visit and the language)
   var FRESH = (function () { try { for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (/^wcmap:/.test(k) && !/^wcmap:(welcome|lang|about)$/.test(k)) return false; } return true; } catch (e) { return false; } })();
   function load(key, def) { try { var v = localStorage.getItem('wcmap:' + key); return v == null ? def : JSON.parse(v); } catch (e) { return def; } }
-  var unsavedDisplay = new Set();
+  var unsavedDisplay = new Set(), syncSaved = null;   // syncSaved(key): the sync is on (app/sync.js)
   function save(key, v) {
     var failed = false;
     try { localStorage.setItem('wcmap:' + key, JSON.stringify(v)); } catch (e) { failed = true; }
+    if (syncSaved) syncSaved(key);
     if (!/^(hideUi|layers|mode|mapFps|dense|menuFold|sheetFold)$/.test(key)) return;
     if (failed) unsavedDisplay.add(key); else unsavedDisplay.delete(key);
     var warning = $('mapSaveWarn');
@@ -3510,8 +3511,8 @@
     var on = !!(followSet && followSet[id]);
     return '<button type="button" class="link fo-btn" data-fo="' + (+id) + '" data-fo-kind="' + esc(kind) + '" aria-pressed="' + on + '">' + esc(t(on ? 'fo.unfollow' : 'fo.follow')) + '</button>';
   }
-  function followSave() {
-    save('follows', follows);
+  function followSave(kept) {   // kept: as it was just read
+    if (!kept) save('follows', follows);
     followSet = follows.length ? {} : null;
     follows.forEach(function (f) { followSet[f.id] = 1; });
     gcRun();
@@ -3777,12 +3778,8 @@
     });
   }
 
-  function liveInit() {
-    var n = load('names', {});
-    esiNames = {};
-    Object.keys(n && typeof n === 'object' ? n : {}).forEach(function (id) { if (n[id] && typeof n[id].n === 'string') esiNames[id] = n[id]; });
-    var tk = load('tickers', {});
-    tickers = tk && typeof tk === 'object' ? tk : {};
+  // tracked names and the alerts of the live window as they are kept
+  function followRead() {
     var fl = load('follows', []);
     follows = (Array.isArray(fl) ? fl : []).filter(function (f) { return f && f.id > 0 && FO_KINDS.indexOf(f.kind) >= 0; }).slice(0, FOLLOW_ALL)
       .map(function (f, n) { return { id: +f.id, kind: f.kind, name: String(f.name || ''), c: hexColor(f.c) || FOLLOW_PAL[n % FOLLOW_PAL.length] }; });
@@ -3790,9 +3787,19 @@
     if (follows.length) { followSet = {}; follows.forEach(function (f) { followSet[f.id] = 1; }); }
     followAlert = load('foAlert', false) === true;
     fightAlert = load('fightAlert', false) === true;
-    var fm = load('fightMin', null);
+    var fm = load('fightMin', null); fightMin = { s: 30, i: 20e9 };
     if (fm && FIGHT_SHIPS.indexOf(fm.s) >= 0) fightMin.s = fm.s;
     if (fm && FIGHT_ISK.indexOf(fm.i) >= 0) fightMin.i = fm.i;
+    var picked = function (k, d) { var n = +load(k, d); return window.WCIntelAlerts.RANGES.indexOf(n) >= 0 ? n : d; };
+    foRange = picked('foRange', 0); nearRange = picked('nearRange', 3);
+  }
+  function liveInit() {
+    var n = load('names', {});
+    esiNames = {};
+    Object.keys(n && typeof n === 'object' ? n : {}).forEach(function (id) { if (n[id] && typeof n[id].n === 'string') esiNames[id] = n[id]; });
+    var tk = load('tickers', {});
+    tickers = tk && typeof tk === 'object' ? tk : {};
+    followRead();
     liveTab = ['fights', 'gangs', 'kills'].indexOf(load('liveTab', 'fights')) >= 0 ? load('liveTab', 'fights') : 'fights';
     $('liveBox').addEventListener('click', liveClick);
     $('livePop').addEventListener('click', livePopClick);
@@ -3820,8 +3827,6 @@
     });
     $('followGo').addEventListener('click', function () { followAdd($('followIn').value); });
     $('followIn').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); followAdd($('followIn').value); } });
-    var picked = function (k, d) { var n = +load(k, d); return window.WCIntelAlerts.RANGES.indexOf(n) >= 0 ? n : d; };
-    foRange = picked('foRange', 0); nearRange = picked('nearRange', 3);
     $('foRange').addEventListener('change', function () { foRange = +this.value; save('foRange', foRange); });
     $('foManyGo').addEventListener('click', function () { followMany($('foManyIn').value); });
     $('foManyCopy').addEventListener('click', followCopy);
@@ -6441,6 +6446,7 @@
     if (adminOn && window.WCAdmin) window.WCAdmin.setLang();
     if (drawReady) window.WCDraw.setLang();
     if (window.WCPromo) window.WCPromo.setLang();
+    if (window.WCSyncWin) window.WCSyncWin.setLang();
     renderOnline(); renderOnlinePop(); renderLookPop();
   }
 
@@ -6862,7 +6868,7 @@
     if (!window.WCPromo || onClaude) return;
     var web = /\.github\.io$/.test(location.hostname) ? '' : webBase();
     var notice = window.WCLive && window.WCLive.NOTICE;   // the admin window writes there; the site keeps a copy
-    window.WCPromo.init({ fresh: FRESH, el: $('promo'), notice: $('notice'), below: $('mapLegend'), t: t, lang: function () { return lang; }, load: load, save: save,
+    window.WCPromo.init({ fresh: FRESH, off: promoHid, el: $('promo'), notice: $('notice'), below: $('mapLegend'), t: t, lang: function () { return lang; }, load: load, save: save,
       srcs: (notice ? ['https://raw.githubusercontent.com/' + notice + '/main/banners.json'] : []).concat(web + 'data/banners.json'),
       site: web, onVersion: pageOld,
       who: function () { var A = sso(); return A ? A.current() : null; },
@@ -7236,6 +7242,11 @@
 
   // home system per character (wcmap:homes {characterId: systemId}); it may be a wormhole system from the chain tab
   var homes = {}, homeEdit = 0, homeTail = null, meLinked = typeof location !== 'undefined' && String(location.hash || '').length > 2;
+  function homesRead() {
+    var hs = load('homes', {});
+    homes = {};
+    if (hs && typeof hs === 'object') Object.keys(hs).forEach(function (k) { if (+k > 0 && +hs[k] > 0) homes[+k] = +hs[k]; });
+  }
   function homeOf(cid) { var h = +homes[cid]; return h > 0 ? h : 0; }
   function myHome() { var c = meChar(); return c ? homeOf(c.id) : 0; }
   function setHome(cid, sid) {
@@ -7607,7 +7618,7 @@
           (cur || x.bad ? '' : '<button type="button" class="link" data-sso-use="' + (+x.id) + '">' + esc(t('sso.use')) + '</button>') +
           '<button type="button" class="link" data-sso-out="' + (+x.id) + '">' + esc(t('sso.out')) + '</button></li>';
       }).join('') + '</ul>' +
-        (utilOn && canRefresh() ? '<button type="button" class="mbr" data-sso="tiers">' + esc(t('sso.mbr')) + '</button>' : '') +
+        (utilOn && canRefresh() ? '<button type="button" class="mbr" data-sso="tiers">' + esc(t('sso.mbr')) + '</button>' : '') + syncBtn() +
         choices + '<div class="sso-acts"><button type="button" data-sso="grant"' + (c.bad || checked.length ? '' : ' disabled') + '>' + esc(t('sso.grant', c.name)) + '</button></div>' +
         '<label class="check"' + (A.enabled('loc', c.id) ? '' : ' hidden') + '><input type="checkbox" id="meFollow"' + (meFollow ? ' checked' : '') + '> <span>' + esc(t('sso.follow')) + '</span></label>' +
         '<div class="sso-acts"><button type="button" data-sso="login">' + esc(c.bad ? t('sso.again') : t('sso.add')) + '</button>' +
@@ -7616,6 +7627,7 @@
         '<details class="tip"><summary>' + esc(t('sso.scopes')) + '</summary>' + feats + '<p class="note">' + esc(storageNotice(A)) + '</p></details>' +
         '<p class="note"><a href="' + SSO_APPS + '" target="_blank" rel="noopener">' + esc(t('sso.revoke')) + '</a></p>';
     }
+    if (!c && load('sync', null)) h += syncBtn();
     if (!c && A.pass.current()) h += '<button type="button" class="link" data-sso="outAll">' + esc(t('sso.outAll')) + '</button>';
     if (meErr) h += '<p class="note sso-err">' + esc(meErr) + '</p>';
     pop.innerHTML = h;
@@ -7638,9 +7650,7 @@
     if (!A || !canRefresh() || !A.available()) { if (box) box.hidden = true; return; }
     box.hidden = false;
     meFollow = load('meFollow', true) !== false;
-    var hs = load('homes', {});
-    homes = {};
-    if (hs && typeof hs === 'object') Object.keys(hs).forEach(function (k) { if (+k > 0 && +hs[k] > 0) homes[+k] = +hs[k]; });
+    homesRead();
     var btn = $('ssoBtn'), pop = $('ssoPop');
     btn.addEventListener('click', function (e) {
       e.stopPropagation();
@@ -7665,6 +7675,7 @@
       }
       if (a.getAttribute('data-sso') === 'skip') { closeSso(); return; }
       if (a.getAttribute('data-sso') === 'tiers') { closeSso(); showTiers(); return; }
+      if (a.getAttribute('data-sso') === 'sync') { closeSso(); syncOpen(); return; }
       if (a.getAttribute('data-sso') === 'admin') { closeSso(); window.WCAdmin.open(); return; }
       meErr = '';
       var current = A.current();
@@ -7699,13 +7710,69 @@
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !pop.hidden) { closeSso(); btn.focus(); } });
     document.addEventListener('visibilitychange', function () { pilotsSync(); if (!document.hidden) mePoll(); });
     A.on(meChanged);
-    A.onMember(renderSso); A.onMember(renderNear);
-    setTimeout(function () { tierOn = true; renderSso(); }, 3000);
+    A.onMember(renderSso); A.onMember(renderNear); A.onMember(promoTier);
+    A.onOut(function () { if (load('sync', null)) syncLoad().then(function () { return window.WCSync.off(); }, function () { /* offline: still on */ }); });
+    initSync();
+    setTimeout(function () { tierOn = true; renderSso(); promoTier(); }, 3000);
+    setInterval(promoTier, 3600e3);   // a page left open keeps the pass fresh
     var back = A.resume();   // takes ?code&state out of the address; a reload should still find the window of one tool
     if (soloTool && !/[?&]tool=/.test(location.search)) { try { history.replaceState(history.state, '', location.pathname + '?tool=' + soloTool + location.hash); } catch (e) { /* file */ } }
-    back.then(function (c) { if (c && (c.key != null || c.mine != null)) { if (c.mine != null) adminMine = c; else adminKey = c; adminLoad().then(function () { window.WCAdmin.open(); }, function () { /* offline */ }); } if (c && !c.pass) { pop.hidden = false; btn.setAttribute('aria-expanded', 'true'); pilotsSync(); renderSso(); } },
+    back.then(function (c) { if (c && c.who) syncOpen(c); if (c && (c.key != null || c.mine != null)) { if (c.mine != null) adminMine = c; else adminKey = c; adminLoad().then(function () { window.WCAdmin.open(); }, function () { /* offline */ }); } if (c && !c.pass) { pop.hidden = false; btn.setAttribute('aria-expanded', 'true'); pilotsSync(); renderSso(); } },
       function (err) { meErr = ssoFail(err); pop.hidden = false; renderSso(); });
     meChanged();
+  }
+
+  // ---------- the same settings on every device (app/sync.js, app/syncwin.js) ----------
+  // Asked for by nobody who has not switched it on: the first file comes when it is on here, the second with its window
+  var syncP = null, syncWinP = null;
+  function syncEnv() {
+    return { load: function (k) { return load(k, null); }, save: save, drop: function (k) { try { localStorage.removeItem('wcmap:' + k); } catch (e) { /* storage off */ } },
+      // the bookmarks a new map shows are kept nowhere until one is changed: the first device brings them along all the same
+      first: function (k) { var v = load(k, null); return k === 'bm' && !v ? { items: bmDefaults(), avoid: [], area: [] } : v; },
+      applied: syncApplied, sso: sso, lang: function () { return lang; }, locale: locale, esc: esc, tiers: showTiers, names: function (ids) { return esiPost('/universe/names', ids); } };
+  }
+  function syncLoad() {
+    if (!syncP) syncP = (window.WCSync ? Promise.resolve() : loadScript('app/sync.js')).then(function () { window.WCSync.on(function () { renderSso(); }); window.WCSync.init(syncEnv()); syncSaved = window.WCSync.touched; });
+    syncP.catch(function () { syncP = null; });
+    return syncP;
+  }
+  function syncOpen(c) {
+    return syncLoad().then(function () {
+      if (!syncWinP) syncWinP = (window.WCSyncWin ? Promise.resolve() : loadScript('app/syncwin.js')).then(function () { window.WCSyncWin.init(syncEnv(), window.WCSync); });
+      syncWinP.catch(function () { syncWinP = null; });
+      return syncWinP;
+    }).then(function () { if (c) window.WCSyncWin.back(c); else window.WCSyncWin.open(); }, function (e) { meErr = t('mkt.fail', e && e.message || e); $('ssoPop').hidden = false; renderSso(); });
+  }
+  function syncBtn() {
+    var c = load('sync', null);
+    return '<button type="button" class="sso-sync" data-sso="sync">' + esc(t('sso.sync')) + (c ? '<span class="' + (c.err && c.err !== 'net' ? 'bad' : 'ok') + '">' + esc(t(c.err && c.err !== 'net' ? 'sso.syncHold' : 'sso.syncOn')) + '</span>' : '') + '</button>';
+  }
+  function initSync() { if (load('sync', null)) setTimeout(function () { syncLoad().catch(function () { /* the next start tries again */ }); }, 4000); }
+  // these keys were written by the sync or by another tab: what is held in memory is read again, or the next save would put the old state back
+  function syncApplied(keys) {
+    var any = function () { return Array.prototype.some.call(arguments, function (k) { return keys[k]; }); };
+    if (keys.bm) {
+      if (load('bm', null)) bmRestored();
+      else { bm.items = bmDefaults(); bmAvoid({}); areaRebuild(); renderBm(); renderInfo(); renderLegend(); recompute(); draw(); }
+    }
+    if (keys.homes) { homesRead(); renderMeUi(); }
+    if (keys.routes) renderSaved();
+    if (any('ship', 'jdc', 'dock', 'dockCoal')) {
+      var m = mapSettings.restore(load, SHIPS).map;
+      state.ship = m.ship; state.jdc = m.jdc; state.dock = m.dock; state.dockCoal = m.dockCoal;
+      $('ship').value = state.ship; $('jdc').value = String(state.jdc); stDefault(); fillDockCoal(); state.altOpen = -1; recompute(); renderInfo();
+    }
+    if (canRefresh() && any('follows', 'foAlert', 'foRange', 'fightAlert', 'fightMin', 'nearAlert', 'nearRange', 'bmAlert')) {
+      followRead(); followSave(true);
+      $('foAlert').checked = followAlert; alertOn = load('bmAlert', false) === true; $('bmAlert').checked = alertOn;
+      meNearOn = load('nearAlert', false) === true; $('nearAlert').checked = meNearOn;
+      needNames(follows.filter(function (f) { return !f.name; }).map(function (f) { return f.id; }));
+      renderNear(); renderLive(); renderFollow(); renderBm(); draw();
+    }
+    if (window.WCMktView && any('mktFees', 'mktHaul', 'mktWatch', 'mktMine', 'mineAlert')) window.WCMktView.reload();
+    if (window.WCPI && keys.pi) window.WCPI.reload();
+    if (window.WCAppraisal && keys.apCfg) window.WCAppraisal.reload();
+    if (keys.homes) renderSso();
   }
 
   // ---------- owner window (app/admin.js): opened with #admin; the login window shows it while unlocked ----------
@@ -7773,6 +7840,27 @@
     return true;
   }
 
+  // ---------- hidden banners, for members (Ruby and up) ----------
+  // The page starts before anybody is logged in, so it goes by promoPass, the last day the last answer on the tier holds: a
+  // week without a new one (no network, EVE's login down) and never past the end of the membership. The choice (promoOff)
+  // stays when a membership ends, and counts again with the next one. Any character logged in here will do
+  var promoOff = load('promoOff', false) === true;
+  function dayIn(n) { return new Date(Date.now() + n * 864e5).toISOString().slice(0, 10); }   // EVE's day, like the dates of the list
+  function promoMay() { var d = load('promoPass', ''); return typeof d === 'string' && d >= dayIn(0) && d <= dayIn(8); }
+  function promoHid() { return promoOff && promoMay(); }
+  function promoTier() {
+    var A = sso(), had = promoMay(), end = dayIn(7);
+    if (!A || !A.best || !canRefresh()) return;
+    var x = A.best(promoOff || had);
+    if (x === null) return;   // not known: what the last answer allowed stays
+    save('promoPass', !x ? '' : x.until && x.until < end ? x.until : end);
+    if (promoMay() === had) return;
+    if (window.WCPromo) window.WCPromo.refresh();
+    renderLookPop();
+  }
+  function promoHtml() {
+    return !promoMay() ? '' : '<label class="check"><input type="checkbox" id="lookPromo"' + (promoOff ? ' checked' : '') + '> ' + esc(t('look.promo')) + '</label><p class="note">' + esc(t('look.promoNote')) + '</p>';
+  }
   // ---------- colour theme: graphite or classic, faction accent, colour-blind mode (app/theme.js) ----------
   var FAC_ACCENT = { amarr: 500003, caldari: 500001, gallente: 500004, minmatar: 500002 };
   function closeLook() { $('lookPop').hidden = true; $('look').setAttribute('aria-expanded', 'false'); }
@@ -7875,6 +7963,7 @@
       if (e.target.id === 'lookCvd') window.WCTheme.set({ cvd: e.target.checked });
       if (e.target.id === 'lookZoom') { state.zoomInv = e.target.checked; save('zoomInv', state.zoomInv); }
       if (e.target.id === 'lookAct') setActLine(e.target.checked);
+      if (e.target.id === 'lookPromo') { promoOff = e.target.checked; save('promoOff', promoOff); window.WCPromo.refresh(); }
       if (e.target.id === 'lookNames') setNameLang(e.target.value);
     });
     document.addEventListener('click', function (e) { if (!pop.hidden && !e.target.closest('.look-box')) closeLook(); });
@@ -7910,7 +7999,7 @@
     }).join('');
     var keepPrivacy = $('privacySettings') && $('privacySettings').open;
     var keepWays = $('alertWays') && $('alertWays').open;
-    pop.innerHTML = privacyHtml() + alertWaysHtml() + uiHtml() + '<h3 class="look-sep">' + esc(t('look.title')) + '</h3><div class="look-seg">' + seg + '</div>' +
+    pop.innerHTML = privacyHtml() + alertWaysHtml() + uiHtml() + promoHtml() + '<h3 class="look-sep">' + esc(t('look.title')) + '</h3><div class="look-seg">' + seg + '</div>' +
       '<h3>' + esc(t('look.fs')) + '</h3><div class="look-seg">' + fs + '</div>' +
       '<h3>' + esc(t('look.accent')) + '</h3><div class="look-acc">' + acc + '</div>' +
       '<label class="check"><input type="checkbox" id="lookCvd"' + (c.cvd ? ' checked' : '') + '> ' + esc(t('look.cvd')) + '</label>' +

@@ -2,6 +2,29 @@
  "v": 1,
  "patches": [
   {
+   "v": "5.9.0",
+   "date": "2026-12-25",
+   "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.9.0",
+   "title": {
+    "ko": "기기 간 연동과 배너 숨기기",
+    "en": "Sync between devices, and hidden banners",
+    "ru": "Синхронизация устройств и скрытие баннеров",
+    "ja": "端末間の同期とバナー非表示",
+    "de": "Geräte abgleichen und Banner ausblenden",
+    "es": "Sincronizar dispositivos y ocultar los banners",
+    "fr": "Synchro entre appareils et bannières masquées"
+   },
+   "text": {
+    "ko": "· PC, 노트북, 폰에서 같은 즐겨찾기와 설정을 쓸 수 있습니다(Ruby 이상). 캐릭터 메뉴의 기기 간 연동에서 켭니다. 설정은 잠가서 보관하므로 운영자도 볼 수 없습니다.\n· Ruby 이상은 설정에서 배너를 숨길 수 있고, 멤버십 비교표는 가격부터 보이게 정리했습니다.\n· 다른 창에 다녀와도 접속 세션 수가 끊기지 않습니다.\n· 파일럿 분석과 로컬 인텔에 얼라이언스 토너먼트(AT) 출전 기록을 표시합니다. 공개된 경기 킬메일로 확인한 기록입니다.",
+    "en": "· Use the same bookmarks and settings on PC, laptop and phone (Ruby and up). Turn on Sync between devices in the character menu. Your settings are locked before they are stored, so not even we can read them.\n· Members from Ruby up can hide banners in Settings, and the membership table now starts with the price.\n· The session count no longer drops out when you come back from another window.\n· The pilot analysis and local intel now mark pilots who flew in the Alliance Tournament (AT), read from the public killmails of its matches.",
+    "ru": "· Одни и те же закладки и настройки на ПК, ноутбуке и телефоне (от Ruby). Включите «Синхронизацию устройств» в меню персонажа. Настройки хранятся зашифрованными, прочитать их не можем даже мы.\n· С членством от Ruby баннеры можно скрыть в настройках, а таблица членства теперь начинается с цены.\n· Счётчик сеансов больше не сбрасывается, когда вы возвращаетесь из другого окна.\n· Анализ пилота и разведка локала отмечают участников Alliance Tournament (AT) по публичным киллмейлам матчей.",
+    "ja": "· PC、ノートPC、スマートフォンで同じブックマークと設定を使えます(Ruby以上)。キャラクターメニューの「端末間の同期」でオンにします。設定は暗号化して保管するため、運営者も見られません。\n· Ruby以上は設定でバナーを非表示にできます。メンバーシップの比較表は料金から見られるように整理しました。\n· 別のウィンドウから戻っても、接続セッション数が途切れません。\n· パイロット分析とローカル情報に、アライアンストーナメント(AT)の出場記録を表示します。公開された試合のキルメールで確認した記録です。",
+    "de": "· Dieselben Lesezeichen und Einstellungen auf PC, Laptop und Handy (ab Ruby). Einschalten im Charaktermenü unter „Geräte abgleichen“. Die Einstellungen werden verschlüsselt gespeichert, auch wir können sie nicht lesen.\n· Ab Ruby lassen sich Banner in den Einstellungen ausblenden, und die Mitgliedschaftstabelle beginnt jetzt mit dem Preis.\n· Die Sitzungszahl bricht nicht mehr ab, wenn du aus einem anderen Fenster zurückkommst.\n· Pilotenanalyse und Local-Intel kennzeichnen Piloten, die im Alliance Tournament (AT) geflogen sind, laut den öffentlichen Killmails der Matches.",
+    "es": "· Los mismos marcadores y ajustes en PC, portátil y móvil (desde Ruby). Activa «Sincronizar dispositivos» en el menú del personaje. Los ajustes se guardan cifrados: ni siquiera nosotros podemos leerlos.\n· Desde Ruby puedes ocultar los banners en Ajustes, y la tabla de membresías empieza ahora por el precio.\n· El número de sesiones ya no se pierde al volver de otra ventana.\n· El análisis de pilotos y la intel de local señalan a quienes participaron en el Alliance Tournament (AT), según las killmails públicas de los combates.",
+    "fr": "· Les mêmes signets et réglages sur PC, portable et téléphone (dès Ruby). Activez « Synchro entre appareils » dans le menu du personnage. Les réglages sont chiffrés avant d’être stockés : même nous ne pouvons pas les lire.\n· Dès Ruby, vous pouvez masquer les bannières dans les réglages, et le tableau des adhésions commence maintenant par le prix.\n· Le nombre de sessions ne se perd plus quand vous revenez d’une autre fenêtre.\n· L’analyse de pilote et l’intel du local signalent les pilotes qui ont volé à l’Alliance Tournament (AT), d’après les killmails publiques des matchs."
+   }
+  },
+  {
    "v": "5.8.0",
    "date": "2026-12-24",
    "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.8.0",

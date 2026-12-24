@@ -8,11 +8,12 @@ English · [한국어](README.ko.md) · [日本語](README.ja.md) · [Русск
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.8.0 · Report 21 roles, and new role cards](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.8.0)**
+**[5.9.0 · Sync between devices, and hidden banners](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.9.0)**
 
-- When you report a pilot, you can now pick from 21 roles, such as tackler, hauler, jump freighter or skirmisher, up to five for a pilot.
-- 11 new role cards beside a pilot's name, among them solo, skirmisher, dictor / HIC, black ops and gate camper. A solid line is a record, a broken line an estimate.
-- Navy ships carry the game's green corner instead of the letter N.
+- Use the same bookmarks and settings on PC, laptop and phone (Ruby and up). Turn on Sync between devices in the character menu. Your settings are locked before they are stored, so not even we can read them.
+- Members from Ruby up can hide banners in Settings, and the membership table now starts with the price.
+- The session count no longer drops out when you come back from another window.
+- The pilot analysis and local intel now mark pilots who flew in the Alliance Tournament (AT), read from the public killmails of its matches.
 <!-- release:end -->
 
 Cat's Eye is a free EVE Online map and route planner, in your browser or as a desktop app. Plot a route and the gate camps and roaming gangs on it show up with it. Capital jumps stop where you can dock, Thera and Turnur offer the shorter way when there is one, and the five trade hubs sit side by side before you haul. Built by a capsuleer, for capsuleers.
@@ -121,6 +122,7 @@ Character records stay on your device. By default the online counter sends a tem
 | zKillboard | Character IDs from D-scan & local intel, up to 60 | Only when you press the Lancer and jump freighter check |
 | ESI (Fenris), zKillboard | The name typed into Pilot & corp analysis · IDs of the analyzed pilot and the characters flying along or named in a bio, IDs of the pilots in a local list | When you run Pilot & corp analysis or the local threat check (login needed). With both a local list and a d-scan pasted, up to 15 pilots to match them with ships |
 | Cat's Eye report store (Cloudflare) | The pilot and what you report about them, your character ID, the date and what the public records showed · an EVE login that only confirms your name | Only when you press Send in Report, under a pilot's analysis |
+| Cat's Eye sync store (Cloudflare) | Your settings, locked on your device (the code that opens them is not sent), the IDs of the characters you joined, how many devices, dates · an EVE login that only confirms your name | Only when a member switches on Sync between devices. Switch it off or delete everything in the character menu |
 | Fenris eveonline.com | Request for the pirate insurgency status | Desktop app only, on open and on refresh. The web version uses the copy taken at site build |
 | Public MQTT relay | One random number every 30 seconds for the online counter, and every 3 minutes the same number with the page language, the Cat's Eye version and web or app | While the page is open; click the counter to switch it off |
 | Public MQTT relay | Your drawings, encrypted | Only while you are in a shared room |
@@ -142,6 +144,7 @@ Character records stay on your device. By default the online counter sends a tem
 Settings, bookmarks, saved routes, drawings and the chain stay on your device. The web version also keeps its
 program files and the last data in the browser, so a return visit downloads only what changed and the page
 opens without a network.
+When a member switches on Sync between devices, settings, bookmarks and saved routes are also kept, locked, in the sync store.
 
 ## For streamers and YouTubers
 

@@ -74,6 +74,16 @@ test('let in while the owner was away, a member shows the owner its login by its
   await w.until(() => [a, b].every((x) => x.inside() && x.lk().e === back.lk().e), 'both stay', 12000);
 }));
 
+test('let in by a member while the owner is there and busy, a pilot still gets the owner\'s own word', inWorld(async (w) => {
+  const [o, a] = await party(w, 'Owner', 'Ada'), b = w.browser(pilot(3, 'Bo'));
+  b.T.join(o.room().code, 'Bo', '');
+  // the owner's browser leaves Bo's knocks unanswered until somebody else has opened
+  Object.defineProperty(o.lk().knocks, b.room().me.u, { get: () => (b.inside() ? 0 : Date.now() + 1e9), set() {} });
+  await w.until(() => b.inside() && a.peer('Bo'), 'Ada lets Bo in', 20000);
+  assert.strictEqual(a.peer('Bo').by, 'Ada');
+  await w.until(() => b.lk().by === '' && o.peer('Bo') && o.peer('Bo').by === '', 'the owner vouches for Bo', 20000);
+}));
+
 test('recorded messages sent again bring nobody back; members on an older version still count', inWorld(async (w) => {
   const o = w.browser(null), a = w.browser(null);
   o.T.join('ABCDEFGHJK', 'one', ''); a.T.join('ABCDEFGHJK', 'two', '');

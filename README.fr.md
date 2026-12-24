@@ -7,11 +7,12 @@
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.8.0 · 21 rôles à signaler et de nouvelles cartes de rôle](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.8.0)**
+**[5.9.0 · Synchro entre appareils et bannières masquées](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.9.0)**
 
-- Pour signaler un pilote, vous avez maintenant le choix entre 21 rôles, comme tackleur, transporteur, jump freighter ou escarmouche, jusqu’à cinq par pilote.
-- 11 nouvelles cartes de rôle à côté du nom, dont solo, escarmouche, dictor / HIC, Black Ops et gatecampeur. Trait plein : archives ; trait pointillé : estimation.
-- Les vaisseaux Navy portent le coin vert du jeu au lieu de la lettre N.
+- Les mêmes signets et réglages sur PC, portable et téléphone (dès Ruby). Activez « Synchro entre appareils » dans le menu du personnage. Les réglages sont chiffrés avant d’être stockés : même nous ne pouvons pas les lire.
+- Dès Ruby, vous pouvez masquer les bannières dans les réglages, et le tableau des adhésions commence maintenant par le prix.
+- Le nombre de sessions ne se perd plus quand vous revenez d’une autre fenêtre.
+- L’analyse de pilote et l’intel du local signalent les pilotes qui ont volé à l’Alliance Tournament (AT), d’après les killmails publiques des matchs.
 <!-- release:end -->
 
 Carte et planificateur d’itinéraires gratuits pour EVE Online, dans le navigateur ou en app de bureau. Un itinéraire montre tout de suite les gatecamps et les gangs en roaming sur son chemin. Les sauts de capitaux s’arrêtent là où l’on peut docker, Thera et Turnur proposent le chemin court quand il existe, et les cinq hubs commerciaux se comparent côte à côte avant un transport.
@@ -120,6 +121,7 @@ Les données des personnages restent sur votre appareil. Par défaut, le compteu
 | zKillboard | Identifiants de personnage de D-scan et intel du local, jusqu’à 60 | Seulement en appuyant sur la vérification des lanciers et des transports de fret hyperspatiaux |
 | ESI (Fenris), zKillboard | Le nom saisi dans Analyse de pilote et corpo · les identifiants du pilote et de ceux qui volent avec lui ou sont nommés dans une bio, ceux des pilotes d’une liste du local | En lançant Analyse de pilote et corpo ou l’Analyse des menaces du local (connexion requise). Si une liste du local et un d-scan sont collés, jusqu’à 15 pilotes pour les rapprocher des vaisseaux |
 | Stockage des signalements de Cat's Eye (Cloudflare) | Le pilote et ce que vous signalez, l’identifiant de votre personnage, la date et ce que montraient les archives publiques · une connexion EVE qui confirme seulement votre nom | Seulement en appuyant sur Envoyer dans Signaler, sous l’analyse d’un pilote |
+| Stockage de synchro de Cat's Eye (Cloudflare) | Vos réglages, chiffrés sur votre appareil (le code qui les ouvre n’est pas envoyé), les identifiants des personnages liés, le nombre d’appareils, les dates · une connexion EVE qui confirme seulement votre nom | Seulement si un membre active la synchro entre appareils. À désactiver ou à effacer dans le menu du personnage |
 | Fenris eveonline.com | Requête de l’état des insurrections pirates | App de bureau seulement, à l’ouverture et au rafraîchissement. La version web utilise la copie prise à la génération du site |
 | Relais MQTT public | Un nombre aléatoire toutes les 30 secondes pour le compteur de connectés, et toutes les 3 minutes le même nombre avec la langue de la page, la version de Cat's Eye et web ou app | Tant que la page est ouverte ; un clic sur le compteur le coupe |
 | Relais MQTT public | Vos dessins, chiffrés | Seulement dans un salon partagé |
@@ -141,6 +143,7 @@ Les données des personnages restent sur votre appareil. Par défaut, le compteu
 Les réglages, signets, itinéraires enregistrés, dessins et la chaîne restent sur votre appareil. La version web garde aussi
 ses fichiers et les dernières données dans le navigateur, donc une nouvelle visite ne télécharge que ce qui a
 changé et la page s’ouvre sans réseau.
+Si un membre active la synchro entre appareils, réglages, signets et itinéraires enregistrés sont aussi gardés, chiffrés, dans le stockage de synchro.
 
 ## Pour les streamers et youtubeurs
 

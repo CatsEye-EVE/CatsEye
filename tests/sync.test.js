@@ -1,0 +1,171 @@
+// Several devices of one player over the store's own code (app/sync.js, server/sync/worker.js): changes on two sides,
+// deletions, a long absence, wrong clocks, the first merge and its way back, the lock
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { sqlite, setup } = require('./sync-setup');
+const { read } = require('./helpers');
+const skip = sqlite ? false : 'needs node:sqlite', FILE = require.resolve('../app/sync.js'), A = 90000001, DAY = 864e5;
+const fresh = () => { delete require.cache[FILE]; return require(FILE); };
+
+// a device: its storage, and a stand-in for the app that reads values and writes them back tidied, as app/map.js does
+function device(s, start, opt = {}) {
+  const S = fresh(), kept = new Map(Object.entries(start || {}).map(([k, v]) => [k, JSON.stringify(v)]));
+  const d = { S, kept, skew: opt.skew || 0, online: true, applied: [], get: (k) => (kept.has(k) ? JSON.parse(kept.get(k)) : null), set(k, v) { kept.set(k, JSON.stringify(v)); d.S.parts.stampNow(); } };
+  d.now = () => s.at + d.skew;
+  d.boot = (engine) => { d.S = engine || fresh(); d.S.init({ load: d.get, save: (k, v) => kept.set(k, JSON.stringify(v)), drop: (k) => kept.delete(k), now: d.now, sso: () => null, lang: () => 'en',
+    applied(keys) { d.applied.push(Object.keys(keys)); const b = d.get('bm'); if (keys.bm && b) { Object.values(b.items).forEach((x) => { x.n = String(x.n || ''); }); kept.set('bm', JSON.stringify(b)); } },
+    fetch: async (u, o) => { if (!d.online) throw new Error('offline'); return s.raw(u.split('/').pop(), o.headers.Authorization, o.body, s.at); } }); };
+  d.boot(S);
+  d.token = (id = A) => s.token(id, {}, s.at);
+  d.start = async () => { d.code = await d.S.begin(await d.token()); return d.code; };
+  d.join = async (code, how = 'both') => { const t = await d.token(), p = await s.call('peek', 'Bearer ' + t, {}, s.at), got = await d.S.tryCode(code, p.doc); d.apart = d.S.apart(got.d); return d.S.join(t, got, p.doc, p.rev, how); };
+  d.sync = () => d.S.run(true);
+  d.restart = () => d.boot();
+  return d;
+}
+async function world() { const s = await setup(); s.at = Date.UTC(2026, 11, 24, 12); return s; }
+const bm = (o, more) => Object.assign({ items: Object.fromEntries(Object.entries(o).map(([k, n]) => [k, { c: '#ff0000', n, t: 5, d: 0 }])), avoid: [], area: [] }, more);
+const names = (d) => Object.fromEntries(Object.entries(d.get('bm').items).map(([k, v]) => [k, v.n]));
+const later = (s, ms) => { s.at += ms; };
+
+test('two devices end up the same, whatever each of them changed', { skip }, async () => {
+  const s = await world(), pc = device(s, { bm: bm({ 1: 'home', 2: 'staging' }), follows: [{ id: 7, kind: 'character', name: 'Foe', c: '#fff' }], homes: { [A]: 30000142 }, jdc: 5, sso: { secret: 1 }, chain: { n: [1] } });
+  const code = await pc.start();
+  assert.match(code, /^[0-9A-HJKMNP-TV-Z]{12}$/);
+  const phone = device(s, {}); await phone.join(code);
+  assert.deepEqual(names(phone), { 1: 'home', 2: 'staging' }); assert.equal(phone.get('jdc'), 5); assert.deepEqual(phone.get('homes'), { [A]: 30000142 });
+  assert.equal(phone.get('sso'), null); assert.equal(phone.get('chain'), null, 'logins and the chain stay where they are');
+  // both change different things, without having met
+  later(s, 1000); pc.set('bm', bm({ 1: 'home', 2: 'new staging' })); pc.set('follows', []);
+  later(s, 1000); phone.set('bm', bm({ 1: 'home', 2: 'staging', 3: 'camp' })); phone.set('jdc', 4);
+  await pc.sync(); await phone.sync(); await pc.sync();
+  for (const d of [pc, phone]) { assert.deepEqual(names(d), { 1: 'home', 2: 'new staging', 3: 'camp' }); assert.equal(d.get('jdc'), 4); assert.deepEqual(d.get('follows'), []); }
+  // the same thing on both: the later one stays
+  later(s, 1000); pc.set('jdc', 3); later(s, 1000); phone.set('jdc', 2);
+  await phone.sync(); await pc.sync(); await phone.sync();
+  assert.equal(pc.get('jdc'), 2); assert.equal(phone.get('jdc'), 2);
+});
+
+test('both save at the same moment and nothing is lost', { skip }, async () => {
+  const s = await world(), pc = device(s, { bm: bm({ 1: 'a' }) }), code = await pc.start(), lap = device(s, {}); await lap.join(code);
+  later(s, 1000); pc.set('bm', bm({ 1: 'a', 2: 'pc' })); lap.set('bm', bm({ 1: 'a', 3: 'laptop' }));
+  await Promise.all([pc.sync(), lap.sync()]); await pc.sync(); await lap.sync();
+  assert.deepEqual(names(pc), { 1: 'a', 2: 'pc', 3: 'laptop' }); assert.deepEqual(names(lap), names(pc));
+  const n = s.env.DB.db.prepare('SELECT rev FROM bundles').get().rev; await pc.sync(); await lap.sync();
+  assert.equal(s.env.DB.db.prepare('SELECT rev FROM bundles').get().rev, n, 'and then it is quiet');
+});
+
+test('what was deleted stays deleted, also for a device that was away for half a year', { skip }, async () => {
+  const s = await world(), pc = device(s, { bm: bm({ 1: 'a', 2: 'b', 3: 'c' }) }), code = await pc.start(), old = device(s, {}); await old.join(code);
+  later(s, DAY); pc.set('bm', bm({ 1: 'a', 3: 'c' })); await pc.sync();
+  later(s, DAY); old.online = false; old.set('bm', bm({ 1: 'a', 2: 'b', 3: 'c', 4: 'made on the road' }));
+  later(s, 180 * DAY); pc.set('jdc', 4); await pc.sync();   // the notes of old deletions are gone by now
+  assert.equal(JSON.stringify(pc.get('syncDoc')).includes('bm/2'), false);
+  old.online = true; old.restart(); await old.sync(); await pc.sync();
+  assert.deepEqual(names(old), { 1: 'a', 3: 'c', 4: 'made on the road' }); assert.deepEqual(names(pc), names(old));
+});
+
+test('a clock that is wrong loses no edit', { skip }, async () => {
+  const s = await world(), pc = device(s, { jdc: 1 }, { skew: 3 * 365 * DAY }), code = await pc.start(), lap = device(s, {}, { skew: -400 * DAY }); await lap.join(code);
+  for (const [d, o, v] of [[lap, pc, 2], [pc, lap, 3], [lap, pc, 4], [pc, lap, 5]]) { later(s, 60000); d.set('jdc', v); await d.sync(); await o.sync(); assert.equal(o.get('jdc'), v); }
+  pc.skew = 9 * 365 * DAY; pc.set('jdc', 1); await pc.sync();   // the clock jumps while the page is open: noted far ahead, put right on the way
+  later(s, 60000); await lap.sync(); lap.set('jdc', 2); await lap.sync(); await pc.sync();
+  assert.equal(pc.get('jdc'), 2);
+});
+
+test('the first merge keeps both sides, and can be taken back everywhere', { skip }, async () => {
+  const s = await world(), pc = device(s, { bm: bm({ 1: 'pc', 2: 'both, pc' }), jdc: 5, follows: [{ id: 7, kind: 'character', name: 'Foe', c: '#fff' }] }), code = await pc.start(), before = { bm: bm({ 2: 'both, laptop', 9: 'laptop' }), jdc: 3, nearRange: 10 };
+  before.bm.items[5] = { c: '#0f0', n: '', t: 0, d: 1 };   // set by the app itself: perhaps deleted on the PC long ago
+  const lap = device(s, before); later(s, DAY); await lap.join(code);
+  assert.equal(lap.apart, 4, 'two bookmarks, two settings');
+  assert.deepEqual(names(lap), { 1: 'pc', 2: 'both, pc', 9: 'laptop' }); assert.equal(lap.get('jdc'), 5); assert.equal(lap.get('nearRange'), 10);
+  await pc.sync(); assert.deepEqual(names(pc), names(lap)); assert.equal(pc.get('nearRange'), 10);
+  later(s, DAY); pc.set('bm', bm({ 1: 'pc', 2: 'both, pc', 9: 'laptop', 11: 'since then' })); await pc.sync();
+  assert.ok(lap.S.undoOf()); await lap.S.undo();
+  assert.deepEqual(lap.get('bm'), before.bm); assert.equal(lap.get('jdc'), 3); assert.equal(lap.get('nearRange'), 10); assert.equal(lap.get('follows'), null);
+  assert.equal(lap.S.active(), false); assert.equal(lap.get('sync'), null);
+  await pc.sync(); assert.deepEqual(names(pc), { 1: 'pc', 2: 'both, pc', 11: 'since then' }); assert.equal(pc.get('nearRange'), null);
+});
+
+test('taking the bundle’s settings instead leaves nothing of this device in it', { skip }, async () => {
+  const s = await world(), pc = device(s, { bm: bm({ 1: 'pc' }) }), code = await pc.start(), lap = device(s, { bm: bm({ 9: 'laptop' }), nearRange: 10 });
+  await lap.join(code, 'theirs'); await pc.sync();
+  assert.deepEqual(names(lap), { 1: 'pc' }); assert.equal(lap.get('nearRange'), null); assert.deepEqual(names(pc), { 1: 'pc' });
+  await lap.S.undo(); assert.deepEqual(names(lap), { 9: 'laptop' }); assert.equal(lap.get('nearRange'), 10); await pc.sync(); assert.deepEqual(names(pc), { 1: 'pc' });
+});
+
+test('an undo without a network changes nothing', { skip }, async () => {
+  const s = await world(), pc = device(s, { bm: bm({ 1: 'pc' }) }), code = await pc.start(), lap = device(s, { bm: bm({ 9: 'laptop' }) }); await lap.join(code);
+  lap.online = false; await assert.rejects(lap.S.undo()); assert.deepEqual(names(lap), { 1: 'pc', 9: 'laptop' });
+  lap.online = true; await lap.S.retry(); await pc.sync(); assert.deepEqual(names(pc), { 1: 'pc', 9: 'laptop' });
+});
+
+test('the store cannot read a thing, and a wrong code opens nothing', { skip }, async () => {
+  const s = await world(), pc = device(s, { bm: bm({ 30000142: 'my secret hole' }) }), code = await pc.start(), lap = device(s, {});
+  const kept = s.env.DB.db.prepare('SELECT * FROM bundles').get();
+  assert.ok(!Buffer.from(kept.doc, 'base64').toString('latin1').includes('secret'));
+  const sent = JSON.stringify([kept, s.env.DB.db.prepare('SELECT * FROM devices').all()]); assert.ok(!sent.includes(code));
+  await assert.rejects(lap.join('0000-0000-0000'), /code/); assert.equal(lap.get('sync'), null);
+  await lap.join(' ' + pc.S.showCode(code).toLowerCase().replace(/0/g, 'o').replace(/1/g, 'l') + ' ');
+  assert.deepEqual(names(lap), { 30000142: 'my secret hole' });
+  // a parcel somebody at the store has changed is refused, and what is here stays
+  s.env.DB.db.prepare('UPDATE bundles SET doc = ?, rev = 9').run(kept.doc.slice(0, -8) + 'AAAAAAA='); await lap.sync();
+  assert.equal(lap.S.state.err, 'code'); assert.deepEqual(names(lap), { 30000142: 'my secret hole' });
+});
+
+test('membership over, switched off elsewhere, no network: the settings here stay and go on working', { skip }, async () => {
+  const s = await world(), pc = device(s, { bm: bm({ 1: 'a' }) }), code = await pc.start(), lap = device(s, {}); await lap.join(code);
+  lap.online = false; lap.set('jdc', 2); assert.equal(await lap.sync(), false); assert.equal(lap.S.state.err, 'net'); assert.equal(lap.get('jdc'), 2);
+  lap.online = true; await lap.S.retry(); assert.equal(lap.S.state.err, ''); await pc.sync(); assert.equal(pc.get('jdc'), 2);
+  const list = s.world.members; s.world.members = []; s.P.reset(); await pc.sync();
+  assert.equal(pc.S.state.err, 'tier'); assert.equal(pc.S.state.until, s.at + 90 * DAY); assert.deepEqual(names(pc), { 1: 'a' });
+  later(s, 3 * DAY); pc.set('bm', bm({ 1: 'a', 2: 'while it was off' }));
+  s.world.members = list; s.P.reset(); await pc.S.retry(); await lap.sync(); assert.deepEqual(names(lap), { 1: 'a', 2: 'while it was off' });
+  await pc.S.mine('others'); await lap.sync();
+  assert.equal(lap.S.state.err, 'device'); assert.equal(lap.S.active(), false); assert.deepEqual(names(lap), { 1: 'a', 2: 'while it was off' });
+});
+
+test('the database taken back to an older day costs nothing', { skip }, async () => {
+  const s = await world(), pc = device(s, { bm: bm({ 1: 'a' }) }); await pc.start();
+  const old = s.env.DB.db.prepare('SELECT * FROM bundles').get();
+  later(s, DAY); pc.set('bm', bm({ 1: 'a', 2: 'b' })); await pc.sync();
+  s.env.DB.db.prepare('UPDATE bundles SET doc = ?, rev = ?').run(old.doc, old.rev); await pc.sync();
+  assert.deepEqual(names(pc), { 1: 'a', 2: 'b' });
+  assert.deepEqual(Object.keys((await pc.S.parts.unlock(pc.get('sync').k, s.env.DB.db.prepare('SELECT doc FROM bundles').get().doc)).e).sort(), ['bm/1', 'bm/2']);
+});
+
+test('longer lists than the app shows are kept, not cut', { skip }, async () => {
+  const s = await world(), f = (from, n) => Array.from({ length: n }, (_, i) => ({ id: from + i, kind: 'character', name: 'P' + (from + i), c: '#fff' }));
+  const pc = device(s, { follows: f(1, 150) }), code = await pc.start(), lap = device(s, { follows: f(1001, 150) }); await lap.join(code); await pc.sync(); await lap.sync();
+  assert.equal(pc.get('follows').length, 200); assert.equal(pc.get('follows')[0].id, 1, 'the own order first');
+  assert.equal(Object.values(pc.get('syncDoc').e).filter((x) => x.length > 1).length, 300);
+  pc.set('follows', pc.get('follows').slice(100)); await pc.sync(); await lap.sync();
+  assert.equal(Object.values(lap.get('syncDoc').e).filter((x) => x.length > 1).length, 200, 'and come into view when there is room');
+});
+
+test('settings this version does not know go through untouched', { skip }, async () => {
+  const s = await world(), pc = device(s, { jdc: 1 }), code = await pc.start(), P = pc.S.parts, st = pc.get('syncDoc');
+  st.e['new/1'] = [s.at, { x: 1 }]; st.e['s/future'] = [s.at, 7]; st.p = { 'new/1': 1, 's/future': 1 }; pc.kept.set('syncDoc', JSON.stringify(st)); await pc.sync();
+  const lap = device(s, {}); await lap.join(code); later(s, 1000); lap.set('jdc', 2); await lap.sync(); await pc.sync();
+  assert.deepEqual(P.entries().e['new/1'][1], { x: 1 }); assert.equal(P.entries().e['s/future'][1], 7); assert.equal(pc.get('jdc'), 2); assert.equal(lap.get('future'), null);
+});
+
+test('nothing private is among what moves', () => {
+  const S = fresh(), never = ['sso', 'ssoRoom', 'dcHook', 'admin', 'adminBox', 'chain', 'chainUndo', 'draw', 'roomLocks', 'lastRoom', 'asHist', 'seen', 'haulTrips', 'haulTrip', 'gankFit', 'gankCargo', 'apIn', 'alertWays', 'sync', 'syncDoc', 'syncUndo', 'names'];
+  assert.deepEqual(S.KEYS.filter((k) => never.includes(k)), []);
+  const all = read('app/map.js') + read('app/mktview.js') + read('app/pi.js') + read('app/appraisal.js') + read('app/map-settings.js');
+  S.KEYS.forEach((k) => assert.ok(all.includes("save('" + k + "'"), k + ' is still a key of the app'));
+  assert.equal(S.LISTS.follows.max, +/FOLLOW_ALL = (\d+)/.exec(all)[1]); assert.equal(S.LISTS.mktMine.max, +/MINE_MAX = (\d+)/.exec(all)[1]);
+});
+
+test('the window says everything in seven languages', () => {
+  const W = require('../app/syncwin.js'), src = read('app/syncwin.js'), holes = (s) => (s.match(/\{\d\}/g) || []).sort().join();
+  assert.deepEqual(W.LANGS, JSON.parse(/LANGS = (\[[^\]]+\])/.exec(read('app/map.js'))[1].replace(/'/g, '"')));
+  for (const [k, row] of Object.entries(W.TX)) {
+    assert.equal(row.length, 7, k); row.forEach((x, i) => { assert.ok(x.trim(), k); assert.equal(holes(x), holes(row[1]), k + ' ' + W.LANGS[i]); });
+    assert.ok(!/[—–]/.test(row[0]), k + ': no dashes in Korean');
+  }
+  const used = new Set([...src.matchAll(/T\('(\w+)'/g)].map((m) => m[1]).concat([...src.matchAll(/\? '(offQ|offLast)'|: '(offQ|offLast)'/g)].map((m) => m[1] || m[2]), ['movesV', 'staysV', 'whereV', 'moves', 'stays', 'where']));
+  assert.deepEqual([...used].filter((k) => !W.TX[k]), []); assert.deepEqual(Object.keys(W.TX).filter((k) => !used.has(k)), []);
+});

@@ -1805,6 +1805,15 @@ Owner, 16:18 Korean time, with a picture of the owner window: "이거 왜 마지
 - Not kept over a reload. *Transactions* had its own character box already.
 - Tests: `tests/asset-tabs.test.js`, `tests/asset-tabs-browser.test.js` with `tests/asset-page.js` (the real page in Chrome on the GitHub runner, 1280 and 390 px, six invented characters: two read, one without access, one still loading, one refused by ESI, one with nothing; and twelve). Not checked: a real EVE login, the installed app in use, Safari, a real phone.
 
+### 2026-12-24 — Claude — Hidden banners, and the ring in the comparison table (5.9.0, not released yet)
+- A first version also had three member themes and the tier's gem and corporation logo beside names in locked rooms. The owner saw the pictures: "이름옆보석은 좀 별로같고 테두리 효과를 등급비교표에 넣어주면 좋을거같고 차라리, 그리고 꾸미기 테마 너무 별론데 ..?? 배너 숨기는건 좋아". Themes, gem and logo are out again; do not offer them anew. The old state is commit 3702b8f in this branch.
+- *Banners:* members of Ruby and up get "Hide banners" in Settings (`promoHtml()` in `app/map.js`; `off()` in `app/promo.js`, asked for banners only: notices always show). The page starts before any login, so `wcmap:promoPass` keeps the last day the last answer holds: 7 days at most, never past the end of the membership, renewed hourly. `wcmap:promoOff`, the choice, stays when a membership ends. `WCSSO.best()` says false only when EVE, ESI and the list have all answered, null otherwise, and null changes nothing. Any character of the device will do. On 2026-12-24 two banners were other people's: 슬민 (Korean pages) and NOIR (English pages, until 2030-12-24).
+- *Ring:* the tier table shows the portrait ring of Ruby and Obsidian as it turns (the same `.tier-ring` as in the character window), on the reader's own portrait, or on a plain figure without a login. It stands still under `prefers-reduced-motion`. The ring itself is not new and nothing about who gets it changed.
+- *Order of the table* (owner: "응 좋아" to the proposal): price and whom it covers, daily use, one line with what every tier has (`opi.tb.all`; before, four lines with the same answer three times), the ring and the banners, then the rest as before. Nothing moved between tiers.
+- *Mended on the way:* in a locked room, whoever was let in by another member while the owner was there was not checked by the owner until the next key change: the owner's later beacons came from the cache in `beacon()`, which skipped `vouch()`. Now asked again, up to three times per owner session. Test in `tests/room-members.test.js`.
+- Tests: `tests/member-banners.test.js`, `tests/member-banners-browser.test.js` with `tests/member-page.js` (Chrome on the GitHub runner, 1280 and 390 px, seven languages), rows and `best()` in `tests/oplimit.test.js`. Not checked: a real EVE login, Safari, a real phone, the installed app.
+- `tmp/member-looks-shot` only took pictures and can be deleted.
+
 ### 2026-12-24 — Claude — Navy ship icons without the N (5.8.0)
 - Owner: "네이비 함급에 N 이라고 써있는것좀 치워", "그냥 녹색에 흰동그라미이면 될듯하다", with a picture of the game's corner mark.
 - `app/map.css` `.mt-navy`: the game's green corner with a white ring at the top left, an inline SVG, 8 px at least. `app/pvpreport.js` draws the same on the shared picture. The Navy tooltip stays.
@@ -1822,6 +1831,34 @@ Owner, 16:18 Korean time, with a picture of the owner window: "이거 왜 마지
 - Tests: `tests/opmarks.test.js` new, `tests/optell.test.js`, `tests/reports-store.test.js`, `tests/optell-browser.test.js`. Pictures with real killmails under invented names. Not tried: the new `worker.js` at Cloudflare, a real EVE login, the installed app, Safari, a real phone.
 - Goes out as 5.8.0 with the navy corner above, on the owner's word ("1" and "음.. 5.8해", 2026-12-24, after the pictures and the notice). Still open: the owner pastes the new `server/reports/worker.js` at Cloudflare; until then the form offers the four kinds of 5.7.0. Afterwards `/status` must name `kinds`.
 
+### 2026-12-24 — Claude — Settings on every device (5.9.0, not released yet)
+- Owner: "2번은 로그인한 상태로 계정단위로 연동해주면 좋긴하겠다", then "멤버십 서버기능은 아직 할건 아닌듯 체인맵이나", "계정연동은 해보자". Built and tested on the branch; the release, the notice and Cloudflare wait for the owner's word.
+- EVE has no account id for apps, so the player joins characters: one name-only EVE login each. Any joined character opens the same settings on another device.
+- What moves: bookmarks and avoided systems, saved routes, followed names, watched items and own prices, homes, docks, ship and skill of the jump planner, alerts and their ranges, fees and hauling, PI and appraisal settings. What stays on the device: EVE logins, wallet and trades, assets, pasted scans, fits and items, the wormhole chain, drawings, the Discord webhook, how alerts arrive.
+- Locked on the device (AES-GCM, key from a 12-character code by PBKDF2). The code is shown on the first device and typed once on every other; it never goes to the store, so the store's owner cannot read the settings. With the code lost on every device the copy cannot be opened, only started again.
+- Membership: Ruby or higher on any one joined character. When it ends the sync pauses, the settings stay on the devices, the stored copy is kept 90 days. The backup file stays free.
+- `app/sync.js` (engine: every entry has its time, the later one wins, deletions are kept 90 days, a copy from before the merge for 30 days) and `app/syncwin.js` (window, seven languages) load only when it is on or opened. `app/sso.js`: `who()`, one login for the name alone, nothing kept of it. `app/map.js`: the button in the character menu and what the page shows again after a merge.
+- `server/sync/`: a Worker and a D1 database of its own, `catseye-sync`; how to set it up is in its README. It checks the EVE token, the character's owner (a sold character cannot open the old settings), the members' list and ESI itself. `OPEN=0` stops it.
+- Tests: `tests/sync-store.test.js`, `tests/sync.test.js`, `tests/sync-browser.test.js` (two Chrome profiles, 1280 and 390 px, the real page with a made-up EVE login and the Worker's own code on SQLite; on the GitHub runner).
+- Not tried: a real EVE login (the owner value in a real token), the Worker at Cloudflare, the installed app with it, Safari, a real phone.
+- `claude/member-looks` changes some of the same lines: `app/map.js`, `tests/ledger.test.js`, and the number of crosses in `tests/oplimit.test.js`, to be counted again.
+- To release: the owner sets up Cloudflare first and `/status` answers `{"open":true}`; then merge main, the next minor version with its patch notes. `tmp/pilot-sync-shot` only takes the pictures and can be deleted.
+- `tests/asset-tabs-browser.test.js` failed now and then on the runner (2 of 6 runs): the virtual clock of the browser ran out before IndexedDB answered. It waits with a request now; 12 of 12 passed. The page itself was right.
+
+### 2026-12-24 — Claude — Session counter: keep the number on return, both relays carry every session (5.9.0, not released yet)
+- Branch `claude/online-count` on `5da0a07` (5.8.0). `app/draw.js`, `app/admin.js`, `app/i18n.js`, `tests/online.test.js`. No version bump, no patch entry. The owner decides about main and the release.
+- Coming back after more than 75 s behind another window dropped both relays and showed "…" for 35 s. The relays now stay when the page kept running. A gap over 75 s between beats means it stood still (sleep, a frozen tab) and starts over as before; a relay silent for 75 s is replaced alone.
+- Every beat went to the first live relay, so a page that reached only the second relay counted itself alone (≈1). Beats now take turns, the number sent stays the same. A page with one relay waits 70 s before its first number.
+- A throttled background tab sent one beat a minute. Messages from other sessions now also trigger a due beat, so it is back at the documented 30 s.
+- Usage reports slipped from 180 to 210 or 240 s because of late timers, past the admin window's 200 s. They are now due half a beat early and the window is 250 s, which also covers 5.8.0 and older. Sessions closed without a goodbye stay up to 50 s longer in the admin window. The counter's and privacy texts name the new values in seven languages.
+- Measured on a virtual clock with 21 sessions and on real sockets against two local relays with 13 (not in the repository). Admin window average: 97.3 to 100 % in the foreground, 90.0 to 100 % in the background without loss. The public relays are blocked in the workspace, so the live number is not checked. Real browser throttling, phones and the desktop app are not tested.
+- Known: where both relays are blocked the chip keeps saying it is counting.
+
+### 2026-12-25 — Claude — 5.9.0 put together (branch `release/5.9.0`, NOT on main: waits for the owner's word)
+- `claude/pilot-sync`, `claude/member-looks` (6a6e33c) and `claude/online-count` (4fa15f1) on 5.8.0. Version, `data/patches.json` in seven languages and the READMEs are done. In the tier table the sync has its line under the looks.
+- The owner set up the Worker and the database `catseye-sync` at Cloudflare on 2026-12-25; `/status` answers `{"open":true}`.
+- Open: a real EVE login with the sync. A Windows test build with a name and a profile folder of its own comes from `tmp/sync-test-build` (never merge). If something is wrong after the release: variable `OPEN` with `0` on the Worker stops the sync everywhere, the settings stay on the devices.
+
 ### 2026-12-24 — Claude — Who flew in the Alliance Tournament (branch `claude/amazing-carson-lyuoks`, not released)
 - Owner: "AT 나갓다오면 그 훈장같은거 박아두고 하지않나 그 유저들 각각 훈장 조회해보면안되나?". Medals open only with the pilot's own login (`esi-characters.read_medals.v1`). The matches of the main event are fought on Tranquility in closed systems of region 10000004, so both teams are on public killmails. Asked whether the character ids may go into this repository and the mark into the app: "응 ㄱㄱ".
 - `data/known.js`: new `flewIn` (tournaments, the oldest first) and `flew` ({mask: [ids]}, bit i stands for `flewIn[i]`), 3,040 pilots of AT XIII to XXII, ids only, 41 KB (20 KB packed). The rest is the list of 5.7.1. Made by catseye-research `notable/tools/publish.js`; people who ask to be left out go into its opt-out list.
@@ -1829,4 +1866,4 @@ Owner, 16:18 Korean time, with a picture of the owner window: "이거 왜 마지
 - Not on the list: matches on the test server (qualifiers, and all of XXII before its finals) and pilots who were on no killmail. XIII has its last weekend only.
 - Measured in the research: 121 pilots of XX to XXII with 20+ recent fights of fewer than ten attackers have a middle share of kills of 94%, 183 ordinary pilots 75%.
 - Tests: `tests/opknown.test.js`. Looked at in Chrome with two real reports, Korean at 1440 px and English at 390 px. Not tried: a real EVE login, the installed app, Safari, a real phone.
-- Open: the owner's word for a release, then the version and its patch entry.
+- Owner, 2026-12-25: "다음 배포때 같이 들어가게 해줘". The next one is 5.9.0: this branch is `release/5.9.0` (b401c4a) with the mark merged in and a line of its own in the patch entry of 5.9.0. To take it: merge `claude/amazing-carson-lyuoks` into `release/5.9.0`.
