@@ -158,3 +158,14 @@ test('nothing private is among what moves', () => {
   S.KEYS.forEach((k) => assert.ok(all.includes("save('" + k + "'"), k + ' is still a key of the app'));
   assert.equal(S.LISTS.follows.max, +/FOLLOW_ALL = (\d+)/.exec(all)[1]); assert.equal(S.LISTS.mktMine.max, +/MINE_MAX = (\d+)/.exec(all)[1]);
 });
+
+test('the window says everything in seven languages', () => {
+  const W = require('../app/syncwin.js'), src = read('app/syncwin.js'), holes = (s) => (s.match(/\{\d\}/g) || []).sort().join();
+  assert.deepEqual(W.LANGS, JSON.parse(/LANGS = (\[[^\]]+\])/.exec(read('app/map.js'))[1].replace(/'/g, '"')));
+  for (const [k, row] of Object.entries(W.TX)) {
+    assert.equal(row.length, 7, k); row.forEach((x, i) => { assert.ok(x.trim(), k); assert.equal(holes(x), holes(row[1]), k + ' ' + W.LANGS[i]); });
+    assert.ok(!/[—–]/.test(row[0]), k + ': no dashes in Korean');
+  }
+  const used = new Set([...src.matchAll(/T\('(\w+)'/g)].map((m) => m[1]).concat([...src.matchAll(/\? '(offQ|offLast)'|: '(offQ|offLast)'/g)].map((m) => m[1] || m[2]), ['movesV', 'staysV', 'whereV', 'moves', 'stays', 'where']));
+  assert.deepEqual([...used].filter((k) => !W.TX[k]), []); assert.deepEqual(Object.keys(W.TX).filter((k) => !used.has(k)), []);
+});

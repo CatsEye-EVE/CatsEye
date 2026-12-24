@@ -120,6 +120,7 @@ Charakterdaten bleiben auf dem Gerät. Der Onlinezähler sendet standardmäßig 
 | zKillboard | Charakter-IDs aus D-Scan & Local-Intel, bis zu 60 | Nur beim Klick auf die Lancer- und Sprung-Frachter-Prüfung |
 | ESI (Fenris), zKillboard | Der in die Piloten- & Corp-Analyse eingegebene Name · IDs des Piloten, seiner Mitflieger und der in Bios genannten Charaktere, IDs der Piloten in einer Local-Liste | Beim Start der Piloten- & Corp-Analyse oder des Local-Bedrohungschecks (Anmeldung nötig). Sind Local-Liste und D-Scan eingefügt, bis zu 15 Piloten für die Zuordnung zu Schiffen |
 | Meldungsspeicher von Cat's Eye (Cloudflare) | Der Pilot und was du über ihn meldest, deine Charakter-ID, das Datum und was die öffentlichen Aufzeichnungen ergaben · eine EVE-Anmeldung, die nur deinen Namen bestätigt | Nur wenn du unter der Analyse eines Piloten bei Melden auf Senden klickst |
+| Abgleichspeicher von Cat's Eye (Cloudflare) | Deine Einstellungen, auf deinem Gerät verschlüsselt (der Code dazu wird nicht gesendet), die IDs der verbundenen Charaktere, Zahl der Geräte, Daten · ein EVE-Login, der nur den Namen bestätigt | Nur wenn ein Mitglied den Geräteabgleich einschaltet. Ausschalten oder alles löschen im Charaktermenü |
 | Fenris eveonline.com | Abfrage des Status der Piratenaufstände | Nur Desktop-App, beim Öffnen und Aktualisieren. Die Webversion nutzt die Kopie vom Seitenbau |
 | Öffentliches MQTT-Relay | Eine zufällige Nummer alle 30 Sekunden für den Online-Zähler, alle 3 Minuten dieselbe Nummer mit Seitensprache, Cat's-Eye-Version und Web oder App | Solange die Seite offen ist; ein Klick auf den Zähler schaltet es ab |
 | Öffentliches MQTT-Relay | Die eigenen Zeichnungen, verschlüsselt | Nur in einem geteilten Raum |
@@ -141,6 +142,7 @@ Charakterdaten bleiben auf dem Gerät. Der Onlinezähler sendet standardmäßig 
 Einstellungen, Lesezeichen, gespeicherte Routen, Zeichnungen und die Kette bleiben auf dem eigenen Gerät. Die Webversion
 hält auch ihre Programmdateien und die letzten Daten im Browser, sodass ein erneuter Besuch nur Geändertes lädt
 und die Seite auch ohne Netz öffnet.
+Schaltet ein Mitglied den Geräteabgleich ein, liegen Einstellungen, Lesezeichen und gespeicherte Routen verschlüsselt auch im Abgleichspeicher.
 
 ## Für Streamer und YouTuber
 
