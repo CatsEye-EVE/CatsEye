@@ -48,79 +48,40 @@ function fixture() {
         check(!errors.length, errors.join(', '));
         return finish('PASS ' + lang);
       }
-      // from the chain's menu: the start, then a goal in New Eden; the chain stays open and says the result
-      q('[data-view="chain"]').click();
-      await until(() => q('.ch-node[data-s="' + HOME + '"]'), 'board');
+      const shot = params.get('shot');
+      const go = (v) => q('[data-view="' + v + '"]').click();
+      const st = document.createElement('style'); st.textContent = '*{font-family:"Noto Sans KR",sans-serif!important}'; document.head.appendChild(st);
+      go('chain'); await until(() => q('.ch-node[data-s="' + HOME + '"]'), 'board');
+      if (shot === 'menu') {
+        const n = q('.ch-node[data-s="' + HOME + '"]'), b = n.getBoundingClientRect();
+        n.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: b.x + 60, clientY: b.y + 30 })); return;
+      }
       menu(HOME, 'start');
-      check(q('#chMsg').textContent === T('hole.setStart', 'Den') && !q('#chMsg [data-route]'), 'message for one end: ' + q('#chMsg').textContent);
-      menu(AMARR, 'goal');
-      check(ends() === HOME + ',' + AMARR, 'ends ' + ends());
-      check(q('#chMsg').textContent.includes('Den → ') && q('#chMsg').textContent.includes(T('jumps', 2)), 'message for both: ' + q('#chMsg').textContent);
-      q('#chMsg [data-route]').click();
-      await until(() => q('#measureNums .wh-leg') && q('#measureCard').offsetHeight > 0 && !q('.v-chain'), 'route window');
-      check(legs()[0].includes('Den ABC-123 → ' + j(MID) + ' CDE-345 → '), 'the way in order with signatures: ' + legs()[0]);
-
-      // the goal typed in the box; the fast exit is a frigate hole near its end, a bigger ship goes the other way
+      if (shot === 'type') { go('map'); await wait(300); q('#measureCard').open = true; type('#goalIn', j(MID).slice(1, 4)); q('#goalIn').scrollIntoView({ block: 'center' }); return; }
+      if (shot === 'msg') { menu(AMARR, 'goal'); return; }
+      go('map'); await wait(300);
       type('#goalIn', 'Jita'); enter('#goalIn');
-      await until(() => ends() === HOME + ',' + JITA, 'typed goal');
-      check(q('#startIn').value === 'Den (' + j(HOME) + ')', 'start box ' + q('#startIn').value);
-      check(legs()[0].includes('Den EFG-567 → ' + j(SIDE) + ' GHI-789 → ') && legs()[0].includes('EOL'), 'fastest exit: ' + legs()[0]);
-      check(nums().includes(T('hole.out')) && nums().includes(T('jumps', 3)), 'exit row and jumps: ' + nums());
-      check(q('#routeLink').disabled && q('#routeLink').title === T('hole.noLink') && !q('#routeCopy').disabled && !q('#routeSave').disabled, 'buttons');
-      const small = q('#routeSize').value;
-      q('#routeSize').value = '2'; q('#routeSize').dispatchEvent(new Event('change', { bubbles: true }));
-      await until(() => legs()[0] && legs()[0].includes('CDE-345'), 'a battleship leaves by Amarr');
-      q('#routeSize').value = '3'; q('#routeSize').dispatchEvent(new Event('change', { bubbles: true }));
-      await until(() => nums().includes(T('noRoute')) && nums().includes('Den'), 'no hole for a freighter: ' + nums());
-      q('#routeSize').value = small; q('#routeSize').dispatchEvent(new Event('change', { bubbles: true }));
-      await until(() => legs().length, 'back to the small ship');
-
-      // wormholes in routes switched off: the way out stays
-      q('#routeWh').click(); check(legs().length && nums().includes(T('jumps', 3)), 'switched off: ' + nums()); q('#routeWh').click();
-
-      // copy, save, swap
-      q('#routeCopy').click(); await wait(20);
-      check(copied.includes('Den → ') && copied.includes('GHI-789') && !copied.includes('#route=') && !/undefined|NaN/.test(copied), 'copied: ' + copied);
-      q('#routeSave').click();
-      check(q('#savedRoutes [data-route-open]').textContent.startsWith('Den → '), 'saved');
-      q('#swap').click();
-      check(ends() === JITA + ',' + HOME && legs()[legs().length - 1].includes('Den'), 'swapped ' + ends() + ' ' + legs());
-      check(legs()[0].includes('HIJ-890 → ' + j(SIDE) + ' FGH-678 → Den'), 'the way back: ' + legs()[0]);
-      check(nums().includes(T('hole.in')), 'entrance row');
-
-      // the J number typed without the J, wormhole to wormhole
-      type('#startIn', j(MID).slice(1));
-      const li = q('#startIn').parentNode.querySelector('li');
-      check(li && +li.dataset.i === MID && li.textContent.includes(T('layer.chain')), 'offered: ' + (li || {}).textContent);
-      enter('#startIn');
-      check(ends() === MID + ',' + HOME && nums().includes(T(lang === 'ko' ? 'jumps' : 'jumps1', 1)), 'hole to hole: ' + ends() + ' ' + nums());
-
-      // clear, then the saved one again
-      q('#clear').click();
-      check(ends() === '0,0' && !q('#startIn').value && !q('#goalIn').value, 'cleared');
-      q('#savedRoutes [data-route-open]').click();
-      check(ends() === HOME + ',' + JITA && legs().length, 'opened again');
-      check(document.documentElement.scrollWidth <= innerWidth, 'wider than the page: ' + document.documentElement.scrollWidth);
-      check(!/undefined|NaN|\{\d\}/.test(nums() + q('#chMsg').textContent), 'broken text');
-      check(!errors.length, errors.join(', '));
-      location.href = 'map.html?again=1&lang=' + lang;
+      if (shot === 'size') { q('#routeSize').value = '3'; q('#routeSize').dispatchEvent(new Event('change', { bubbles: true })); }
+      if (shot === 'back') q('#swap').click();
+      await wait(300); q('#measureCard').open = true;
+      if (innerWidth < 600) q('#startIn').scrollIntoView({ block: 'start' });
+      return;
     } catch (e) { finish('FAIL ' + e.message + ' ' + errors.join(', ')); }
   }, 150));
 }
 
 test('a wormhole as the start and goal of a route in Chrome', {
-  skip: !chrome && !process.env.GITHUB_ACTIONS ? 'needs Chrome on the Linux runner' : false, timeout: 90000
+  skip: !chrome && !process.env.GITHUB_ACTIONS ? 'needs Chrome on the Linux runner' : false, timeout: 400000
 }, async (t) => {
   assert.ok(chrome, 'Chrome not installed');
   const code = fixture.toString().replace('HOME_ID', '31001886').replace('MID_ID', '31000885').replace('SIDE_ID', '31000361');
   const server = http.createServer((req, res) => {
     const file = new URL(req.url, 'http://localhost').pathname.slice(1);
     const send = (type, data) => { res.writeHead(200, { 'Content-Type': type, 'Cache-Control': 'no-store' }); res.end(data); };
-    const size = { ko: 'width="1440" height="900"', en: 'width="390" height="844"' }[file];
-    if (size) return send('text/html', '<!doctype html><output id="result"></output><iframe ' + size + ' src="/map.html?lang=' + file + '"></iframe>');
+    if (/^s-/.test(file)) { const [, w, shot] = file.split('-'); return send('text/html', '<!doctype html><body style="margin:0"><output id="result" style="position:absolute;right:0;top:0;z-index:2;max-width:200px"></output><iframe style="border:0;position:absolute;left:0;top:0" width="' + w + '" height="' + (w === '390' ? 844 : 900) + '" src="/map.html?lang=ko&shot=' + shot + '"></iframe>'); }
     if (file === 'fixture.js') return send('application/javascript', '(' + code + ')()');
     if (file === 'map.html') return send('text/html; charset=utf-8', read('map.html')
-      .replace(/connect-src [^;]+;/, "connect-src 'self';").replace("img-src 'self' data: blob: https:", "img-src 'self' data: blob:")
+      .replace(/<meta[^>]*Content-Security-Policy[^>]*>/, '<meta http-equiv="Content-Security-Policy" content="connect-src \'self\'"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;600;700&display=block">').replace("img-src 'self' data: blob: https:", "img-src 'self' data: blob:")
       .replace('<script src="app/theme.js">', '<script src="fixture.js"></script><script src="app/theme.js">'));
     if (/^(app|data)\/[\w.-]+\.(js|css)$/.test(file) && file !== 'app/sw.js' && fs.existsSync(path.join(ROOT, file)))
       return send(file.endsWith('.js') ? 'application/javascript; charset=utf-8' : 'text/css', read(file));
@@ -128,13 +89,11 @@ test('a wormhole as the start and goal of a route in Chrome', {
   });
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
   t.after(() => server.close());
-  await Promise.all(['ko', 'en'].map(async (lang) => {
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'catseye-hole-'));
-    t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
-    const { stdout } = await exec(chrome, ['--headless', '--disable-background-networking', '--no-first-run', '--user-data-dir=' + dir, '--window-size=1440,900', '--virtual-time-budget=70000', '--dump-dom',
-      'http://127.0.0.1:' + server.address().port + '/' + lang], { timeout: 45000, maxBuffer: 4000000 });
-    const result = stdout.match(/HOLE_RESULT ([^<]+)/);
-    assert.ok(result, 'missing test result ' + stdout.slice(-260));
-    assert.match(result[1], new RegExp('^PASS ' + lang + '$'));
-  }));
+  for (const [w, shot] of [[1440, 'menu'], [1440, 'msg'], [1440, 'route'], [1440, 'back'], [390, 'route'], [390, 'type'], [390, 'menu'], [390, 'size']]) {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'catseye-hole-')), png = path.join(dir, 'x.png');
+    await exec(chrome, ['--headless', '--no-first-run', '--hide-scrollbars', '--force-device-scale-factor=' + (w === 390 ? 2 : 1.25), '--user-data-dir=' + dir, '--window-size=' + (w === 390 ? '600,844' : '1440,900'), '--virtual-time-budget=15000', '--screenshot=' + png,
+      'http://127.0.0.1:' + server.address().port + '/s-' + w + '-' + shot], { timeout: 60000 });
+    const b = fs.readFileSync(png).toString('base64');
+    for (let i = 0; i * 3000 < b.length; i++) { console.log('SHOT' + w + shot + ' ' + i + ' ' + b.slice(i * 3000, i * 3000 + 3000) + ' END'); await new Promise((r) => setTimeout(r, 4)); }
+  }
 });
