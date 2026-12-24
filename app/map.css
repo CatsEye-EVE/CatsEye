@@ -1,5 +1,5 @@
 /* Cat's Eye, styled after EVE's own windows: dark panels, hairline borders, square corners. */
-/* themes: graphite (default, no attribute needed), classic, light and the member themes ruby, nebula and obsidian; data-accent swaps the selection colour, data-cvd the good/bad pair */
+/* themes: graphite (default, no attribute needed), classic and light; data-accent swaps the selection colour, data-cvd the good/bad pair */
 :root {
   --bg: #101112;
   --bg2: #151618;
@@ -152,29 +152,6 @@ html[data-theme="light"] {
   --hm-edge: #a6a29a;
   --sh: 0.3;
   color-scheme: light;
-}
-/* member themes (app/theme.js, MEMBER): dark like Graphite, whose other values they keep. A light veil lies on the map
-   ground, further down with the classic theme. Contrast is checked in tests/member-looks.test.js */
-html[data-theme="ruby"] {
-  --bg: #120c0e; --bg2: #181013; --sunk: #150e11; --raised: #1b1216; --raised2: #1d1317; --win: rgba(29, 19, 23, 0.97); --win-head: #24171c; --card-head: #322027;
-  --panel2: #291a20; --hover: #2e1d24; --line: #3a252d; --line2: #553641; --line-soft: #281a20; --text: #eadfe0; --muted: #b39da2; --dim: #9c868c;
-  --ink: #f8eeee; --ink2: #f1e4e5; --link: #ecd0d4; --accent-base: #f0b9b4; --data: #7eb0de; --amber: #dba24e; --good: #62b582; --bad: #ff7263;
-  --bad-text: #ff8f80; --bad-soft: #ffb4a8; --friend: #6cb0ff; --hot: #f0925a; --alarm: #f2483c; --turnur: #5fc0aa; --chain: #e8aa4a; --thera: #b994e2;
-  --poch: #de6a76; --camp: #e48c34; --inc: #98cb52; --hm-edge: #6b4a54;
-}
-html[data-theme="nebula"] {
-  --bg: #0a0c18; --bg2: #0f1222; --sunk: #0c0f1d; --raised: #111528; --raised2: #13172b; --win: rgba(19, 23, 43, 0.97); --win-head: #191e38; --card-head: #222949;
-  --panel2: #1b2140; --hover: #1f2547; --line: #283056; --line2: #3f4a7c; --line-soft: #1a1f3a; --text: #dde1f2; --muted: #9ba4c8; --dim: #8790b6;
-  --ink: #f0f2fd; --ink2: #e5e8f8; --link: #cdd6fb; --accent-base: #a9b8ff; --data: #62b6ea; --amber: #dda650; --good: #5cc08d; --bad: #f2706c;
-  --bad-text: #ff8d86; --bad-soft: #ffb3ad; --friend: #68b0ff; --hot: #f0905a; --alarm: #f04a44; --turnur: #4fcbb8; --chain: #eab04c; --thera: #c58cf0;
-  --poch: #e2667a; --camp: #e68f38; --inc: #9cd054; --hm-edge: #545f92;
-}
-html[data-theme="obsidian"] {
-  --bg: #050507; --bg2: #0a0a0d; --sunk: #070709; --raised: #0d0d11; --raised2: #0f0f13; --win: rgba(13, 13, 17, 0.97); --win-head: #15151b; --card-head: #1d1c26;
-  --panel2: #18171f; --hover: #1c1b25; --line: #26252f; --line2: #3d3b4b; --line-soft: #17161d; --text: #e3e2ea; --muted: #a09ead; --dim: #8b8999;
-  --ink: #f6f5fb; --ink2: #ebeaf2; --link: #d9d3ee; --accent-base: #cbbcff; --data: #74b2e8; --amber: #dba44b; --good: #63bb86; --bad: #ee6b60;
-  --bad-text: #fa8a7e; --bad-soft: #f4aea6; --friend: #66aeff; --hot: #ec8c54; --alarm: #ea463d; --turnur: #5dc4b0; --chain: #e8ab47; --thera: #c08cf0;
-  --poch: #dc6672; --camp: #e48a30; --inc: #97cc50; --hm-edge: #514f5e;
 }
 html[data-accent="amarr"] { --accent: var(--fac-amarr); }
 html[data-accent="caldari"] { --accent: var(--fac-caldari); }
@@ -1505,9 +1482,6 @@ details.coal.off .coal-name { color: var(--dim); text-decoration: line-through; 
 .draw-room .dr-check input { width: auto; }
 .draw-room .dr-badge { padding: 0 6px; border: 1px solid var(--line2); border-radius: var(--radius); font-size: calc(11px * var(--fz)); color: var(--muted); }
 .draw-room .dr-nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.draw-room .dr-nm:has(+ .dr-gem) { flex: 0 1 auto; }
-.draw-room .dr-gem { flex: none; margin-inline-start: -3px; }
-.draw-room .dr-gem + :not(.dr-gem) { margin-inline-start: auto; }
 .draw-room .dr-kind { flex: none; font-size: calc(11px * var(--fz)); color: var(--muted); }
 .draw-room .dr-x, .draw-room .dr-give { padding: 0 6px; font-size: calc(12px * var(--fz)); }
 .draw-room .dr-link { padding: 0 4px; border: 0; background: none; color: var(--accent); text-decoration: underline; }
@@ -1567,9 +1541,10 @@ details.coal.off .coal-name { color: var(--dim); text-decoration: line-through; 
 .tier-ring::before { content: ""; position: absolute; inset: -30%; background: conic-gradient(var(--t2), var(--t1) 18%, var(--t3) 25%, var(--t1) 32%, var(--t2) 50%, var(--t1) 68%, var(--t3) 75%, var(--t1) 82%, var(--t2)); animation: tier-turn 2.4s ease-out 1; }
 .sso-btn:hover .tier-ring::before { animation: tier-turn 4s linear infinite; }
 .sso-chars .tier-ring::before { animation: tier-turn 7s linear var(--at, 0s) infinite; }
+.opi-tt .tier-ring::before { animation: tier-turn 7s linear var(--at, 0s) infinite; }
 .tier-ring img { position: relative; display: block; }
 @keyframes tier-turn { to { transform: rotate(360deg); } }
-@media (prefers-reduced-motion: reduce) { .tier-ring::before, .sso-btn:hover .tier-ring::before, .sso-chars .tier-ring::before { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .tier-ring::before, .sso-btn:hover .tier-ring::before, .sso-chars .tier-ring::before, .opi-tt .tier-ring::before { animation: none; } }
 .sso-tier { color: var(--text); font-size: calc(12px * var(--fz)); }
 .gem { flex: none; display: block; overflow: visible; }
 .gem-silver { filter: drop-shadow(0 0 5px rgba(214, 226, 236, .45)); }
@@ -1633,15 +1608,6 @@ details.coal.off .coal-name { color: var(--dim); text-decoration: line-through; 
 .look-acc button:first-child { grid-column: 1 / -1; }
 .look-acc button span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .look-acc button[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-dim); color: var(--ink); }
-.look-mem { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
-.look-mem button { position: relative; display: grid; gap: 4px; min-width: 0; padding: 4px 4px 5px; border: 1px solid var(--line); background: transparent; color: var(--text); border-radius: var(--radius); font-size: calc(12px * var(--fz)); text-align: center; overflow-wrap: anywhere; }
-.look-mem button:hover { border-color: var(--line2); }
-.look-mem button[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-dim); color: var(--ink); }
-.look-mem i { display: block; height: 34px; border: 1px solid var(--line2); border-radius: 2px; }
-.look-mem img { position: absolute; right: 7px; top: 7px; }
-.lm-ruby { background: linear-gradient(90deg, #f0b9b4 3px, transparent 0), radial-gradient(60% 120% at 40% 30%, #6d2437, transparent), #120c0e; }
-.lm-nebula { background: linear-gradient(90deg, #a9b8ff 3px, transparent 0), radial-gradient(55% 120% at 30% 25%, #4a37a0, transparent), radial-gradient(55% 120% at 85% 90%, #1d6b92, transparent), #0a0c18; }
-.lm-obsidian { background: linear-gradient(90deg, #cbbcff 3px, transparent 0), linear-gradient(118deg, transparent 34%, #3b3750 46%, #16151d 58%, transparent 70%), #050507; }
 .look-acc i { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--accent-base); }
 .look-acc i.amarr { background: var(--fac-amarr); }
 .look-acc i.caldari { background: var(--fac-caldari); }
@@ -2135,13 +2101,6 @@ rect.pv-swatch { fill: var(--pv); }
   .rp-in, .rp-ship.boom { animation: none; }
   .rp-m { transition: none; }
 }
-
-/* member themes: a glow on the map ground, a gradient in the header and an edge in the theme's colour on the open windows */
-html[data-theme="ruby"] .stage { background: radial-gradient(1000px 640px at 30% 30%, rgba(176, 44, 74, 0.17), transparent 68%), radial-gradient(900px 620px at 82% 84%, rgba(150, 80, 52, 0.12), transparent 66%), var(--bg); }
-html[data-theme="nebula"] .stage { background: radial-gradient(980px 640px at 24% 26%, rgba(104, 72, 214, 0.22), transparent 68%), radial-gradient(980px 660px at 80% 78%, rgba(28, 128, 178, 0.18), transparent 66%), var(--bg); }
-html[data-theme="obsidian"] .stage { background: radial-gradient(1200px 520px at 18% -6%, rgba(158, 144, 226, 0.13), transparent 70%), radial-gradient(900px 520px at 88% 104%, rgba(96, 88, 150, 0.12), transparent 70%), var(--bg); }
-html:is([data-theme="ruby"], [data-theme="nebula"], [data-theme="obsidian"]) .bar { background: linear-gradient(180deg, var(--card-head), var(--bg2) 72%); box-shadow: inset 0 -1px 0 color-mix(in srgb, var(--accent) 22%, transparent); }
-html:is([data-theme="ruby"], [data-theme="nebula"], [data-theme="obsidian"]) details.card[open] > summary { box-shadow: inset 2px 0 0 color-mix(in srgb, var(--accent) 60%, transparent); }
 
 /* classic theme: the cyan EVE-window look with its glows, gradients and boxed tags */
 html[data-theme="classic"] .bar { background: linear-gradient(180deg, var(--raised2), var(--bg2)); box-shadow: inset 0 -1px 0 color-mix(in srgb, var(--accent) 8%, transparent); }
@@ -2638,6 +2597,11 @@ html[data-theme="light"] { --as-c1: #257de0; --as-c2: #f47230; --as-c3: #00b894;
 .opi-tt thead small { display: block; color: var(--muted); font-size: calc(11px * var(--fz)); font-weight: 400; }
 .opi-tt .opi-tt-g th { padding-top: 12px; text-align: left; color: var(--muted); font-size: calc(12px * var(--fz)); }
 .opi-tt .on { background: var(--panel2); }
+.opi-tt :is(.tier-ring, .tier-none) { display: inline-flex; padding: 3px; vertical-align: middle; }
+.opi-tt-r td { padding-block: 9px; }
+.opi-tf { position: relative; display: block; width: 40px; height: 40px; overflow: hidden; background: var(--sunk); }
+.opi-tf svg { display: block; width: 40px; height: 40px; fill: var(--dim); }
+.opi-tf img { position: absolute; inset: 0; }
 .opi-tt thead th { border-top: 3px solid var(--tier); }
 .opi-vip { display: flex; align-items: center; gap: 8px; padding: 8px 10px; background: var(--raised); border: 1px solid var(--line); border-left: 3px solid #dca21f; }
 .opi-tt thead th:nth-of-type(1) { --tier: #aab2bb; }
@@ -2784,18 +2748,27 @@ button.fit-aim:focus-visible { outline: 1px solid var(--accent); outline-offset:
 .opi-tell p { margin: 6px 0; } .opi-tell .note { max-width: 78ch; }
 .tell-l { display: block; margin: 8px 0 4px; }
 .opi-tell textarea { display: block; box-sizing: border-box; width: 100%; max-width: 420px; padding: 8px 10px; border: 1px solid var(--line2); border-radius: var(--radius); background: var(--raised); color: var(--ink); font: inherit; font-size: calc(14px * var(--fz)); resize: vertical; }
-.tell-k { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin: 10px 0; padding: 0; border: 0; min-width: 0; }
-.tell-k legend { padding: 0; margin-bottom: 4px; }
-.tell-k label { display: inline-flex; align-items: center; gap: 6px; min-height: 28px; cursor: pointer; }
+.tell-k { display: grid; gap: 8px; margin: 12px 0; padding: 0; border: 0; min-width: 0; }
+.tell-k legend { padding: 0; margin-bottom: 6px; }
+.tell-g { display: grid; grid-template-columns: 6.5em minmax(0, 1fr); gap: 4px 10px; align-items: baseline; }
+.tell-gn { color: var(--muted); font-size: calc(12px * var(--fz)); }
+.tell-gl { display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; }
+.tell-c { position: relative; display: inline-flex; align-items: center; min-height: 28px; padding: 0 11px; border: 1px solid var(--line2); border-radius: 14px; background: var(--raised); color: var(--text); cursor: pointer; }
+.tell-c input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: inherit; }
+.tell-c.on { border-color: var(--accent); color: var(--ink); background: color-mix(in srgb, var(--accent) 22%, transparent); font-weight: 600; }
+.tell-c:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+.tell-c:has(input:disabled) { opacity: .45; cursor: default; }
+@media (max-width: 560px) { .tell-g { grid-template-columns: minmax(0, 1fr); } }
 .tell-go { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 10px 0; }
 .tell-go .tell-send { min-height: 34px; padding: 0 16px; border-color: var(--accent); color: var(--ink); }
 .tell-go .note { flex: 1 1 200px; min-width: 0; }
 .tell-res { list-style: none; margin: 8px 0; padding: 0; display: grid; gap: 6px; }
 .tell-res li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
 .tell-w { display: inline-flex; align-items: center; gap: 6px; }
-@media (pointer: coarse) { .tell-k label { min-height: 36px; } .opi-tell textarea { font-size: 16px; } .tell-go .link { padding: 8px 0; } }
+@media (pointer: coarse) { .tell-c { min-height: 38px; padding: 0 13px; border-radius: 19px; } .tell-gl { gap: 8px; } .opi-tell textarea { font-size: 16px; } .tell-go .link { padding: 8px 0; } }
 .adr-row .note { display: block; } .adr-row .adm-row-main { flex: 1 1 auto; } .adr-row .opi-tag { justify-self: start; }
 .adr-valid { border-color: var(--good, #4caf7a); } .adr-bad { border-color: var(--bad, #d0605e); }
+.adr-kind { display: inline-flex; align-items: center; gap: 8px; margin: 4px 0 8px; } .adr-kind select { min-height: 32px; max-width: 100%; }
 #admTell .adm-acts { margin: 8px 0; } #admTell .adm-acts .on { border-color: var(--accent); color: var(--ink); }
 .opi-sec p.opi-peak:first-of-type { margin-top: 0; }
 .opi-day { display: flex; align-items: flex-end; gap: 2px; height: 56px; margin-top: 8px; }
@@ -2814,13 +2787,47 @@ button.fit-aim:focus-visible { outline: 1px solid var(--accent); outline-offset:
 .opi-alt-m { flex-basis: 100%; }
 .opi-alt-fly { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
 .opi-alt-fly > span { display: inline-flex; align-items: center; gap: 4px; }
-/* role marks: one glowing colour a role, the word always there */
+/* role marks: one glowing colour and one shape a role, the word always there. A whole line: it stands on the killmails or in
+   the pilot's own words; a broken line without glow: an estimate (FIRM in app/opintel.js, tests/opmarks.test.js) */
 .opi-neons { display: inline-flex; flex-wrap: wrap; gap: 5px; margin: 0 4px; vertical-align: middle; }
-.opi-neon { --n: #cfd6de; padding: 1px 8px; border: 1px solid var(--n); border-radius: 3px; background: color-mix(in srgb, var(--n) 10%, transparent); color: color-mix(in srgb, var(--n) 78%, #fff);
+.opi-neon { --n: #cfd6de; display: inline-flex; align-items: center; gap: 5px; padding: 1px 8px 1px 6px; border: 1px solid var(--n); border-radius: 3px; background: color-mix(in srgb, var(--n) 10%, transparent); color: color-mix(in srgb, var(--n) 78%, #fff);
   font-size: calc(12px * var(--fz)); font-weight: 600; line-height: 1.5; white-space: nowrap; text-shadow: 0 0 7px var(--n); box-shadow: 0 0 8px color-mix(in srgb, var(--n) 55%, transparent), inset 0 0 7px color-mix(in srgb, var(--n) 28%, transparent); }
-.opi-n-main { --n: #ffffff; } .opi-n-fc { --n: #ffd23f; } .opi-n-media, .opi-n-tube { --n: #b48cff; } .opi-n-capital { --n: #ff4d6d; } .opi-n-titan { --n: #ff3b30; } .opi-n-fax { --n: #38e0b8; } .opi-n-hauler { --n: #d9b98a; } .opi-n-cyno { --n: #2ff3ff; }
-.opi-n-tackle { --n: #ff9f2e; } .opi-n-logi { --n: #3dffa2; } .opi-n-command { --n: #c6ff3d; } .opi-n-ewar { --n: #5f9dff; } .opi-n-bomber { --n: #ff63d8; } .opi-n-covert { --n: #7fd6c2; } .opi-n-rat { --n: #ffb59e; } .opi-n-mine { --n: #9fd0ff; }
+.opi-neon::before { content: ""; flex: none; width: calc(9px * var(--fz)); height: calc(9px * var(--fz)); background: currentColor; clip-path: var(--i); }
+.opi-n-main { --n: #ffffff; --i: polygon(0 100%,0 20%,27% 50%,50% 5%,73% 50%,100% 20%,100% 100%); }
+.opi-n-fc { --n: #ffd23f; --i: polygon(50% 0,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%); }
+.opi-n-media { --n: #b48cff; --i: polygon(10% 0,100% 50%,10% 100%); }
+.opi-n-tube { --n: #e08cff; --i: polygon(10% 0,100% 50%,10% 100%); }
+.opi-n-capital { --n: #ff4d6d; --i: polygon(25% 5%,75% 5%,100% 50%,75% 95%,25% 95%,0 50%); }
+.opi-n-titan { --n: #ff3b30; --i: polygon(50% 0,100% 38%,82% 100%,18% 100%,0 38%); }
+.opi-n-super { --n: #ff5f9e; --i: polygon(0 60%,50% 10%,100% 60%,100% 95%,50% 50%,0 95%); }
+.opi-n-lancer { --n: #ff8f7a; --i: polygon(50% 0,72% 42%,58% 42%,58% 100%,42% 100%,42% 42%,28% 42%); }
+.opi-n-fax { --n: #38e0b8; --i: polygon(40% 0,60% 0,60% 40%,100% 40%,100% 60%,60% 60%,60% 100%,40% 100%,40% 60%,0 60%,0 40%,40% 40%); }
+.opi-n-hauler { --n: #d9b98a; --i: polygon(0 15%,100% 15%,100% 90%,0 90%); }
+.opi-n-jf { --n: #ecd48a; --i: polygon(0 5%,45% 43%,45% 5%,100% 50%,45% 95%,45% 57%,0 95%); }
+.opi-n-cyno { --n: #2ff3ff; --i: polygon(50% 0,60% 40%,100% 50%,60% 60%,50% 100%,40% 60%,0 50%,40% 40%); }
+.opi-n-tackle { --n: #ff9f2e; --i: polygon(20% 0,50% 30%,80% 0,100% 20%,70% 50%,100% 80%,80% 100%,50% 70%,20% 100%,0 80%,30% 50%,0 20%); }
+.opi-n-dic { --n: #ffc061; --i: circle(50%); }
+.opi-n-camp { --n: #ff8a4c; --i: polygon(0 0,100% 0,100% 100%,72% 100%,72% 30%,28% 30%,28% 100%,0 100%); }
+.opi-n-logi { --n: #3dffa2; --i: polygon(33% 0,67% 0,67% 33%,100% 33%,100% 67%,67% 67%,67% 100%,33% 100%,33% 67%,0 67%,0 33%,33% 33%); }
+.opi-n-command { --n: #c6ff3d; --i: polygon(50% 0,100% 50%,72% 50%,72% 100%,28% 100%,28% 50%,0 50%); }
+.opi-n-ewar { --n: #5f9dff; --i: polygon(62% 0,12% 58%,45% 58%,35% 100%,88% 40%,54% 40%); }
+.opi-n-bomber { --n: #ff63d8; --i: polygon(50% 100%,0 30%,25% 0,75% 0,100% 30%); }
+.opi-n-covert { --n: #7fd6c2; --i: polygon(50% 0,100% 50%,50% 100%,0 50%); }
+.opi-n-blops { --n: #8f86ff; --i: polygon(0 0,100% 0,60% 50%,100% 100%,0 100%,40% 50%); }
+.opi-n-gank { --n: #ff5c5c; --i: polygon(0 5%,100% 5%,50% 100%); }
+.opi-n-smart { --n: #ffe66b; --i: polygon(50% 0,60% 26%,85% 15%,74% 40%,100% 50%,74% 60%,85% 85%,60% 74%,50% 100%,40% 74%,15% 85%,26% 60%,0 50%,26% 40%,15% 15%,40% 26%); }
+.opi-n-dps { --n: #cfd6de; --i: polygon(0 32%,60% 32%,100% 50%,60% 68%,0 68%); }
+.opi-n-solo { --n: #a9c3de; --i: polygon(35% 0,65% 0,65% 100%,35% 100%); }
+.opi-n-skirm { --n: #a9c3de; --i: polygon(0 40%,22% 40%,22% 90%,39% 90%,39% 0,61% 0,61% 90%,78% 90%,78% 40%,100% 40%,100% 100%,0 100%); }
+.opi-n-fleet { --n: #a9c3de; --i: polygon(0 55%,14% 55%,14% 88%,22% 88%,22% 25%,36% 25%,36% 88%,43% 88%,43% 0,57% 0,57% 88%,64% 88%,64% 25%,78% 25%,78% 88%,86% 88%,86% 55%,100% 55%,100% 100%,0 100%); }
+.opi-n-rat { --n: #ffb59e; --i: polygon(50% 5%,100% 95%,0 95%); }
+.opi-n-mine { --n: #9fd0ff; --i: polygon(0 45%,50% 8%,100% 45%,85% 58%,60% 38%,60% 100%,40% 100%,40% 38%,15% 58%); }
+.opi-n-main, .opi-n-tackle, .opi-n-logi, .opi-n-command, .opi-n-ewar, .opi-n-covert, .opi-n-dps, .opi-n-camp, .opi-n-rat { border-style: dashed; box-shadow: none; text-shadow: none; }
+.opi-mks { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.opi-mks li { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 8px; min-width: 0; }
+.opi-mks .opi-neons { margin: 0; } .opi-mks .note { overflow-wrap: anywhere; }
 html[data-theme="light"] .opi-neon { color: color-mix(in srgb, var(--n) 30%, #10151b); border-color: color-mix(in srgb, var(--n) 70%, #10151b); background: color-mix(in srgb, var(--n) 26%, transparent); text-shadow: none; box-shadow: 0 0 7px color-mix(in srgb, var(--n) 60%, transparent); }
+html[data-theme="light"] .opi-n-main, html[data-theme="light"] .opi-n-tackle, html[data-theme="light"] .opi-n-logi, html[data-theme="light"] .opi-n-command, html[data-theme="light"] .opi-n-ewar, html[data-theme="light"] .opi-n-covert, html[data-theme="light"] .opi-n-dps, html[data-theme="light"] .opi-n-camp, html[data-theme="light"] .opi-n-rat { box-shadow: none; }
 /* the place of the fight */
 .opi-place { display: flex; flex-wrap: wrap; gap: 6px 12px; margin: 0 0 10px; }
 .opi-place label { display: grid; gap: 2px; min-width: 0; font-size: calc(11.5px * var(--fz)); color: var(--muted); }
@@ -3876,12 +3883,11 @@ html[data-theme="light"] .ws-tag-dta { color: #1c7a48; }
 .mt-w > img { vertical-align: top; }
 .mt-w > .gk-ship { margin-right: 0; }
 .mt-w.gk { margin-right: 4px; vertical-align: -3px; }
-/* CCP's /icon already carries the grade. Keep a transparent tooltip target. */
+/* CCP's /icon carries the grade itself, though not on every hull. Keep a transparent tooltip target. */
 .mt { position: absolute; left: 0; top: 0; width: 32%; height: 32%; min-width: 7px; min-height: 7px; }
-.mt-navy { left: auto; right: 0; width: auto; height: auto; }
-.mt-navy::after { content: "N"; display: block; padding: 1px; color: white; background: #005570;
-  font: 800 max(8px, 1em)/1 system-ui, sans-serif; border-radius: 0 0 0 3px; }
-.mt-navy:not([data-g])::after { font-size: 7px; }
+/* half the navy hulls come without it from the image server (26 of 52 on 2026-12-24), so the game's green corner with
+   the white ring is drawn on all of them; it is solid and larger than CCP's, so a picture that has its own shows only one */
+.mt-navy { min-width: 8px; min-height: 8px; max-width: 32px; max-height: 32px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M0 0H32L0 32z' fill='%2313500e'/%3E%3Ccircle cx='9' cy='9' r='4' fill='none' stroke='%23fff' stroke-width='2.6'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat; }
 
 
 

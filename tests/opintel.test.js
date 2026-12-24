@@ -445,7 +445,7 @@ test('every analysis text is in all seven languages with the same placeholders',
   const twice = [];
   for (const m of src.matchAll(/^ {4}'(opi\.[^']+)': \[(.*)\],$/gm)) { if (rows[m[1]]) twice.push(m[1]); rows[m[1]] = m[2]; }
   deq(twice, [], 'no key is defined twice (the later row would win)');
-  const prefixes = ['opi.pv.', 'opi.n.', 'opi.nb.', 'opi.pl.', 'opi.why.', 'opi.alv.', 'opi.s.', 'opi.r.', 'opi.k.', 'opi.v.', 'opi.sp.', 'opi.kind.', 'opi.st.', 'opi.f.', 'opi.fr.', 'opi.lord', 'opi.home', 'opi.tier', 'opi.rw.', 'opi.rel.', 'opi.rb', 'opi.slot.', 'opi.tank.', 'opi.fl.', 'opi.relL.', 'opi.q.', 'opi.sz', 'opi.py.', 'opi.tr.', 'opi.dir.', 'opi.at.'];
+  const prefixes = ['opi.pv.', 'opi.n.', 'opi.nb.', 'opi.pl.', 'opi.why.', 'opi.alv.', 'opi.s.', 'opi.r.', 'opi.k.', 'opi.v.', 'opi.sp.', 'opi.kind.', 'opi.st.', 'opi.f.', 'opi.fr.', 'opi.lord', 'opi.home', 'opi.tier', 'opi.rw.', 'opi.rel.', 'opi.rb', 'opi.slot.', 'opi.tank.', 'opi.fl.', 'opi.relL.', 'opi.q.', 'opi.sz', 'opi.py.', 'opi.tr.', 'opi.dir.', 'opi.at.', 'opi.mk.'];
   const used = [...js.matchAll(/'(opi\.[A-Za-z0-9.-]+)'/g)].map((m) => m[1]).filter((k) => !prefixes.includes(k));
   deq([...new Set(used)].filter((k) => !rows[k]), [], 'every key used is defined');
   const dyn = { 'opi.s.': ['skill', 'risk', 'hours', 'style', 'ships', 'with', 'alts', 'fight', 'insight', 'cap', 'fits', 'fly', 'fleet', 'group', 'rel', 'holes', 'recent', 'known'],
@@ -453,7 +453,8 @@ test('every analysis text is in all seven languages with the same placeholders',
     'opi.lord': ['0', '1', '2', 'x'], 'opi.home': ['1', '2'], 'opi.sz': ['0', '1', '2', '3', '4'], 'opi.dir.': ['up', 'down', 'flat'], 'opi.py.': ['ind', 'small', 'cruiser', 'big', 'cap', 'struct', 'pod'],
     'opi.tr.': ['win', 'solo', 'gang', 'blob', 'grow', 'final', 'dmg', 'dic', 'inty', 'ewar', 'logi', 'boost', 'bomber', 'blops', 't3c', 'cap', 'frig', 'up', 'ind', 'pcap', 'struct', 'pod', 'capup', 'blopsup', 'busy', 'home', 'hulls', 'clock'],
     'opi.pl.': ['cap', 'blops', 's', 'a'], 'opi.at.': ['1', '2', '3'], 'opi.k.': ['fc', 'streamer', 'youtuber'],
-    'opi.nb.': ['main', 'fc', 'media', 'tube', 'capital', 'cyno', 'tackle', 'logi', 'command', 'ewar', 'bomber', 'covert', 'dps', 'rat', 'mine', 'alt'],
+    'opi.nb.': ['main', 'fc', 'media', 'tube', 'capital', 'cyno', 'tackle', 'logi', 'command', 'ewar', 'bomber', 'covert', 'dps', 'rat', 'mine', 'alt', 'titan', 'fax', 'hauler', 'super', 'lancer', 'dic', 'blops', 'jf', 'gank', 'smart', 'solo', 'skirm', 'fleet', 'camp'],
+    'opi.mk.': ['t', 'rec', 'fc', 'bio', 'cap', 'cyno', 'sortie', 'jf', 'gank', 'smart', 'role', 'solo', 'small', 'big', 'gate', 'note'],
     'opi.pv.': ['rat', 'mine', 'ratL', 'mineL'],
     'opi.relL.': ['f', 'e', 'm'], 'opi.n.': ['w', 'd', 'l'], 'opi.alv.': ['high', 'maybe'],
     'opi.why.': ['made', 'join', 'joins', 'box', 'bio', 'face', 'died', 'follow', 'main', 'name', 'kin', 'sync', 'twin', 'via', 'fit', 'n', 'days', 'joined', 'set'],

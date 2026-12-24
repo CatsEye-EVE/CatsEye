@@ -47,7 +47,7 @@ const t = (k, ...a) => String((TX[k] || [k, k])[1]).replace(/\{(\d)\}/g, (_, n) 
 async function form(over = {}) {
   const store = await setup(Date.now()), ctx = { console, setTimeout, clearTimeout, URL, sessionStorage: { d: {}, getItem(k) { return this.d[k] || null; }, setItem(k, v) { this.d[k] = v; }, removeItem(k) { delete this.d[k]; } } }, sent = [];
   ctx.globalThis = ctx.self = ctx.window = ctx; vm.createContext(ctx);
-  ctx.fetch = async (u, o) => { const path = u.replace('https://store.example', ''), r = await store.call(path, o.headers && o.headers.Authorization.slice(7), o.body); if (o.body) sent.push(JSON.parse(o.body)); return { ok: r.status === 200, status: r.status, json: async () => r.j }; };
+  ctx.fetch = async (u, o) => { if (over.old && /status$/.test(u)) return { ok: true, status: 200, json: async () => ({ open: true, day: 10 }) }; const path = u.replace('https://store.example', ''), r = await store.call(path, o.headers && o.headers.Authorization.slice(7), o.body); if (o.body) sent.push(JSON.parse(o.body)); return { ok: r.status === 200, status: r.status, json: async () => r.j }; };
   ['app/opmbx.js', 'app/opcombat.js', 'app/oprisk.js', 'app/opintel.js', 'app/opknown.js', 'app/optell.js'].forEach((f) => vm.runInContext(read(f), ctx));
   const T = ctx.WCTell, rep = { kind: 'character', id: ME, name: 'Harrow Vex', marks: ['capital'], names: {}, mbx: { alts: [] } }; T.store = 'https://store.example'; if (over.kept) ctx.sessionStorage.d['wcmap:opiTell'] = over.kept;
   let plain = over.plain === undefined ? { id: 95000001, name: 'Reader' } : over.plain, logins = 0;
@@ -86,11 +86,29 @@ test('no form without a store, for a group, or while the store is closed', { ski
   const g = await form(); g.press('open'); g.store.env.OPEN = '0'; g.tick('fc'); await g.T.send(); assert.match(g.html(), /closed at the moment/); assert.match(g.html(), /data-tell-k="fc" checked/);
 });
 
+test('the look at a role: days in the hull, kills of small groups, ships ever lost, and what is not known says so', () => {
+  const crowd = Array.from({ length: 12 }, (_, i) => who(7000 + i)), kms = [1, 2, 3, 4].map((d) => km(60 + d, T0 - d * DAY, 1, who(9), [who(ME, 22456)])).concat(Array.from({ length: 10 }, (_, d) => km(70 + d, T0 - d * DAY, 1, who(9), crowd.slice(0, d < 9 ? 5 : 12).concat(who(ME)))));
+  const g = (t) => ({ 22456: 541 }[t] || 25), o = X.markLook(CB, ME, kms, [], { groups: { 902: { shipsLost: 1 }, 28: { shipsLost: 3 } } }, null, [], g, { group: g, gate: (k) => k.killmail_id < 73 }, T0 / 1000 + 60);
+  assert.deepEqual(X.markOf('dic', o), { fl: 1, a: 14, rd: 4, al: 10 }); assert.deepEqual(X.markOf('skirm', o), { fl: 1, a: 14, rd: 9, al: 14 }); assert.deepEqual(X.markOf('jf', o), { fl: 1, a: 14, ls: 1 }); assert.deepEqual(X.markOf('haul', o), { fl: 1, a: 14, ls: 4 });
+  assert.deepEqual(X.markOf('camp', o), { fl: 1, a: 14, rd: 7, al: 14 }); assert.deepEqual(X.markOf('mine', o), { fl: 1, a: 14 }); assert.deepEqual(X.markOf('roll', o), { fl: 1, a: 14 }); assert.deepEqual(X.markOf('fc', o), { fl: 1, a: 14 });
+  o.part = 1; assert.equal(X.markOf('mine', o).miss, 1, 'without the module table'); assert.equal(X.markOf('fc', o).miss, undefined);
+});
+
+test('the roles in the form: only what the store takes, five at most, and an estimate can still be confirmed', async () => {
+  const f = await form(); f.press('open'); X.KINDS.forEach((k) => assert.equal(f.html().includes('data-tell-k="' + k + '"'), k !== 'cap', k)); assert.match(f.html(), /0 of 5 picked/);
+  f.rep.marks = ['tackle', 'dic', 'super']; assert.ok(f.html().includes('data-tell-k="tackle"') && !f.html().includes('data-tell-k="dic"') && !f.html().includes('data-tell-k="cap"')); f.rep.marks = [];
+  ['tackle', 'dic', 'haul', 'jf', 'roll'].forEach((k) => f.tick(k)); assert.match(f.html(), /5 of 5 picked/); assert.match(f.html(), /data-tell-k="fc" disabled/); assert.match(f.html(), /data-tell-k="roll" checked>/);
+  const one = { target: { dataset: { tellK: 'fc' }, checked: true } }; f.T.input(one); assert.equal(one.target.checked, false, 'a sixth is not taken');
+  await f.T.send(); assert.deepEqual(f.sent[0].items.map((x) => x.kind), ['tackle', 'dic', 'haul', 'jf', 'roll']); assert.match(f.html(), /Hole roller<\/b><\/span><span class="opi-tag ">killmails cannot tell/); assert.match(f.html(), /9/);
+  // a store that still runs the version before: its four kinds, and nothing it would refuse
+  const old = await form({ old: true }); old.press('open'); assert.deepEqual([...old.html().matchAll(/data-tell-k="(\w+)"/g)].map((m) => m[1]), ['fc', 'lc', 'media']);
+});
+
 test('every text of the form and of the owner\'s list exists', () => {
-  const used = new Set([...read('app/optell.js').matchAll(/'(opt\.[A-Za-z.]+[A-Za-z])'/g)].map((m) => m[1]).concat(X.KINDS.map((k) => 'opt.k.' + k)));
+  const used = new Set([...read('app/optell.js').matchAll(/'(opt\.[A-Za-z.]+[A-Za-z])'/g)].map((m) => m[1]).concat(X.KINDS.map((k) => 'opt.k.' + k), ['lead', 'fight', 'move', 'other'].map((k) => 'opt.g.' + k))); used.delete('opt.g'); used.delete('opt.k');
   assert.deepEqual([...used].filter((k) => !TX[k]), []); assert.deepEqual(Object.keys(TX).filter((k) => /^opt\./.test(k) && !used.has(k)), []);
   const box = { window: null }; box.window = box; vm.runInNewContext(read('app/admin-reports.js'), box); const S = box.WCAdminReports.S, keys = (o) => Object.keys(o).flatMap((k) => (typeof o[k] === 'object' ? keys(o[k]).map((y) => k + '.' + y) : k)).sort();
-  assert.deepEqual(keys(S.ko), keys(S.en));
+  assert.deepEqual(keys(S.ko), keys(S.en)); assert.deepEqual(Object.keys(S.ko.k).sort(), ['alt'].concat(X.KINDS).sort(), 'the owner\'s list names every kind');
 });
 
 test('the token sent to the store is of a login that opens nothing else', async () => {

@@ -636,15 +636,15 @@
     proofAt[id] = now;
     token(id).catch(function () { /* no answer or not this character: the count applies; asked again in a minute */ });
   }
-  function freeOf(id, now) { return proven[id] ? rowOf(id, now) : false; }
-  function rowOf(id, now) {   // what the list says of a character, whoever that is
+  function freeOf(id, now) {
+    if (!proven[id]) return false;
     var x = ally[id] || {}, o = openFor(openTo.list, { character: id, corporation: x.corp || 0, alliance: x.ally || 0 }, new Date(now).toISOString().slice(0, 10));
     return o ? { until: o.until || '', tier: tierName(o) } : false;
   }
   // EVE, ESI and the list have all answered for this character: only then does "no tier" mean that there is none
   function settled(id) { return !!(proven[id] && ally[id] && ally[id].known && openTo.known); }
   function told(ids, change) {   // change what is known of these characters, and say so when it changes an answer
-    var answers = function () { return JSON.stringify(ids.map(function (id) { var x = rowOf(id, Date.now()); return [x, settled(id), x && ally[id] && ally[id].corp]; })); }, was = answers();
+    var answers = function () { return JSON.stringify(ids.map(function (id) { return [freeOf(id, Date.now()), settled(id)]; })); }, was = answers();
     change();
     if (answers() !== was) tell();
   }
@@ -661,7 +661,7 @@
         return Array.isArray(d.unlimited) ? d.unlimited : [];
       }).catch(function (e) { if (i + 1 < l.length) return step(i + 1); throw e; });
     };
-    step(0).then(function (list) { if (n === openTo.n) told(Object.keys(ally).map(Number), function () { openTo.known = true; openTo.list = list; }); }).catch(function () { /* asked again in a minute */ });
+    step(0).then(function (list) { if (n === openTo.n) told(read().chars.map(function (c) { return c.id; }), function () { openTo.known = true; openTo.list = list; }); }).catch(function () { /* asked again in a minute */ });
   }
   // Who gets the ISK that pays for the supporters' tiers (owner, 2026-12-23: "Enso Mighty 가 후원금을 받게되겠지"), whom a tier
   // covers and how much a month is. Ruby is for one character, Obsidian for a whole corporation (owner: "옵시디언은 코퍼레이션
@@ -669,8 +669,7 @@
   // too much for the owner ("3B 정도로 하자"). Every page and the admin window read the amounts from here.
   // CCP's Developer License Agreement, 4.4: access may depend on ISK paid to the developer, never on money
   var PLAN = { to: { id: 2115848793, name: 'Enso Mighty' }, tiers: { Ruby: { kind: 'character', isk: 1e8 }, Obsidian: { kind: 'corporation', isk: 3e9 } } };
-  // others: characters of other people, checked by whoever asks (a locked room, app/draw.js); nobody here can prove them
-  function askTiers(ids, others) {
+  function askTiers(ids) {
     var now = Date.now(), due = ids.filter(function (id) { var x = ally[id]; return !x || now - x.at >= (x.known ? ALLY_MS : 60000); });
     if (due.length) {
       due.forEach(function (id) { var x = ally[id]; ally[id] = { at: now, known: !!(x && x.known), corp: (x && x.corp) || 0, ally: (x && x.ally) || 0 }; });
@@ -687,7 +686,7 @@
       }).catch(function () { /* asked again in a minute */ });
     }
     askOpen(now);
-    if (!others) ids.forEach(function (id) { prove(id, now); });
+    ids.forEach(function (id) { prove(id, now); });
   }
   function member() {
     var id = read().cur;
@@ -712,13 +711,6 @@
     var ids = read().chars.filter(function (c) { return !c.bad; }).map(function (c) { return c.id; }), out = {};
     if (ids.length) askTiers(ids);
     ids.forEach(function (id) { out[id] = freeOf(id, Date.now()); });
-    return out;
-  }
-  // {id: {tier, corp} | false} for characters whose identity the caller has checked
-  function tierFor(ids) {
-    var out = {};
-    if (ids.length) askTiers(ids, true);
-    ids.forEach(function (id) { var x = rowOf(id, Date.now()); out[id] = x ? { tier: x.tier, corp: (ally[id] || {}).corp || 0 } : false; });
     return out;
   }
   // the highest tier among the characters logged in here: {tier, until}, false when none has one, null while that is not
@@ -797,7 +789,7 @@
     chars: function () { return read().chars.map(function (c) { return { id: c.id, name: c.name, bad: !!c.bad }; }); },
     current: function () { var v = read(), c = v.chars.filter(function (x) { return x.id === v.cur; })[0]; return c ? { id: c.id, name: c.name, bad: !!c.bad } : null; },
     on: function (f) { subs.push(f); },
-    member: member, tiers: tiers, best: best, tierFor: tierFor, recheck: recheck,
+    member: member, tiers: tiers, best: best, recheck: recheck,
     PLAN: PLAN,
     key: function () { return login(null, KEY_PASS); },
     mine: function () { return login(null, MINE_PASS); },

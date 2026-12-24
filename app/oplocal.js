@@ -251,9 +251,10 @@
     function tools() {
       if (kit) return Promise.resolve(kit);
       var get = function (have, file) { return Promise.resolve(root[have] || c.loadScript(file)).catch(function () { /* that part is left out */ }); };
-      return Promise.all([c.loadShips(), get('WCMbx', 'app/opmbx.js'), get('WCRisk', 'app/oprisk.js'), get('WCCombat', 'app/opcombat.js'), get('WCOpIntel', 'app/opintel.js'), get('WC_COMBAT', 'data/combat.js'), known()]).then(function () {
+      return Promise.all([c.loadShips(), get('WCMbx', 'app/opmbx.js'), get('WCRisk', 'app/oprisk.js'), get('WCCombat', 'app/opcombat.js'), get('WCOpIntel', 'app/opintel.js'), get('WC_COMBAT', 'data/combat.js'), get('WC_GATES', 'data/gates.js'), known()]).then(function () {
         var O = root.WCOpIntel, P = root.WC_COMBAT || {}, items = P.items || {}, ships = O ? O.shipTable() : null, sg = function (ty) { return (ships && ships.group(ty)) || 0; };
         var types = { group: function (ty) { return sg(ty) || (items[ty] ? items[ty][0] : 0); }, cat: function (ty) { return items[ty] ? items[ty][1] : sg(ty) ? 6 : 0; } };
+        if (root.WC_GATES && root.WCCombat) types.gate = root.WCCombat.gateTest(root.WC_GATES);
         kit = { O: O, M: root.WCMbx, ships: ships, h: { R: root.WCRisk, C: root.WCCombat, types: types, role: P.role, known: root.WCKnown,
           marks: O && root.WCCombat ? function (id, kms, roles, pv) { return O.marksOf(root.WCCombat, id, kms, [], roles, types, { own: {}, id: 0 }, pv).filter(function (m) { return m !== 'dps'; }); } : null } };
         return kit;
@@ -347,7 +348,7 @@
       return R.n.ask ? '' : t('opl.leadCalm');
     }
     function gangHtml(g, i, R) {
-      var logo = g.groups[0], real = people(g), sub = [], m = Object.keys(g.marks).filter(function (k) { return ['rat', 'mine', 'media', 'tube'].indexOf(k) < 0; });
+      var logo = g.groups[0], real = people(g), sub = [], m = Object.keys(g.marks).filter(function (k) { return ['rat', 'mine', 'media', 'tube', 'solo', 'skirm', 'fleet', 'camp'].indexOf(k) < 0; });   // the size of their fights stands above
       if (real < g.n) sub.push(t('opl.people', c.num(real)));
       if (g.size) sub.push(t('opl.size', c.num(g.size)));
       sub.push(g.last ? t('opl.last', ago(g.last)) : t('opl.notSeen'));

@@ -3,26 +3,30 @@
 const test = require('node:test');
 const fs = require('node:fs'), os = require('node:os'), path = require('node:path');
 const exec = require('node:util').promisify(require('node:child_process').execFile);
-const { open } = require('./looks-page');
+const { open } = require('./member-page');
 const chrome = ['/usr/bin/google-chrome', '/opt/google/chrome/chrome'].find((f) => fs.existsSync(f));
 function before() {
-  const p = new URLSearchParams(location.search), th = p.get('th'), free = ['graphite', 'classic', 'light'].includes(th), day = new Date(Date.now() + 3 * 864e5).toISOString().slice(0, 10);
+  const p = new URLSearchParams(location.search), out = p.get('out');
   localStorage.setItem('wcmap:lang', JSON.stringify(p.get('l') || 'ko'));
-  localStorage.setItem('wcmap:theme', JSON.stringify({ t: free ? th : 'graphite', m: free ? '' : th, cvd: p.get('cvd') === '1' }));
-  localStorage.setItem('wcmap:lookPass', JSON.stringify({ l: 2, d: day }));
+  localStorage.setItem('wcmap:theme', JSON.stringify({ t: p.get('th') || 'graphite' }));
+  if (out) localStorage.removeItem('wcmap:sso');
   if (p.get('off')) localStorage.setItem('wcmap:promoOff', 'true');
   const wait = (ms) => new Promise((r) => setTimeout(r, ms)), q = (s) => document.querySelector(s);
+  // the owner's own portrait, for his eyes
+  new MutationObserver(() => document.querySelectorAll('img[src*="/90000001/"]').forEach((x) => { x.src = x.src.replace('90000001', '2115848793'); })).observe(document, { childList: true, subtree: true });
   addEventListener('load', () => setTimeout(async () => {
     try {
-      const v = p.get('v'); window.looks.rows(p.get('tier') || 'Obsidian'); await wait(1200);
+      const v = p.get('v'); if (p.get('tier')) window.looks.rows(p.get('tier')); await wait(1200);
       const nx = q('.notice-x'); if (nx && nx.getClientRects().length) nx.click();
-      if (v === 'look') { q('#look').click(); await wait(200); q('.look-mem').scrollIntoView({ block: 'center' }); }
-      if (v === 'room') await window.looks.room();
-      if (v === 'tiers') { q("[data-view=util]").click(); await wait(300); WCUtil.tiers(); await wait(3000); const e = [...document.querySelectorAll('.opi-tt-g')].slice(-3)[0]; if (e) e.scrollIntoView({ block: 'center' }); }
-      if (v === 'market') { q('[data-view="mkt"]').click(); await wait(1500); }
-      if (v === 'chain') { q('[data-view="chain"]').click(); await wait(1500); }
-      if (v === 'util') { q('[data-view="util"]').click(); await wait(1500); }
-    } catch (e) { document.title = e.message; document.body.insertAdjacentHTML('beforeend', '<pre style="position:fixed;left:0;top:0;z-index:999;background:#fff;color:#000">' + e.message + '</pre>'); }
+      if (v === 'look') { q('#look').click(); await wait(200); q('#lookPromo').scrollIntoView({ block: 'center' }); }
+      if (v === 'tiers' || v === 'film') { q('[data-view=util]').click(); await wait(300); WCUtil.tiers(); await wait(3000); const e = q('#opiTiers'); if (e) e.scrollIntoView({ block: 'start' }); }
+      if (v === 'film') {
+        const t = q('.opi-tt').cloneNode(true), rows = [...t.tBodies[0].rows]; rows.slice(3).forEach((r) => r.remove());
+        const box = document.createElement('div'); box.style.cssText = 'position:fixed;inset:0;z-index:9999;background:var(--bg);display:grid;grid-template-columns:repeat(3,440px);gap:0;align-content:start';
+        for (let i = 0; i < 12; i++) { const d = document.createElement('div'); d.style.cssText = 'width:440px;height:205px;padding:6px 14px;box-sizing:border-box;overflow:hidden;background:var(--bg)'; const c = t.cloneNode(true); d.append(c); c.querySelectorAll('.tier-ring').forEach((r) => r.style.setProperty('--at', '-' + (i * 3500 / 12) + 'ms')); box.append(d); }
+        const st = document.createElement('style'); st.textContent = '.opi-tt .tier-ring::before{animation-play-state:paused!important}'; document.body.append(st, box);
+      }
+    } catch (e) { document.body.insertAdjacentHTML('beforeend', '<pre style="position:fixed;left:0;top:0;z-index:999;background:#fff;color:#000">' + e.message + '</pre>'); }
   }, 500));
 }
 test('pictures', { skip: !chrome, timeout: 500000 }, async (t) => {
@@ -34,7 +38,7 @@ test('pictures', { skip: !chrome, timeout: 500000 }, async (t) => {
     await exec(chrome, ['--headless', '--no-first-run', '--hide-scrollbars', '--user-data-dir=' + dir, '--window-size=' + Math.max(w, 500) + ',844', '--force-device-scale-factor=' + scale, '--virtual-time-budget=16000', '--screenshot=' + path.join(dir, 'x.png'), 'http://127.0.0.1:' + server.address().port + '/w' + w + '?' + qs], { timeout: 100000, maxBuffer: 2e7 });
     return [name, fs.readFileSync(path.join(dir, 'x.png')).toString('base64')];
   };
-  const list = [['room', 1360, 'th=obsidian&v=room&off=1', 1.5], ['pc-light', 1360, 'th=light', 1], ['pc-classic', 1360, 'th=classic', 1]];
+  const list = [['tab', 1360, 'v=tiers', 1.5], ['tabph', 390, 'v=tiers', 2], ['tabout', 1360, 'v=tiers&out=1', 1], ['tablight', 1360, 'v=tiers&th=light', 1], ['film', 1360, 'v=film', 1.5], ['look', 1360, 'v=look&tier=Ruby&off=1', 1.5], ['lookph', 390, 'v=look&tier=Ruby', 2], ['pc-on', 1360, 'tier=Ruby', 1], ['pc-off', 1360, 'tier=Ruby&off=1', 1], ['tabde', 390, 'v=tiers&l=ru', 2]];
   while (list.length) for (const j of await Promise.allSettled(list.splice(0, 4).map((x) => run(...x)))) {
     if (j.status !== 'fulfilled') { console.log('JOBFAIL ' + String(j.reason).slice(0, 300)); continue; }
     const [n, v] = j.value;

@@ -30,7 +30,7 @@ jobs:
         with:
           python-version: '3.12'
       - name: Node tests
-        run: node --test tests/member-looks-browser.test.js tests/tmp-looks.test.js
+        run: node --test tests/member-banners-browser.test.js tests/tmp-looks.test.js
       - name: Python tools compile
         run: python -m py_compile tools/*.py
       # what ships must stay clean: the desktop app's runtime packages and the site's build tools.
@@ -40,4 +40,3 @@ jobs:
         run: |
           npm audit --prefix desktop-map --package-lock-only --omit=dev --audit-level=moderate
           npm audit --prefix tools --package-lock-only --audit-level=moderate
-

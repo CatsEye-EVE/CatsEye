@@ -21,7 +21,6 @@ on:
       - 'assets/guide/**'
       - 'assets/fonts/**'
       - 'assets/brand/**'
-      - 'assets/gems/**'
       - 'tools/build_map.py'
       - 'tools/build_tank.py'
       - 'tools/build_reproc.py'
