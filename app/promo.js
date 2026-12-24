@@ -1,6 +1,6 @@
 /* Banners and notices from the notice repository (banners.json, pictures in assets/banners/; the site keeps a copy
    in data/ for older apps and as a fallback); nothing is sent back.
-   Banners ("items"): corporation and alliance promotion under the side panel, at the bottom of the screen on phones.
+   Banners ("items"): corporation and alliance promotion under the side panel, always at the bottom of the screen on phones.
    Notices: announcements and release notes over the lower left corner of the map on wide screens, each text notice
    ending with the same request to share the map and send feedback (notice.ask). The panel folds into a tab in the
    same corner and opens again from it (wcmap:noticeOpen); folded notices stay folded on this device
@@ -191,6 +191,10 @@
   var UNFOLD = '<svg viewBox="0 0 12 12" width="11" height="11" aria-hidden="true"><path d="M2.5 7.5 6 4l3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
 
+  // phones keep the banner at the bottom edge of the screen: html.ad-on makes the room (app/map.css). The next start keeps the
+  // room free from its first moment (app/theme.js), so the map does not shrink when the list comes in.
+  function room(on) { if (root.document && document.documentElement) document.documentElement.classList.toggle('ad-on', on); }
+
   // one rotating strip: kind 'promo' (banners) or 'notice'
   function strip(el, kind) {
     var s = { el: el, kind: kind, list: [], cur: 0, timer: 0, held: 0, swiped: 0, down: null, noteT: 0, folded: false };
@@ -278,6 +282,7 @@
     s.render = function () {
       var on = s.list.length > 0;
       el.hidden = kind === 'promo' && !on;
+      if (kind === 'promo' && (on || listText)) { room(on); if (o.load('adOn', false) !== on) o.save('adOn', on); }
       el.setAttribute('aria-label', o.t(kind === 'promo' ? 'promo.label' : 'notice.tag'));
       s.tag.textContent = o.t(kind === 'promo' ? 'promo.tag' : 'notice.head');
       if (kind === 'notice') {
@@ -484,7 +489,7 @@
         data.notices = mergeNotices(j && j.notices, release);
         data.report = j && j.report && typeof j.report === 'object' ? j.report : null;
         pickAll();
-      }).catch(function () { /* keep what is shown */ });
+      }).catch(function () { if (!listText) room(false); /* keep what is shown */ });
   }
 
   // opt: {el, notice, below, off: () => true where no banner is to be shown, t, lang: () => code, load, save, srcs: banners.json addresses tried in order (pictures resolve beside the one read), site: base for data/patches.json,

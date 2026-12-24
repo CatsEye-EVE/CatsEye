@@ -1909,3 +1909,12 @@ Owner, 16:18 Korean time, with a picture of the owner window: "이거 왜 마지
 - `data-sec` belongs to the folding headings of the system panel: `app/map.js` listens for it on the whole document. The menu uses `data-rail`.
 - Tests: whole suite on GitHub with Chrome. New `tests/four-tabs-browser.test.js` walks through every entry, 18 old links, 11 saved views and the back button at 1280 and 390 px. Pictures of 57 screens looked at (Korean, light and dark, phone; the other languages at 1280 and 390 px) beside the chosen ones.
 - Not tried: a real EVE login, the installed app by hand, Safari, a real phone. The pictures in the guides still show the old tabs; `tests/utility_navigation.py` and `tests/intel_browser.py` (run by hand) still name old elements.
+
+### 2026-12-25 — Claude — Phones: the banner always in view (branch `claude/phone-banner`, not released)
+- Owner: "모바일 하단배너 상시 띄워졌으면 좋겠어 자리 고정시켜줘그냥" (2026-12-25). On `d1ef75e` (5.11.0). No version yet: main and a release wait for the owner's word.
+- Cause: on phones the map, the chain, the wormhole tables, Industry and Tools take the whole height of the screen (`pageMode`, `html.m-page`) and the banner was the row below them, so it showed only after scrolling. The market alone kept it in view.
+- Now `.promo` is fixed at the bottom edge below 861 px, the same place on every view. `html.ad-on` says there is a banner (set in `app/promo.js`; `wcmap:adOn` lets `app/theme.js` keep the room free from the first moment of the next start). `--ad-h` is the height of the strip with the home bar of an iPhone, `--ad-m` the one the map is sized with (without the home bar in a browser, where that inset comes and goes with the address bar).
+- Anything new that stands at the bottom edge of a phone needs `var(--ad-h, 0px)` in its `bottom`. Done for the popups, the market's fees, the messages and the sheet of the chain. Full-screen windows (replay, owner window) still cover the banner.
+- A member who hides the banners, or a day without any, leaves no room. Seconds for each banner are as before. Wide screens are unchanged (six views compared at 1440 px).
+- On a phone on its side the banner is at most 300 px wide. With the list of groups open the market scrolls as a whole there. The open list of Industry scrolls by itself: its last entry lay behind the banner.
+- Tests: `tests/phone-banner-browser.test.js` (390, 360 and 844x390 px, and without banners). Looked at in Chromium with an invented chain, also with home bar insets. Not tried: Safari, a real phone, the installed app.

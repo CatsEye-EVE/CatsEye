@@ -119,6 +119,7 @@
     var kept = function (k) { try { return JSON.parse(localStorage.getItem('wcmap:' + k)); } catch (e) { return null; } };
     var onMap = !/[?&]tool=/.test(location.search) && !location.hash && (kept('view') || 'map') === 'map', s = kept('snap');
     root.setAttribute('data-start', onMap ? 'map' : 'page');
+    if (kept('adOn') === true) root.classList.add('ad-on');   // phones: there was a banner, its room stays free (app/promo.js)
     if (s && Array.isArray(s.r) && s.vw === innerWidth && Math.abs(s.vh - innerHeight) < 160 && s.r.every(isFinite)) {
       var px = function (k, v) { root.style.setProperty('--s-' + k, Math.round(v) + 'px'); };
       px('x', s.r[0]); px('y', s.r[1]); px('w', s.r[2]); px('h', s.r[3] + innerHeight - s.vh);   // a phone's address bar comes and goes
