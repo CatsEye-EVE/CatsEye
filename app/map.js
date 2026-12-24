@@ -6789,7 +6789,7 @@
   // v: a section (map, chain, mkt, util), or 'ind' and 'wh', the first page of Industry and the wormhole tables
   // target: the page of the market ({page} or {sys}), or the key of a tool page
   function setView(v, target) {
-    var first = v === 'ind' ? 'pi' : v === 'wh' ? 'wh' : v === 'util' && target || '';
+    var first = v === 'ind' ? 'pi' : v === 'wh' ? 'wh' : v === 'util' && typeof target === 'string' ? target : '';
     if (first) v = 'util';
     if (soloTool && v !== 'util') leaveSolo();   // a system, item or map button needs the whole app
     curView = $('views').hidden ? 'map' : v === 'mkt' ? 'mkt' : v === 'util' && utilOn ? 'util' : v === 'chain' && chainOn ? 'chain' : 'map';
