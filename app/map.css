@@ -2612,7 +2612,7 @@ html[data-theme="light"] { --as-c1: #257de0; --as-c2: #f47230; --as-c3: #00b894;
 .opi-tt thead th:nth-of-type(3) { --tier: #6d5c94; }
 .opi-y { color: var(--good); font-weight: 700; }
 .opi-x { color: var(--muted); }
-@media (max-width: 480px) { .opi-tt th, .opi-tt td { padding: 6px 4px; } .opi-tt, .opi-tt thead th { font-size: calc(12px * var(--fz)); } }
+@media (max-width: 480px) { .opi-tt th, .opi-tt td { padding: 6px 4px; } .opi-tt, .opi-tt thead th { font-size: calc(12px * var(--fz)); } .opi-tt-p td { font-size: calc(14px * var(--fz)); } }
 .opi-rep { margin-top: 4px; }
 .opi-top { display: flex; align-items: center; gap: 12px; padding: 10px 32px 10px 12px; background: var(--raised); border: 1px solid var(--line); }
 .opi-top { flex-wrap: wrap; }
