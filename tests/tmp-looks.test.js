@@ -15,7 +15,8 @@ function before() {
   addEventListener('load', () => setTimeout(async () => {
     try {
       const v = p.get('v'); window.looks.rows(p.get('tier') || 'Obsidian'); await wait(1200);
-      if (v === 'look') q('#look').click();
+      const nx = q('.notice-x'); if (nx && nx.getClientRects().length) nx.click();
+      if (v === 'look') { q('#look').click(); await wait(200); q('.look-mem').scrollIntoView({ block: 'center' }); }
       if (v === 'room') await window.looks.room();
       if (v === 'tiers') { WCUtil.tiers(); await wait(2500); const e = [...document.querySelectorAll('.opi-tt-g')].slice(-3)[0]; if (e) e.scrollIntoView({ block: 'center' }); }
       if (v === 'market') { q('[data-view="market"]').click(); await wait(1500); }
@@ -34,7 +35,7 @@ test('pictures', { skip: !chrome, timeout: 500000 }, async (t) => {
     return [name, fs.readFileSync(path.join(dir, 'x.png')).toString('base64')];
   };
   const list = [];
-  for (const th of ['graphite', 'ruby', 'nebula', 'obsidian']) { list.push(['pc-' + th, 1360, 'th=' + th, 1], ['ph-' + th, 390, 'th=' + th, 2]); }
+  for (const th of ['graphite', 'ruby', 'nebula', 'obsidian']) { list.push(['pc-' + th, 1360, 'th=' + th, 1.25], ['ph-' + th, 390, 'th=' + th, 2]); }
   for (const th of ['ruby', 'nebula', 'obsidian']) for (const v of ['market', 'chain', 'util']) list.push([v + '-' + th, 1360, 'th=' + th + '&v=' + v, 1]);
   list.push(['room', 1360, 'th=obsidian&v=room&off=1', 1.5], ['look', 1360, 'th=ruby&v=look&off=1', 1.5], ['tiers', 1360, 'th=nebula&v=tiers&off=1', 1], ['cvd', 1360, 'th=nebula&cvd=1', 1], ['lookph', 390, 'th=nebula&v=look', 2], ['rubylook', 1360, 'th=graphite&v=look&tier=Ruby&l=en', 1]);
   while (list.length) for (const j of await Promise.allSettled(list.splice(0, 4).map((x) => run(...x)))) {
