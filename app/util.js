@@ -827,7 +827,7 @@
     else if (backTo && lcRes) threatView().then(function (v) { if (lcRes === r) { v.set(r); drawGo(); } }, function () { /* the button is still there */ });
     if (lcRes) backTo = false;
     drawGo();
-    // known commanders and creators of the list (app/opknown.js, a few KB) stand beside the button at once
+    // known commanders and creators of the list (app/opknown.js, 20 KB) stand beside the button at once
     if (lcRes && !root.WC_KNOWN && api.canLocal && api.canLocal()) Promise.resolve(root.WCKnown || api.loadScript('app/opknown.js')).then(function () { return root.WCKnown.load(api.loadScript); }).then(drawGo, function () { /* without them */ });
   }
   // The EVE login leaves the page: what was pasted is put back when it returns (this tab only, dropped once read)

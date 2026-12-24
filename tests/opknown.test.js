@@ -3,11 +3,12 @@
 const { test } = require('node:test'), assert = require('node:assert'), fs = require('fs'), path = require('path'), vm = require('vm');
 const read = (f) => fs.readFileSync(path.join(__dirname, '..', f), 'utf8'), j = (x) => JSON.parse(JSON.stringify(x));
 function load(files, known) { const ctx = { Date, Math, JSON, Promise, console, Intl, URL, setTimeout, clearTimeout, WC_KNOWN: known }; ctx.window = ctx; ctx.self = ctx; vm.createContext(ctx); files.forEach((f) => vm.runInContext(read(f), ctx, { filename: f })); return ctx; }
-const POST = 'https://forums.eveonline.com/t/1/2', K = { v: 1, to: '2026-12-23', tours: 5, fc: [11, 12], media: { 12: [['s', 'https://www.twitch.tv/made_up']], 13: [['y', POST]], 14: [['y', 'https://example.com/x"><b>']] }, at: { 77: [1, 'XXI', 3], 78: [0, 'XX', 1], 79: [8, 'XXII', 2] } };
+const POST = 'https://forums.eveonline.com/t/1/2', K = { v: 1, to: '2026-12-23', tours: 5, fc: [11, 12], media: { 12: [['s', 'https://www.twitch.tv/made_up']], 13: [['y', POST]], 14: [['y', 'https://example.com/x"><b>']] }, at: { 77: [1, 'XXI', 3], 78: [0, 'XX', 1], 79: [8, 'XXII', 2] }, flewIn: ['XX', 'XXI', 'XXII'], flew: { 5: [12, 15], 2: [16] } };
 
 test('marks: the list stands before what the killmails say and names the kind of channel', () => {
   const W = load(['app/opknown.js'], K).WCKnown;
-  assert.deepStrictEqual(j([W.marks(11), W.marks(12), W.marks(13), W.marks(99)]), [['fc'], ['fc', 'media'], ['tube'], []]);
+  assert.deepStrictEqual(j([W.marks(11), W.marks(12), W.marks(13), W.marks(99), W.marks(15)]), [['fc'], ['fc', 'media', 'at'], ['tube'], [], ['at']]);
+  assert.deepStrictEqual(j([W.flew(12), W.flew(16), W.flew(99)]), [['XX', 'XXII'], ['XXI'], []], 'the tournaments, the oldest first');
   assert.deepStrictEqual(j(W.join(11, ['tackle', 'fc'])), ['fc', 'tackle'], 'never twice');
   assert.deepStrictEqual(j(W.join(13, ['media', 'dps'])), ['tube', 'dps'], 'a channel in the bio is the same channel');
   assert.deepStrictEqual(j(W.join(99, ['media'])), ['media']); assert.deepStrictEqual(j(W.join(99)), []);
@@ -15,7 +16,7 @@ test('marks: the list stands before what the killmails say and names the kind of
 
 test('without the list nothing changes, and it is asked for once', async () => {
   const ctx = load(['app/opknown.js']), W = ctx.WCKnown, asked = [];
-  assert.deepStrictEqual(j([W.marks(11), W.join(11, ['fc']), W.about('character', 11, 77)]), [[], ['fc'], { list: [], fc: false, to: '', at: null }]);
+  assert.deepStrictEqual(j([W.marks(11), W.join(11, ['fc']), W.about('character', 11, 77)]), [[], ['fc'], { list: [], fc: false, flew: [], src: 'https://zkillboard.com/character/11/region/10000004/', to: '', at: null }]);
   await W.load((f) => { asked.push(f); return Promise.reject(new Error('offline')); });
   assert.deepStrictEqual(j(W.marks(11)), []);
   await W.load((f) => { asked.push(f); ctx.WC_KNOWN = K; return Promise.resolve(); }); await W.load(() => { asked.push('again'); });
@@ -25,20 +26,21 @@ test('without the list nothing changes, and it is asked for once', async () => {
 test('the card: channels with their page, the tournament of the alliance, no address from elsewhere', () => {
   const ctx = load(['app/i18n.js', 'app/opknown.js', 'app/oprisk.js', 'app/opintel.js'], K), TX = ctx.WCText, L = ['ko', 'en', 'ru', 'ja', 'de', 'es', 'fr'];
   const W = ctx.WCKnown;
-  assert.deepStrictEqual(j(W.about('character', 13, 79)), { list: [{ tag: 'youtuber', src: POST, post: true }], fc: false, to: '2026-12-23', at: { best: 8, name: 'XXII', n: 2, of: 5, own: false } });
+  assert.deepStrictEqual(j(W.about('character', 13, 79)), { list: [{ tag: 'youtuber', src: POST, post: true }], fc: false, flew: [], src: 'https://zkillboard.com/character/13/region/10000004/', to: '2026-12-23', at: { best: 8, name: 'XXII', n: 2, of: 5, own: false } });
   assert.strictEqual(W.about('character', 14).list[0].src, ''); assert.strictEqual(W.about('alliance', 77).at.own, true);
-  assert.deepStrictEqual(j(W.about('corporation', 11, 78)), { list: [], fc: false, to: '2026-12-23', at: { best: 0, name: 'XX', n: 1, of: 5, own: false } }, 'a corporation with the number of a pilot is no pilot');
-  const src = read('app/i18n.js'); ['opi.nb.tube', 'opi.k.chan', 'opi.k.post', 'opi.k.src', 'opi.at.1', 'opi.at.2', 'opi.at.3', 'opi.at.top', 'opi.at.out', 'opi.at.ally', 'opi.at.n', 'opi.at.q'].forEach((k) => {
+  assert.deepStrictEqual(j(W.about('corporation', 11, 78)), { list: [], fc: false, flew: [], src: 'https://zkillboard.com/character/11/region/10000004/', to: '2026-12-23', at: { best: 0, name: 'XX', n: 1, of: 5, own: false } }, 'a corporation with the number of a pilot is no pilot');
+  const src = read('app/i18n.js'); ['opi.nb.tube', 'opi.k.chan', 'opi.k.post', 'opi.k.src', 'opi.at.1', 'opi.at.2', 'opi.at.3', 'opi.at.top', 'opi.at.out', 'opi.at.ally', 'opi.at.n', 'opi.at.q', 'opi.at.km', 'opi.at.flewQ', 'opi.nb.at', 'opi.mk.at'].forEach((k) => {
     const m = src.split(`    '${k}': [`); assert.strictEqual(m.length, 2, k);
     const row = vm.runInNewContext('[' + m[1].slice(0, m[1].indexOf('],\n')) + ']'); assert.strictEqual(row.length, L.length, k); assert.ok(row.every(Boolean), k);
     const holes = row.map((x) => (x.match(/\{\d\}/g) || []).sort().join()); assert.ok(holes.every((x) => x === holes[0]), k);
   });
   assert.ok(TX);
+  assert.deepStrictEqual(j(W.about('character', 12).flew), ['XX', 'XXII']); assert.deepStrictEqual(j(W.about('alliance', 12).flew), [], 'an alliance with the number of a pilot is no pilot');
 });
 
 test('the line for a local list: counted, linked, names as text, nothing for nobody', () => {
   const W = load(['app/opknown.js'], K).WCKnown, t = (k) => k, L = [{ id: 11, name: '<i>Made Up' }, { id: 12, name: 'Other One' }, { id: 99, name: 'Nobody' }];
-  const h = W.html(L, t, String); assert.strictEqual((h.match(/opl-known/g) || []).length, 2, 'commanders and streamers');
+  const h = W.html(L, t, String); assert.strictEqual((h.match(/opl-known/g) || []).length, 3, 'commanders, streamers and tournament pilots'); assert.match(h, /opi-n-at">opi\.nb\.at<\/span><\/span><span class="num">1</);
   assert.match(h, /opi-n-fc">opi\.nb\.fc<\/span><\/span><span class="num">2<\/span> <a class="zk" href="https:\/\/zkillboard\.com\/character\/11\/"/); assert.ok(h.includes('&lt;i&gt;Made Up') && !h.includes('<i>') && !h.includes('Nobody'));
   assert.strictEqual(W.html([{ id: 99, name: 'Nobody' }], t, String), '');
   const many = load(['app/opknown.js'], { fc: Array.from({ length: 20 }, (x, i) => i + 1) }).WCKnown.html(Array.from({ length: 20 }, (x, i) => ({ id: i + 1, name: 'P' + i })), t, String);
@@ -47,11 +49,13 @@ test('the line for a local list: counted, linked, names as text, nothing for nob
 
 test('data/known.js: ids and public pages only, no names, and every build carries it', () => {
   const ctx = {}; ctx.window = ctx; vm.runInNewContext(read('data/known.js'), ctx); const D = j(ctx.WC_KNOWN);
-  assert.deepStrictEqual(Object.keys(D).sort(), ['at', 'fc', 'media', 'to', 'tours', 'v']); assert.match(D.to, /^\d{4}-\d\d-\d\d$/);
+  assert.deepStrictEqual(Object.keys(D).sort(), ['at', 'fc', 'flew', 'flewIn', 'media', 'to', 'tours', 'v']); assert.match(D.to, /^\d{4}-\d\d-\d\d$/);
   assert.ok(D.fc.every((x) => Number.isInteger(x) && x > 9e7) && new Set(D.fc).size === D.fc.length);
   Object.entries(D.media).forEach(([id, l]) => { assert.ok(+id > 9e7 && l.length); l.forEach((x) => { assert.strictEqual(x.length, 2); assert.match(x[0], /^[sy]$/); assert.match(x[1], /^https:\/\/(www\.twitch\.tv\/|www\.youtube\.com\/|forums\.eveonline\.com\/t\/)[\w@./-]+$/); }); });
   Object.entries(D.at).forEach(([id, a]) => { assert.ok(+id > 9e7); assert.ok(Number.isInteger(a[0]) && a[0] <= 16 && /^X[VIX]+$/.test(a[1]) && a[2] >= 1 && a[2] <= D.tours, id); });
-  assert.ok(read('data/known.js').length < 20000);
+  assert.ok(D.flewIn.length >= 10 && D.flewIn.every((t) => /^X[VIX]+$/.test(t)) && new Set(D.flewIn).size === D.flewIn.length);
+  const flew = Object.values(D.flew).flat(); assert.ok(flew.every((x) => Number.isInteger(x) && x > 9e7) && new Set(flew).size === flew.length); assert.ok(Object.keys(D.flew).every((m) => +m > 0 && +m < 1 << D.flewIn.length));
+  assert.ok(read('data/known.js').length < 60000);
   ['app/opknown.js', 'data/known.js'].forEach((f) => { assert.ok(read('desktop-map/scripts/prepare-web.js').includes(`'${f}'`), f); assert.ok(read('.github/workflows/build.yml').includes(`- '${f}'`), f); });
   assert.match(read('.github/workflows/pages.yml'), /'app\/opknown\.js',/);
 });
