@@ -50,9 +50,10 @@ const heart=(x,y,s,c='#ff4a55',o=1)=>`<path transform="translate(${x},${y}) scal
 const star=(x,y,r,o=1,c='#ffd98a')=>r<.5?'':`<path transform="translate(${x},${y})" opacity="${o}" d="M0,${-r}C${r*.12},${-r*.12} ${r*.12},${-r*.12} ${r},0C${r*.12},${r*.12} ${r*.12},${r*.12} 0,${r}C${-r*.12},${r*.12} ${-r*.12},${r*.12} ${-r},0C${-r*.12},${-r*.12} ${-r*.12},${-r*.12} 0,${-r}Z" fill="${c}"/>`;
 const coin=(x,y,f=1)=>{const w=Math.max(.14,Math.abs(f));return `<g transform="translate(${x},${y}) scale(${w},1)"><circle r="23" fill="#ffc53d" stroke="${INK}" stroke-width="5"/><circle r="15.5" fill="#ffdf85" stroke="#d98d12" stroke-width="2.5"/><path d="M0,-11C5,-5 5,5 0,11C-5,5 -5,-5 0,-11Z" fill="#a85a08"/></g>`;};
 const tag=(x,y,rot)=>`<g transform="translate(${x},${y}) rotate(${rot})"><path d="M0,-6V16" stroke="#ffe3c9" stroke-width="4"/><path d="M0,8L32,34V98H-32V34Z" fill="#ffc24f" stroke="${INK}" stroke-width="5" stroke-linejoin="round"/><circle cy="31" r="6" fill="${INK}"/><text y="79" text-anchor="middle" style="${T}font-size:36px" fill="#5a1d08">ISK</text></g>`;
+const limb=(d,w,c)=>`<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
 const blink=(t,at)=>1-bump(t,at,at+.05,at+.07,at+.13)*.97;
 const S={
- 'o7':t=>{const k=bump(t,.08,.2,.7,.84),limb=(d,w,c)=>`<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`,arm='M236,120L286,196L240,262';
+ 'o7':t=>{const k=bump(t,.08,.2,.7,.84);
    return `<g transform="translate(${20*(1-k)},${150*(1-k)})">${limb('M286,196L240,262',45,'#ff8a55')+limb('M286,196L240,262',38,'#1d1413')}</g>`+head({tilt:-3*k,open:blink(t,.9),mouth:'w'})+`<g transform="translate(${20*(1-k)},${150*(1-k)})">${limb('M236,118L286,196',45,'#ff8a55')+limb('M236,118L286,196',38,'#1d1413')+limb('M286,196L276,211',38,'#1d1413')}<path d="M222,107l9,11M233,100l6,12" stroke="#ff8a55" stroke-width="3.5" stroke-linecap="round"/></g>`+text('o7',92,294,92);},
  'gf':t=>{const j=Math.abs(wave(t,1)),q=(a)=>Math.max(0,wave(t,1,a));return ['',head({mood:'happy',mouth:'open',dy:-9*j,blush:1})+text('GF',160,298,94,'#ffc24f',0,4),star(34,70,24*q(.1))+star(290,56,28*q(-.02))+star(276,214,18*q(.5))+star(48,226,16*q(.4))];},
  'gate-camp':t=>{const p=.5+.5*wave(t,2);let r='';for(const q of [0,.5]){const f=(t+q)%1;r+=`<circle cx="160" cy="146" r="${70+f*82}" fill="none" stroke="#ff3b2a" stroke-width="${7*(1-f)}" opacity="${(1-f)*.95}"/>`;}
@@ -85,7 +86,8 @@ const svg=(k,t,img)=>wrap(TIER[k]?tier(k,t,img):S[k]((t+FIRST[k])%1));
 const fontCss = fs.readFileSync(path.join(root, 'app', 'fonts.css'), 'utf8').split('\n').filter((x) => x.includes("'Saira Semi Condensed'")).join('\n')
   .replace(/url\(\.\.\/assets\/fonts\/([^)]+)\)/g, (m, f) => `url(data:font/woff2;base64,${fs.readFileSync(path.join(root, 'assets', 'fonts', f)).toString('base64')})`);
 const two = (i) => String(i).padStart(2, '0'), jobs = [...Object.keys(S).map((n) => [n, 28]), ...Object.keys(TIER).map((n) => [n, 20])];
-(async () => {
+module.exports = { head, limb, paw, coin, heart, star, text, defs, fontCss, INK };
+if (require.main === module) (async () => {
   const b = await chromium.launch();
   await Promise.all([0, 1, 2, 3].map(async (w) => {
     const q = await b.newPage({ viewport: { width: 320, height: 320 } });

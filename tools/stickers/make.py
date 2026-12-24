@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The stickers of the Discord server, assets/brand/discord/stickers/: python3 tools/stickers/make.py [output folder]
+"""The stickers and the still emoji of the Discord server, assets/brand/discord/: python3 tools/stickers/make.py [output folder]
 
 Discord wants 320 x 320 and at most 512 KB, an APNG when it moves. The stones of the tiers come from tools/gems/gem.c, tipped a
 little further round in every frame. Needs gcc, node with Playwright, numpy, Pillow and imagequant; about two minutes.
@@ -64,13 +64,15 @@ def pack(files,out,ms,limit=500_000):
 
 
 def main():
-    out = sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, '..', '..', 'assets', 'brand', 'discord', 'stickers')
+    top = sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, '..', '..', 'assets', 'brand', 'discord')
+    out = os.path.join(top, 'stickers')
     os.makedirs(out, exist_ok=True)
     with tempfile.TemporaryDirectory() as tmp:
         for d in ('stones', 'frames'):
             os.mkdir(os.path.join(tmp, d))
         stones(tmp)
         subprocess.run(['node', os.path.join(HERE, 'draw.js'), os.path.join(tmp, 'stones'), os.path.join(tmp, 'frames')], check=True)
+        subprocess.run(['node', os.path.join(HERE, 'emoji.js'), os.path.join(tmp, 'stones'), os.path.join(top, 'emoji')], check=True)
         frames = sorted(glob.glob(os.path.join(tmp, 'frames', '*.png')))
         names = sorted({os.path.basename(f)[:-7] for f in frames})
         with ProcessPoolExecutor() as pool:

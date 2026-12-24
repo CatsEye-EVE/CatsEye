@@ -83,7 +83,8 @@ const banner=()=>`<svg width="1920" height="1080" viewBox="0 0 960 540">${BG(960
 const N=72,FPS=20,st=stars(824,824,70);
 const e=x=>x<=0?0:x>=1?1:x*x*(3-2*x);const bump=(t,a,b,c,d)=>e((t-a)/(b-a))*(1-e((t-c)/(d-c)));
 const frame=(t,sw=true)=>`<svg width="512" height="512" viewBox="0 0 824 824" style="display:block">${BG(824,824)}<g opacity=".8">${st}</g><g transform="translate(412,414) scale(.86) translate(-416,-412)">${eye({id:'i',blink:bump(t,.45,.62,.66,.86)*.97,pupil:1+.75*bump(t,1.0,1.45,2.3,2.9),glow:1+.28*Math.sin(t/3.6*Math.PI*2),sweep:sw?-100+t/3.6*360:null})}</g></svg>`;
-(async()=>{
+module.exports={eye};
+if(require.main===module)(async()=>{
   fs.mkdirSync(out,{recursive:true});const tmp=fs.mkdtempSync(path.join(os.tmpdir(),'discord-kit-')),b=await chromium.launch();
   const shot=async(html,w,h,scale,file)=>{const p=await b.newPage({viewport:{width:w,height:h},deviceScaleFactor:scale});
     await p.setContent(`<style>${fontCss} body{margin:0;background:#050506}svg{display:block}</style>${html}`);await p.evaluate(()=>document.fonts.ready);await p.waitForTimeout(300);

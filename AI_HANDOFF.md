@@ -1763,3 +1763,5 @@ Owner, 16:18 Korean time, with a picture of the owner window: "이거 왜 마지
 - Texts are English and EVE words, because the server is for all languages.
 - Checked: decoded in Chromium and Pillow, on dark and white. Not checked: the upload to Discord, which the owner does. No app change, no version.
 - 2026-12-24, owner: "WTB WTS RIP 만들어줘". Three more cats, `wtb` (tosses a coin), `wts` (a price tag) and `rip` (a halo); 229 to 359 KB. That makes 15, all the places of level 1. The twelve from before are unchanged.
+- 2026-12-24, owner: "니트로 안쓰는 유저도 많을테니, 안움직이는 이모지용 먼저 만들어줘". `assets/brand/discord/emoji/`: 18 still emoji, 128×128, 12 to 28 KB, no words (an emoji is about 22 pixels high in chat): 13 cats, the logo's eye and the four stones. File names are the emoji names (`cat_happy`, `gem_ruby`). `tools/stickers/emoji.js` draws them, `make.py` calls it. Moving ones may follow. Why some stickers stood still when uploaded as emoji: Discord takes 256 KB for an emoji and squeezes what is larger; the split by size is a guess the owner has not confirmed.
+- The public invite answer on 2026-12-24 shows the animated icon and the invite background in place.
