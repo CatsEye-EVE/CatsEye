@@ -2,8 +2,7 @@
 """The stones of the tiers (app/opintel.js, gem()): python3 tools/gems/make.py [--large DIR]
 
 gem.c follows the light through a cut stone: refraction, reflections inside, colour lost on the way, once per colour.
-Needs gcc, numpy and Pillow. Writes the four small pictures into app/opintel.js and three of them
-to assets/gems; --large also saves them at 1024 px.
+Needs gcc, numpy and Pillow. Writes the four small pictures into app/opintel.js; --large also saves them at 1024 px.
 """
 import base64, io, os, re, subprocess, sys, tempfile
 import numpy as np
@@ -71,9 +70,6 @@ def main():
         src, n = re.subn(r"(\n      " + name + r": ')[A-Za-z0-9+/=]*'", lambda m: m.group(1) + data + "'", src)
         assert n == 1, name
     open(APP, 'w', encoding='utf-8').write(src)
-    for name, data in out.items():   # the same pictures as files, for the names in a map room and the member themes
-        if name != 'Silver':
-            open(os.path.join(HERE, '..', '..', 'assets', 'gems', name.lower() + '.webp'), 'wb').write(base64.b64decode(data))
 
 
 if __name__ == '__main__':

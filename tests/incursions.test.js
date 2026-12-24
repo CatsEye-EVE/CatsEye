@@ -41,7 +41,7 @@ test('incursions are a tab of the Conflicts card and have a map layer and colour
   assert.strictEqual(settings.defaults.inc, false);
   assert.ok(!settings.preset('pvp').includes('layer:inc'));
   assert.match(js, /LAYER_CARD = \{[^}]*inc: 'fw'/);
-  assert.strictEqual((theme.match(/ inc: '#[0-9a-f]{6}'/g) || []).length, 6);   // three free themes, three for members
+  assert.strictEqual((theme.match(/ inc: '#[0-9a-f]{6}'/g) || []).length, 3);
   for (const k of ['layer.inc', 'inc.title', 'inc.sum', 'inc.st.established', 'inc.st.mobilizing', 'inc.st.withdrawing', 'inc.boss', 'inc.infl', 'inc.sys',
     'inc.staging', 'inc.sansha', 'inc.none', 'inc.noData', 'inc.showMap', 'inc.note']) {
     assert.ok(T[k] && T[k].length === 7 && T[k].every(Boolean), k);
