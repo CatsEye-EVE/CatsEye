@@ -7,11 +7,11 @@
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.7.1 · Ein Reiter je Charakter in „Meine Assets“](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.7.1)**
+**[5.8.0 · 21 Rollen zum Melden und neue Rollenkarten](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.8.0)**
 
-- „Meine Assets“ hat jetzt einen Reiter je Charakter: Summe, Verlauf, Gegenstände und Orte nur dieses Charakters.
-- Die Analyse kennt 61 weitere Flottenkommandanten und 10 weitere Piloten mit eigenem EVE-Kanal.
-- Kleine Korrekturen, etwa eine Menge 0, die in der Schätzung als 1 zählte.
+- Beim Melden eines Piloten stehen jetzt 21 Rollen zur Wahl, etwa Tackler, Transporter, Sprungfrachter oder Skirmisher, bis zu fünf je Pilot.
+- 11 neue Rollenkarten neben dem Namen, darunter Solo, Kleingruppe, Dictor / HIC, Black Ops und Gatecamper. Durchgezogene Linie: Aufzeichnung, gestrichelt: Schätzung.
+- Navy-Schiffe tragen die grüne Ecke aus dem Spiel statt des Buchstabens N.
 <!-- release:end -->
 
 Kostenlose Karte und Routenplaner für EVE Online, im Browser oder als Desktop-App. Eine Route zeigt gleich die Gatecamps und Roaming-Gangs auf ihr. Sprungwege für Capitals halten dort, wo man andocken kann, Thera und Turnur bieten den kürzeren Weg, wenn es einen gibt, und vor dem Transport stehen die fünf Handelshubs nebeneinander.

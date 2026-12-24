@@ -8,11 +8,11 @@ English · [한국어](README.ko.md) · [日本語](README.ja.md) · [Русск
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.7.1 · A tab for each character in My assets](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.7.1)**
+**[5.8.0 · Report 21 roles, and new role cards](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.8.0)**
 
-- My assets now has a tab for each character. It shows only that character's total, trend, items and places.
-- The analysis knows 61 more fleet commanders and 10 more pilots with an EVE channel.
-- Small fixes, such as a count of 0 read as 1 in Appraisal.
+- When you report a pilot, you can now pick from 21 roles, such as tackler, hauler, jump freighter or skirmisher, up to five for a pilot.
+- 11 new role cards beside a pilot's name, among them solo, skirmisher, dictor / HIC, black ops and gate camper. A solid line is a record, a broken line an estimate.
+- Navy ships carry the game's green corner instead of the letter N.
 <!-- release:end -->
 
 Cat's Eye is a free EVE Online map and route planner, in your browser or as a desktop app. Plot a route and the gate camps and roaming gangs on it show up with it. Capital jumps stop where you can dock, Thera and Turnur offer the shorter way when there is one, and the five trade hubs sit side by side before you haul. Built by a capsuleer, for capsuleers.
