@@ -58,8 +58,26 @@ function exercise() {
         await until(() => all('td[data-pivol]').every((e) => /^3\d\d|^300|^29\d/.test(e.innerText.trim().replace(/^Volume\/day\s*/, ''))), 'units traded: ' + q('td[data-pivol]').innerText);
         check(all('td[data-pivol] .pi-skc').length > 0, 'more than the region trades'); check(/#mkt=\d+$/.test(q('a.pi-mkt').href), 'link to the market'); fits('volume');
         q('[data-piview="board"]').click(); check(all('.pi-b').length === 83 && q('.pi-tiers').hidden && all('.pi-b.no').length === 5 + 5 + 11 + 16 + 8, 'board: ' + all('.pi-b.no').length); fits('board');
-        const press = (n) => all('.pi-b').find((e) => e.querySelector('span').innerText === n).click(), lit = () => all('.pi-b.need').map((e) => e.querySelector('span').innerText).sort().join();
+        const press = (n) => all('.pi-b').find((e) => e.querySelector('span').firstChild.data === n).click(), lit = () => all('.pi-b.need').map((e) => e.querySelector('span').firstChild.data).sort().join();
         press('Coolant'); check(lit() === 'Aqueous Liquids,Electrolytes,Ionic Solutions,Water' && all('.pi-b.off').length > 60 && !q('.pi-lack'), 'lit: ' + lit()); fits('lit');
+        // the lines: one for each branch of each link, from the right edge of a box to the left edge of what it goes into; none on a phone, where the boxes say it
+        press('Integrity Response Drones');
+        const wide = innerWidth > 760, near = (a, b) => Math.abs(a - b) < 2, lineEnds = (what) => {
+          const o = q('.pi-board').getBoundingClientRect(), rect = (id) => q('.pi-b[data-pipick="' + id + '"]').getBoundingClientRect();
+          all('.pi-links path').forEach((e) => { const n = e.getAttribute('d').match(/-?\d+/g).map(Number), a = rect(e.dataset.a), z = rect(e.dataset.z);
+            check(near(n[0], a.right - o.left) && n[1] > a.top - o.top && n[1] < a.bottom - o.top && near(n[6], z.left - o.left) && n[7] > z.top - o.top && n[7] < z.bottom - o.top, what + ': a line misses its box'); });
+        };
+        check(all('.pi-links path').length === (wide ? 48 : 0) && all('.pi-key').length === 3 && all('.pi-b.many').length === 12, 'lines: ' + all('.pi-links path').length); lineEnds('drawn'); fits('lines');
+        const label = q('.pi-b.need .pi-to'); check(wide ? getComputedStyle(label).display === 'none' : /^→ /.test(label.innerText), 'into what, on the box');
+        const viral = all('.pi-b.need').find((e) => /Viral Agent/.test(e.innerText)); viral.dispatchEvent(new PointerEvent('pointerover', { bubbles: true, pointerType: 'mouse' }));
+        check(all('.pi-b.hot').length === 7 && /Viral Agent → Hazmat Detection Systems/.test(q('#piTrace').innerText) && all('.pi-links path.hot').length === (wide ? 6 : 0), 'one followed: ' + all('.pi-b.hot').length + ' ' + all('.pi-links path.hot').length);
+        q('#piH').dispatchEvent(new PointerEvent('pointerover', { bubbles: true, pointerType: 'mouse' })); check(!q('.pi-b.hot'), 'and all again');
+        q('.pi-key').click(); check(q('.pi-key').getAttribute('aria-pressed') === 'true' && all('.pi-b.hot').length > 8, 'a branch kept'); q('.pi-key').click(); check(!q('.pi-b.hot'), 'and let go');
+        if (wide) {   // the window narrower, then another language: the lines go along
+          const first = q('.pi-links path').getAttribute('d'); frameElement.width = 1000; await until(() => q('.pi-links path').getAttribute('d') !== first, 'the lines after a resize'); lineEnds('resized');
+          const lang = (l) => { const e = q('#dpLang'); e.value = l; e.dispatchEvent(new Event('change', { bubbles: true })); };
+          lang('ko'); await until(() => /산소/.test(q('.pi-board').innerText), 'Korean'); await tick(); lineEnds('in Korean'); lang('en'); await until(() => /Oxygen/.test(q('.pi-board').innerText), 'English'); frameElement.width = 1280;
+        }
         press('Rocket Fuel'); check(/Suspended Plasma/.test(q('.pi-lack').innerText) && q('.pi-b.on.no'), 'what is missing here'); press('Coolant');
         q('[data-pirow]').click(); check(q('.pi-hit') && /Coolant/.test(q('.pi-hit').innerText) && !q('.pi-tiers').hidden, 'back to its row');
         down = true; await type('135038'); key('Enter'); await until(() => q('[data-pisysretry]'), 'the failure'); check(!rows() && chips() === 2, 'nothing shown for a system not read'); fits('failed');

@@ -198,6 +198,32 @@ test('the board: what a product takes and what it goes into', () => {
   assert.strictEqual(pi.readCfg({ view: 'x' }).view, 'table');
 });
 
+test('the board: which material goes into what, in branches', () => {
+  const id = itemId, L = pi.links(id('Sterile Conduits'), 0);
+  assert.deepStrictEqual(names(L.inputs), ['Smartfab Units', 'Vaccines', 'Water']);
+  assert.deepStrictEqual(L.of[id('Viral Agent')], [1]); assert.deepStrictEqual(L.of[id('Aqueous Liquids')], [2]);
+  assert.ok(L.edges.some((e) => e[0] === id('Water') && e[1] === id('Sterile Conduits') && e[2].join() === '2'));
+  // shared by two branches: both on the box and on its line
+  const D = pi.links(id('Integrity Response Drones'), 0);
+  assert.deepStrictEqual(D.of[id('Oxygen')], [0, 2]);
+  assert.deepStrictEqual(D.edges.find((e) => e[0] === id('Noble Gas'))[2], [0, 2]);
+  assert.strictEqual(D.edges.filter((e) => e[0] === id('Oxygen')).length, 2);   // into two products, one branch each
+  pi.RECIPES.forEach(([x]) => {
+    const G = pi.links(x, 0), need = pi.chainOf(x, 0).need, rank = pi.rankOf(G, x);
+    assert.ok(G.inputs.length <= 3, 'three branch colours are enough');
+    // the lit boxes and the lines are the recipes', each once
+    assert.deepStrictEqual(Object.keys(G.of).sort(), Object.keys(need).filter((k) => +k !== x).sort());
+    assert.strictEqual(new Set(G.edges.map((e) => e[0] + '>' + e[1])).size, G.edges.length);
+    G.edges.forEach(([a, z, br]) => { assert.ok(pi.RECIPES.find((r) => r[0] === z)[3].some((i) => i[0] === a)); br.forEach((b) => assert.ok(G.of[a].includes(b))); });
+    Object.keys(need).forEach((k) => assert.ok(rank[k] >= 0 && rank[k] < 1, 'a place for ' + k));
+  });
+  // bought from P2 on: nothing below
+  assert.deepStrictEqual(Object.keys(pi.links(id('Vaccines'), 2).of).length, 2);
+  assert.deepStrictEqual(pi.links(id('Noble Gas'), 0).edges, []);
+  // one input followed: what it takes and what it ends up in
+  assert.deepStrictEqual(names(Object.keys(pi.trace(L, id('Viral Agent'))).map(Number)).sort(), ['Bacteria', 'Biomass', 'Microorganisms', 'Planktic Colonies', 'Sterile Conduits', 'Vaccines', 'Viral Agent']);
+});
+
 test('skills from the ESI answer', () => {
   const body = { skills: [{ skill_id: 2505, active_skill_level: 4, trained_skill_level: 5 }, { skill_id: 2495, active_skill_level: 3 }, { skill_id: 16622, trained_skill_level: 2 }] };
   assert.deepStrictEqual(pi.skillLevels(body), { cc: 4, ic: 3, cce: 0, acc: 2, br: 0 });
@@ -233,7 +259,7 @@ test('recipe data holds together', () => {
 test('every text the page uses is in app/i18n.js', () => {
   const src = fs.readFileSync(path.join(__dirname, '..', 'app', 'pi.js'), 'utf8');
   const keys = new Set((src.match(/t\('(pi\.[\w.]+|util\.pi)'/g) || []).map((m) => m.slice(3, -1)));
-  (src.match(/'pi\.(sellS|sellB|matsB|matsO|tagMine|tagBuy|zoneHs|zonePc|zoneNpc|skillsBad|skillsWait|skEdit|skLv|sysLow|sysHigh|sysCap|sysNote|viewTable|viewBoard)'/g) || []).forEach((m) => keys.add(m.slice(1, -1)));
+  (src.match(/'pi\.(sellS|sellB|matsB|matsO|tagMine|tagBuy|zoneHs|zonePc|zoneNpc|skillsBad|skillsWait|skEdit|skLv|sysLow|sysHigh|sysCap|sysNote|viewTable|viewBoard|traceTip|traceTap)'/g) || []).forEach((m) => keys.add(m.slice(1, -1)));
   Object.keys(pi.PLANETS).forEach((p) => keys.add('pi.pl.' + p));
   assert.ok(keys.size > 30);
   keys.delete('pi.pl.');   // t('pi.pl.' + planet), added above

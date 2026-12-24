@@ -384,6 +384,42 @@
     (function up(x) { RECIPES.forEach(function (r) { if (!used[r[0]] && r[3].some(function (i) { return i[0] === x; })) { used[r[0]] = true; up(r[0]); } }); })(id);
     return { need: need, used: used };
   }
+  // what goes into what below a product: inputs, its own direct inputs in recipe order, one branch each; of, {id: [branch]};
+  // edges, [input, product, [branch]], each pair once. An input that several branches use has them all
+  function links(id, from) {
+    var root = tree(id, 1, from), of = {}, pair = {}, edges = [];
+    var put = function (list, b) { if (list.indexOf(b) < 0) list.push(b); };
+    root.kids.forEach(function (kid, b) {
+      (function walk(n, up) {
+        var k = n.id + '>' + up;
+        put(of[n.id] = of[n.id] || [], b);
+        if (!pair[k]) edges.push(pair[k] = [n.id, up, []]);
+        put(pair[k][2], b);
+        n.kids.forEach(function (x) { walk(x, n.id); });
+      })(kid, id);
+    });
+    return { inputs: root.kids.map(function (k) { return k.id; }), of: of, edges: edges };
+  }
+  // the lit boxes' order in their columns, {id: place}: each beside what it goes into, so that the lines cross little
+  function rankOf(L, id) {
+    var at = {}; at[id] = 0;
+    [3, 2, 1, 0].forEach(function (k) {
+      var list = Object.keys(L.of).map(Number).filter(function (x) { return item[x].tier === k; }).map(function (x) {
+        var up = L.edges.filter(function (e) { return e[0] === x; }).map(function (e) { return at[e[1]]; });
+        // an input of the picked product itself keeps its recipe's place
+        return { id: x, w: L.inputs.indexOf(x) >= 0 && up.length === 1 ? L.inputs.indexOf(x) / L.inputs.length : up.reduce(function (a, b) { return a + b; }, 0) / up.length };
+      });
+      list.sort(function (a, b) { return a.w - b.w || L.of[a.id][0] - L.of[b.id][0]; }).forEach(function (x, i) { at[x.id] = (i + 0.5) / list.length; });
+    });
+    return at;
+  }
+  // the part of those links one input is in: {id: true} of what it takes and of everything it ends up in
+  function trace(L, id) {
+    var on = {}; on[id] = true;
+    (function down(x) { L.edges.forEach(function (e) { if (e[1] === x) { on[e[0]] = true; down(e[0]); } }); })(id);
+    (function up(x) { L.edges.forEach(function (e) { if (e[0] === x) { on[e[1]] = true; up(e[1]); } }); })(id);
+    return on;
+  }
   // how many of a product the material list is for: 1, one factory's hour, or every factory for a day
   function treeQty(id, cfg, av) {
     var r = recipe[id];
@@ -397,7 +433,7 @@
   var api = null, box = null, cfg = null, built = false;
   var open = {}, prices = null, priceAt = 0, priceState = '', skillState = '', skillChar = 0, skillGot = null, skOpen = null, reqN = 0;
   var SK = ['cc', 'ic', 'cce', 'acc', 'br'];
-  var picked = 0;   // the product lit up on the board
+  var picked = 0, lines = null, traced = 0, boardRo = null;   // the board: the product lit up, its links(), the input followed, what redraws the lines
   var vols = {};   // 'region:type' -> units traded a day, 'wait' or 'fail'
   // the systems: their names, the planets of wormhole systems read so far, '' | 'wait' | 'fail', and the open suggestions
   var places = null, holes = {}, sysState = '', sysN = 0, sug = [], sugAt = 0;
@@ -570,15 +606,24 @@
   // an outline, the rest goes dark. With systems chosen, what their planets can't give is marked
   function boardHtml(av, fe) {
     var t = api.t, from = picked && item[picked].tier ? fromFor(picked, cfg) : 0, c = picked ? chainOf(picked, from) : null, lack = [];
+    var L = lines = picked ? links(picked, from) : null, many = !!L && L.inputs.length > 1;
+    if (!L || !L.of[traced]) traced = 0;
+    var rank = L ? rankOf(L, picked) : {};   // what is lit stands on top of its column, the dark ones under it
     var short = function (it) {   // a P0 no planet has, or a product that has nowhere to be made
       return !!av && (it.tier ? !canMake(it.id, cfg, av) : !placesFor(it.id, av).length);
     };
     var cols = [4, 3, 2, 1, 0].map(function (k) {
-      return '<section class="pi-col" data-t="' + k + '"><h3>P' + k + '</h3><div>' + ITEMS.filter(function (r) { return r[1] === k; }).map(function (r) {
+      return '<section class="pi-col" data-t="' + k + '"><h3>P' + k + '</h3><div>' + ITEMS.filter(function (r) { return r[1] === k; }).sort(function (x, y) {
+        var a = rank[x[0]], b = rank[y[0]];
+        return a == null ? b == null ? 0 : 1 : b == null ? -1 : a - b;
+      }).map(function (r) {
         var it = item[r[0]], need = c && c.need[it.id], bad = short(it), cls = !c ? '' : it.id === picked ? ' on' : need ? ' need' : c.used[it.id] ? ' used' : ' off';
+        var br = need && L.of[it.id] || [], into = !br.length ? '' : '→ ' + L.edges.filter(function (e) { return e[0] === it.id; }).map(function (e) { return itemName(e[1]); }).join(', ');
+        if (br.length) cls += br.length > 1 ? ' many' : ' b' + br[0];
         if (need && bad && !k) lack.push(it.id);
         return '<button type="button" class="pi-b' + cls + (bad && !(need && k > 0 && k <= from) ? ' no' : '') + '" data-pipick="' + it.id + '" aria-pressed="' + (it.id === picked) + '">' + icon(it.id, 24) +
-          '<span>' + esc(itemName(it.id)) + '</span>' + (need && it.id !== picked ? '<small>' + qtyTxt(need) + '</small>' : '') + '</button>';
+          '<span>' + esc(itemName(it.id)) + (into ? '<i class="pi-to">' + esc(into) + '</i>' : '') + '</span>' + (many ? br.map(branchTag).join('') : '') +
+          (need && it.id !== picked ? '<small>' + qtyTxt(need) + '</small>' : '') + '</button>';
       }).join('') + '</div></section>';
     }).join('');
     var head = '<p class="note">' + esc(t('pi.boardTip')) + '</p>';
@@ -588,10 +633,75 @@
       head = '<div class="pi-pick">' + icon(picked, 32) + '<div>' + nameHtml(picked) + '<span class="pi-in"><span>' + esc(t('pi.boardFor')) + '</span>' + (vals ? '<span>' + vals + '</span>' : '') + '</span></div>' +
         (item[picked].tier ? '<button type="button" class="mbtn" data-pirow="' + picked + '">' + esc(t('pi.boardRow')) + '</button>' : '') +
         '<button type="button" class="mbtn" data-pipick="' + picked + '">' + esc(t('pi.boardOff')) + '</button></div>' +
+        (many ? '<div class="pi-keys">' + L.inputs.map(function (id, b) {
+          return '<button type="button" class="pi-key b' + b + '" data-pitrace="' + id + '">' + branchTag(b) + icon(id, 16) + esc(itemName(id)) + '</button>';
+        }).join('') + '</div>' : '') +
+        '<p class="pi-trace" id="piTrace" aria-live="polite"></p>' +
         (lack.length ? '<p class="pi-lack">' + esc(t('pi.boardLack', lack.map(itemName).join(', '))) + '</p>' : '') +
         (av && item[picked].tier === 4 && !placesFor('hi', av).length ? '<p class="pi-lack">' + esc(t('pi.p4note')) + '</p>' : '');
     }
-    return head + '<div class="pi-board' + (picked ? ' lit' : '') + '">' + cols + '</div>';
+    return head + '<div class="pi-board' + (picked ? ' lit' : '') + '">' + (picked ? '<svg class="pi-links" aria-hidden="true"></svg>' : '') + cols + '</div>';
+  }
+  function branchTag(b) { return '<em class="pi-n b' + b + '">' + (b + 1) + '</em>'; }
+  function touch() { return !!(root.matchMedia && root.matchMedia('(hover: none)').matches); }
+  // the board is on the page: its lines drawn, again whenever a column changes size (window, font, language)
+  function boardUp() {
+    if (boardRo) boardRo.disconnect();
+    var b = cfg.view === 'board' && picked ? box.querySelector('.pi-board') : null;
+    if (!b) return;
+    drawLinks(); follow(traced);
+    if (!root.ResizeObserver) return;
+    if (!boardRo) boardRo = new root.ResizeObserver(function () { drawLinks(); });
+    boardRo.observe(b);
+    b.querySelectorAll('.pi-col > div').forEach(function (d) { boardRo.observe(d); });
+  }
+  // a line from every lit input to what it goes into, one for each branch it serves, side by side. They live inside the
+  // board, so they scroll with it; the ends are spread along the boxes' edges so that lines into one box stay apart
+  function drawLinks() {
+    var b = box.querySelector('.pi-board'), svg = b && b.querySelector('.pi-links');
+    if (!svg || !lines || !b.clientWidth || getComputedStyle(svg).display === 'none') return;
+    var o = b.getBoundingClientRect(), at = {}, outs = {}, ins = {}, h = '';
+    var rect = function (id) {
+      if (at[id]) return at[id];
+      var r = b.querySelector('.pi-b[data-pipick="' + id + '"]').getBoundingClientRect();
+      return at[id] = { l: r.left - o.left, r: r.right - o.left, y: r.top - o.top + r.height / 2, h: r.height };
+    };
+    var all = [];
+    lines.edges.forEach(function (e) { e[2].forEach(function (br) { all.push({ a: e[0], z: e[1], b: br }); }); });
+    all.forEach(function (x) { (outs[x.a] = outs[x.a] || []).push(x); (ins[x.z] = ins[x.z] || []).push(x); });
+    var spread = function (map, key, other) {
+      Object.keys(map).forEach(function (id) {
+        var list = map[id], r = rect(id), step = Math.min(5, (r.h - 10) / Math.max(1, list.length - 1));
+        list.sort(function (p, q) { return rect(p[other]).y - rect(q[other]).y || p.b - q.b; }).forEach(function (x, i) { x[key] = r.y + (i - (list.length - 1) / 2) * step; });
+      });
+    };
+    spread(outs, 'y1', 'z'); spread(ins, 'y2', 'a');
+    all.forEach(function (x) {
+      var x1 = rect(x.a).r, x2 = rect(x.z).l, bend = Math.max(14, Math.min(60, (x2 - x1) / 2));
+      h += '<path class="b' + x.b + '" data-a="' + x.a + '" data-z="' + x.z + '" data-b="' + x.b + '" d="M' + [x1, x.y1].map(Math.round).join(' ') + 'C' + [x1 + bend, x.y1, x2 - bend, x.y2, x2, x.y2].map(Math.round).join(' ') + '"/>';
+    });
+    svg.setAttribute('width', b.clientWidth); svg.setAttribute('height', b.clientHeight);
+    svg.innerHTML = h;
+    follow(traced);
+  }
+  // one lit input followed: only its own lines and boxes stay bright, and a line of text says where it goes. 0: all of them
+  function follow(id) {
+    var b = box.querySelector('.pi-board'), p = box.querySelector('#piTrace');
+    if (!b || !lines) return;
+    var on = id && lines.of[id] ? trace(lines, id) : null;
+    b.classList.toggle('follow', !!on);
+    b.querySelectorAll('.pi-b').forEach(function (e) { e.classList.toggle('hot', !!on && !!on[e.dataset.pipick]); });
+    b.querySelectorAll('.pi-links path').forEach(function (e) { e.classList.toggle('hot', !!on && !!on[e.dataset.a] && !!on[e.dataset.z] && lines.of[id].indexOf(+e.dataset.b) >= 0); });
+    box.querySelectorAll('.pi-key').forEach(function (e) { e.setAttribute('aria-pressed', String(+e.dataset.pitrace === id)); });
+    if (!p) return;
+    var into = on ? lines.edges.filter(function (e) { return e[0] === id; }).map(function (e) { return itemName(e[1]); }).join(', ') : '';
+    p.textContent = on ? itemName(id) + ' → ' + into + (touch() ? ' · ' + api.t('pi.traceAgain') : '') : lines.edges.length ? api.t(touch() ? 'pi.traceTap' : 'pi.traceTip') : '';
+  }
+  // the lit input under the pointer or the focus; the followed one again when it leaves
+  function onPoint(e) {
+    if (cfg.view !== 'board' || !lines || e.pointerType === 'touch') return;
+    var x = e.target.closest && e.target.closest('.pi-b.need, .pi-key');
+    follow(x ? +(x.dataset.pipick || x.dataset.pitrace) : traced);
   }
   // a product's name, which opens its market page: in the full app here, from pi.html in a window of its own
   function nameHtml(id) {
@@ -786,7 +896,7 @@
     var fe = fee(), at = box.querySelector('#piAt'), h = hubOf(cfg.hub);
     at.textContent = priceState === 'wait' ? t('pi.loading') : priceState === 'fail' ? t('pi.priceFail') :
       priceAt && h ? t('pi.priceAt', hubName(h), api.ago ? api.ago(priceAt) : '') + ' · ' + t('fee.sum', pct2(fe.tax), pct2(fe.broker)) : '';
-    if (board && !(cfg.sys.length && !av)) { el.innerHTML = boardHtml(av, fe); return; }
+    if (board && !(cfg.sys.length && !av)) { el.innerHTML = boardHtml(av, fe); boardUp(); return; }
     if (!prices || (cfg.sys.length && !av)) { el.innerHTML = ''; return; }   // never the whole list under a system that is not read yet
     var list = rows(tier, prices, cfg, fe, av);
     if (!list.length) {
@@ -861,7 +971,7 @@
       }, function () { skillMsg(); });
       return;
     }
-    var b = e.target.closest('[data-pitier],[data-pisort],[data-pigo],[data-pimore],[data-pitb],[data-pifrom],[data-pireset],[data-pisys],[data-pisysdel],[data-pisysretry],[data-pizone],[data-pimkt],[data-pipick],[data-pirow],[data-piview],#piRefresh');
+    var b = e.target.closest('[data-pitier],[data-pisort],[data-pigo],[data-pimore],[data-pitb],[data-pifrom],[data-pireset],[data-pisys],[data-pisysdel],[data-pisysretry],[data-pizone],[data-pimkt],[data-pipick],[data-pitrace],[data-pirow],[data-piview],#piRefresh');
     if (!b) return;
     if (b.dataset.pireset) {
       if (skillGot) SK.forEach(function (k) { cfg[k] = skillGot[k]; });
@@ -874,12 +984,15 @@
     }
     if (b.dataset.pipick) {
       var was = picked, bid = +b.dataset.pipick;
+      if (touch() && b.matches('.pi-b.need') && traced !== bid) { traced = bid; follow(bid); return; }   // no pointer to follow with: the first tap does it
+      traced = 0;
       picked = bid === was ? 0 : bid; out();
       var pb = box.querySelector('.pi-b[data-pipick="' + bid + '"]'), top = box.querySelector('.pi-view');
       if (pb) pb.focus({ preventScroll: true });
       if (picked && top.getBoundingClientRect().top < 0) top.scrollIntoView({ block: 'start' });   // the summary stands above the board
       return;
     }
+    if (b.dataset.pitrace) { traced = traced === +b.dataset.pitrace ? 0 : +b.dataset.pitrace; follow(traced); return; }
     if (b.dataset.pirow) { cfg.view = 'table'; form(); goTo(+b.dataset.pirow); return; }
     if (b.dataset.pimkt) { api.openItem(+b.dataset.pimkt); return; }
     if (b.dataset.pisys) { sugPick(+b.dataset.pisys); return; }
@@ -910,6 +1023,8 @@
     box.addEventListener('click', onClick);
     box.addEventListener('input', function (e) { if (e.target.id === 'piSysIn') sugFor(e.target); });
     box.addEventListener('keydown', onKey);
+    box.addEventListener('pointerover', onPoint);
+    box.addEventListener('focusin', function (e) { if (!touch()) onPoint(e); });
     box.addEventListener('mousedown', function (e) { if (e.target.closest('#piSug')) e.preventDefault(); });   // the box keeps the focus until the click lands
     box.addEventListener('focusin', function (e) { if (e.target.id === 'piSysIn') { loadNames().catch(function () { /* said when a name is typed */ }); if (e.target.value) sugFor(e.target); } });
     box.addEventListener('focusout', function (e) { if (e.target.id === 'piSysIn') sugClose(); });
@@ -938,7 +1053,7 @@
     taxRate: taxRate, planets: planets, factories: factories, perPlanet: perPlanet, row: row, rows: rows,
     fromFor: fromFor, planetHours: planetHours, unitsPerDay: unitsPerDay,
     skillLevels: skillLevels, allTypes: allTypes, readCfg: readCfg, VOL: VOL, tree: tree, totals: totals, treeQty: treeQty,
-    steps: steps, planetCount: planetCount, addPlanets: addPlanets, canMake: canMake, makeable: makeable, PTYPE: PTYPE, feeMode: feeMode, feesFor: feesFor, chainOf: chainOf,
+    steps: steps, planetCount: planetCount, addPlanets: addPlanets, canMake: canMake, makeable: makeable, PTYPE: PTYPE, feeMode: feeMode, feesFor: feesFor, chainOf: chainOf, links: links, trace: trace, rankOf: rankOf,
     init: init, show: show, setLang: setLang,
     reload: function () { if (!api) return; cfg = readCfg(api.load('pi', null)); if (built) { form(); loadPlaces(); } }   // the sync wrote them
   };
