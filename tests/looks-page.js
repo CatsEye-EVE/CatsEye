@@ -11,6 +11,7 @@ function mock() {
   const b64 = (o) => btoa(JSON.stringify(o)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
   const row = (kind, id, tier) => ({ kind, id, name: 'Sample', tier, from: '2020-01-01' });
   let mine = null;
+  S.available = () => true;   // EVE's login only answers the real address
   const others = [row('character', 90000002, 'Ruby'), row('character', 90000004, 'VIP'), row('character', 90000005, 'Obsidian')];
   const items = [{ name: 'Sample banner', img: 'assets/banners/ad-here-en.webp', url: 'https://example.com/' }];
   const notices = [{ id: 'n1', title: 'Sample notice', text: 'Shown with banners off too.' }];
