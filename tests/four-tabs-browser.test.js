@@ -116,6 +116,13 @@ function parentPage() {
       [{ view: 'mkt', mkt: { page: { board: 'assets' } } }, 'mkt', '', 'b:assets'], [{ view: 'ind' }, 'ind', '', 'pi'], [{ view: 'wh' }, 'map', 'wh', 'wh']]) {
       await load('', saved); await wait(t, s, p);
     }
+    // shared scans and the page a login was asked from, over a saved view
+    const token = await w.WCUtil.pack({ v: 1, t: Math.round(Date.now() / 1000), s: [[587, 0, 2]] });
+    for (const kind of ['ds', 'lc', 'op']) { await load('#' + kind + '=' + token, { view: 'mkt' }); await wait('util', '', kind === 'op' ? 'opi' : 'dscan'); }
+    sessionStorage.setItem('wcmap:dsBack', JSON.stringify({ at: Date.now(), v: '587\tA\tRifter\t12 km', as: 'ds' }));
+    await load('', { view: 'mkt' }); await wait('util', '', 'dscan'); await until(() => /Rifter/.test(q('#dsIn').value), 'the list pasted before the login');
+    sessionStorage.setItem('wcmap:opiBack', JSON.stringify({ at: Date.now(), q: 'Sample' }));
+    await load('', { view: 'chain' }); await wait('util', '', 'opi'); sessionStorage.removeItem('wcmap:opiBack');
     step = 'saved'; await load(''); await go('ind'); check(localStorage.getItem('wcmap:view') === '"ind"', 'industry is remembered');
     q('#utab-price-fuel').click(); await wait('ind', '', 'b:q:fuel'); check(localStorage.getItem('wcmap:view') === '"mkt"', 'so is a price list');
     check(!errors.length, errors.join(', '));
