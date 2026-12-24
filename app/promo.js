@@ -46,7 +46,7 @@
   'use strict';
   var EVERY = 8000, SECS_MIN = 3, SECS_MAX = 120, RECHECK = 15 * 60e3, SWIPE = 40;
   var MAIL = 'evecatseye@gmail.com';   // closing line of every text notice
-  var listText = '', listAt = 0, listBase = '';
+  var listText = '', listAt = 0, listBase = '', listDay = '';
   var o = null, data = { items: [], notices: [], report: null }, strips = [], patches = null, patchReq = null;
   var REPORT = 'https://api.web3forms.com/submit', REP_MIN = 10, REP_MAX = 3000, REP_GAP = 60e3, REP_DAY = 5, REP_TIMEOUT = 15000;
   var KINDS = ['bug', 'idea', 'ask', 'other'], KIND_EN = { bug: 'Bug', idea: 'Suggestion', ask: 'Question', other: 'Other' };
@@ -473,7 +473,10 @@
     }
     return from(0)
       .then(function (got) {
-        if (got[0] === listText && listBase === baseOf(got[1])) return;
+        var day = utcDay(), same = got[0] === listText && listBase === baseOf(got[1]);
+        if (same && listDay === day) return;
+        listDay = day;
+        if (same) { pickAll(); return; }   // a new day: some of the same list start or end with it
         var j = JSON.parse(got[0]);
         listText = got[0]; listBase = baseOf(got[1]);
         data.items = j && Array.isArray(j.items) ? j.items : [];

@@ -98,6 +98,14 @@ function page() {
       const ms = seen[i + 1][1] - seen[i][1], want = seen[i][0] === 'One' ? 3000 : 5000;
       check(Math.abs(ms - want) < 400, seen[i][0] + ' stayed ' + ms);
     }
+    // a page left open takes up a banner on its first day although the list has not changed since
+    const now = Date.now, iso = Date.prototype.toISOString, names = () => document.querySelectorAll('#promo .promo-dots button').length, look = async (ms) => { page.at = (page.at || 0) + ms; document.dispatchEvent(new Event('visibilitychange')); await wait(100); };
+    Date.now = () => now() + (page.at || 0);
+    doc.items = doc.items.concat({ name: 'Later', img: pic('later'), langs: ['ko'], from: new Date(now() + 864e5).toISOString().slice(0, 10) });
+    await look(16 * 60e3); check(names() === 2, 'not before its day: ' + names());
+    Date.prototype.toISOString = function () { return iso.call(new Date(this.getTime() + 864e5)); };
+    await look(16 * 60e3); check(names() === 3, 'on its first day: ' + names());
+    Date.prototype.toISOString = iso; Date.now = now;
     out.textContent = 'SECS_RESULT PASS';
   })().catch((e) => { out.textContent = 'SECS_RESULT FAIL ' + e.message; });
 }
