@@ -2,6 +2,29 @@
  "v": 1,
  "patches": [
   {
+   "v": "5.7.1",
+   "date": "2026-12-24",
+   "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.7.1",
+   "title": {
+    "ko": "내 자산에 캐릭터별 탭",
+    "en": "A tab for each character in My assets",
+    "ru": "Вкладка для каждого персонажа в «Моём имуществе»",
+    "ja": "「自分の資産」にキャラクター別タブ",
+    "de": "Ein Reiter je Charakter in „Meine Assets“",
+    "es": "Una pestaña por personaje en Mis activos",
+    "fr": "Un onglet par personnage dans Mes biens"
+   },
+   "text": {
+    "ko": "· 내 자산에 캐릭터별 탭이 생겼습니다. 탭을 누르면 총액, 추이, 품목과 장소가 그 캐릭터 것만 나옵니다.\n· 분석기에 FC로 알려진 파일럿 61명과 방송·유튜브를 하는 파일럿 10명을 더했습니다.\n· 감정에서 수량 0을 1개로 세던 문제 등 작은 오류를 고쳤습니다.",
+    "en": "· My assets now has a tab for each character. It shows only that character's total, trend, items and places.\n· The analysis knows 61 more fleet commanders and 10 more pilots with an EVE channel.\n· Small fixes, such as a count of 0 read as 1 in Appraisal.",
+    "ru": "· В «Моём имуществе» у каждого персонажа теперь своя вкладка: только его итог, динамика, предметы и места.\n· Анализ знает ещё 61 командира флота и 10 пилотов со своим каналом об EVE.\n· Мелкие исправления: например, количество 0 в оценке считалось как 1.",
+    "ja": "· 「自分の資産」にキャラクターごとのタブができました。押すと合計、推移、アイテム、場所がそのキャラクターの分だけになります。\n· 分析に、FCとして知られるパイロット61人と、EVEのチャンネルを持つパイロット10人を加えました。\n· 査定で数量0を1個と数えていた問題など、小さな不具合を直しました。",
+    "de": "· „Meine Assets“ hat jetzt einen Reiter je Charakter: Summe, Verlauf, Gegenstände und Orte nur dieses Charakters.\n· Die Analyse kennt 61 weitere Flottenkommandanten und 10 weitere Piloten mit eigenem EVE-Kanal.\n· Kleine Korrekturen, etwa eine Menge 0, die in der Schätzung als 1 zählte.",
+    "es": "· Mis activos tiene ahora una pestaña por personaje: solo su total, evolución, objetos y lugares.\n· El análisis conoce a 61 comandantes de flota más y a 10 pilotos más con canal de EVE.\n· Pequeñas correcciones, como una cantidad 0 que la tasación contaba como 1.",
+    "fr": "· Mes biens a désormais un onglet par personnage : seulement son total, son évolution, ses objets et ses lieux.\n· L’analyse connaît 61 commandants de flotte de plus et 10 autres pilotes ayant une chaîne EVE.\n· Petites corrections, comme une quantité 0 comptée pour 1 dans l’estimation."
+   }
+  },
+  {
    "v": "5.7.0",
    "date": "2026-12-24",
    "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.7.0",

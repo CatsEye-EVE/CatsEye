@@ -7,11 +7,11 @@
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.7.0 · Twinks und FCs in der Pilotenanalyse melden](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.7.0)**
+**[5.7.1 · Ein Reiter je Charakter in „Meine Assets“](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.7.1)**
 
-- Ganz unten in der Analyse eines Piloten kannst du jetzt seine Twinks melden oder angeben, dass er FC, Logi-FC (LC), Streamer oder Capital-Charakter ist. Dafür ist eine EVE-Anmeldung nötig, bis zu 10 am Tag.
-- Meldungen werden mit öffentlichen Aufzeichnungen verglichen und verbessern nur die Schätzungen. Andere Spieler sehen sie nicht.
-- Wahrscheinliche FCs und Stammpiloten zeigen nur noch Piloten, die weiterhin in der Gruppe sind.
+- „Meine Assets“ hat jetzt einen Reiter je Charakter: Summe, Verlauf, Gegenstände und Orte nur dieses Charakters.
+- Die Analyse kennt 61 weitere Flottenkommandanten und 10 weitere Piloten mit eigenem EVE-Kanal.
+- Kleine Korrekturen, etwa eine Menge 0, die in der Schätzung als 1 zählte.
 <!-- release:end -->
 
 Kostenlose Karte und Routenplaner für EVE Online, im Browser oder als Desktop-App. Eine Route zeigt gleich die Gatecamps und Roaming-Gangs auf ihr. Sprungwege für Capitals halten dort, wo man andocken kann, Thera und Turnur bieten den kürzeren Weg, wenn es einen gibt, und vor dem Transport stehen die fünf Handelshubs nebeneinander.

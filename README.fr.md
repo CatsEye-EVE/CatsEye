@@ -7,11 +7,11 @@
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.7.0 · Signalez des alts et des FC dans l’analyse de pilote](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.7.0)**
+**[5.7.1 · Un onglet par personnage dans Mes biens](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.7.1)**
 
-- Tout en bas de l’analyse d’un pilote, vous pouvez maintenant signaler ses alts, ou qu’il est FC, FC logi (LC), streamer ou personnage de capital. Il faut une connexion EVE, jusqu’à 10 par jour.
-- Les signalements sont comparés aux archives publiques et servent seulement à améliorer les estimations. Les autres joueurs ne les voient pas.
-- Les FC probables et les habitués des flottes ne montrent plus que les pilotes toujours présents dans le groupe.
+- Mes biens a désormais un onglet par personnage : seulement son total, son évolution, ses objets et ses lieux.
+- L’analyse connaît 61 commandants de flotte de plus et 10 autres pilotes ayant une chaîne EVE.
+- Petites corrections, comme une quantité 0 comptée pour 1 dans l’estimation.
 <!-- release:end -->
 
 Carte et planificateur d’itinéraires gratuits pour EVE Online, dans le navigateur ou en app de bureau. Un itinéraire montre tout de suite les gatecamps et les gangs en roaming sur son chemin. Les sauts de capitaux s’arrêtent là où l’on peut docker, Thera et Turnur proposent le chemin court quand il existe, et les cinq hubs commerciaux se comparent côte à côte avant un transport.

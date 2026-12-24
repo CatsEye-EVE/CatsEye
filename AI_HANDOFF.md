@@ -1784,8 +1784,8 @@ Owner, 16:18 Korean time, with a picture of the owner window: "이거 왜 마지
 - Goes out as 5.7.0 outside the weekly release, together with the likely FCs above, on the owner's word (2026-12-24, "1번으로" to "유력 FC 수정까지 함께: 두 가지가 5.7.0 한 번에 나가요").
 - Next: a first real report and the owner's list with a real login. `tmp/pilot-reports-shot` only took the pictures and can be deleted.
 
-### 2026-12-24 — Claude — Full check of 5.7.0 (branch `claude/audit-5.7`, not merged)
-- Owner: "5.7.0 기준으로 해야하는데 안한작업 마무리 안된거 이런거 있는지 전부 체크", "최적화, 문제없는지 각종 기능들 점검, 수집하던내용 반영 신뢰도 보정 아이디어 확보". Merging and releasing wait for the owner's word.
+### 2026-12-24 — Claude — Full check of 5.7.0 (its fixes and data go out as 5.7.1)
+- Owner: "5.7.0 기준으로 해야하는데 안한작업 마무리 안된거 이런거 있는지 전부 체크", "최적화, 문제없는지 각종 기능들 점검, 수집하던내용 반영 신뢰도 보정 아이디어 확보".
 - Looked at on the live site in Chrome on the GitHub runner (1440 and 390 px): start, nine map colours, layers, routes, jump planner, chain, analysis (free and VIP, with real zKillboard and ESI records), all tools, market tabs, seven languages. Nothing stopped or gave broken text.
 - Mended: a page left open takes up a banner on its first day (`app/promo.js`: the unchanged list was skipped, now it is gone through again when the UTC day changes); a pasted table row with the count 0 or below is reported instead of read as 1 (`app/appraisal.js`); five market headings that were cut (fr, de, es on a phone, ru everywhere).
 - `data/known.js` from the research repository: 483 Monitor pilots (422), 42 with their own EVE channel (32), records up to 2026-12-23.
@@ -1797,3 +1797,10 @@ Owner, 16:18 Korean time, with a picture of the owner window: "이거 왜 마지
 - Not finished, seen on the way: the chat-log location for the chain (bundle on 4.5.1, eleven files conflict now, never tried on real client logs); the report form on `/d/` (connect-src of catseye-eve.github.io); `data/combat.js` stands still at 2026-12-21, nothing refreshes it; `matchDoctrine`, `threats` and `whoAt` in `app/opcombat.js` are called nowhere; own orders of another character count as rivals; no other source for long price lists when Fuzzwork is down; the login button is cut at 1440 px.
 - Not checked: a real EVE login, the installed app in use, Safari, a real phone, rooms with several people.
 - `tmp/audit-570` only ran the checks and can be deleted.
+
+### 2026-12-24 — Claude — My assets: a tab for each character (5.7.1)
+- Owner: "내 자산에서 툰별 자산 탭을 보고싶어하는사람들이 있네 그거까지해서 5.7.1로 가자". Goes out outside the weekly release on that word, together with the fixes and the pilot data of the check above.
+- `app/assets.js`: `only(sum, id)` takes one character's part out of the list over all of them (quantity by `chars`, the same unit price). Nothing more is read from ESI. Lists that come in before the day's prices are shown again once the prices are here; until now they stood at 0 until the last character was in.
+- `app/mktview.js`: `asF.char` (0 = all). The valuation and the Jita flags belong to the whole list and are put on first, then `only()` cuts it. Total, change, trend, allocation, asset safety, items, places, the wallet balance and "since your last visit" (without the watched prices) follow the tab. The asset map button stands on the page of all characters only, since the map layer shows them all. Up to eight characters have a tab each in login order; past that the five largest, the chosen one and a list of everybody. A system opened from the map goes back to all.
+- Not kept over a reload. *Transactions* had its own character box already.
+- Tests: `tests/asset-tabs.test.js`, `tests/asset-tabs-browser.test.js` with `tests/asset-page.js` (the real page in Chrome on the GitHub runner, 1280 and 390 px, six invented characters: two read, one without access, one still loading, one refused by ESI, one with nothing; and twelve). Not checked: a real EVE login, the installed app in use, Safari, a real phone.
