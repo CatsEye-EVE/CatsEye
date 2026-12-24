@@ -8,6 +8,13 @@
    - factories per planet: what the command center level's CPU and power hold after the launchpads, with a link each
    - P1 is fed by extraction: the P0 an hour per planet set on the page, 6000 an hour keeps one basic factory busy
    - selling: sales tax (Accounting) and, for sell orders, the NPC broker fee (Broker Relations) from app/mkt.js
+   - hauling: an ISK per m3 rate set on the page, for the product to the hub and the bought inputs from it; 0 until it is set
+   - fees: by the skills on the page (standings 0), or the ones saved in the market tab (its seller, standings, own structure)
+   - units traded a day: 30-day average of the hub's region (ESI market history), beside what the planets make
+   - systems (EVE University "Planets", "Planetary buildings", checked 2026-12-24): with systems picked, a product stays when their
+     planets hold every P0 its chain mines and, for P4, a barren or temperate planet; a chain that starts from bought inputs needs
+     no P0. The day's amount stops at the planets there are. Shattered planets and the scorched one of Turnur take no colony.
+     Planets come from data/sysinfo.js, those of wormhole systems from ESI. How rich a planet is, no public source tells
    window.WCPI in a page, module.exports in Node (the pure parts, for the tests). */
 (function (root) {
   'use strict';
@@ -174,13 +181,17 @@
   // SKILLS: key -> [type id, names ko en ru ja de es fr]
   var SKILLS = {"cc":[2505,"통제센터 업그레이드","Command Center Upgrades","Модификации наземной базы","司令基地強化","Command Center Upgrades","Actualizaciones del centro de mando","Améliorations de centre de commandement"],"ic":[2495,"행성 관리","Interplanetary Consolidation","Параллельное управление наземными базами","惑星間コンソリデーション","Interplanetary Consolidation","Consolidación interplanetaria","Consolidation interplanétaire"],"acc":[16622,"회계","Accounting","Бухгалтерский учёт","会計","Accounting","Contabilidad","Comptabilité"],"br":[3446,"브로커 인맥","Broker Relations","Брокерское дело","ブローカー関係","Broker Relations","Relaciones de correduría","Relations courtières"],"cce":[33467,"관세 전문화","Customs Code Expertise","Сокращение таможенных издержек","関税知識","Customs Code Expertise","Habilidad de código de aduanas","Expertise du code des douanes"]};
   var BASE = [5, 400, 7200, 60000, 1200000];   // customs base cost per unit, by tier
+  var VOL = [0.005, 0.19, 0.75, 3, 50];   // m3 per unit by tier (data/items.js, SDE 2026-12-10: the same for every item of a tier)
   var CC = [[1675, 6000], [7057, 9000], [12136, 12000], [17215, 15000], [21315, 17000], [25415, 19000]];   // CPU, power per command center level
   // CPU, power: basic (P1), advanced (P2, P3), high-tech (P4), launchpad, one link of about 50 km (15 + 0.2/km CPU, 10 + 0.15/km power)
   var FAC = { 1: [200, 800], 2: [500, 700], 3: [500, 700], 4: [1100, 400] }, PAD = [3600, 700], LINK = [25, 18];
   var P0_PER_BASIC = 6000;   // P0 an hour one basic factory uses
   var HUB_JA = { jita: 'ジタ', amarr: 'アマー', dodixie: 'ドディクシー', rens: 'レンズ', hek: 'ヘク' };
   var LANG_IX = { ko: 0, en: 1, ru: 2, ja: 3, de: 4, es: 5, fr: 6 };
-  var DEF = { char: 0, hub: 'jita', sell: 'sell', mats: 'buy', zone: 'hs', owner: 5, cc: 4, ic: 4, cce: 3, acc: 4, br: 4, pads: 2, p0: 12000, nFac: 0, tier: 2, sort: 'day', tb: 'hour', from: 0 };
+  var DEF = { char: 0, hub: 'jita', sell: 'sell', mats: 'buy', zone: 'hs', owner: 5, cc: 4, ic: 4, cce: 3, acc: 4, br: 4, pads: 2, p0: 12000, nFac: 0, tier: 2, sort: 'day', tb: 'hour', from: 0, sys: [], haul: 0, fee: '', view: 'table' };
+  // planet type id -> its key in PLANETS; a type that is not here takes no colony (shattered, scorched barren)
+  var PTYPE = { 11: 'temperate', 12: 'ice', 13: 'gas', 2014: 'oceanic', 2015: 'lava', 2016: 'barren', 2017: 'storm', 2063: 'plasma' };
+  var HITECH = ['barren', 'temperate'], SYS_MAX = 20;   // where a P4 factory can stand; systems at once
 
   var item = {}, recipe = {};
   ITEMS.forEach(function (r) { item[r[0]] = { id: r[0], tier: r[1], names: r.slice(2) }; });
@@ -216,36 +227,81 @@
   // the tier a product's chain starts from: P0 mined (0), or that tier bought; never the product's own tier or above
   function fromFor(id, cfg) { return Math.max(0, Math.min(Math.round(+cfg.from || 0), item[id].tier - 1)); }
   function perHour(id) { var r = recipe[id]; return r.qty * 3600 / r.cycle; }
-  // planet hours to make qty of id with everything above `from` made on own planets: P1 from mined P0 takes the
+  // planet hours to make qty of id with everything above `from` made on own planets, by the kind of planet the step needs:
+  // {P0 id: hours mining it, fac: factory hours on any planet, hi: P4 factory hours}. P1 from mined P0 takes the
   // P0 an hour a planet extracts; higher tiers take factory hours over the factories one planet holds
-  function planetHours(id, qty, cfg, from) {
-    var r = recipe[id], tier = item[id].tier, h;
+  function steps(id, qty, cfg, from, out) {
+    var r = recipe[id], tier = item[id].tier, add = function (k, h) { out[k] = (out[k] || 0) + h; };
     if (from == null) from = fromFor(id, cfg);
+    out = out || {};
     if (tier === 1) {
       var p0 = clampNum(cfg.p0, 0, 1e6, DEF.p0);
-      h = p0 > 0 ? r.inputs.reduce(function (s, x) { return s + x.qty * qty / r.qty; }, 0) / p0 : Infinity;
+      r.inputs.forEach(function (x) { add(x.id, p0 > 0 ? x.qty * qty / r.qty / p0 : Infinity); });
     } else {
       var n = Math.round(+cfg.nFac || 0) || factories(tier, cfg.cc, cfg.pads);
-      h = n > 0 ? qty / perHour(id) / n : Infinity;
+      add(tier === 4 ? 'hi' : 'fac', n > 0 ? qty / perHour(id) / n : Infinity);
     }
-    r.inputs.forEach(function (x) { if (item[x.id].tier > from) h += planetHours(x.id, x.qty * qty / r.qty, cfg, from); });
-    return h;
+    r.inputs.forEach(function (x) { if (item[x.id].tier > from) steps(x.id, x.qty * qty / r.qty, cfg, from, out); });
+    return out;
   }
-  // how many a character makes a day with all planets on this product's chain
-  function unitsPerDay(id, cfg) {
-    var ph = planetHours(id, 1, cfg);
-    return ph > 0 && isFinite(ph) ? planets(cfg.ic) * 24 / ph : 0;
+  function planetHours(id, qty, cfg, from) {
+    var st = steps(id, qty, cfg, from);
+    return Object.keys(st).reduce(function (h, k) { return h + st[k]; }, 0);
+  }
+
+  // planets of a system by type, from [index into pt, count, ...] and pt [[type id, ...]] of data/sysinfo.js
+  function planetCount(flat, pt) {
+    var out = {};
+    for (var i = 0; i + 1 < flat.length; i += 2) {
+      var k = PTYPE[(pt[flat[i]] || [])[0]];
+      if (k) out[k] = (out[k] || 0) + flat[i + 1];
+    }
+    return out;
+  }
+  // several systems added up: {type: planets}
+  function addPlanets(list) {
+    var out = {};
+    list.forEach(function (m) { Object.keys(m).forEach(function (k) { out[k] = (out[k] || 0) + m[k]; }); });
+    return out;
+  }
+  function usable(av) { return Object.keys(av).reduce(function (n, k) { return n + av[k]; }, 0); }
+  // the planet types of av a step can run on
+  function placesFor(step, av) {
+    var ok = step === 'hi' ? HITECH : step === 'fac' ? null : planetOf[step] || [];
+    return Object.keys(av).filter(function (k) { return av[k] > 0 && (!ok || ok.indexOf(k) >= 0); });
+  }
+  // can these planets run every step of the product's chain?
+  function canMake(id, cfg, av) {
+    return Object.keys(steps(id, 1, cfg)).every(function (k) { return placesFor(k, av).length > 0; });
+  }
+  // how many a character makes a day with all planets on this product's chain. av: the planets there are ({type: n}), or
+  // nothing for no limit. Steps that only run on some of the types can't take more hours than those planets have, so the
+  // tightest set of types decides (at most 8 types, 256 sets)
+  function unitsPerDay(id, cfg, av) {
+    var ph = planetHours(id, 1, cfg), pp = planets(cfg.ic);
+    if (!(ph > 0 && isFinite(ph))) return 0;
+    if (!av) return pp * 24 / ph;
+    var st = steps(id, 1, cfg), types = Object.keys(av).filter(function (k) { return av[k] > 0; }), best = Infinity;
+    var need = Object.keys(st).map(function (k) { return { h: st[k], on: placesFor(k, av).reduce(function (m, p) { return m | 1 << types.indexOf(p); }, 0) }; });
+    for (var set = 0; set < 1 << types.length; set++) {
+      var h = 0, n = 0;
+      need.forEach(function (x) { if ((x.on & ~set) === 0) h += x.h; });
+      types.forEach(function (p, i) { if (set & 1 << i) n += av[p]; });
+      if (h > 0) best = Math.min(best, 24 * Math.min(pp, n) / h);
+    }
+    return best;
   }
 
   // one product, the batch one factory makes in an hour, with its whole chain down to the starting tier.
-  // prices: {typeId: {sell, buy}}; fee: {tax, broker} (fractions)
-  // -> {id, tier, from, outQty, revenue, cost, tax, profit, unit, margin, perDay, units, inputs: [{id, qty}], missing}
-  function row(id, prices, cfg, fee) {
+  // prices: {typeId: {sell, buy}}; fee: {tax, broker} (fractions); av: the planets there are, see unitsPerDay()
+  // -> {id, tier, from, outQty, revenue, cost, tax, haul, profit, unit, margin, perDay, units, inputs: [{id, qty}], missing}
+  function row(id, prices, cfg, fee, av) {
     var r = recipe[id], it = item[id];
     if (!r || !it) return null;
     cfg = cfg || DEF; fee = fee || { tax: 0, broker: 0 };
     var from = fromFor(id, cfg), outQty = perHour(id), rate = taxRate(cfg.zone, cfg.owner, cfg.cce), order = cfg.mats === 'order';
     var p = prices[id] || {}, missing = false;
+    var perM3 = clampNum(cfg.haul, 0, 1e6, 0), haul = outQty * VOL[it.tier] * perM3;   // the product to the hub
     var outPrice = cfg.sell === 'buy' ? p.buy : p.sell;
     if (outPrice == null) missing = true;
     var revenue = (outPrice || 0) * outQty * (1 - fee.tax - (cfg.sell === 'buy' ? 0 : fee.broker));
@@ -261,15 +317,20 @@
         if (price == null) missing = true;
         cost += (price || 0) * q * (order ? 1 + fee.broker : 1);
         tax += q * BASE[tin] * rate * 0.5;
+        haul += q * VOL[tin] * perM3;
       });
     })(r, outQty);
-    var profit = revenue - cost - tax, gross = (outPrice || 0) * outQty, units = unitsPerDay(id, cfg);
-    return { id: id, tier: it.tier, from: from, outQty: outQty, revenue: revenue, cost: cost, tax: tax, profit: profit,
+    var profit = revenue - cost - tax - haul, gross = (outPrice || 0) * outQty, units = unitsPerDay(id, cfg, av);
+    return { id: id, tier: it.tier, from: from, outQty: outQty, revenue: revenue, cost: cost, tax: tax, haul: haul, profit: profit,
       unit: profit / outQty, margin: gross > 0 ? profit / gross : null, perDay: profit / outQty * units, units: units,
       inputs: r.inputs.map(function (x) { return { id: x.id, qty: x.qty }; }), missing: missing };
   }
-  function rows(tier, prices, cfg, fee) {
-    var out = RECIPES.filter(function (r) { return item[r[0]].tier === tier; }).map(function (r) { return row(r[0], prices, cfg, fee); });
+  // a tier's products, all of them or those the planets of av can make
+  function makeable(tier, cfg, av) {
+    return RECIPES.filter(function (r) { return item[r[0]].tier === tier && (!av || canMake(r[0], cfg, av)); }).map(function (r) { return r[0]; });
+  }
+  function rows(tier, prices, cfg, fee, av) {
+    var out = makeable(tier, cfg, av).map(function (id) { return row(id, prices, cfg, fee, av); });
     var key = cfg && cfg.sort === 'unit' ? 'unit' : cfg && cfg.sort === 'margin' ? 'margin' : 'perDay';
     return out.sort(function (a, b) {
       if (a.missing !== b.missing) return a.missing ? 1 : -1;
@@ -283,10 +344,18 @@
     Object.keys(out).forEach(function (k) { out[k] = lv(by[SKILLS[k][0]]); });
     return out;
   }
+  // the fees taken off: 'mkt' the ones saved in the market tab (levels, standings and structure of the seller, also when the
+  // tab shows its margins without them), 'own' by the levels on this page. Without a choice the market's, once there are any
+  function feeMode(cfg, saved) { return cfg.fee === 'own' || cfg.fee === 'mkt' ? cfg.fee : saved ? 'mkt' : 'own'; }
+  function feesFor(cfg, saved, M) {
+    if (feeMode(cfg, saved) === 'own') return { tax: M.salesTax(cfg.acc), broker: M.brokerFee(cfg.br, 0, 0) };
+    saved = saved && typeof saved === 'object' ? saved : {};
+    var d = M.FEE_DEFAULT, level = function (v, def) { return v == null || (saved.v !== 2 && v === 4) ? def : v; };   // as loadFees() in app/mktview.js
+    var f = M.fees({ on: true, acc: level(saved.acc, d.acc), br: level(saved.br, d.br), hubs: saved.hubs || {} }, cfg.hub);
+    return { tax: f.tax, broker: f.broker };
+  }
   function allTypes() { return ITEMS.map(function (r) { return r[0]; }); }
 
-  // m3 per unit by tier (data/items.js, SDE 2026-12-10: the same for every item of a tier)
-  var VOL = [0.005, 0.19, 0.75, 3, 50];
   // what qty of a product takes, made from the starting tier up -> {id, tier, qty, vol, how: make|buy|mine, kids: [same]}
   function tree(id, qty, from) {
     var r = recipe[id], it = item[id];
@@ -308,19 +377,66 @@
     })(node, true);
     return out;
   }
+  // the board: what one of a product takes, {id: units}, itself included, and every product it goes into, {id: true}
+  function chainOf(id, from) {
+    var need = {}, used = {};
+    (function walk(n) { need[n.id] = (need[n.id] || 0) + n.qty; n.kids.forEach(walk); })(tree(id, 1, from));
+    (function up(x) { RECIPES.forEach(function (r) { if (!used[r[0]] && r[3].some(function (i) { return i[0] === x; })) { used[r[0]] = true; up(r[0]); } }); })(id);
+    return { need: need, used: used };
+  }
+  // what goes into what below a product: inputs, its own direct inputs in recipe order, one branch each; of, {id: [branch]};
+  // edges, [input, product, [branch]], each pair once. An input that several branches use has them all
+  function links(id, from) {
+    var root = tree(id, 1, from), of = {}, pair = {}, edges = [];
+    var put = function (list, b) { if (list.indexOf(b) < 0) list.push(b); };
+    root.kids.forEach(function (kid, b) {
+      (function walk(n, up) {
+        var k = n.id + '>' + up;
+        put(of[n.id] = of[n.id] || [], b);
+        if (!pair[k]) edges.push(pair[k] = [n.id, up, []]);
+        put(pair[k][2], b);
+        n.kids.forEach(function (x) { walk(x, n.id); });
+      })(kid, id);
+    });
+    return { inputs: root.kids.map(function (k) { return k.id; }), of: of, edges: edges };
+  }
+  // the lit boxes' order in their columns, {id: place}: each beside what it goes into, so that the lines cross little
+  function rankOf(L, id) {
+    var at = {}; at[id] = 0;
+    [3, 2, 1, 0].forEach(function (k) {
+      var list = Object.keys(L.of).map(Number).filter(function (x) { return item[x].tier === k; }).map(function (x) {
+        var up = L.edges.filter(function (e) { return e[0] === x; }).map(function (e) { return at[e[1]]; });
+        // an input of the picked product itself keeps its recipe's place
+        return { id: x, w: L.inputs.indexOf(x) >= 0 && up.length === 1 ? L.inputs.indexOf(x) / L.inputs.length : up.reduce(function (a, b) { return a + b; }, 0) / up.length };
+      });
+      list.sort(function (a, b) { return a.w - b.w || L.of[a.id][0] - L.of[b.id][0]; }).forEach(function (x, i) { at[x.id] = (i + 0.5) / list.length; });
+    });
+    return at;
+  }
+  // the part of those links one input is in: {id: true} of what it takes and of everything it ends up in
+  function trace(L, id) {
+    var on = {}; on[id] = true;
+    (function down(x) { L.edges.forEach(function (e) { if (e[1] === x) { on[e[0]] = true; down(e[0]); } }); })(id);
+    (function up(x) { L.edges.forEach(function (e) { if (e[0] === x) { on[e[1]] = true; up(e[1]); } }); })(id);
+    return on;
+  }
   // how many of a product the material list is for: 1, one factory's hour, or every factory for a day
-  function treeQty(id, cfg) {
+  function treeQty(id, cfg, av) {
     var r = recipe[id];
     if (!r) return 1;
     if (cfg.tb === 'one') return 1;
     var hour = r.qty * 3600 / r.cycle;
-    return cfg.tb === 'day' ? unitsPerDay(id, cfg) : hour;
+    return cfg.tb === 'day' ? unitsPerDay(id, cfg, av) : hour;
   }
 
   // ---------- page (browser only) ----------
   var api = null, box = null, cfg = null, built = false;
   var open = {}, prices = null, priceAt = 0, priceState = '', skillState = '', skillChar = 0, skillGot = null, skOpen = null, reqN = 0;
   var SK = ['cc', 'ic', 'cce', 'acc', 'br'];
+  var picked = 0, lines = null, traced = 0, boardRo = null;   // the board: the product lit up, its links(), the input followed, what redraws the lines
+  var vols = {};   // 'region:type' -> units traded a day, 'wait' or 'fail'
+  // the systems: their names, the planets of wormhole systems read so far, '' | 'wait' | 'fail', and the open suggestions
+  var places = null, holes = {}, sysState = '', sysN = 0, sug = [], sugAt = 0;
 
   function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function sso() { return root.WCSSO || null; }
@@ -353,12 +469,253 @@
     if (item[id].tier < 1) return '<span class="pi-inp">' + icon(id, 16) + esc(text) + '</span>';
     return '<button type="button" class="pi-inp pi-go" data-pigo="' + id + '" title="' + esc(api.t('pi.goTo', itemName(id))) + '">' + icon(id, 16) + esc(text) + '</button>';
   }
+  // ---------- the systems whose planets are used ----------
+  function dispSec(v) { return v > 0 && v < 0.05 ? 0.1 : Math.round(v * 10) / 10; }   // as app/map.js
+  function secOf(p) { return p.wh ? 'w' : p.sec >= 0.5 ? 'h' : p.sec > 0 ? 'l' : 'n'; }
+  // every system with its names: New Eden from data/map.js, wormhole space from data/wh.js
+  function loadNames() {
+    if (places) return Promise.resolve();
+    return Promise.all([root.WC_MAP || api.loadScript('data/map.js'), root.WC_WH || api.loadScript('data/wh.js').catch(function () { /* New Eden alone */ })]).then(function () {
+      var M = root.WC_MAP, by = {};
+      var put = function (id, names, more) {
+        more.id = id; more.names = names; more.find = names.map(function (n) { return String(n).toLowerCase(); });
+        by[id] = more;
+      };
+      M.s.forEach(function (r) {
+        var g = M.r[M.c[r[9]][3]];
+        put(r[0], [r[1], r[2]].concat([11, 12, 13, 14, 15].map(function (k) { return r[k] || r[2]; })),
+          { sec: dispSec(r[8]), region: [g[1], g[2]].concat([3, 4, 5, 6, 7].map(function (k) { return g[k] || g[2]; })) });
+      });
+      ((root.WC_WH && root.WC_WH.s) || []).forEach(function (r) {
+        put(31000000 + r[0], [].concat(r[1]), { wh: true, cls: r[2] <= 6 || r[2] === 13 ? 'C' + r[2] : '' });
+      });
+      places = by;
+    });
+  }
+  function placeName(p) { return nameOf(p.names, api.nameLang ? api.nameLang() : api.lang()) || p.names[0]; }
+  // names that begin with the text, then those that contain it; a wormhole's number works without its J
+  function findSystems(q) {
+    q = String(q || '').trim().toLowerCase();
+    if (!q || !places) return [];
+    var first = [], inside = [];
+    Object.keys(places).forEach(function (id) {
+      var p = places[id], at = Math.min.apply(null, p.find.map(function (n) { var i = n.indexOf(q); return i < 0 ? 99 : n === q ? -1 : p.wh && i === 1 ? 0 : i; }));
+      if (at === 99 || cfg.sys.indexOf(+id) >= 0) return;
+      if (at < 0) first.unshift(p); else if (at === 0) first.push(p); else inside.push(p);
+    });
+    return first.concat(inside).slice(0, 8);
+  }
+  // {type: planets} of a system; null until it is read
+  function planetsIn(id) {
+    if (holes[id]) return holes[id];
+    var D = root.WC_SYS, r = D && D.s[id];
+    return r ? planetCount(r[0], D.pt) : null;
+  }
+  // a wormhole system's planets from ESI, a read for the system and one for each planet
+  function readHole(id) {
+    var get = function (path) { return root.WCNet.publicJson('https://esi.evetech.net/latest/universe/' + path + '/?datasource=tranquility'); };
+    return get('systems/' + id).then(function (s) {
+      return Promise.all((s.planets || []).map(function (p) { return get('planets/' + p.planet_id); }));
+    }).then(function (list) {
+      var n = {};
+      list.forEach(function (p) { var k = PTYPE[p.type_id]; if (k) n[k] = (n[k] || 0) + 1; });
+      holes[id] = n;
+    });
+  }
+  // the planets of every chosen system together; null with none chosen or while one is still being read
+  function avail() {
+    if (!cfg.sys.length || sysState) return null;
+    var list = cfg.sys.map(planetsIn);
+    return list.every(Boolean) ? addPlanets(list) : null;
+  }
+  function loadPlaces() {
+    var n = ++sysN;
+    sysState = cfg.sys.length && !(places && cfg.sys.every(planetsIn)) ? 'wait' : '';
+    sysOut(); out();
+    if (!sysState) return;
+    Promise.all([loadNames(), root.WC_SYS || api.loadScript('data/sysinfo.js')]).then(function () {
+      var before = cfg.sys.length;
+      cfg.sys = cfg.sys.filter(function (id) { return places[id] || id > 31000000 && !root.WC_WH; });   // a system that is gone from the data
+      if (cfg.sys.length !== before) store();
+      return Promise.all(cfg.sys.filter(function (id) { return !planetsIn(id); }).map(readHole));
+    }).then(function () { return ''; }, function () { return 'fail'; }).then(function (st) {
+      if (n === sysN) { sysState = st; sysOut(); out(); }
+    });
+  }
+  function setSystems(list) { cfg.sys = list.slice(0, SYS_MAX); store(); loadPlaces(); }
+  // the chosen systems, what planets they have, and what stands in the way
+  function sysOut() {
+    var t = api.t, chips = box && box.querySelector('#piChips'), msg = box && box.querySelector('#piSysMsg'), av = avail();
+    if (!chips) return;
+    chips.innerHTML = cfg.sys.map(function (id) {
+      var p = places && places[id], name = p ? placeName(p) : '…';
+      return '<span class="pi-chip">' + esc(name) + (p ? ' <small>' + esc(p.wh ? p.cls : p.sec.toFixed(1)) + '</small>' : '') +
+        '<button type="button" data-pisysdel="' + id + '" title="' + esc(t('pi.sysDel', name)) + '" aria-label="' + esc(t('pi.sysDel', name)) + '">×</button></span>';
+    }).join('') + (cfg.sys.length > 1 ? '<button type="button" class="link" data-pisysdel="all">' + esc(t('pi.sysClear')) + '</button>' : '');
+    var inp = box.querySelector('#piSysIn');
+    inp.disabled = cfg.sys.length >= SYS_MAX;
+    if (!cfg.sys.length) { msg.innerHTML = '<span>' + esc(t('pi.sysTip')) + '</span>'; return; }
+    if (sysState === 'wait') { msg.innerHTML = '<span>' + esc(t('pi.sysWait')) + '</span>'; return; }
+    if (!av) { msg.innerHTML = '<span class="pi-skb">' + esc(t('pi.sysFail')) + '</span> <button type="button" class="link" data-pisysretry>' + esc(t('room.retry')) + '</button>'; return; }
+    var n = usable(av), h = n ? esc(t('pi.sysHas', n, Object.keys(PLANETS).filter(function (k) { return av[k]; }).sort(function (a, b) { return av[b] - av[a]; })
+      .map(function (k) { return t('pi.pl.' + k) + ' ' + av[k]; }).join(', '))) : esc(t('pi.sysNone'));
+    // the customs office set above does not go with these systems
+    var secs = cfg.sys.map(function (id) { return places[id] ? secOf(places[id]) : 'w'; }), high = secs.filter(function (x) { return x === 'h'; }).length;
+    var fix = cfg.zone === 'hs' && !high ? 'pc' : cfg.zone === 'pc' && high === secs.length ? 'hs' : '';
+    msg.innerHTML = '<b>' + h + '</b>' + (fix ? ' <span class="pi-skc">' + esc(t(fix === 'pc' ? 'pi.sysLow' : 'pi.sysHigh')) + '</span> <button type="button" class="link" data-pizone="' + fix + '">' +
+      esc(t('pi.sysZone', t(fix === 'pc' ? 'pi.zonePc' : 'pi.zoneHs'))) + '</button>' : '');
+  }
+  function sugDraw() {
+    var ul = box.querySelector('#piSug'), inp = box.querySelector('#piSysIn');
+    ul.hidden = !sug.length;
+    inp.setAttribute('aria-expanded', String(!!sug.length));
+    ul.innerHTML = sug.map(function (p, i) {
+      var name = placeName(p), en = p.names[1] || p.names[0], li0 = p.region ? nameOf(p.region, api.nameLang ? api.nameLang() : api.lang()) + ' · ' + p.sec.toFixed(1) : p.cls;
+      return '<li role="option" data-pisys="' + p.id + '" aria-selected="' + (i === sugAt) + '"><span>' + esc(name) + (name !== en ? ' <span class="s-where">' + esc(en) + '</span>' : '') + '</span><span class="s-where">' + esc(li0) + '</span></li>';
+    }).join('');
+  }
+  function sugFor(inp) {
+    var q = inp.value;
+    loadNames().then(function () { if (inp.isConnected && inp.value === q) { sug = findSystems(q); sugAt = 0; sugDraw(); } }, function () { sysState = cfg.sys.length ? 'fail' : ''; sysOut(); if (!cfg.sys.length) box.querySelector('#piSysMsg').innerHTML = '<span class="pi-skb">' + esc(api.t('pi.sysFail')) + '</span>'; });
+  }
+  function sugClose() { sug = []; if (box.querySelector('#piSug')) sugDraw(); }
+  // a system added from the box, which stays ready for the next one
+  function sugPick(id) {
+    var inp = box.querySelector('#piSysIn');
+    inp.value = ''; sugClose();
+    if (cfg.sys.indexOf(id) < 0) setSystems(cfg.sys.concat(id));
+    if (!inp.disabled) inp.focus({ preventScroll: true });
+  }
+  function onKey(e) {
+    if (e.target.id !== 'piSysIn' || e.isComposing) return;
+    if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && sug.length) { sugAt = Math.max(0, Math.min(sug.length - 1, sugAt + (e.key === 'ArrowDown' ? 1 : -1))); sugDraw(); e.preventDefault(); }
+    else if (e.key === 'Enter') { if (sug.length) sugPick(sug[sugAt].id); e.preventDefault(); }
+    else if (e.key === 'Escape' && sug.length) { sugClose(); e.stopPropagation(); }
+    else if (e.key === 'Backspace' && !e.target.value && cfg.sys.length) setSystems(cfg.sys.slice(0, -1));
+  }
+  // where a P0 is mined: the planet types of the chosen systems, by system when there are several
+  function whereTxt(id) {
+    var list = cfg.sys.map(function (sid) {
+      var on = placesFor(id, planetsIn(sid) || {}).map(function (k) { return api.t('pi.pl.' + k); }).join('·');
+      return on && (cfg.sys.length > 1 && places[sid] ? placeName(places[sid]) + ' ' : '') + on;
+    }).filter(Boolean);
+    return list.join(', ');
+  }
+
+  // every product in a column of its tier. One pressed: what it takes stays lit with the amounts, what it goes into keeps
+  // an outline, the rest goes dark. With systems chosen, what their planets can't give is marked
+  function boardHtml(av, fe) {
+    var t = api.t, from = picked && item[picked].tier ? fromFor(picked, cfg) : 0, c = picked ? chainOf(picked, from) : null, lack = [];
+    var L = lines = picked ? links(picked, from) : null, many = !!L && L.inputs.length > 1;
+    if (!L || !L.of[traced]) traced = 0;
+    var rank = L ? rankOf(L, picked) : {};   // what is lit stands on top of its column, the dark ones under it
+    var short = function (it) {   // a P0 no planet has, or a product that has nowhere to be made
+      return !!av && (it.tier ? !canMake(it.id, cfg, av) : !placesFor(it.id, av).length);
+    };
+    var cols = [4, 3, 2, 1, 0].map(function (k) {
+      return '<section class="pi-col" data-t="' + k + '"><h3>P' + k + '</h3><div>' + ITEMS.filter(function (r) { return r[1] === k; }).sort(function (x, y) {
+        var a = rank[x[0]], b = rank[y[0]];
+        return a == null ? b == null ? 0 : 1 : b == null ? -1 : a - b;
+      }).map(function (r) {
+        var it = item[r[0]], need = c && c.need[it.id], bad = short(it), cls = !c ? '' : it.id === picked ? ' on' : need ? ' need' : c.used[it.id] ? ' used' : ' off';
+        var br = need && L.of[it.id] || [], into = !br.length ? '' : '→ ' + L.edges.filter(function (e) { return e[0] === it.id; }).map(function (e) { return itemName(e[1]); }).join(', ');
+        if (br.length) cls += br.length > 1 ? ' many' : ' b' + br[0];
+        if (need && bad && !k) lack.push(it.id);
+        return '<button type="button" class="pi-b' + cls + (bad && !(need && k > 0 && k <= from) ? ' no' : '') + '" data-pipick="' + it.id + '" aria-pressed="' + (it.id === picked) + '">' + icon(it.id, 24) +
+          '<span>' + esc(itemName(it.id)) + (into ? '<i class="pi-to">' + esc(into) + '</i>' : '') + '</span>' + (many ? br.map(branchTag).join('') : '') +
+          (need && it.id !== picked ? '<small>' + qtyTxt(need) + '</small>' : '') + '</button>';
+      }).join('') + '</div></section>';
+    }).join('');
+    var head = '<p class="note">' + esc(t('pi.boardTip')) + '</p>';
+    if (picked) {
+      var r = item[picked].tier && prices ? row(picked, prices, cfg, fe, av) : null, vals = !r ? '' : r.missing ? esc(t('pi.noPrice')) :
+        esc(t('pi.cUnit')) + ' <b class="' + (r.unit < 0 ? 'pi-neg' : '') + '">' + isk(r.unit) + '</b>' + (r.units > 0 ? ' · ' + esc(t('pi.cDay')) + ' <b class="' + (r.perDay < 0 ? 'pi-neg' : '') + '">' + isk(r.perDay) + '</b>' : '');
+      head = '<div class="pi-pick">' + icon(picked, 32) + '<div>' + nameHtml(picked) + '<span class="pi-in"><span>' + esc(t('pi.boardFor')) + '</span>' + (vals ? '<span>' + vals + '</span>' : '') + '</span></div>' +
+        (item[picked].tier ? '<button type="button" class="mbtn" data-pirow="' + picked + '">' + esc(t('pi.boardRow')) + '</button>' : '') +
+        '<button type="button" class="mbtn" data-pipick="' + picked + '">' + esc(t('pi.boardOff')) + '</button></div>' +
+        (many ? '<div class="pi-keys">' + L.inputs.map(function (id, b) {
+          return '<button type="button" class="pi-key b' + b + '" data-pitrace="' + id + '">' + branchTag(b) + icon(id, 16) + esc(itemName(id)) + '</button>';
+        }).join('') + '</div>' : '') +
+        '<p class="pi-trace" id="piTrace" aria-live="polite"></p>' +
+        (lack.length ? '<p class="pi-lack">' + esc(t('pi.boardLack', lack.map(itemName).join(', '))) + '</p>' : '') +
+        (av && item[picked].tier === 4 && !placesFor('hi', av).length ? '<p class="pi-lack">' + esc(t('pi.p4note')) + '</p>' : '');
+    }
+    return head + '<div class="pi-board' + (picked ? ' lit' : '') + '">' + (picked ? '<svg class="pi-links" aria-hidden="true"></svg>' : '') + cols + '</div>';
+  }
+  function branchTag(b) { return '<em class="pi-n b' + b + '">' + (b + 1) + '</em>'; }
+  function touch() { return !!(root.matchMedia && root.matchMedia('(hover: none)').matches); }
+  // the board is on the page: its lines drawn, again whenever a column changes size (window, font, language)
+  function boardUp() {
+    if (boardRo) boardRo.disconnect();
+    var b = cfg.view === 'board' && picked ? box.querySelector('.pi-board') : null;
+    if (!b) return;
+    drawLinks(); follow(traced);
+    if (!root.ResizeObserver) return;
+    if (!boardRo) boardRo = new root.ResizeObserver(function () { drawLinks(); });
+    boardRo.observe(b);
+    b.querySelectorAll('.pi-col > div').forEach(function (d) { boardRo.observe(d); });
+  }
+  // a line from every lit input to what it goes into, one for each branch it serves, side by side. They live inside the
+  // board, so they scroll with it; the ends are spread along the boxes' edges so that lines into one box stay apart
+  function drawLinks() {
+    var b = box.querySelector('.pi-board'), svg = b && b.querySelector('.pi-links');
+    if (!svg || !lines || !b.clientWidth || getComputedStyle(svg).display === 'none') return;
+    var o = b.getBoundingClientRect(), at = {}, outs = {}, ins = {}, h = '';
+    var rect = function (id) {
+      if (at[id]) return at[id];
+      var r = b.querySelector('.pi-b[data-pipick="' + id + '"]').getBoundingClientRect();
+      return at[id] = { l: r.left - o.left, r: r.right - o.left, y: r.top - o.top + r.height / 2, h: r.height };
+    };
+    var all = [];
+    lines.edges.forEach(function (e) { e[2].forEach(function (br) { all.push({ a: e[0], z: e[1], b: br }); }); });
+    all.forEach(function (x) { (outs[x.a] = outs[x.a] || []).push(x); (ins[x.z] = ins[x.z] || []).push(x); });
+    var spread = function (map, key, other) {
+      Object.keys(map).forEach(function (id) {
+        var list = map[id], r = rect(id), step = Math.min(5, (r.h - 10) / Math.max(1, list.length - 1));
+        list.sort(function (p, q) { return rect(p[other]).y - rect(q[other]).y || p.b - q.b; }).forEach(function (x, i) { x[key] = r.y + (i - (list.length - 1) / 2) * step; });
+      });
+    };
+    spread(outs, 'y1', 'z'); spread(ins, 'y2', 'a');
+    all.forEach(function (x) {
+      var x1 = rect(x.a).r, x2 = rect(x.z).l, bend = Math.max(14, Math.min(60, (x2 - x1) / 2));
+      h += '<path class="b' + x.b + '" data-a="' + x.a + '" data-z="' + x.z + '" data-b="' + x.b + '" d="M' + [x1, x.y1].map(Math.round).join(' ') + 'C' + [x1 + bend, x.y1, x2 - bend, x.y2, x2, x.y2].map(Math.round).join(' ') + '"/>';
+    });
+    svg.setAttribute('width', b.clientWidth); svg.setAttribute('height', b.clientHeight);
+    svg.innerHTML = h;
+    follow(traced);
+  }
+  // one lit input followed: only its own lines and boxes stay bright, and a line of text says where it goes. 0: all of them
+  function follow(id) {
+    var b = box.querySelector('.pi-board'), p = box.querySelector('#piTrace');
+    if (!b || !lines) return;
+    var on = id && lines.of[id] ? trace(lines, id) : null;
+    b.classList.toggle('follow', !!on);
+    b.querySelectorAll('.pi-b').forEach(function (e) { e.classList.toggle('hot', !!on && !!on[e.dataset.pipick]); });
+    b.querySelectorAll('.pi-links path').forEach(function (e) { e.classList.toggle('hot', !!on && !!on[e.dataset.a] && !!on[e.dataset.z] && lines.of[id].indexOf(+e.dataset.b) >= 0); });
+    box.querySelectorAll('.pi-key').forEach(function (e) { e.setAttribute('aria-pressed', String(+e.dataset.pitrace === id)); });
+    if (!p) return;
+    var into = on ? lines.edges.filter(function (e) { return e[0] === id; }).map(function (e) { return itemName(e[1]); }).join(', ') : '';
+    p.textContent = on ? itemName(id) + ' → ' + into + (touch() ? ' · ' + api.t('pi.traceAgain') : '') : lines.edges.length ? api.t(touch() ? 'pi.traceTap' : 'pi.traceTip') : '';
+  }
+  // the lit input under the pointer or the focus; the followed one again when it leaves
+  function onPoint(e) {
+    if (cfg.view !== 'board' || !lines || e.pointerType === 'touch') return;
+    var x = e.target.closest && e.target.closest('.pi-b.need, .pi-key');
+    follow(x ? +(x.dataset.pipick || x.dataset.pitrace) : traced);
+  }
+  // a product's name, which opens its market page: in the full app here, from pi.html in a window of its own
+  function nameHtml(id) {
+    var name = esc(itemName(id)), tip = ' title="' + esc(api.t('ap.openItem')) + '"';
+    if (api.openItem) return '<button type="button" class="pi-mkt" data-pimkt="' + id + '"' + tip + '>' + name + '</button>';
+    return api.itemUrl ? '<a class="pi-mkt" target="_blank" rel="noopener" href="' + esc(api.itemUrl(id)) + '"' + tip + '>' + name + '</a>' : '<b>' + name + '</b>';
+  }
   // the material list under a row: every input down to P0 with amount and volume, then the sums by tier
   function treeHtml(id) {
-    var t = api.t, q = treeQty(id, cfg), root = tree(id, q, fromFor(id, cfg)), sums = totals(root), lines = [];
+    var t = api.t, av = avail(), q = treeQty(id, cfg, av), root = tree(id, q, fromFor(id, cfg)), sums = totals(root), lines = [];
     (function walk(n, depth) {
       lines.push('<li style="--d:' + depth + '"><span class="pi-tn">' + (depth ? inputHtml(n.id, itemName(n.id)) : '<span class="pi-inp">' + icon(n.id, 16) + '<b>' + esc(itemName(n.id)) + '</b></span>') +
         (depth && !n.kids.length ? '<em class="pi-tag pi-' + n.how + '">' + esc(t(n.how === 'mine' ? 'pi.tagMine' : 'pi.tagBuy')) + '</em>' : '') +
+        (av && n.how === 'mine' ? '<small class="pi-where">' + esc(whereTxt(n.id)) + '</small>' : '') +
         '</span><span class="pi-tq">' + qtyTxt(n.qty) + '</span><span class="pi-tv">' + m3(n.vol) + '</span></li>');
       n.kids.forEach(function (k) { walk(k, depth + 1); });
     })(root, 0);
@@ -376,6 +733,7 @@
         }).join(' ') + '</span></li>';
       }).join('') + '</ul><p class="note">' + esc(t('pi.sumNote')) + '</p></div>';
   }
+  function pct2(x) { return api.num(Math.round(x * 10000) / 100) + '%'; }
   function pct(x) { return x == null || !isFinite(x) ? '–' : api.num(Math.round(x * 1000) / 10) + '%'; }
 
   // saved settings, each value checked
@@ -383,7 +741,7 @@
     v = v && typeof v === 'object' ? v : {};
     var c = {}, pick = function (k, ok) { c[k] = ok.indexOf(v[k]) >= 0 ? v[k] : DEF[k]; };
     pick('sell', ['sell', 'buy']); pick('mats', ['buy', 'order']); pick('zone', ['hs', 'pc', 'npc']);
-    pick('tier', [1, 2, 3, 4]); pick('sort', ['day', 'unit', 'margin']); pick('tb', ['one', 'hour', 'day']);
+    pick('tier', [1, 2, 3, 4]); pick('sort', ['day', 'unit', 'margin']); pick('tb', ['one', 'hour', 'day']); pick('fee', ['', 'mkt', 'own']); pick('view', ['table', 'board']);
     c.hub = typeof v.hub === 'string' ? v.hub : DEF.hub;
     ['cc', 'ic', 'cce', 'acc', 'br'].forEach(function (k) { c[k] = v[k] == null ? DEF[k] : lv(v[k]); });
     c.char = +v.char > 0 ? +v.char : 0;
@@ -391,20 +749,46 @@
     c.owner = clampNum(v.owner, 0, 100, DEF.owner);
     c.pads = Math.round(clampNum(v.pads, 0, 3, DEF.pads));
     c.p0 = Math.round(clampNum(v.p0, 0, 1e6, DEF.p0));
+    c.haul = clampNum(v.haul, 0, 1e6, DEF.haul);
     c.nFac = Math.round(clampNum(v.nFac, 0, 99, 0));
+    c.sys = (Array.isArray(v.sys) ? v.sys : []).map(Number).filter(function (x, i, l) { return x % 1 === 0 && x > 30000000 && x < 32000000 && l.indexOf(x) === i; }).slice(0, SYS_MAX);
     return c;
   }
   function store() { api.save('pi', cfg); }
   function fee() {
     var m = mkt();
-    return m ? { tax: m.salesTax(cfg.acc), broker: m.brokerFee(cfg.br, 0, 0) } : { tax: 0, broker: 0 };
+    return m ? feesFor(cfg, api.load('mktFees', null), m) : { tax: 0, broker: 0 };
+  }
+  // the units traded a day of the products shown, read in the background and put in their cells as they come
+  function volCell(id, units) {
+    var h = hubOf(cfg.hub), v = h ? vols[h.region + ':' + id] : null;
+    if (typeof v !== 'number') return v === 'fail' ? '–' : '…';
+    var share = v > 0 ? units / v : null;
+    return qtyTxt(v) + (share == null || !(units > 0) ? '' : '<small class="pi-units' + (share > 1 ? ' pi-skc' : '') + '">' + esc(api.t('pi.volShare', share < 0.001 ? '<0.1%' : pct(share))) + '</small>');
+  }
+  function loadVols(list) {
+    var m = mkt(), h = hubOf(cfg.hub);
+    if (!m || !h || !m.history) return;
+    list.forEach(function (r) {
+      var k = h.region + ':' + r.id;
+      if (vols[k] != null && vols[k] !== 'fail') return;
+      if (vols[k] === 'fail' && Date.now() - (vols.failed || 0) < 60000) return;
+      vols[k] = 'wait';
+      var put = function (v) {
+        vols[k] = v;
+        if (v === 'fail') vols.failed = Date.now();
+        var td = box.querySelector('td[data-pivol="' + r.id + '"]'), now = hubOf(cfg.hub);
+        if (td && now && now.region === h.region) td.innerHTML = volCell(r.id, +td.dataset.units);
+      };
+      m.history(h.region, r.id, { background: true }).then(function (x) { var s = m.summary(x); put(s ? s.vol30 : 0); }, function () { put('fail'); });
+    });
   }
 
   function opts(list, cur) {
     return list.map(function (o) { return '<option value="' + esc(o[0]) + '"' + (String(o[0]) === String(cur) ? ' selected' : '') + '>' + esc(o[1]) + '</option>'; }).join('');
   }
   function lvls(k) { return opts([0, 1, 2, 3, 4, 5].map(function (n) { return [n, String(n)]; }), cfg[k]); }
-  function sel(k, list, label) { return '<label class="pi-f"><span>' + esc(label) + '</span><select data-pi="' + k + '">' + opts(list, cfg[k]) + '</select></label>'; }
+  function sel(k, list, label, now) { return '<label class="pi-f"><span>' + esc(label) + '</span><select data-pi="' + k + '">' + opts(list, now == null ? cfg[k] : now) + '</select></label>'; }
   function numIn(k, label, max, step) {
     return '<label class="pi-f"><span>' + esc(label) + '</span><input type="number" inputmode="numeric" min="0" max="' + max + '" step="' + step + '" data-pi="' + k + '" value="' + esc(cfg[k]) + '"></label>';
   }
@@ -428,8 +812,16 @@
       sel('zone', [['hs', t('pi.zoneHs')], ['pc', t('pi.zonePc')], ['npc', t('pi.zoneNpc')]], t('pi.zone')) +
       (cfg.zone === 'npc' ? '' : numIn('owner', t('pi.owner'), 100, 0.5)) +
       numIn('p0', t('pi.p0'), 1000000, 500) + numIn('nFac', t('pi.facN'), 99, 1) +
+      numIn('haul', t('pi.haul'), 1000000, 50) +
+      sel('fee', [['mkt', t('pi.feeMkt')], ['own', t('pi.feeOwn')]], t('pi.fee'), feeMode(cfg, api.load('mktFees', null))) +
       sel('pads', [0, 1, 2, 3].map(function (n) { return [n, String(n)]; }), t('pi.pads')) +
       '</div>' +
+      '<div class="pi-sys"><label for="piSysIn">' + esc(t('pi.sys')) + '</label><div class="pi-sysrow"><span class="pi-chips" id="piChips"></span>' +
+      '<div class="end-box"><input id="piSysIn" class="end-in" type="text" role="combobox" aria-expanded="false" aria-controls="piSug" aria-autocomplete="list" autocomplete="off" spellcheck="false" placeholder="' + esc(t('pi.sysPh')) + '">' +
+      '<ul class="suggest" id="piSug" role="listbox" hidden></ul></div></div><p class="pi-sysmsg" id="piSysMsg" aria-live="polite"></p></div>' +
+      '<div class="seg pi-view" role="radiogroup" aria-label="' + esc(t('pi.view')) + '">' + ['table', 'board'].map(function (v) {
+        return '<button type="button" role="radio" data-piview="' + v + '" aria-checked="' + (cfg.view === v) + '">' + esc(t(v === 'table' ? 'pi.viewTable' : 'pi.viewBoard')) + '</button>';
+      }).join('') + '</div>' +
       '<div class="seg pi-tiers" role="radiogroup" aria-label="' + esc(t('pi.tier')) + '">' + [1, 2, 3, 4].map(function (n) {
         return '<button type="button" role="radio" data-pitier="' + n + '" aria-checked="' + (cfg.tier === n) + '">P' + n + '</button>';
       }).join('') + '</div>' +
@@ -438,7 +830,8 @@
       '<div class="pi-foot"><span class="note" id="piAt" aria-live="polite"></span><button type="button" class="mbtn" id="piRefresh">' + esc(t('pi.refresh')) + '</button></div>' +
       '<p class="note">' + esc(t('pi.note')) + '</p>';
     box.querySelector('.pi-body').innerHTML = h;
-    skillMsg();
+    sug = [];
+    skillMsg(); sysOut();
   }
 
   function skOpenNow() { return skOpen != null ? skOpen : !cfg.char || skillState === 'bad'; }
@@ -485,45 +878,61 @@
   function out() {
     var t = api.t, el = box && box.querySelector('#piOut');
     if (!el) return;
-    var tier = cfg.tier, pp = planets(cfg.ic), fr = Math.min(cfg.from, tier - 1);
+    var av = avail(), board = cfg.view === 'board', tier = board && picked ? Math.max(1, item[picked].tier) : cfg.tier, fr = Math.min(cfg.from, tier - 1), pp = planets(cfg.ic);
+    // no more planets than there are; P4 alone stands on two types
+    if (av) pp = Math.min(pp, tier === 4 && fr === 3 ? HITECH.reduce(function (n, k) { return n + (av[k] || 0); }, 0) : usable(av));
+    // with systems chosen, how many products of each tier their planets can make
+    box.querySelectorAll('[data-pitier]').forEach(function (b) { b.innerHTML = 'P' + b.dataset.pitier + (av ? ' <small>' + makeable(+b.dataset.pitier, cfg, av).length + '</small>' : ''); });
     // where the chain starts: P0 mined, or a lower tier bought; a tier's own products can't be a start
-    box.querySelector('.pi-from').hidden = tier === 1;
+    box.querySelector('.pi-from').hidden = tier === 1 || board && !picked;
+    box.querySelector('.pi-tiers').hidden = board;
+    box.querySelector('#piLayout').hidden = board && !(picked && item[picked].tier);
     box.querySelector('#piFrom').innerHTML = [0, 1, 2, 3].filter(function (k) { return k < tier; }).map(function (k) {
       return '<button type="button" role="radio" data-pifrom="' + k + '" aria-checked="' + (fr === k) + '">' + esc(k ? t('pi.fromBuy', 'P' + k) : t('pi.fromMine')) + '</button>';
     }).join('');
     box.querySelector('#piLayout').textContent = tier === 1 ? t('pi.layoutP1', pp, api.num(cfg.p0), n2(perPlanet(1, cfg))) :
       t('pi.layout', pp, perPlanet(tier, cfg)) + (cfg.nFac > 0 ? '' : ' ' + t('pi.ccAt', cfg.cc)) +
       (fr < tier - 1 ? ' ' + t('pi.layoutChain') : '');
-    var at = box.querySelector('#piAt'), h = hubOf(cfg.hub);
+    var fe = fee(), at = box.querySelector('#piAt'), h = hubOf(cfg.hub);
     at.textContent = priceState === 'wait' ? t('pi.loading') : priceState === 'fail' ? t('pi.priceFail') :
-      priceAt && h ? t('pi.priceAt', hubName(h), api.ago ? api.ago(priceAt) : '') : '';
-    if (!prices) { el.innerHTML = ''; return; }
-    var list = rows(tier, prices, cfg, fee()), sortCol = function (k, label) {
+      priceAt && h ? t('pi.priceAt', hubName(h), api.ago ? api.ago(priceAt) : '') + ' · ' + t('fee.sum', pct2(fe.tax), pct2(fe.broker)) : '';
+    if (board && !(cfg.sys.length && !av)) { el.innerHTML = boardHtml(av, fe); boardUp(); return; }
+    if (!prices || (cfg.sys.length && !av)) { el.innerHTML = ''; return; }   // never the whole list under a system that is not read yet
+    var list = rows(tier, prices, cfg, fe, av);
+    if (!list.length) {
+      el.innerHTML = '<p class="note">' + esc(!usable(av) ? t('pi.sysNone') : tier === 4 && !placesFor('hi', av).length ? t('pi.p4note') : t('pi.sysEmpty', 'P' + tier)) + '</p>';
+      return;
+    }
+    var sortCol = function (k, label) {
       return '<th class="num"><button type="button" class="pi-sort' + (cfg.sort === k ? ' on' : '') + '" data-pisort="' + k + '" aria-pressed="' + (cfg.sort === k) + '">' + esc(label) + '</button></th>';
     };
     var hdr = '<thead><tr><th class="pi-hn">' + esc(t('pi.cItem')) + '</th>' + sortCol('unit', t('pi.cUnit')) + '<th class="num pi-hh">' + esc(t('pi.cHour')) + '</th>' +
-      sortCol('day', t('pi.cDay')) + sortCol('margin', t('pi.cMargin')) + '</tr></thead>';
+      sortCol('day', t('pi.cDay')) + sortCol('margin', t('pi.cMargin')) + '<th class="num pi-hh" title="' + esc(t('pi.volNote')) + '">' + esc(t('mkt.vol30')) + '</th></tr></thead>';
     var body = list.map(function (r) {
       var cls = function (v) { return v != null && v < 0 ? ' pi-neg' : ''; };
       var from = r.inputs.map(function (x) {
         var nm = itemName(x.id) + ' ×' + api.num(x.qty);
-        if (tier === 1) nm += ' (' + (planetOf[x.id] || []).map(function (p) { return t('pi.pl.' + p); }).join(', ') + ')';
+        if (tier === 1) nm += ' (' + (av ? placesFor(x.id, av) : planetOf[x.id] || []).map(function (p) { return t('pi.pl.' + p); }).join(', ') + ')';
         return inputHtml(x.id, nm);
       }).join(' ');
       var o = !!open[r.id];
       var name = '<div class="pi-name"><button type="button" class="pi-more" data-pimore="' + r.id + '" aria-expanded="' + o + '" title="' + esc(t('pi.more')) + '" aria-label="' + esc(t('pi.more')) + '">' + (o ? '−' : '+') + '</button>' +
-        icon(r.id, 32) + '<div><b>' + esc(itemName(r.id)) + '</b><span class="pi-in">' + from + '</span></div></div>';
-      var sub = o ? '<tr class="pi-tree"><td colspan="5">' + treeHtml(r.id) + '</td></tr>' : '';
+        icon(r.id, 32) + '<div>' + nameHtml(r.id) + '<span class="pi-in">' + from + '</span></div></div>';
+      var sub = o ? '<tr class="pi-tree"><td colspan="6">' + treeHtml(r.id) + '</td></tr>' : '';
       if (r.missing) {
-        return '<tr class="pi-miss" data-piid="' + r.id + '"><td>' + name + '</td><td class="num" colspan="4">' + esc(t('pi.noPrice')) + '</td></tr>' + sub;
+        return '<tr class="pi-miss" data-piid="' + r.id + '"><td>' + name + '</td><td class="num" colspan="5">' + esc(t('pi.noPrice')) + '</td></tr>' + sub;
       }
       var l = function (k) { return ' data-l="' + esc(t(k)) + '"'; };
       return '<tr data-piid="' + r.id + '"><td>' + name + '</td>' +
         '<td class="num' + cls(r.unit) + '"' + l('pi.cUnit') + '>' + isk(r.unit) + '</td><td class="num' + cls(r.profit) + '"' + l('pi.cHour') + '>' + isk(r.profit) + '</td>' +
-        '<td class="num' + cls(r.perDay) + '"' + l('pi.cDay') + '><b>' + isk(r.perDay) + '</b><small class="pi-units">' + esc(t('pi.perDayN', qtyTxt(r.units))) + '</small></td><td class="num' + cls(r.margin) + '"' + l('pi.cMargin') + '>' + pct(r.margin) + '</td></tr>' + sub;
+        '<td class="num' + cls(r.perDay) + '"' + l('pi.cDay') + '><b>' + isk(r.perDay) + '</b><small class="pi-units">' + esc(t('pi.perDayN', qtyTxt(r.units)) + (cfg.haul > 0 ? ' · ' + m3(r.units * VOL[r.tier]) : '')) + '</small></td><td class="num' + cls(r.margin) + '"' + l('pi.cMargin') + '>' + pct(r.margin) + '</td>' +
+        '<td class="num" data-pivol="' + r.id + '" data-units="' + r.units + '"' + l('mkt.vol30') + '>' + volCell(r.id, r.units) + '</td></tr>' + sub;
     }).join('');
     el.innerHTML = '<div class="pi-scroll"><table class="ds-t pi-t mc">' + hdr + '<tbody>' + body + '</tbody></table></div>' +
-      (tier === 4 ? '<p class="note">' + esc(t('pi.p4note')) + '</p>' : '');
+      (tier === 4 ? '<p class="note">' + esc(t('pi.p4note')) + '</p>' : '') +
+      (av ? '<p class="note">' + (tier > 1 && fr > 0 ? esc(t('pi.sysBuy')) + ' ' : '') + esc(t(fr > 0 && tier > 1 ? 'pi.sysCap' : 'pi.sysNote')) + '</p>' : '') +
+      '<p class="note">' + esc(t('pi.volNote')) + (cfg.haul > 0 ? ' ' + esc(t('pi.haulNote')) : '') + '</p>';
+    loadVols(list);
   }
 
   function onChange(e) {
@@ -531,13 +940,14 @@
     if (!x) return;
     var k = x.dataset.pi, v = x.value, next = {};
     Object.keys(cfg).forEach(function (q) { next[q] = cfg[q]; });
-    next[k] = ['hub', 'sell', 'mats', 'zone'].indexOf(k) >= 0 ? v : +v;
+    next[k] = ['hub', 'sell', 'mats', 'zone', 'fee'].indexOf(k) >= 0 ? v : +v;
     var before = cfg;
     cfg = readCfg(next);
     store();
     if (k === 'char') { skillState = ''; skillGot = null; skOpen = null; form(); loadSkills(); }
     else if (SK.indexOf(k) >= 0) skillMsg();
     else if (k === 'zone' && (before.zone === 'npc') !== (cfg.zone === 'npc')) form();
+    if (k === 'zone') sysOut();
     if (k === 'hub') loadPrices(); else out();
   }
   function tierButtons() {
@@ -561,12 +971,37 @@
       }, function () { skillMsg(); });
       return;
     }
-    var b = e.target.closest('[data-pitier],[data-pisort],[data-pigo],[data-pimore],[data-pitb],[data-pifrom],[data-pireset],#piRefresh');
+    var b = e.target.closest('[data-pitier],[data-pisort],[data-pigo],[data-pimore],[data-pitb],[data-pifrom],[data-pireset],[data-pisys],[data-pisysdel],[data-pisysretry],[data-pizone],[data-pimkt],[data-pipick],[data-pitrace],[data-pirow],[data-piview],#piRefresh');
     if (!b) return;
     if (b.dataset.pireset) {
       if (skillGot) SK.forEach(function (k) { cfg[k] = skillGot[k]; });
       store(); form(); out(); return;
     }
+    if (b.dataset.piview) {
+      cfg.view = b.dataset.piview; store();
+      box.querySelectorAll('[data-piview]').forEach(function (x) { x.setAttribute('aria-checked', String(x.dataset.piview === cfg.view)); });
+      out(); return;
+    }
+    if (b.dataset.pipick) {
+      var was = picked, bid = +b.dataset.pipick;
+      if (touch() && b.matches('.pi-b.need') && traced !== bid) { traced = bid; follow(bid); return; }   // no pointer to follow with: the first tap does it
+      traced = 0;
+      picked = bid === was ? 0 : bid; out();
+      var pb = box.querySelector('.pi-b[data-pipick="' + bid + '"]'), top = box.querySelector('.pi-view');
+      if (pb) pb.focus({ preventScroll: true });
+      if (picked && top.getBoundingClientRect().top < 0) top.scrollIntoView({ block: 'start' });   // the summary stands above the board
+      return;
+    }
+    if (b.dataset.pitrace) { traced = traced === +b.dataset.pitrace ? 0 : +b.dataset.pitrace; follow(traced); return; }
+    if (b.dataset.pirow) { cfg.view = 'table'; form(); goTo(+b.dataset.pirow); return; }
+    if (b.dataset.pimkt) { api.openItem(+b.dataset.pimkt); return; }
+    if (b.dataset.pisys) { sugPick(+b.dataset.pisys); return; }
+    if (b.dataset.pisysdel) {
+      setSystems(b.dataset.pisysdel === 'all' ? [] : cfg.sys.filter(function (id) { return id !== +b.dataset.pisysdel; }));
+      box.querySelector('#piSysIn').focus({ preventScroll: true }); return;
+    }
+    if ('pisysretry' in b.dataset) { loadPlaces(); return; }
+    if (b.dataset.pizone) { cfg.zone = b.dataset.pizone; store(); form(); out(); return; }
     if (b.id === 'piRefresh') { loadPrices(true); return; }
     if (b.dataset.pigo) { goTo(+b.dataset.pigo); return; }
     if (b.dataset.pimore) { var id = +b.dataset.pimore; open[id] = !open[id]; out(); return; }
@@ -586,15 +1021,24 @@
     box.innerHTML = '<div class="card util-own pi"><h2 class="util-h" id="piH"></h2><div class="pi-body"></div></div>';
     box.addEventListener('change', onChange);
     box.addEventListener('click', onClick);
+    box.addEventListener('input', function (e) { if (e.target.id === 'piSysIn') sugFor(e.target); });
+    box.addEventListener('keydown', onKey);
+    box.addEventListener('pointerover', onPoint);
+    box.addEventListener('focusin', function (e) { if (!touch()) onPoint(e); });
+    box.addEventListener('mousedown', function (e) { if (e.target.closest('#piSug')) e.preventDefault(); });   // the box keeps the focus until the click lands
+    box.addEventListener('focusin', function (e) { if (e.target.id === 'piSysIn') { loadNames().catch(function () { /* said when a name is typed */ }); if (e.target.value) sugFor(e.target); } });
+    box.addEventListener('focusout', function (e) { if (e.target.id === 'piSysIn') sugClose(); });
     // the folded skill levels stay as the user left them while the form is drawn again
     box.addEventListener('toggle', function (e) { if (e.target && e.target.id === 'piSkd') skOpen = e.target.open; }, true);
     var s = sso();
     if (s && s.on) s.on(function () { if (built) { form(); out(); } });
   }
+  function feeSel() { var el = box.querySelector('[data-pi="fee"]'); if (el) el.value = feeMode(cfg, api.load('mktFees', null)); }
   // the page opened: build it the first time, read prices and skills when missing
   function show() {
     if (!box) return;
-    if (!built) { built = true; setLang(); }
+    if (!built) { built = true; setLang(); } else { feeSel(); out(); }   // the market's fees may have changed meanwhile
+    if (cfg.sys.length && sysState !== 'wait' && !avail()) loadPlaces();
     if (!prices && priceState !== 'wait') loadPrices();
     if (cfg.char && skillChar !== cfg.char) loadSkills();
   }
@@ -609,8 +1053,9 @@
     taxRate: taxRate, planets: planets, factories: factories, perPlanet: perPlanet, row: row, rows: rows,
     fromFor: fromFor, planetHours: planetHours, unitsPerDay: unitsPerDay,
     skillLevels: skillLevels, allTypes: allTypes, readCfg: readCfg, VOL: VOL, tree: tree, totals: totals, treeQty: treeQty,
+    steps: steps, planetCount: planetCount, addPlanets: addPlanets, canMake: canMake, makeable: makeable, PTYPE: PTYPE, feeMode: feeMode, feesFor: feesFor, chainOf: chainOf, links: links, trace: trace, rankOf: rankOf,
     init: init, show: show, setLang: setLang,
-    reload: function () { if (!api) return; cfg = readCfg(api.load('pi', null)); if (built) { form(); out(); } }   // the sync wrote them
+    reload: function () { if (!api) return; cfg = readCfg(api.load('pi', null)); if (built) { form(); loadPlaces(); } }   // the sync wrote them
   };
   if (typeof module === 'object' && module.exports) module.exports = WCPI;
   else root.WCPI = WCPI;

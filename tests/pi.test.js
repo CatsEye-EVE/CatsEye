@@ -99,6 +99,131 @@ test('material list down to P0, with volumes', () => {
   near(pi.treeQty(p4, Object.assign({}, cfg, { tb: 'day' })), pi.unitsPerDay(p4, cfg));
 });
 
+// the planets of systems, from the app's own file
+const SYS = (() => { const x = fs.readFileSync(path.join(__dirname, '..', 'data', 'sysinfo.js'), 'utf8'); return JSON.parse(x.slice(x.indexOf('=') + 1).trim().replace(/;$/, '')); })();
+const planetsOf = (...ids) => pi.addPlanets(ids.map((id) => pi.planetCount(SYS.s[id][0], SYS.pt)));
+const itemId = (name) => pi.ITEMS.find((i) => i[3] === name)[0], names = (ids) => ids.map((id) => pi.ITEMS.find((i) => i[0] === id)[3]);
+const mined = Object.assign({}, pi.DEF, { from: 0, ic: 5 }), RAKAPAS = 30045349, IWISODA = 30045351;
+
+test('planets of a system by type; shattered and scorched ones take no colony', () => {
+  assert.deepStrictEqual(planetsOf(RAKAPAS), { gas: 2, oceanic: 1, barren: 3 });
+  assert.deepStrictEqual(planetsOf(RAKAPAS, IWISODA), { gas: 4, oceanic: 2, barren: 4, ice: 1, lava: 1, plasma: 2 });
+  assert.deepStrictEqual(pi.planetCount([0, 2, 1, 1, 2, 1], [[2016], [30889], [73911]]), { barren: 2 });
+  // every planet type of the data is known, or one of those two
+  SYS.pt.forEach((t) => assert.ok(pi.PTYPE[t[0]] || t[0] === 30889 || t[0] === 73911, 'planet type ' + t[0]));
+  Object.values(pi.PTYPE).forEach((k) => assert.ok(pi.PLANETS[k], k));
+});
+
+test('only what the planets of the chosen systems can make stays', () => {
+  const one = planetsOf(RAKAPAS), two = planetsOf(RAKAPAS, IWISODA), count = (av, cfg) => [1, 2, 3, 4].map((t) => pi.makeable(t, cfg, av).length);
+  assert.deepStrictEqual(count(one, mined), [10, 13, 5, 0]);
+  assert.deepStrictEqual(count(two, mined), [14, 21, 15, 4]);
+  assert.deepStrictEqual(count(null, mined), [15, 24, 21, 8]);   // no system: everything
+  assert.deepStrictEqual(count({}, mined), [0, 0, 0, 0]);   // no planet that takes a colony
+  // against the P0 lists: a P1 stays when a planet has its P0, a P2 when both its P1 do
+  const has = new Set(Object.keys(one).flatMap((k) => pi.PLANETS[k])), p1 = pi.RECIPES.filter((r) => pi.ITEMS.find((i) => i[0] === r[0])[1] === 1 && has.has(r[3][0][0])).map((r) => r[0]);
+  assert.deepStrictEqual(pi.makeable(1, mined, one), p1);
+  assert.deepStrictEqual(pi.makeable(2, mined, one), pi.RECIPES.filter((r) => pi.ITEMS.find((i) => i[0] === r[0])[1] === 2 && r[3].every((x) => p1.includes(x[0]))).map((r) => r[0]));
+  // bought inputs need no P0, but a P4 factory still needs a barren or temperate planet
+  const buy = Object.assign({}, mined, { from: 1 });
+  assert.deepStrictEqual(count({ gas: 1 }, buy), [5, 24, 21, 0]);
+  assert.deepStrictEqual(count({ gas: 1, temperate: 1 }, buy)[3], 8);
+  // P0 enough for a P4 and nowhere to put the factory
+  const all = Object.fromEntries(Object.keys(pi.PLANETS).map((k) => [k, 1]));
+  assert.strictEqual(pi.canMake(itemId('Nano-Factory'), mined, all), true);
+  assert.ok(names(pi.makeable(4, mined, Object.assign({}, all, { barren: 0, temperate: 0 }))).length === 0);
+});
+
+test('the day stops at the planets there are', () => {
+  const plenty = Object.fromEntries(Object.keys(pi.PLANETS).map((k) => [k, 9]));
+  pi.RECIPES.forEach(([id]) => near(pi.unitsPerDay(id, mined, plenty), pi.unitsPerDay(id, mined)));   // enough of each: no change
+  // water alone, on two planets that have it and six colonies: 12000 P0 an hour each
+  const water = itemId('Water');
+  near(pi.unitsPerDay(water, mined, { ice: 2, lava: 5 }), 2 * 24 * 12000 / 3000 * 20);
+  near(pi.unitsPerDay(water, mined, { ice: 9 }), 6 * 24 * 12000 / 3000 * 20);
+  // both P0 of this one come from the single oceanic planet of Rakapas: 16 P1, 2400 P0, a fifth of an hour each
+  near(pi.unitsPerDay(itemId('Genetically Enhanced Livestock'), mined, planetsOf(RAKAPAS)), 120);
+  // P4 from bought P3: only the barren planet counts
+  const p4 = itemId('Broadcast Node'), buy = Object.assign({}, mined, { from: 3 });
+  near(pi.unitsPerDay(p4, buy, { gas: 5, barren: 1 }) * 6, pi.unitsPerDay(p4, buy));
+  assert.strictEqual(pi.unitsPerDay(p4, buy, { gas: 5 }), 0);
+  // the row and the material list go by it too
+  const prices = Object.fromEntries(pi.allTypes().map((id) => [id, { sell: 1000, buy: 900 }])), fee = { tax: 0, broker: 0 }, av = planetsOf(RAKAPAS);
+  const list = pi.rows(2, prices, mined, fee, av);
+  assert.strictEqual(list.length, 13);
+  list.forEach((r, i) => { near(r.units, pi.unitsPerDay(r.id, mined, av)); near(r.perDay, r.unit * r.units); if (i) assert.ok(list[i - 1].perDay >= r.perDay); });
+  near(pi.treeQty(list[0].id, Object.assign({}, mined, { tb: 'day' }), av), list[0].units);
+});
+
+test('the chosen systems are saved with the other settings', () => {
+  assert.deepStrictEqual(pi.readCfg({}).sys, []);   // settings from before
+  assert.deepStrictEqual(pi.readCfg({ sys: 'x' }).sys, []);
+  assert.deepStrictEqual(pi.readCfg({ sys: [RAKAPAS, '30045351', RAKAPAS, 5, null, 'a', 31000021, 1e12, 30000001.5] }).sys, [RAKAPAS, IWISODA, 31000021]);
+  assert.strictEqual(pi.readCfg({ sys: Array.from({ length: 50 }, (_, i) => 30000001 + i) }).sys.length, 20);
+  const a = pi.readCfg({}); a.sys.push(1);
+  assert.deepStrictEqual(pi.DEF.sys, []);
+});
+
+test('hauling: the product to the hub, bought inputs to the planets', () => {
+  const coolant = itemId('Coolant'), prices = Object.fromEntries(pi.allTypes().map((id) => [id, { sell: 1000, buy: 900 }])), fee = { tax: 0.03, broker: 0.01 };
+  const at = (more) => pi.row(coolant, prices, Object.assign({}, mined, more), fee);
+  near(at({}).haul, 0);
+  near(at({ haul: 800 }).haul, 5 * 0.75 * 800);   // mined: only the product travels
+  near(at({ haul: 800, from: 1 }).haul, 5 * 0.75 * 800 + 80 * 0.19 * 800);   // the P1 comes from the hub
+  near(at({}).profit - at({ haul: 800 }).profit, at({ haul: 800 }).haul);
+  assert.strictEqual(pi.readCfg({ haul: 'x' }).haul, 0); assert.strictEqual(pi.readCfg({ haul: -5 }).haul, 0); assert.strictEqual(pi.readCfg({ haul: 750.5 }).haul, 750.5);
+});
+
+test('fees come from the market tab once it has some, or from the skills on the page', () => {
+  const M = require('../app/mkt.js'), own = Object.assign({}, pi.DEF, { acc: 3, br: 2 });
+  const saved = { v: 2, on: false, acc: 5, br: 4, hubs: { jita: { fs: 6, cs: 8 }, amarr: { st: true, own: 1 } } };
+  assert.deepStrictEqual(pi.feesFor(own, null, M), { tax: M.salesTax(3), broker: M.brokerFee(2, 0, 0) });
+  // the market's: standings, a structure of one's own, and also when the tab leaves fees out of its margins
+  assert.deepStrictEqual(pi.feesFor(own, saved, M), { tax: M.salesTax(5), broker: M.brokerFee(4, 6, 8) });
+  assert.deepStrictEqual(pi.feesFor(Object.assign({}, own, { hub: 'amarr' }), saved, M).broker, M.structureFee(1));
+  assert.deepStrictEqual(pi.feesFor(Object.assign({}, own, { fee: 'own' }), saved, M), { tax: M.salesTax(3), broker: M.brokerFee(2, 0, 0) });
+  assert.deepStrictEqual(pi.feesFor(Object.assign({}, own, { fee: 'mkt' }), null, M), { tax: M.salesTax(5), broker: M.brokerFee(5, 0, 0) });
+  assert.strictEqual(pi.readCfg({ fee: 'x' }).fee, '');
+});
+
+test('the board: what a product takes and what it goes into', () => {
+  const id = itemId, c = pi.chainOf(id('Coolant'), 0);
+  assert.deepStrictEqual(c.need, { [id('Coolant')]: 1, [id('Electrolytes')]: 8, [id('Water')]: 8, [id('Ionic Solutions')]: 1200, [id('Aqueous Liquids')]: 1200 });
+  assert.ok(c.used[id('Condensates')] && c.used[id('Supercomputers')] && c.used[id('Wetware Mainframe')] && !c.used[id('Broadcast Node')]);
+  assert.deepStrictEqual(Object.keys(pi.chainOf(id('Coolant'), 1).need).length, 3);   // P1 bought: no P0
+  // the same raw material on several branches is one amount, as in the material list
+  pi.RECIPES.forEach(([x]) => { const sums = pi.totals(pi.tree(x, 1, 0)), need = pi.chainOf(x, 0).need; Object.values(sums).forEach((g) => Object.keys(g.items).forEach((k) => near(need[k], g.items[k]))); });
+  assert.deepStrictEqual(pi.chainOf(id('Nano-Factory'), 0).used, {});
+  assert.deepStrictEqual(Object.keys(pi.chainOf(id('Noble Gas'), 0).need), [String(id('Noble Gas'))]);
+  assert.strictEqual(pi.readCfg({ view: 'x' }).view, 'table');
+});
+
+test('the board: which material goes into what, in branches', () => {
+  const id = itemId, L = pi.links(id('Sterile Conduits'), 0);
+  assert.deepStrictEqual(names(L.inputs), ['Smartfab Units', 'Vaccines', 'Water']);
+  assert.deepStrictEqual(L.of[id('Viral Agent')], [1]); assert.deepStrictEqual(L.of[id('Aqueous Liquids')], [2]);
+  assert.ok(L.edges.some((e) => e[0] === id('Water') && e[1] === id('Sterile Conduits') && e[2].join() === '2'));
+  // shared by two branches: both on the box and on its line
+  const D = pi.links(id('Integrity Response Drones'), 0);
+  assert.deepStrictEqual(D.of[id('Oxygen')], [0, 2]);
+  assert.deepStrictEqual(D.edges.find((e) => e[0] === id('Noble Gas'))[2], [0, 2]);
+  assert.strictEqual(D.edges.filter((e) => e[0] === id('Oxygen')).length, 2);   // into two products, one branch each
+  pi.RECIPES.forEach(([x]) => {
+    const G = pi.links(x, 0), need = pi.chainOf(x, 0).need, rank = pi.rankOf(G, x);
+    assert.ok(G.inputs.length <= 3, 'three branch colours are enough');
+    // the lit boxes and the lines are the recipes', each once
+    assert.deepStrictEqual(Object.keys(G.of).sort(), Object.keys(need).filter((k) => +k !== x).sort());
+    assert.strictEqual(new Set(G.edges.map((e) => e[0] + '>' + e[1])).size, G.edges.length);
+    G.edges.forEach(([a, z, br]) => { assert.ok(pi.RECIPES.find((r) => r[0] === z)[3].some((i) => i[0] === a)); br.forEach((b) => assert.ok(G.of[a].includes(b))); });
+    Object.keys(need).forEach((k) => assert.ok(rank[k] >= 0 && rank[k] < 1, 'a place for ' + k));
+  });
+  // bought from P2 on: nothing below
+  assert.deepStrictEqual(Object.keys(pi.links(id('Vaccines'), 2).of).length, 2);
+  assert.deepStrictEqual(pi.links(id('Noble Gas'), 0).edges, []);
+  // one input followed: what it takes and what it ends up in
+  assert.deepStrictEqual(names(Object.keys(pi.trace(L, id('Viral Agent'))).map(Number)).sort(), ['Bacteria', 'Biomass', 'Microorganisms', 'Planktic Colonies', 'Sterile Conduits', 'Vaccines', 'Viral Agent']);
+});
+
 test('skills from the ESI answer', () => {
   const body = { skills: [{ skill_id: 2505, active_skill_level: 4, trained_skill_level: 5 }, { skill_id: 2495, active_skill_level: 3 }, { skill_id: 16622, trained_skill_level: 2 }] };
   assert.deepStrictEqual(pi.skillLevels(body), { cc: 4, ic: 3, cce: 0, acc: 2, br: 0 });
@@ -134,7 +259,7 @@ test('recipe data holds together', () => {
 test('every text the page uses is in app/i18n.js', () => {
   const src = fs.readFileSync(path.join(__dirname, '..', 'app', 'pi.js'), 'utf8');
   const keys = new Set((src.match(/t\('(pi\.[\w.]+|util\.pi)'/g) || []).map((m) => m.slice(3, -1)));
-  (src.match(/'pi\.(sellS|sellB|matsB|matsO|tagMine|tagBuy|zoneHs|zonePc|zoneNpc|skillsBad|skillsWait|skEdit|skLv)'/g) || []).forEach((m) => keys.add(m.slice(1, -1)));
+  (src.match(/'pi\.(sellS|sellB|matsB|matsO|tagMine|tagBuy|zoneHs|zonePc|zoneNpc|skillsBad|skillsWait|skEdit|skLv|sysLow|sysHigh|sysCap|sysNote|viewTable|viewBoard|traceTip|traceTap)'/g) || []).forEach((m) => keys.add(m.slice(1, -1)));
   Object.keys(pi.PLANETS).forEach((p) => keys.add('pi.pl.' + p));
   assert.ok(keys.size > 30);
   keys.delete('pi.pl.');   // t('pi.pl.' + planet), added above

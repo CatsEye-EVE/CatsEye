@@ -1105,6 +1105,9 @@
     if (utilOn && hash === '#util') { setView('util'); return true; }
     var tab = /^#(mkt|chain)$/.exec(hash), btn = tab && document.querySelector('.view-tab[data-view="' + tab[1] + '"]');
     if (btn && !btn.hidden) { setView(tab[1]); return true; }
+    // #mkt=<type id>: an item's market page, as pi.html links it
+    var it = /^#mkt=(\d{1,9})$/.exec(hash);
+    if (it && !document.querySelector('.view-tab[data-view="mkt"]').hidden) { setView('mkt', { page: 'i:' + it[1] }); return true; }
     var utility = /^#utab-(dscan|opi|ap|gank|haul|pi|pvp|act|field|wh)(?:-(st|list|sites|fx|jump))?$/.exec(hash);
     if (utilOn && utility && (!utility[2] || utility[1] === 'wh')) {
       setView('util');
@@ -7770,7 +7773,7 @@
       renderNear(); renderLive(); renderFollow(); renderBm(); draw();
     }
     if (window.WCMktView && any('mktFees', 'mktHaul', 'mktWatch', 'mktMine', 'mineAlert')) window.WCMktView.reload();
-    if (window.WCPI && keys.pi) window.WCPI.reload();
+    if (window.WCPI && any('pi', 'mktFees')) window.WCPI.reload();   // PI takes its fees from the market tab
     if (window.WCAppraisal && keys.apCfg) window.WCAppraisal.reload();
     if (keys.homes) renderSso();
   }
