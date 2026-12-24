@@ -14,7 +14,8 @@
   var HISTORY_ROWS = 100;
   var ICON = 'https://images.evetech.net/types/';
   var C = {};   // chart colours of the current theme (app/theme.js), set by applyTheme()
-  // Common lists: market groups (all items below them when deep) or fixed types.
+  // Common lists: market groups (all items below them when deep) or fixed types. The materials are in the menu of the
+  // Industry tab (app/util.js RAIL); the last two open from a saved page.
   var QUICK = [
     { key: 'min', mg: [1857] },                 // Minerals
     { key: 'ice', mg: [1033] },                 // Ice Products
@@ -25,6 +26,9 @@
     { key: 'salv', mg: [1863] },                // Salvaged Materials
     { key: 'plex', types: [44992, 40520, 45635, 40519], label: 'mkt.b.plex' }   // PLEX, skill injectors, extractor
   ];
+
+  // The top market groups in the order players look for them, by group id (owner, 2026-12-25); one that is not here yet comes last.
+  var FIRST = [4, 9, 11, 157, 955, 24, 475, 2, 150, 19, 477, 2202, 2203, 1320, 1922, 1954, 1396, 3628, 1659];
 
   function $(id) { return document.getElementById(id); }
   function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -104,6 +108,8 @@
     I.tops = [];
     I.g.forEach(function (g, k) { gOf[g[0]] = k; if (g[1] >= 0) I.kids[g[1]].push(k); else I.tops.push(k); });
     I.t.forEach(function (r, k) { byType[r[0]] = k; I.direct[r[1]].push(k); });
+    var place = function (g) { var n = FIRST.indexOf(I.g[g][0]); return n < 0 ? FIRST.length : n; };
+    I.tops.sort(function (a, b) { return place(a) - place(b); });
     I.count = I.direct.map(function (d) { return d.length; });
     for (var k = I.g.length - 1; k >= 0; k--) if (I.g[k][1] >= 0) I.count[I.g[k][1]] += I.count[k];   // parents come first
   }
@@ -134,7 +140,7 @@
   function restorePage(saved) {
     if (!saved) return { board: 'heat' };
     if (saved.type != null && byType[saved.type] != null) return { item: byType[saved.type] };
-    if (saved.board && (saved.board === 'heat' || saved.board === 'watch' || saved.board === 'mine' || ((saved.board === 'assets' || saved.board === 'wallet' || saved.board === 'contracts') && asOk()) || saved.board.indexOf('q:') === 0 || gOf[+saved.board.slice(2)] != null)) return { board: saved.board };
+    if (saved.board && (saved.board === 'heat' || saved.board === 'watch' || saved.board === 'mine' || (saved.board === 'ap' && api.appraisal) || ((saved.board === 'assets' || saved.board === 'wallet' || saved.board === 'contracts') && asOk()) || saved.board.indexOf('q:') === 0 || gOf[+saved.board.slice(2)] != null)) return { board: saved.board };
     return { board: 'heat' };
   }
 
@@ -401,7 +407,7 @@
       '<div class="modes mkt-hubs" id="mhubs" role="radiogroup"></div>' +
       '<details class="mfee" id="mfee"><summary id="mfeeSum"></summary><div class="mfee-panel" id="mfeeBox"></div></details></div>' +
       '<nav class="mkt-nav" id="mnav"></nav>' +
-      '<div class="mkt-main" id="mmain" tabindex="-1"></div>';
+      '<div class="mkt-main" id="mmain" tabindex="-1"></div><div class="mkt-main" id="mktAp" hidden></div>';
     var q = $('mq');
     // the list comes back for the words still in the box: on a click or focus, or the down arrow
     var reopen = function () {
@@ -455,6 +461,8 @@
     }
   }
   function onClick(e) {
+    var cat = e.target.closest('[data-cat]');
+    if (cat) { openCat(+cat.dataset.cat); return; }
     var el = e.target.closest('[data-hub],[data-board],[data-item],[data-g],[data-sort],[data-range],[data-act],[data-tab],[data-scope],[data-sys]');
     if (!el) return;
     if (el.dataset.sys) { if (api.goSys) api.goSys(+el.dataset.sys); return; }
@@ -466,7 +474,7 @@
       if (item && st.page && st.page.item != null) { renderHubRows(); renderTrade(); renderTab(); } else renderPage();
       var ma = document.querySelector('.mine-add .note'); if (ma) ma.textContent = t('mine.addAt', hubName(itemHub()));
     }
-    else if (el.dataset.board) { if (el.dataset.board === 'assets') asF.sys = 0; openBoard(el.dataset.board); }
+    else if (el.dataset.board) { if (el.dataset.board === 'assets') { asF.sys = 0; if (api.askLogin) api.askLogin(); } openBoard(el.dataset.board); }
     else if (el.dataset.g) { toggleGroup(el); }
     else if (el.dataset.sort) { var k = el.dataset.sort; if (st.sort === k) st.dir = -st.dir; else { st.sort = k; st.dir = k === 'name' ? 1 : -1; } renderBoardRows(); }
     else if (el.dataset.range) { st.range = +el.dataset.range; persist(); renderItemChart(); }
@@ -511,18 +519,25 @@
       return '<button type="button" class="mnav-btn' + (cur === key ? ' on' : '') + '" data-board="' + key + '">' + esc(label) + (ct != null ? ' <span class="ct">' + ct + '</span>' : '') + '</button>';
     };
     // market pages first, then what belongs to the logged-in characters
-    var h = '<div class="mnav-chips"><div class="mnav-list mnav-top">' + nb('heat', '▦ ' + t('mkt.ov')) + nb('watch', '★ ' + t('mkt.watch'), watch().length) + '</div>' +
+    var h = '<div class="mnav-chips"><div class="mnav-list mnav-top">' + nb('heat', '▦ ' + t('mkt.ov')) + nb('watch', '★ ' + t('mkt.watch'), watch().length) + (api.appraisal ? nb('ap', '≡ ' + t('util.ap')) : '') + '</div>' +
       '<div class="mnav-h">' + esc(t('mkt.my')) + '</div><div class="mnav-list">' + nb('mine', '◆ ' + t('mine.title'), mineCount()) +
-      (asOk() ? nb('assets', '◈ ' + t('as.title')) + nb('contracts', '▤ ' + t('ct.title')) + nb('wallet', '⇄ ' + t('wl.title')) : '') + '</div>' +
-      '<div class="mnav-h">' + esc(t('mkt.quick')) + '</div><div class="mnav-list">' +
-      QUICK.map(function (q) {
-        return '<button type="button" class="mnav-btn' + (cur === 'q:' + q.key ? ' on' : '') + '" data-board="q:' + q.key + '">' + esc(quickName(q)) + '</button>';
-      }).join('') + '</div></div>' +
-      '<details class="mnav-tree" id="mtreeBox"' + (st.treeOpen ? ' open' : '') + '><summary class="mnav-h">' + esc(t('mkt.tree')) + '</summary><div class="tree" id="mtree">' +
+      (asOk() ? nb('assets', '◈ ' + t('as.title')) + nb('contracts', '▤ ' + t('ct.title')) + nb('wallet', '⇄ ' + t('wl.title')) : '') + '</div></div>' +
+      // open from the start on wide screens; phones have the groups as buttons on the first page
+      '<details class="mnav-tree" id="mtreeBox"' + ((st.treeOpen == null ? !narrow() : st.treeOpen) ? ' open' : '') + '><summary class="mnav-h">' + esc(t('mkt.tree')) + '</summary><div class="tree" id="mtree">' +
       I.tops.map(treeNode).join('') + '</div></details>';
     $('mnav').innerHTML = h;
     $('mtreeBox').addEventListener('toggle', function () { st.treeOpen = this.open; });
     markNav();
+  }
+  function narrow() { return !!window.matchMedia && window.matchMedia('(max-width: 860px)').matches; }
+  // a group button of the first page (phones): the tree opens at that group
+  function openCat(g) {
+    var btn = $('mtree').querySelector('.tbtn[data-g="' + g + '"]');
+    if (!btn) return;
+    $('mtreeBox').open = true;
+    if (btn.getAttribute('aria-expanded') !== 'true') toggleGroup(btn);
+    btn.scrollIntoView({ block: 'start' });
+    btn.focus({ preventScroll: true });
   }
   // update selection and counts in place so open tree branches stay open
   function markNav() {
@@ -2103,6 +2118,11 @@
     st.token++;
     var main = $('mmain');
     if (!I) { main.innerHTML = '<p class="mnote">' + esc(t('mkt.loading')) + '</p>'; return; }
+    var ap = !!st.page && st.page.board === 'ap';   // the appraisal keeps its own box, so a list in it stays while other pages open
+    main.hidden = ap; $('mktAp').hidden = !ap;
+    $('mkt').classList.toggle('m-ap', ap);
+    if (api.onPage) api.onPage();
+    if (ap) { main.innerHTML = ''; api.appraisal($('mktAp')); return; }
     if (st.page && st.page.item != null && I.t[st.page.item]) return renderItem(st.page.item);
     if (st.page && st.page.board) return renderBoard(st.page.board);
     main.innerHTML = '<p class="mnote">' + esc(t('mkt.pick')) + '</p>' + srcNote();
@@ -2193,6 +2213,9 @@
     var main = $('mmain'), tok = st.token;
     heatW = 0;
     main.innerHTML = '<div class="mhead"><div class="mhead-txt"><h2 class="mtitle">' + esc(t('mkt.ov')) + '</h2><div class="msub" id="hmSub"></div></div></div>' +
+      '<div class="mcats"><h3>' + esc(t('mkt.cats')) + '</h3>' + I.tops.map(function (g) {
+        return '<button type="button" data-cat="' + g + '"><span>' + esc(groupName(g)) + '</span><span class="ct">' + I.count[g] + '</span></button>';
+      }).join('') + '</div>' +
       '<div class="hm-bar"><div class="modes hm-span" role="radiogroup">' + [1, 7].map(function (d) {
         return '<button type="button" class="mode" role="radio" data-act="hspan" data-d="' + d + '" aria-checked="' + (heatSpan === d) + '">' + esc(t('mkt.heatD' + d)) + '</button>';
       }).join('') + '</div><button type="button" class="mbtn" data-act="htable">' + esc(t(heatTable ? 'mkt.heatMap' : 'mkt.heatTable')) + '</button></div>' +
@@ -3168,6 +3191,7 @@
       }
     }
     applyText(); renderHubs();
+    $('mmain').hidden = false; $('mktAp').hidden = true;
     $('mmain').innerHTML = '<p class="mnote">' + esc(t('mkt.loading')) + '</p>';
     return ensureData().then(function () {
       if (st.saved !== undefined) { st.page = restorePage(st.saved); delete st.saved; }

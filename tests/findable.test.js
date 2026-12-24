@@ -16,12 +16,12 @@ test('the map panel button has a word on it, like Tools, and sits at the top lef
   assert.match(css, /\.stage:has\(> #lpOpen:not\(\[hidden\]\)\) > \.zoom \{ top: 48px; \}/, 'the zoom buttons move down while it shows');
 });
 
-test('a My assets shortcut sits beside the view tabs and opens the asset page', () => {
-  assert.match(html, /<\/div>\n    <button type="button" class="as-go" id="asGo" data-tt="as\.goTip" hidden>[^\n]*<span data-t="as\.go">My assets<\/span><\/button>\n    <div class="search">/);
-  assert.match(i18n, /'as\.go': \['내 자산', 'My assets',/);
-  assert.match(js, /function goAssets\(\) \{[^]*?setView\('mkt', \{ page: 'b:assets', sys: 0 \}\);[^]*?asAskLogin\(\);/);
-  assert.match(js, /\$\('asGo'\)\.hidden = !asReady\(\) \|\| \$\('views'\)\.hidden;/);
-  assert.match(js, /\$\('asGo'\)\.addEventListener\('click', goAssets\);/);
+test('My assets is in the menu of the Market tab and asks for the login (5.11.0; it had a button in the top bar before)', () => {
+  const mkt = read('app/mktview.js');
+  assert.doesNotMatch(html, /asGo/);
+  assert.match(mkt, /nb\('assets', '◈ ' \+ t\('as\.title'\)\)/);
+  assert.match(mkt, /if \(el\.dataset\.board === 'assets'\) \{ asF\.sys = 0; if \(api\.askLogin\) api\.askLogin\(\); \} openBoard\(el\.dataset\.board\);/);
+  assert.match(js, /askLogin: asAskLogin/);
 });
 
 test('the My assets layer shows before login, and turning it on then opens the login', () => {
@@ -31,7 +31,7 @@ test('the My assets layer shows before login, and turning it on then opens the l
 });
 
 test('every new text has all seven languages', () => {
-  ['lp.btn', 'as.go', 'as.goTip'].forEach((k) => {
+  ['lp.btn', 'view.ind', 'sw.label', 'sw.map', 'sw.wh', 'mkt.cats', 'help.guide'].forEach((k) => {
     const m = new RegExp("'" + k.replace('.', '\\.') + "': \\[([^\\n]*)\\],\\n").exec(i18n);
     assert.ok(m, k);
     assert.strictEqual(m[1].split(/', '/).length, 7, k);

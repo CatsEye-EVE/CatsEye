@@ -1,4 +1,4 @@
-// The four views at phone width in every language, on the actual map in Chrome: nothing makes the page wider than the
+// The four tabs and the three views of the map at phone width in every language, on the actual map in Chrome: nothing makes the page wider than the
 // screen. German and Russian button texts are the longest.
 'use strict';
 const test = require('node:test');
@@ -22,8 +22,8 @@ function parentPage() {
       const d = frame.contentDocument;
       if (d.documentElement.lang !== lang) throw Error('language ' + d.documentElement.lang + ' for ' + lang);
       d.querySelectorAll('dialog[open]').forEach((x) => x.close());
-      for (const v of ['map', 'chain', 'mkt', 'util']) {
-        d.querySelector('[data-view="' + v + '"]').click();
+      for (const v of ['[data-view="map"]', '[data-sub="chain"]', '[data-sub="wh"]', '[data-view="mkt"]', '[data-view="ind"]', '[data-view="util"]']) {
+        d.querySelector(v).click();
         await wait(250);
         if (d.documentElement.scrollWidth > 390) wide.push(lang + ' ' + v + ' ' + d.documentElement.scrollWidth);
       }

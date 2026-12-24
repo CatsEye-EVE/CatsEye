@@ -64,7 +64,7 @@ test('the banner moves into a page tab only after that tab has built its section
   assert.match(market, /function show\(view\) \{[^]*?view\.show\(\);[^]*?placePromo\(\);\n    \}/, 're-attach after deferred construction');
   assert.match(market, /loadMarket\(\)\.then\(show,/, 'after the script becomes ready');
   assert.ok(place > at('window.WCChain.show()'), 'after the chain tab is built');
-  assert.ok(place > at('window.WCUtil.show()'), 'after the utility tab is shown');
+  assert.ok(place > at('window.WCUtil.show(first)'), 'after the utility tab is shown');
   assert.match(js, /var p = promoEl \|\| \(promoEl = \$\('promo'\)\)/, 'keeps the element so a detached banner is put back');
 });
 

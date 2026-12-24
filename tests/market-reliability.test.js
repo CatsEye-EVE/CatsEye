@@ -157,11 +157,20 @@ test('the new texts exist in all seven languages', () => {
   assert.ok(D);
 });
 
-test('the left menu names its list of usual prices; what the prices are stays with the prices', () => {
-  const nav = { innerHTML: '' }, box = { addEventListener() { } };
-  const run = new Function('I', 'st', 'QUICK', 't', '$', 'esc', 'watch', 'mineCount', 'asOk', 'quickName', 'treeNode', 'markNav', fn('renderNav') + '\nrenderNav();');
-  run({ tops: [] }, { page: null }, [{ key: 'plex' }], (k) => '[' + k + ']', (id) => (id === 'mnav' ? nav : box), String, () => [], () => 0, () => false, (q) => q.key, () => '', () => { });
-  assert.match(nav.innerHTML, /<div class="mnav-h">\[mkt\.quick\]<\/div><div class="mnav-list"><button[^>]*data-board="q:plex"/);
-  assert.ok(!nav.innerHTML.includes('mkt.listTip'));
+test('the left menu opens the market groups from the start on wide screens; what the prices are stays with the prices', () => {
+  const run = (wide, seen) => {
+    const nav = { innerHTML: '' }, box = { addEventListener() { } };
+    const st = { page: null, treeOpen: seen };
+    new Function('I', 'st', 't', '$', 'esc', 'watch', 'mineCount', 'asOk', 'treeNode', 'markNav', 'api', 'narrow', fn('renderNav') + '\nrenderNav();')(
+      { tops: [7] }, st, (k) => '[' + k + ']', (id) => (id === 'mnav' ? nav : box), String, () => [], () => 0, () => true, (g) => '<i>' + g + '</i>', () => { }, { appraisal() { } }, () => !wide);
+    return nav.innerHTML;
+  };
+  const html = run(true);
+  assert.match(html, /<details class="mnav-tree" id="mtreeBox" open><summary class="mnav-h">\[mkt\.tree\]<\/summary><div class="tree" id="mtree"><i>7<\/i>/);
+  assert.match(run(false), /id="mtreeBox"><summary/, 'phones start with the group buttons of the first page instead');
+  assert.match(run(true, false), /id="mtreeBox"><summary/, 'a folded list stays folded');
+  assert.match(run(false, true), /id="mtreeBox" open/);
+  for (const k of ['heat', 'watch', 'ap', 'mine', 'assets', 'contracts', 'wallet']) assert.ok(html.includes('data-board="' + k + '"'), k);
+  assert.ok(!html.includes('mkt.listTip'));
   assert.match(src, /class="mquick" title="' \+ esc\(t\('mkt\.listTip'\)\)/);
 });

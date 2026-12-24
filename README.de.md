@@ -58,7 +58,7 @@ Karte, Routen, öffentliche Preise und Rechner funktionieren ohne Anmeldung. Per
 
 ### Werkzeuge und Einstellungen
 
-- **[Werkzeuge](https://catseye-eve.github.io/CatsEye/guide-de.html#start)**: [Gegenstandsschätzung](https://catseye-eve.github.io/CatsEye/guide-de.html#ap), Gank-Risikorechner, [Transportbericht](https://catseye-eve.github.io/CatsEye/guide-de.html#trip), Wurmloch-Nachschlagewerk, PI-Gewinn und häufige Fragen in einem Tab. Die Gank-Prüfung stuft ein Fitting von „Minimaler Anreiz“ bis „Leckere Beute“ ein.
+- **[Industrie und Werkzeuge](https://catseye-eve.github.io/CatsEye/guide-de.html#start)**: PI-Gewinn, Aufbereitung, komprimiertes Erz, Materialpreise und der [Transportbericht](https://catseye-eve.github.io/CatsEye/guide-de.html#trip) im Tab Industrie; Intel, Gank-Risikorechner und häufige Fragen im Tab Werkzeuge. Die [Gegenstandsschätzung](https://catseye-eve.github.io/CatsEye/guide-de.html#ap) steht im Tab Markt, die Wurmloch-Tabellen im Tab Karte. Die Gank-Prüfung stuft ein Fitting von „Minimaler Anreiz“ bis „Leckere Beute“ ein.
 - **[Nach deinem Geschmack](https://catseye-eve.github.io/CatsEye/guide-de.html#save)**: fertige Kartenprofile für Transport, PvP, Capitals, Wurmlöcher, Industrie und Handel, ein Limit von 30 oder 15 FPS bei mehreren Clients und je Meldungsart die Wahl zwischen Gerät und [Discord](https://catseye-eve.github.io/CatsEye/guide-de.html#discord).
 
 <p><img src="assets/guide/route-en.webp" width="260" alt="Route von Jita nach Amamake um Aufstands-Lowsec herum"> <img src="assets/guide/kills-en.webp" width="260" alt="Wann in einem System Kills passieren"> <img src="assets/guide/market-en.webp" width="260" alt="Die fünf Handelshubs nebeneinander"></p>

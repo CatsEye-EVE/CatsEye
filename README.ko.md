@@ -58,7 +58,7 @@
 
 ### 도구와 설정
 
-- **[유틸리티](https://catseye-eve.github.io/CatsEye/guide-ko.html#start)**: [아이템 감정](https://catseye-eve.github.io/CatsEye/guide-ko.html#ap), 퍽치기 위험도 계산기, [운송 보고서](https://catseye-eve.github.io/CatsEye/guide-ko.html#trip), 웜홀 참고표, PI 수익 계산, 자주 묻는 질문을 탭 하나에 모았습니다. 퍽치기 계산기는 '수익 유인 최소'부터 '맛좋은 먹잇감'까지 판단합니다.
+- **[산업·도구](https://catseye-eve.github.io/CatsEye/guide-ko.html#start)**: 산업 탭에 PI 수익 계산, 재처리, 압축 광석 구매, 재료 시세, [운송 보고서](https://catseye-eve.github.io/CatsEye/guide-ko.html#trip)가, 도구 탭에 인텔과 퍽치기 위험도 계산기, 자주 묻는 질문이 있습니다. [아이템 감정](https://catseye-eve.github.io/CatsEye/guide-ko.html#ap)은 마켓, 웜홀 참고표는 지도 탭에 있습니다. 퍽치기 계산기는 '수익 유인 최소'부터 '맛좋은 먹잇감'까지 판단합니다.
 - **[내 방식대로 설정](https://catseye-eve.github.io/CatsEye/guide-ko.html#save)**: 운송, PvP, 캐피탈, 웜홀, 산업, 거래용 지도 구성을 한 번에 고르고, 여러 클라이언트를 띄울 때는 지도를 30 또는 15 FPS로 제한합니다. 알림은 종류마다 기기와 [디스코드](https://catseye-eve.github.io/CatsEye/guide-ko.html#discord) 중 받을 곳을 고릅니다.
 
 <p><img src="assets/guide/route-ko.webp" width="260" alt="반란 로섹을 피해 지타에서 아마마케로 가는 경로"> <img src="assets/guide/kills-ko.webp" width="260" alt="항성계별 킬이 나는 시간대"> <img src="assets/guide/market-ko.webp" width="260" alt="5대 허브 시세 비교"></p>
@@ -129,7 +129,7 @@
 | CCP 정적 자료(sde.evetech.net) | 함선 종류, 성계, 천체의 ID | 체인에서 통과한 함선의 질량을 셀 때, 내 자산에 웜홀 성계가 나올 때, 3D 전투 재생을 열 때 |
 | GitHub(raw.githubusercontent.com), 안 되면 이 사이트 | 배너·공지 목록과 그림 요청 | 열 때와 15분마다 |
 | 이 사이트(GitHub Pages) | 패치노트 파일 요청 | 패치노트 기록을 처음 열 때 |
-| 이 사이트(GitHub Pages) | 시세 히트맵 파일 요청 | 시세 탭을 열 때 |
+| 이 사이트(GitHub Pages) | 시세 히트맵 파일 요청 | 마켓 탭을 열 때 |
 | 이 사이트(GitHub Pages) | 슬리퍼 사이트 파일 요청 | 웜홀 참고표에서 슬리퍼 사이트를 열 때 |
 | ESI (Fenris) | 추적 창에 넣은 이름(ID를 찾으려고) | 추적을 누를 때만 |
 | 본인의 디스코드 웹후크 | 알림 문구(제목, 항성계, 링크) | 본인 웹후크 주소를 넣은 뒤, 페이지나 앱이 열려 있는 동안만 |

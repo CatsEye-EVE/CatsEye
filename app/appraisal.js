@@ -1,5 +1,6 @@
-/* Appraisal (utility tab, and its own page catseye-eve.github.io/a/): paste a list of items, see what it is worth at a
-   hub, what it reprocesses into, and the cheapest compressed ore that gives the minerals on it.
+/* Appraisal (Market tab, and its own page catseye-eve.github.io/a/): paste a list of items, see what it is worth at a
+   hub, what it reprocesses into, and the cheapest compressed ore that gives the minerals on it. The Industry tab opens the
+   same tool on the last two (show('re'), show('ore')); the list pasted is shared between them.
    Prices: Fuzzwork's hub summaries first, then the public ESI order books of the most valuable lines, which add the
    buy orders placed in other systems whose range reaches the hub. NPC prices come from data/npc.js, materials from
    data/reproc.js. Lists, notes and prices stay on this device; a link carries them itself (WCUtil.pack).
@@ -262,7 +263,7 @@
   function share(v, def) { v = +v; return finite(v) && v > 0 && v <= 1 ? v : def; }
 
   // ---------- page ----------
-  var api = null, el = null, cfg = null, cur = null, job = 0, busy = '', note = '', names = null, namesFor = '', tab = 'list', single = false, sort = { k: '', dir: 1 };
+  var api = null, el = null, cfg = null, cur = null, job = 0, busy = '', note = '', names = null, namesFor = '', tab = 'list', mode = 'ap', single = false, sort = { k: '', dir: 1 };
   var linkNote = '', held = false, re = null, ore = null, oreTab = 'buy', oreJob = 0, reJob = 0;
   function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function $(id) { return document.getElementById(id); }
@@ -360,7 +361,7 @@
     return field(id, label, '<select id="' + id + '">' + keys.map(function (k) { return '<option value="' + k + '"' + (pre ? ' data-ap="' + pre + k + '"' : '') + '></option>'; }).join('') + '</select>');
   }
   function markup() {
-    return '<div class="card util-own"><div class="ds-head"><h2 class="util-h" data-ap="util.ap"></h2><a class="mbtn ds-page" id="apPage" target="_blank" rel="noopener" hidden></a></div><div class="ds-wrap gk-wrap ap-wrap"><div class="ds-inp ap-inp">' +
+    return '<div class="card util-own"><div class="ds-head"><h2 class="util-h" id="apH"></h2><a class="mbtn ds-page" id="apPage" target="_blank" rel="noopener" hidden></a></div><div class="ds-wrap gk-wrap ap-wrap"><div class="ds-inp ap-inp">' +
       '<textarea id="apIn" class="intel-in" rows="8" spellcheck="false" autocomplete="off" maxlength="' + TEXT_MAX + '"></textarea>' +
       select('apKind', 'ap.kind', KINDS, 'ap.kind.') + select('apHub', 'mkt.hub', MARKETS) + select('apSide', 'ap.side', SIDES, 'ap.side.') + select('apWay', 'ap.way', WAYS, 'ap.way.') +
       '<details class="tip" id="apMore"><summary data-ap="ap.more"></summary>' +
@@ -368,20 +369,22 @@
       '<input id="apRange" class="ap-range" type="range" min="1" max="200" step="1">' +
       '<label class="ht-f" for="apNote" data-ap="ap.note"></label><textarea id="apNote" class="intel-in ap-note" rows="2" maxlength="' + NOTE_MAX + '"></textarea>' +
       '<label class="check"><input id="apMerge" type="checkbox"><span data-ap="ap.merge"></span></label></details>' +
-      '<div class="actions intel-btns"><button type="button" class="mbtn" id="apRun" data-ap="ap.run"></button><button type="button" id="apClear" data-ap="intel.clear"></button></div>' +
+      '<div class="actions intel-btns"><button type="button" class="mbtn" id="apRun"></button><button type="button" id="apClear" data-ap="intel.clear"></button></div>' +
       '<p class="note" id="apSay" role="status"></p><p class="note" id="apWhat"></p></div>' +
       '<div><div id="apOut" class="ds-out"></div></div></div></div>';
   }
   function texts() {
     el.querySelectorAll('[data-ap]').forEach(function (n) { n.textContent = t(n.dataset.ap); });
     $('apHub').querySelectorAll('option').forEach(function (o) { o.textContent = o.value === 'npc' ? t('ap.npc') : marketName(o.value); });
-    $('apIn').placeholder = t('ap.ph'); $('apIn').setAttribute('aria-label', t('util.ap')); $('apRange').setAttribute('aria-label', t('ap.pct'));
+    var name = t(mode === 'ap' ? 'util.ap' : 'ap.tab.' + mode);
+    $('apH').textContent = name; $('apRun').textContent = t(mode === 're' ? 'ap.tab.re' : mode === 'ore' ? 'ap.oreRun' : 'ap.run');
+    $('apIn').placeholder = t('ap.ph'); $('apIn').setAttribute('aria-label', name); $('apRange').setAttribute('aria-label', t('ap.pct'));
     var page = api.toolPage ? api.toolPage('ap') : '';
     $('apPage').hidden = !page;
     if (page) { $('apPage').href = page; $('apPage').textContent = t('dp.own') + ' ↗'; $('apPage').title = t('dp.ownTip'); }
     about();
   }
-  function about() { $('apWhat').textContent = cfg.hub === 'npc' ? t('ap.aboutNpc') : t('ap.about', marketName(cfg.hub)); }
+  function about() { $('apWhat').textContent = (mode === 'ore' ? t('ap.oreWhat') + ' ' : '') + (cfg.hub === 'npc' ? t('ap.aboutNpc') : t('ap.about', marketName(cfg.hub))); }
   function fillIn() {
     $('apKind').value = cfg.kind; $('apHub').value = cfg.hub; $('apSide').value = cfg.side; $('apWay').value = cfg.way;
     $('apPct').value = String(cfg.pct); $('apRange').value = String(cfg.pct); $('apMerge').checked = cfg.merge;
@@ -530,7 +533,7 @@
       cur = { at: Date.now(), hub: cfg.hub, kind: cfg.kind, side: cfg.side, way: cfg.way, pct: cfg.pct, note: $('apNote').value.trim().slice(0, NOTE_MAX), merge: cfg.merge, rows: p.rows, fails: p.fails, quotes: {}, trends: {} };
       busy = 'price'; paint();
       return price(cur.hub, cur.rows, cur, function () { return id === job; }, function () { busy = ''; later(); })
-        .then(function () { if (id === job) { busy = ''; later(); if (tab === 're') runRe(); } });
+        .then(function () { if (id === job) { busy = ''; later(); if (tab === 're') runRe(); else if (tab === 'ore' && mode === 'ore') runOre(); } });
     }).catch(function () { if (id === job) { busy = ''; say('ap.failed'); paint(); } });
   }
   function open(token) {
@@ -658,7 +661,9 @@
     $('apOut').addEventListener('click', function (e) {
       var b = e.target.closest('button'), d = b && b.dataset;
       if (!b || !cur) return;
-      if (d.aptab) { tab = d.aptab; sort = { k: '', dir: 1 }; if (tab === 're' && !re) runRe(); else paint(); }
+      // in Industry the two are pages of their own: the menu beside them moves along
+      if (d.aptab && api.onTab && mode !== 'ap' && d.aptab !== 'list' && d.aptab !== mode) { sort = { k: '', dir: 1 }; api.onTab(d.aptab); }
+      else if (d.aptab) { tab = d.aptab; sort = { k: '', dir: 1 }; if (tab === 're' && !re) runRe(); else paint(); }
       else if (d.apsort) { sort = { k: d.apsort, dir: sort.k === d.apsort ? -sort.dir : d.apsort === 'item' ? 1 : -1 }; paint(); }
       else if (d.apunit) { single = d.apunit === '1'; paint(); }
       else if (d.apcopy) copy(b, copyRows(d.apcopy));
@@ -692,7 +697,17 @@
     texts(); if (note) say(note);
     if (cur) items().then(function () { paint(); }, function () { paint(); }); else paint();
   }
-  function show() { if (el) paint(); }
+  // m: 'ap' the appraisal, 're' reprocessing, 'ore' compressed ore; without one it stays as it is
+  function show(m) {
+    if (!el) return;
+    if (m && m !== mode) {
+      mode = m; tab = m === 'ap' ? 'list' : m;
+      texts();
+      if (cur && !busy && tab === 're' && !re) { runRe(); return; }
+      if (cur && !busy && tab === 'ore' && !ore) { runOre(); return; }
+    }
+    paint();
+  }
 
   var pub = { count: count, parse: parse, merge: merge, best5: best5, reaches: reaches, bookOf: bookOf, fill: fill, unit: unit, totals: totals, trend: trend, reprocess: reprocess, cheapest: cheapest, plan: plan,
     payload: payload, fromPayload: fromPayload, YIELD: YIELD, CLASSES: CLASSES, MARKETS: MARKETS, init: init, show: show, setLang: setLang, open: open, reload: function () { if (el) { loadCfg(); setLang(); } } };

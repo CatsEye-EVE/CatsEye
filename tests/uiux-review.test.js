@@ -59,7 +59,8 @@ test('map.js runs fitBar at start and when the bar, its content, fonts or the wi
 
 test('switching views refits the bar (web 1280, logged in: My assets -> Asset map pushed settings off screen)', () => {
   const view = /function setView\(v, target\) \{[\s\S]*?\n  \}\n/.exec(js)[0];
-  assert.match(view, /pageMode\(\);\n\s*barSoon\(\);/);
+  assert.match(view, /syncTabs\(\);\n\s*pageMode\(\);/);
+  assert.match(/function syncTabs\(\) \{[\s\S]*?\n  \}\n/.exec(js)[0], /barSoon\(\);/);
 });
 
 test('the CSS for each step is wide-layout only and fit-5 wraps', () => {
@@ -130,14 +131,16 @@ test('wide tables stop at 1400px on big screens', () => {
 });
 
 // ---------- a11y ----------
-test('the flat utility menu labels regions and exposes mobile expanded state', () => {
+test('the flat tool menu labels regions and exposes mobile expanded state', () => {
   assert.match(util, /aria-controls="utilNav" aria-expanded="false"/);
-  assert.match(util, /aria-controls=\"upage-'\+\(p==='wh'\?'whhome':p\)/);
+  assert.match(util, /aria-controls="upage-'\+\(isAp\(p\) \? 'ap' : p\)/);
   assert.match(util, /setAttribute\('role','region'\)/);
-  assert.match(util, /setAttribute\('aria-labelledby','utab-'\+navId\)/);
+  // a page is named by its menu item; the wormhole tables and the appraisal, which several items lead to, by their own heading
+  assert.match(util, /setAttribute\('aria-labelledby','wrH'\); else s\.setAttribute\('aria-labelledby', k==='ap' \? 'apH' : 'utab-'\+k\)/);
+  assert.match(read('app/whref.js'), /id="wrH"/);
+  assert.match(read('app/appraisal.js'), /id="apH"/);
   assert.match(util, /setAttribute\('aria-current','page'\)/);
-  assert.match(util, /MENU = \['dscan', 'opi', 'ap', 'gank', 'pvp', 'wh', 'pi', 'haul', 'act', 'field'\]/);
-  assert.match(util, /function show\(\) \{ if \(built\) \{ mountRest\(\); go\(came \? page : ''\); came = false; \} \}/);
+  assert.match(util, /function show\(p\) \{ if \(built\) \{ mountRest\(\); go\(came \? page : p \|\| ''\); came = false; \} \}/);
 });
 
 test('the login button names the character on hover and in its popover', () => {

@@ -229,8 +229,9 @@ function fixture() {
       for (let i=0;i<80 && !window.WCMktView;i++) await new Promise(resolve=>setTimeout(resolve,20));
       check(window.WCMktView && !q('#mmain'), 'market opened after leaving');
       check(q('#mkt').hidden,'late response changed view');
-      q('#asGo').click();
+      q('[data-view="mkt"]').click();
       await until('#mmain [role=alert] + button');
+      WCMktView.openAssets(0);
       check(WCMktView.pageKey()==='b:assets','pending asset shortcut');
       q('#mmain [role=alert] + button').click();
       await until('#mnav button');

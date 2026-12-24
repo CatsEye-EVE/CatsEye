@@ -46,7 +46,7 @@ function fixture() {
   } });
   window.addEventListener('load', () => setTimeout(async () => {
     try {
-      q('[data-view="chain"]').click();
+      q('#mapSw [data-sub="chain"]').click();
       await until(() => q('.ch-node, [data-n]') && q('#chBoard'), 'board');
       const file = { kind: 'catseye-chain', v: 1, n: [{ s: OTHER, x: 0, y: 0, h: 1, t: NOW - H }, { s: JITA, x: 0, y: 0, t: NOW - H }, { s: AMARR, x: 0, y: 200, t: NOW - H }],
         l: [{ id: 'two', a: JITA, b: OTHER, w: 'B274', z: 4, m: 1, t: NOW - H }, { id: 'three', a: OTHER, b: AMARR, w: '', z: 4, m: 2, e: NOW - 60000, el: 2, t: NOW - H }], g: {} };
@@ -80,7 +80,7 @@ function fixture() {
       pick('#startIn', 'Jita'); pick('#goalIn', 'Amarr');
       await until(() => q('.leg-warn'), 'route warning');
       check(q('.leg-warn').textContent === T('ch.ms2') + ' · S-EOL', 'route warning ' + q('.leg-warn').textContent);
-      q('[data-view="chain"]').click();
+      q('#mapSw [data-sub="chain"]').click();
 
       const undo = q('#chMsg [data-undo]');
       check(undo, 'undo offered');

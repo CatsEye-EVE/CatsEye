@@ -196,7 +196,7 @@ test('tools with a window of their own: light pages for four, the app alone for 
   assert.match(map, /return TOOL_PAGE\[p\] \? at\.replace\(\/\[\^\/\]\*\$\/, TOOL_PAGE\[p\]\) : p === 'pvp' \? at \+ '\?tool=pvp' : ''/);
   const own = [['appraisal.html', 'ap'], ['gank.html', 'gank'], ['wormholes.html', 'wh'], ['pi.html', 'pi']];
   assert.deepEqual(JSON.parse(/TOOL_PAGE = (\{[^}]+\})/.exec(map)[1].replace(/(\w+):/g, '"$1":').replace(/'/g, '"')), Object.fromEntries(own.map(([f, k]) => [k, f])));
-  assert.match(map, /if \(!soloTool\) save\('view', curView\);/, 'the other window keeps its own view');
+  assert.match(map, /if \(!soloTool\) save\('view', /, 'the other window keeps its own view');
   for (const [file, tool] of own) {
     const html = read(file);
     assert.ok(html.includes('id="dp" data-tool="' + tool + '"') && html.includes('<!-- head -->'), file);

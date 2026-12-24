@@ -64,7 +64,7 @@ function lazyMarket() {
   const ctx={load:k=>settings[k], sso:()=>({current:()=>({id:7}), has:(scope,id)=>
     granted && scope==='esi-markets.read_character_orders.v1' && id===7}),
     featureScript:()=>{ loads++; return new Promise(resolve=>{ready=resolve;}); },
-    $:()=>({}), t:k=>k, clearTimeout, placePromo:()=>{}, curView:'map'};
+    $:()=>({}), t:k=>k, clearTimeout, placePromo:()=>{}, syncTabs:()=>{}, curView:'map'};
   vm.runInNewContext(part(read('app/map.js'),'  var marketApi,','  function initViews()'),ctx);
   ctx.marketApi={};
   return {ctx,settings,grant:()=>{granted=true;},counts:()=>[loads,starts,opens],

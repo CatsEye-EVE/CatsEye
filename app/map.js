@@ -1102,16 +1102,17 @@
     if (utilOn && entry) {   // an unknown one opens the whole list
       setView('util'); window.WCUtil.go('field', entry[1]); return true;
     }
-    if (utilOn && hash === '#util') { setView('util'); return true; }
-    var tab = /^#(mkt|chain)$/.exec(hash), btn = tab && document.querySelector('.view-tab[data-view="' + tab[1] + '"]');
-    if (btn && !btn.hidden) { setView(tab[1]); return true; }
+    if (utilOn && /^#(util|ind)$/.test(hash)) { openTab(hash.slice(1)); return true; }
+    if (chainOn && hash === '#chain') { setView('chain'); return true; }
+    var market = !$('views').hidden;
+    if (market && hash === '#mkt') { openTab('mkt'); return true; }
     // #mkt=<type id>: an item's market page, as pi.html links it
     var it = /^#mkt=(\d{1,9})$/.exec(hash);
-    if (it && !document.querySelector('.view-tab[data-view="mkt"]').hidden) { setView('mkt', { page: 'i:' + it[1] }); return true; }
-    var utility = /^#utab-(dscan|opi|ap|gank|haul|pi|pvp|act|field|wh)(?:-(st|list|sites|fx|jump))?$/.exec(hash);
+    if (it && market) { setView('mkt', { page: 'i:' + it[1] }); return true; }
+    var utility = /^#utab-(dscan|opi|ap|gank|haul|pi|pvp|act|field|wh|re|ore)(?:-(st|list|sites|fx|jump))?$/.exec(hash);
     if (utilOn && utility && (!utility[2] || utility[1] === 'wh')) {
-      setView('util');
-      window.WCUtil.go(utility[1] === 'wh' && !utility[2] ? 'whhome' : utility[1], utility[2]);
+      if (utility[1] !== 'ap') setView('util');   // the appraisal is a page of the market
+      window.WCUtil.go(utility[1], utility[2]);
       return true;
     }
     // #tool-<card>: one tool of the map, as About and the guide link it
@@ -1123,7 +1124,7 @@
     }
     // #ds=<token> a d-scan, #lc=<token> a local list, #ap=<token> an appraisal, #op=<token> an analysis (app/util.js)
     var lk = utilOn && /^#(ds|lc|ap|op)=/.test(String(hash || '')) ? window.WCUtil.findLink(hash) : null;
-    if (lk) { setView('util'); window.WCUtil.openLink(lk.kind, lk.token); return true; }
+    if (lk) { if (lk.kind !== 'ap') setView('util'); window.WCUtil.openLink(lk.kind, lk.token); return true; }
     // #rp=<system>-<start>-<end> a fight report (app/pvpreport.js)
     if (/^#rp=/.test(String(hash || ''))) {
       var rp = window.WCPvpReport && window.WCPvpReport.readShare(hash);
@@ -6400,6 +6401,7 @@
     var site = !local || /\.github\.io$/.test(location.hostname);   // the public site has a page per language
     a.href = (local ? '' : webBase()) + (site ? 'guide-' + lang + '.html' : 'guide.html?lang=' + lang);
     a.title = t('help');
+    $('helpGuide').href = a.href;
     // footer links (also what search engines follow from the map to the guide and the about page)
     var g = $('guideLink'), ab = $('aboutLink');
     if (g) g.href = a.href;
@@ -6498,16 +6500,8 @@
     if (!A || A.chars().length) return;
     setTimeout(function () { if ($('ssoPop').hidden) $('ssoBtn').click(); }, 0);
   }
-  // header shortcut: straight to the asset page of the market tab (before login that page explains it)
-  function goAssets() {
-    if ($('views').hidden) return;
-    setView('mkt', { page: 'b:assets', sys: 0 });
-    asAskLogin();
-  }
   function initAssets() {
-    $('asGo').hidden = !asReady() || $('views').hidden;
     if (!asReady()) { $('asLayer').hidden = true; return; }
-    $('asGo').addEventListener('click', goAssets);
     window.WCAssets.init({ sso: sso, stations: stations });
     window.WCAssets.on(function () { var x = window.WCAssets.last(); if (state.layers.assets && x !== asSum) asTake(x); });
     if (window.WCSSO) window.WCSSO.on(function () { asSync(); if (state.layers.assets) asLoad(); });
@@ -6515,9 +6509,11 @@
     asLoad();
   }
 
-  // ---------- views: the map, the price tab, the wormhole chain or the utility tab ----------
+  // ---------- views: the map, the market, the wormhole chain or the tool pages (app/util.js) ----------
+  // curView is the section on screen. The four top tabs (owner, 2026-12-25: map, market, industry, tools) follow from it and
+  // its page, see topTab(), so links, the back button and the return from a login open sections as they always did.
   var curView = 'map', utilOn = false, chainOn = false;
-  // ---------- sector activity (app/activity.js): one line over the map on wide screens, a board and a page in Utilities ----------
+  // ---------- sector activity (app/activity.js): one line over the map on wide screens, a board and a page in Tools ----------
   // Nothing of it is read before the map is up; the line's place is kept free from the start, so the map does not move.
   var actP = null, actUp = false, ACT_MS = 10 * 60000;
   function activity() {
@@ -6561,7 +6557,7 @@
     setInterval(actDraw, ACT_MS);
     if (window.matchMedia) window.matchMedia('(min-width: 861px)').addEventListener('change', function () { actPlace(); actDraw(); });
   }
-  // d-scan, local intel and fight analysis move from the side panel to the utility tab
+  // d-scan, local intel and fight analysis move from the side panel to the Tools tab
   function initUtil() {
     if (!window.WCUtil) return;
     utilOn = true;
@@ -6574,9 +6570,10 @@
         setFwView('occ');
         setMode('fw');
       },
-      onPage: function (p) { if (p === 'pvp' && curView === 'util') kmLoad(); },
-      openMap: function (k) {   // a panel of the map or the market, from the first page of the tab
-        if (k === 'mkt') { setView('mkt'); return; }
+      onPage: function (p) { syncTabs(); if (p === 'pvp' && curView === 'util') kmLoad(); },
+      openPrices: function (k) { setView('mkt', { page: 'b:q:' + k }); },   // a material list of the market, in the Industry menu
+      openAppraisal: function () { setView('mkt', { page: 'b:ap' }); },
+      openMap: function (k) {   // a panel of the map, from the Tools tab
         setView('map');
         if (phoneSheet()) setSheet(false);
         showCard(k);
@@ -6628,7 +6625,7 @@
     window.WCChain.on(chainChanged);
     window.WCChain.init({ t: t, lang: function () { return lang; }, nameLang: nl, load: load, save: save, loadScript: loadScript, nav: navLater, sizeName: sizeName, sso: sso,
       openRoom: function () { if (!drawReady) return; setView('map'); window.WCDraw.openRoom(); },
-      openRef: window.WCWhRef ? function (tab, c) { if (!utilOn) return; setView('util'); window.WCWhRef.open(tab, c); window.WCUtil.go('wh'); } : null,
+      openRef: window.WCWhRef ? function (tab, c) { if (!utilOn) return; setView('wh'); window.WCWhRef.open(tab, c); } : null,
       assets: function (id) { var a = asWh.filter(function (x) { return x.id === id; })[0]; return a ? iskB(a.v) : ''; },
       sysInfo: function (id) {
         var i = byId[id];
@@ -6692,9 +6689,11 @@
       view.show();
       if (request.sys != null) view.openAssets(request.sys);
       else view.goPage(request.page);
+      syncTabs();
       placePromo();
     }
     if (marketView) { show(marketView); return; }
+    syncTabs();
     box.textContent = t('mkt.loading');
     loadMarket().then(show, function () {
       if (curView !== 'mkt' || marketTarget !== request) return;
@@ -6728,12 +6727,21 @@
       sysName: function (id) { var i = byId[id]; return i != null ? nm(S[i]) : String(id); },
       regionName: function (id) { var r = regions.filter(function (x) { return x.id === id; })[0]; return r ? nm(r) : String(id); },
       sysRegion: function (id) { var i = byId[id]; return i != null ? nm(regions[S[i].r]) : ''; },
-      restored: bmRestored, heatSrc: heatSrc(), nav: navLater, notify: notify, sso: sso, stations: stations,
+      restored: bmRestored, heatSrc: heatSrc(), nav: navLater, onPage: syncTabs, askLogin: asAskLogin, appraisal: utilOn && (window.WCAppraisal || $('apSource')) ? window.WCUtil.appraisal : null, notify: notify, sso: sso, stations: stations,
       goSys: function (id) { var i = byId[id]; if (i == null) return; setView('map'); centerOn(i, 6); select(i); }
     };
     if (window.WCSSO) window.WCSSO.on(watchOrders);
     watchOrders();
-    document.querySelectorAll('.view-tab').forEach(function (b) { b.addEventListener('click', function () { setView(b.dataset.view); }); });
+    document.querySelectorAll('.view-tab').forEach(function (b) {
+      if (b.dataset.view === 'ind' || b.dataset.view === 'util') b.hidden = !utilOn;
+      b.addEventListener('click', function () { openTab(b.dataset.view); });
+    });
+    $('mapSw').querySelectorAll('button').forEach(function (b) {
+      if (b.dataset.sub === 'chain') b.hidden = !chainOn;
+      if (b.dataset.sub === 'wh') b.hidden = !utilOn || !window.WCWhRef;
+      b.addEventListener('click', function () { setView(b.dataset.sub); });
+    });
+    viewsUp = true;
     setView((soloTool && $('pvpCard') && !$('pvpCard').hidden) || (utilOn && window.WCUtil.came()) ? 'util' : drawReady && window.WCDraw.invited() ? 'map' : load('view', 'map'));   // an invitation shows the room window
     if (soloTool && curView === 'util') {
       window.WCUtil.go(soloTool);
@@ -6744,32 +6752,59 @@
     } else soloTool = '';
   }
   // the banners sit at the bottom of the screen on the map and on narrow screens; on wide screens the market, chain and
-  // utility tabs carry them under their left column (the sections' grid area "ad" in map.css), so the page keeps its height
+  // tool pages carry them under their left column (the sections' grid area "ad" in map.css), so the page keeps its height
   // the element is kept here, so a banner that a section rebuild took out of the page comes back on the next call
   var promoEl = null;
   function placePromo() {
     var p = promoEl || (promoEl = $('promo')), host = curView !== 'map' && tabMode() ? $(curView) : $('app');
     if (p && host && p.parentNode !== host) host.appendChild(p);
   }
+  // the lists of materials the market draws for the Industry tab
+  var PRICES = /^b:q:(min|ice|moon|fuel|gas|pi)$/, viewsUp = false;
+  function pricesOf() { var m = curView === 'mkt' && utilOn && PRICES.exec(marketPage()); return m ? m[1] : ''; }
+  function topTab() { return curView === 'mkt' ? (pricesOf() ? 'ind' : 'mkt') : curView === 'util' ? window.WCUtil.tabOf() : 'map'; }
+  // a press on a top tab: the map tab comes back to the view of it used last (map, chain, wormhole tables), a second press goes
+  // to the map itself; the market keeps its page, unless that is a list of the Industry tab
+  function openTab(v) {
+    if (v === 'map') setView(topTab() === 'map' ? 'map' : load('mapSub', 'map'));
+    else if (v === 'mkt') setView('mkt', PRICES.test(marketPage()) ? { page: 'b:heat' } : undefined);
+    else setView(v);
+    if (v === 'ind' && phoneSheet()) window.WCUtil.openMenu();   // its first page is a tool, so the list shows what else is there
+  }
+  // the tabs, the switch beside them and the left menu follow what is on screen; it is also what the next visit opens
+  function syncTabs() {
+    if (!viewsUp) return;
+    var tab = topTab(), sub = curView === 'util' ? 'wh' : curView, prices = pricesOf();
+    document.querySelectorAll('.view-tab').forEach(function (b) { b.setAttribute('aria-selected', String(b.dataset.view === tab)); });
+    $('mapSw').hidden = tab !== 'map' || !!soloTool || (!chainOn && !utilOn);
+    $('mapSw').querySelectorAll('button').forEach(function (b) { b.setAttribute('aria-pressed', String(tab === 'map' && b.dataset.sub === sub)); });
+    if (tab === 'map') save('mapSub', sub);
+    if (!soloTool) save('view', curView !== 'util' ? curView : tab === 'map' ? 'wh' : tab);
+    var there = !!prices && !!marketView && !!$('mnav');
+    $('mkt').classList.toggle('m-ind', there);
+    if (utilOn) window.WCUtil.rail(tab, prices, $(there ? 'mkt' : 'util'));
+    barSoon();
+  }
+  // v: a section (map, chain, mkt, util), or 'ind' and 'wh', the first page of Industry and the wormhole tables
   function setView(v, target) {
+    var first = v === 'ind' ? 'pi' : v === 'wh' ? 'wh' : '';
+    if (first) v = 'util';
     if (soloTool && v !== 'util') leaveSolo();   // a system, item or map button needs the whole app
     curView = $('views').hidden ? 'map' : v === 'mkt' ? 'mkt' : v === 'util' && utilOn ? 'util' : v === 'chain' && chainOn ? 'chain' : 'map';
-    if (!soloTool) save('view', curView);
     $('app').classList.toggle('v-page', curView !== 'map');
     $('app').classList.toggle('v-mkt', curView === 'mkt');
     $('app').classList.toggle('v-util', curView === 'util');
     $('app').classList.toggle('v-chain', curView === 'chain');
-    document.querySelectorAll('.view-tab').forEach(function (b) { b.setAttribute('aria-selected', String(b.dataset.view === curView)); });
     $('mkt').hidden = curView !== 'mkt';
     $('util').hidden = curView !== 'util';
     $('chain').hidden = curView !== 'chain';
-    pageMode();
-    barSoon();   // the bar holds other controls on each view; a view change neither resizes nor mutates the bar
     if (curView === 'mkt') showMarket(target);
     else { marketTarget = null; if (marketView) marketView.hide(); }
-    if (curView === 'util') window.WCUtil.show();
+    if (curView === 'util') window.WCUtil.show(first);
     if (curView === 'chain') window.WCChain.show();
     else if (chainOn) window.WCChain.hide();
+    syncTabs();
+    pageMode();   // after the switch beside the tabs: it makes the bar of a phone taller
     // after show(): the market and chain tabs fill their section with innerHTML the first time they open, which would
     // take a banner already moved in there out of the page for good (3.14.0: no banners on those tabs, then none on the map)
     placePromo();
@@ -8047,6 +8082,21 @@
       return u && u.toLowerCase().indexOf(('https://github.com/' + repo + '/releases/download/').toLowerCase()) === 0 ? u : null;
     });
   }
+  // the ? button: the guide, and the questions beside it
+  function initHelp() {
+    var btn = $('help'), menu = $('helpMenu');
+    var open = function (on) { menu.hidden = !on; btn.setAttribute('aria-expanded', String(on)); };
+    btn.addEventListener('click', function (e) {
+      if (!utilOn) return;   // without the tool pages it stays a link to the guide
+      e.preventDefault(); open(menu.hidden);
+    });
+    menu.addEventListener('click', function (e) {
+      if (e.target.closest('#helpFaq')) { setView('util'); window.WCUtil.go('field', ''); }
+      if (e.target.closest('a,button')) open(false);
+    });
+    document.addEventListener('click', function (e) { if (!menu.hidden && !e.target.closest('.help-box')) open(false); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !menu.hidden) { open(false); btn.focus(); } });
+  }
   function initDownload() {
     var box = $('dlBox'), btn = $('dlWin'), menu = $('dlMenu'), repo = window.WCLive && window.WCLive.REPO;
     if (!box || isDesktop || onClaude || location.protocol !== 'https:' || !repo) return;
@@ -8259,7 +8309,7 @@
     pop.innerHTML = h + '</dl>';
   }
   // one header window at a time: whichever way one opens, the others close
-  var POPS = [['ssoPop', 'ssoBtn'], ['lookPop', 'look'], ['onlinePop', ''], ['freshPop', ''], ['dlMenu', 'dlWin'], ['drawRoom', '']];
+  var POPS = [['ssoPop', 'ssoBtn'], ['lookPop', 'look'], ['onlinePop', ''], ['freshPop', ''], ['dlMenu', 'dlWin'], ['helpMenu', 'help'], ['drawRoom', '']];
   function initOnePop() {
     if (!window.MutationObserver) return;
     var obs = new MutationObserver(function (list) {
@@ -8543,7 +8593,7 @@
     document.querySelectorAll('[data-tool-page]').forEach(function (btn) {
       btn.addEventListener('click', function () {
         setView('util');
-        window.WCUtil.go(btn.dataset.toolPage === 'wh' ? 'whhome' : btn.dataset.toolPage);
+        window.WCUtil.go(btn.dataset.toolPage);
         var tab = $('utab-' + btn.dataset.toolPage);
         if (tab && document.activeElement !== $('dsIn')) tab.focus();
         if (phoneSheet()) window.scrollTo(0, 0);
@@ -8901,6 +8951,7 @@
     if (state.layers.agents) setTimeout(afEnsure, 2500);   // the saved agent search, drawn without opening its card
     document.querySelectorAll('.brand-mark, .brand-name').forEach(function (el) { el.addEventListener('click', function () { location.reload(); }); });
     initDownload();
+    initHelp();
     initCache();
     initDraw();
     initPromo();

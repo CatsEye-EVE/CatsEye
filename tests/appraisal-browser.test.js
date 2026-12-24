@@ -170,17 +170,19 @@ function parentPage() {
       check(!/undefined|NaN|\{\d\}/.test(d.body.textContent), file + ' text');
     }
 
-    // the full app: menu order, the windows beside it, the tool inside it
+    // the full app: menu order, the windows beside it, the tool inside the market
     await open('/map.html#utab-ap');
     await until(() => q('#apIn'), 'tool in the app');
-    check([...d.querySelectorAll('#utilNav [data-upage]')].map((b) => b.dataset.upage).join() === 'dscan,opi,ap,gank,pvp,wh,pi,haul,act,field', 'menu order');
+    check([...d.querySelectorAll('#utilNav [data-upage]')].map((b) => b.dataset.upage).join() === 'pi,re,ore,haul,opi,dscan,pvp,act,gank,field', 'menu order');
+    check(!q('#mkt').hidden && q('#util').hidden && q('#mktAp #apIn') && w.WCMktView.pageKey() === 'b:ap' && q('[data-view="mkt"]').getAttribute('aria-selected') === 'true', 'the appraisal is a page of the market');
     const base = location.origin + '/';
-    check([...d.querySelectorAll('#utilNav .unav-ext')].map((a) => a.href.replace(base, '')).join() === 'appraisal.html,gank.html,map.html?tool=pvp,wormholes.html,pi.html', 'own windows');
+    check([...d.querySelectorAll('#utilNav .unav-ext')].map((a) => a.href.replace(base, '')).join() === 'pi.html,map.html?tool=pvp,gank.html', 'own windows');
+    check(q('#utilNav .unav-own').href === base + 'wormholes.html', 'own window of the wormhole tables');
     check(q('#apPage').href === base + 'appraisal.html' && !q('#apPage').hidden, 'button on the card');
     put('#apIn', 'Tritanium 3'); q('#apRun').click();
     await until(() => q('[data-apitem]'), 'item link');
     q('[data-apitem]').click();
-    await until(() => !q('#mkt').hidden && q('#util').hidden, 'market page of the item');
+    await until(() => w.WCMktView.pageKey() === 'i:34' && q('#mktAp').hidden && !q('#mmain').hidden, 'market page of the item');
     await open('/map.html' + link.slice(link.indexOf('#')).replace('#', '#ap='));
     await until(() => q('.ap-sum') && sum() === 27, 'link opened in the app');
 

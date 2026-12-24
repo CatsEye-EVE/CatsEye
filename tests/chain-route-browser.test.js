@@ -49,7 +49,7 @@ function fixture() {
         return finish('PASS ' + lang);
       }
       // from the chain's menu: the start, then a goal in New Eden; the chain stays open and says the result
-      q('[data-view="chain"]').click();
+      q('#mapSw [data-sub="chain"]').click();
       await until(() => q('.ch-node[data-s="' + HOME + '"]'), 'board');
       menu(HOME, 'start');
       check(q('#chMsg').textContent === T('hole.setStart', 'Den') && !q('#chMsg [data-route]'), 'message for one end: ' + q('#chMsg').textContent);

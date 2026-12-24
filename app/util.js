@@ -1,5 +1,7 @@
-/* Utility tab: combined D-scan/local intel, fight analysis, the gank check (app/gank.js), the hauling report
-   (app/haul-report.js) and the wormhole reference (app/whref.js). Open a tool explicitly from the rail or a shortcut.
+/* The tool pages of the Tools and Industry tabs, and the wormhole tables of the Map tab: combined D-scan/local intel, fight
+   analysis, the gank check (app/gank.js), the hauling report (app/haul-report.js), PI (app/pi.js), reprocessing and compressed
+   ore (app/appraisal.js, which the Market tab shows too) and the wormhole reference (app/whref.js). One section draws them all;
+   the menu at its left shows the part that belongs to the top tab (app/map.js syncTabs).
    The two windows keep their own code in app/map.js; init() moves their cards into the tab.
    D-scan: the lines copied from the game's directional scanner (type id, name, type, distance, tab separated);
    ships by hull group (data/ships.js), on grid within GRID_KM, groups to watch for, and other objects by type.
@@ -22,9 +24,18 @@
   // distance bands, nearest first; ships without a distance last
   var AU_KM = 149597871, NEAR_KM = 500, BANDS = ['near', 'grid', 'au1', 'au5', 'far', 'unk'];
   function bandOf(km) { return km == null ? 'unk' : km <= NEAR_KM ? 'near' : km <= GRID_KM ? 'grid' : km <= AU_KM ? 'au1' : km <= 5 * AU_KM ? 'au5' : 'far'; }
-  var PAGES = ['act', 'field', 'dscan', 'opi', 'ap', 'pvp', 'gank', 'haul', 'wh', 'whhome', 'pi'];
-  // the tools with a window of their own come first (owner, 5.0.0)
-  var MENU = ['dscan', 'opi', 'ap', 'gank', 'pvp', 'wh', 'pi', 'haul', 'act', 'field'], WH_TABS = ['st', 'list', 'sites', 'fx', 'jump'];
+  var PAGES = ['act', 'field', 'dscan', 'opi', 'pvp', 'gank', 'haul', 'wh', 'pi', 're', 'ore'], WH_TABS = ['st', 'list', 'sites', 'fx', 'jump'];
+  // The left menu by top tab (owner, 2026-12-25): [heading, entries]. '#' is still to come, '=' a price list of the market
+  // (app/mktview.js QUICK), '@' a panel of the map.
+  var RAIL = {
+    ind: [['ind.make', ['#prod', '#react', 'pi']], ['ind.mat', ['re', 'ore']], ['ind.price', ['=min', '=ice', '=moon', '=fuel', '=gas', '=pi']], ['ind.haul', ['haul']]],
+    util: [['util.home.who', ['opi', 'dscan', 'pvp', 'act']], ['util.home.move', ['gank', '@jump', '@measure']], ['util.home.know', ['field']]]
+  };
+  // the top tab a page belongs to; the first page is that of Tools
+  function tabOf(p) {
+    p = p == null ? page : p;
+    return p === 'wh' ? 'map' : p && RAIL.ind.some(function (g) { return g[1].indexOf(p) >= 0; }) ? 'ind' : 'util';
+  }
   var api = null, built = false, page = '', ships = null, shipsReq = null, lastText = '', timer = 0, shared = null;
 
   function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -632,9 +643,9 @@
   function build() {
     var el = $('util'), t = api.t;
     el.innerHTML = '<aside class="util-rail"><button type="button" id="utilMenuToggle" aria-controls="utilNav" aria-expanded="false"></button><nav class="util-nav" id="utilNav"></nav></aside><div class="util-body"><div id="utilSearch" role="search"></div><div class="util-main" id="utilMain">' +
-      '<section class="util-page" data-page="home"><div id="actHome" hidden></div><div id="utilHome"></div></section>' +
+      '<section class="util-page" data-page="home"><div id="utilHome"></div><div id="actHome" hidden></div></section>' +
       '<section class="util-page" data-page="dscan">' + dscanCard() + '</section><section class="util-page" data-page="opi">' + opiCard() + '</section>' +
-      '<section class="util-page" data-page="ap"></section><section class="util-page" data-page="pvp"></section><section class="util-page" data-page="pi"></section><section class="util-page" data-page="gank"></section><section class="util-page" data-page="haul"></section><section class="util-page" data-page="whhome"><div class="card util-own"><h2 id="utilWhTitle" class="util-h"></h2><div id="utilWhList"></div></div></section><section class="util-page" data-page="wh"></section><section class="util-page" data-page="act"></section><section class="util-page" data-page="field"></section></div></div>';
+      '<section class="util-page" data-page="ap"></section><section class="util-page" data-page="pvp"></section><section class="util-page" data-page="pi"></section><section class="util-page" data-page="gank"></section><section class="util-page" data-page="haul"></section><section class="util-page" data-page="wh"></section><section class="util-page" data-page="act"></section><section class="util-page" data-page="field"></section></div></div>';
     api.cards.forEach(function (c) {
       var box = c.page === 'intel' ? $('dsLocal') : el.querySelector('.util-page[data-page="' + c.page + '"]');
       if (box && c.el) { box.appendChild(c.el); c.el.open = true; c.el.classList.add('util-card'); }
@@ -650,12 +661,16 @@
     $('utilHome').addEventListener('click',function(e){
       var b=e.target.closest('[data-home]'), k=b && b.dataset.home;
       if (!k) return;
-      if (k[0]==='@') api.openMap(k.slice(1)); else { go(k==='wh' ? 'whhome' : k, k==='field' ? '' : null); $('utilMain').scrollTop=0; }
+      if (k[0]==='@') api.openMap(k.slice(1)); else { go(k, k==='field' ? '' : null); $('utilMain').scrollTop=0; }
     });
     $('utilNav').addEventListener('keydown',function(e){ if(e.key==='Escape') closeMenu(); });
     $('utilNav').addEventListener('click',function(e){
-      var b=e.target.closest('[data-upage]');
-      if (b) go(b.dataset.upage === 'wh' ? 'whhome' : b.dataset.upage, b.dataset.upage === 'field' ? '' : null);
+      var b=e.target.closest('[data-upage],[data-wh-tab],[data-prices],[data-panel]'), d=b && b.dataset;
+      if (!b) return;
+      if (d.upage) { go(d.upage, d.upage === 'field' ? '' : null); return; }
+      if (d.whTab) { go('wh', d.whTab); return; }
+      closeMenu();
+      if (d.prices) api.openPrices(d.prices); else api.openMap(d.panel);
     });
     // the moved windows stay open: their summary line is the page title here
     el.addEventListener('toggle', function (e) { if (e.target.classList && e.target.classList.contains('util-card') && !e.target.open) e.target.open = true; }, true);
@@ -678,54 +693,44 @@
     // wormhole reference (app/whref.js): its own page, mounted once
     var wr = el.querySelector('.util-page[data-page="wh"]');
     if (root.WCWhRef && wr) root.WCWhRef.mount(wr,api,function(){
-      if (page==='wh') $('utilMain').scrollTop=0;
+      if (page==='wh') { $('utilMain').scrollTop=0; if (api.onPage) api.onPage(page); }
     });
-    if (root.WCWhRef) {
-      var back=document.createElement('button');
-      back.type='button'; back.id='utilWhBack'; back.className='mbtn';
-      back.setAttribute('aria-controls','upage-whhome');
-      back.addEventListener('click',function(){
-        var last=root.WCWhRef.tabKey();
-        go('whhome');
-        var item=$('utilWhList').querySelector('[data-wh-tab="'+last+'"]');
-        if (item) {
-          item.focus({preventScroll:true});
-          item.scrollIntoView({block:'nearest'});
-        }
-      });
-      $('utilWhList').addEventListener('click',function(e){
-        var item=e.target.closest('[data-wh-tab]');
-        if (!item) return;
-        go('wh',item.dataset.whTab);
-        back.focus({preventScroll:true});
-        back.scrollIntoView({block:'nearest'});
-      });
-      wr.prepend(back);
-    }
-    if ($('utilWhBack')) $('utilWhBack').textContent='← '+api.t('util.whBack');
   }
-  // The rail lists tools without categories; individual wormhole tables live in the content pane.
   // the address of the D-scan page (catseye-eve.github.io/d/) when this copy links to it; '' on that page itself
   function dsPage() { return !solo && api.dsPage ? api.dsPage() : ''; }
   function ownPage(p) { return p === 'dscan' ? dsPage() : p === 'opi' ? dsPage() && dsPage() + '#opi' : api.toolPage ? api.toolPage(p) : ''; }
   function navMarkup() {
     var t=api.t, nav=$('utilNav');
-    nav.setAttribute('aria-label',t('view.util'));
-    nav.innerHTML=MENU.map(function(p){
-      var b='<button type="button" class="mnav-btn" id="utab-'+p+'" aria-controls="upage-'+(p==='wh'?'whhome':p)+'" data-upage="'+p+'"'+
-        (pageOk(p)?'':' disabled')+'>'+esc(t(p==='field'?'util.faq':p==='wh'?'util.whReference':'util.'+p))+'</button>';
+    var side=function(text) { return '<span class="ct">'+esc(text)+'</span>'; };
+    function entry(p) {
+      var k=p.slice(1);
+      if (p[0]==='#') return '<button type="button" class="mnav-btn" disabled>'+esc(t('ind.'+k))+side(t('ind.soon'))+'</button>';
+      if (p[0]==='=') return '<button type="button" class="mnav-btn" id="utab-price-'+k+'" data-prices="'+k+'"'+(api.openPrices ? '' : ' disabled')+'>'+esc(t('ind.p.'+k))+'</button>';
+      if (p[0]==='@') return '<button type="button" class="mnav-btn" data-panel="'+k+'"'+(api.openMap ? '' : ' disabled')+'>'+esc(t(k==='jump' ? 'card.jump' : 'card.route'))+side(t('util.onMap'))+'</button>';
+      var b='<button type="button" class="mnav-btn" id="utab-'+p+'" aria-controls="upage-'+(isAp(p) ? 'ap' : p)+'" data-upage="'+p+'"'+(pageOk(p)?'':' disabled')+'>'+esc(pageName(p))+'</button>';
       // a tool's own page beside its menu item, to open on its own and bookmark (owner, 4.7.1 and 5.0.0)
       var own=pageOk(p)?ownPage(p):'', ds=p==='dscan';
-      return own ? '<div class="unav-row">'+b+'<a class="unav-ext" href="'+esc(own)+'" target="_blank" rel="noopener" title="'+esc(t(ds?'dp.openTip':'dp.ownTip'))+'" aria-label="'+esc(ds?t('dp.open'):t('util.'+p)+' · '+t('dp.own'))+'">↗</a></div>' : b;
-    }).join('');
-    $('utilWhTitle').textContent=t('util.whReference');
-    $('utilWhList').innerHTML=WH_TABS.map(function(k){
-      return '<button type="button" class="field-table-link" data-wh-tab="'+k+'" aria-controls="upage-wh">'+esc(t('wr.tab.'+k))+'</button>';
-    }).join('');
+      return own ? '<div class="unav-row">'+b+'<a class="unav-ext" href="'+esc(own)+'" target="_blank" rel="noopener" title="'+esc(t(ds?'dp.openTip':'dp.ownTip'))+'" aria-label="'+esc(ds?t('dp.open'):pageName(p)+' · '+t('dp.own'))+'">↗</a></div>' : b;
+    }
+    var wh=pageOk('wh') ? ownPage('wh') : '';
+    nav.innerHTML=Object.keys(RAIL).map(function(tab) {
+      return '<div class="unav-sec" data-sec="'+tab+'">'+RAIL[tab].map(function(g) { return '<div class="mnav-h">'+esc(t(g[0]))+'</div>'+g[1].map(entry).join(''); }).join('')+'</div>';
+    }).join('')+'<div class="unav-sec" data-sec="map">'+WH_TABS.map(function(k) {
+      return '<button type="button" class="mnav-btn" id="utab-wh-'+k+'" data-wh-tab="'+k+'" aria-controls="upage-wh">'+esc(t('wr.tab.'+k))+'</button>';
+    }).join('')+(wh ? '<a class="mnav-btn unav-own" href="'+esc(wh)+'" target="_blank" rel="noopener" title="'+esc(t('dp.ownTip'))+'">'+esc(t('dp.own'))+' ↗</a>' : '')+'</div>';
   }
-  function syncNav() {
-    var active=$('utab-'+(page==='whhome'?'wh':page));
-    $('utilNav').querySelectorAll('[data-upage]').forEach(function(b) {
+  function pageName(p) { return api.t(p==='field' ? 'util.faq' : p==='wh' ? 'util.whReference' : isAp(p) ? 'ap.tab.'+p : 'util.'+p); }
+  // map.js says which top tab is on; its part of the menu shows, with the entry on screen marked. A price list of the
+  // Industry tab is drawn by the market section, so the menu stands in there meanwhile (host).
+  function rail(tab, prices, host) {
+    if (!built || solo) return;
+    var box=$('utilNav').parentNode, nav=$('utilNav');
+    if (box.parentNode !== host) host.insertBefore(box, host.firstChild);
+    nav.setAttribute('aria-label', api.t(tab==='map' ? 'util.whReference' : 'view.'+tab));
+    nav.dataset.tab=tab;
+    nav.querySelectorAll('.unav-sec').forEach(function(s) { s.hidden=s.dataset.sec!==tab; });
+    var active=$(prices ? 'utab-price-'+prices : page==='wh' ? 'utab-wh-'+(root.WCWhRef && root.WCWhRef.tabKey()) : 'utab-'+page);
+    nav.querySelectorAll('button').forEach(function(b) {
       b.classList.toggle('on',b===active);
       if (b===active) b.setAttribute('aria-current','page'); else b.removeAttribute('aria-current');
     });
@@ -737,6 +742,7 @@
       row.scrollIntoView({block:'nearest'});
     }
   }
+  function openMenu() { $('utilMenuToggle').setAttribute('aria-expanded','true'); }   // phones: the list under the tabs
   function closeMenu() {
     var toggle=$('utilMenuToggle');
     if (toggle.getAttribute('aria-expanded')==='true') {
@@ -746,7 +752,7 @@
   }
   // Pages tags the template's script URL with the same content hash as other scripts.
   // Keep one in-flight load per tool and start price/skill reads only for an open page.
-  var LAZY = { pi: { src: 'piSource', mod: 'WCPI', err: 'pi.loadError' }, ap: { src: 'apSource', mod: 'WCAppraisal', err: 'ap.failed' }, haul: { src: 'haulSource', mod: 'WCHaulReport', err: 'trip.loadError' },
+  var LAZY = { pi: { src: 'piSource', mod: 'WCPI', err: 'pi.loadError' }, ap: { src: 'apSource', mod: 'WCAppraisal', err: 'ap.failed', init: mountAp, show: showAp }, haul: { src: 'haulSource', mod: 'WCHaulReport', err: 'trip.loadError' },
     field: { src: 'fieldSource', mod: 'WCFieldRef', err: 'util.faqError', init: mountFaq, show: showFaq } };
   // the questions: the search box sits above the page; faqAt is the question a link asked for
   var faqAt = null;
@@ -764,7 +770,7 @@
     var box = $('upage-' + p), tool = LAZY[p];
     if (!box || tool.loading) return;
     function mount() {
-      if (page !== p || $('util').hidden) return;
+      if (box.closest('[hidden]')) return;   // left meanwhile
       if (!root[tool.mod]) throw new Error(p);
       if (!tool.ready) { if (tool.init) tool.init(box); else root[tool.mod].init(api, box); tool.ready = true; }
       if (tool.show) tool.show(); else root[tool.mod].show();
@@ -777,6 +783,20 @@
         '</p><button class="mbtn" type="button">' + esc(api.t('room.retry')) + '</button>';
       box.querySelector('button').addEventListener('click', function () { showLazy(p); });
     }).finally(function () { tool.loading = null; });
+  }
+  // ---------- appraisal (app/appraisal.js): one tool, shown by the Market tab, and by Industry as reprocessing and as compressed ore ----------
+  var apMode = 'ap', apToken = '';
+  function isAp(p) { return p === 're' || p === 'ore'; }
+  function mountAp(box) { root.WCAppraisal.init(Object.assign({}, api, { onTab: go }), box); }
+  function showAp() {
+    root.WCAppraisal.show(apMode);
+    if (apToken) { var k = apToken; apToken = ''; root.WCAppraisal.open(k); }
+  }
+  function apTo(host, mode) {
+    var box = $('upage-ap');
+    if (box.parentNode !== host) host.appendChild(box);
+    apMode = mode; box.hidden = false;
+    showLazy('ap');
   }
   // ---------- sector activity (app/activity.js): the board on the first page, and its own page ----------
   function showActivity() {
@@ -858,14 +878,14 @@
 
   // ---------- the first page of the tab: the tools by what somebody wants to do ----------
   // '@' leads to a panel of the map
-  var HOME = [['who', ['dscan', 'opi', 'pvp']], ['move', ['@measure', '@jump', 'gank', 'haul']], ['trade', ['ap', '@mkt', 'pi']], ['know', ['wh', 'field']]];
+  var HOME = [['who', ['opi', 'dscan', 'pvp']], ['move', ['gank', '@jump', '@measure']], ['know', ['field']]];
   function drawHome() {
     var t = api.t;
-    $('utilHome').innerHTML = '<h2 class="uh-h">' + esc(t('util.home')) + '</h2>' + HOME.map(function (g) {
+    $('utilHome').innerHTML = HOME.map(function (g) {
       var l = g[1].filter(function (k) { return k[0] === '@' ? !!api.openMap : pageOk(k); });
       return !l.length ? '' : '<section class="uh-g g-' + g[0] + '"><h3>' + esc(t('util.home.' + g[0])) + '</h3><div class="uh-l">' + l.map(function (k) {
         var id = k.replace('@', 'm.');
-        return '<button type="button" class="uh-c" data-home="' + k + '"><b>' + esc(t(k === '@measure' ? 'card.route' : k === '@jump' ? 'card.jump' : k === '@mkt' ? 'view.mkt' : k === 'field' ? 'util.faq' : k === 'wh' ? 'util.whReference' : 'util.' + k)) + '</b><span>' + esc(t('util.home.' + id)) + '</span></button>';
+        return '<button type="button" class="uh-c" data-home="' + k + '"><b>' + esc(k === '@measure' ? t('card.route') : k === '@jump' ? t('card.jump') : pageName(k)) + '</b><span>' + esc(t('util.home.' + id)) + '</span></button>';
       }).join('') + '</div></section>';
     }).join('');
   }
@@ -874,6 +894,8 @@
     if (solo) { if (p==='opi' || p==='dscan') soloGo(p); return; }   // the D-scan page has these two
     if (p) mountRest();
     if (p==='intel') p='dscan'; // saved local-intel pages and older links
+    if (p==='whhome') p='wh';   // the list of wormhole tables before 5.11.0
+    if (p==='ap') { if (api.openAppraisal) api.openAppraisal(); return; }   // in the Market tab since 5.11.0
     var oldPage = page;
     page = PAGES.indexOf(p) >= 0 && pageOk(p) ? p : '';
     closeMenu();
@@ -881,18 +903,18 @@
     if (page==='field' && leaf!=null) faqAt=leaf;
     if (page==='wh' && leaf) root.WCWhRef.open(leaf,null,code);
     if (oldPage !== page) $('utilMain').scrollTop = 0;
+    var ap = isAp(page) && !$('util').hidden;   // while the Market tab shows the tool, it stays there
+    if (ap && $('upage-ap').parentNode !== $('utilMain')) $('utilMain').appendChild($('upage-ap'));
     document.querySelectorAll('#util .util-page').forEach(function (s) {
-      s.hidden = s.dataset.page !== (page || 'home');
-      s.id = 'upage-' + s.dataset.page;
-      var navId = s.dataset.page==='wh' || s.dataset.page==='whhome' ? 'wh' : s.dataset.page;
-      if (MENU.indexOf(navId)>=0) {
-        s.setAttribute('role','region');
-        s.setAttribute('aria-labelledby','utab-'+navId);
-      }
+      var k = s.dataset.page;
+      s.hidden = k !== (isAp(page) ? 'ap' : page || 'home');
+      s.id = 'upage-' + k;
+      if (k==='home') return;
+      s.setAttribute('role','region');
+      if (k==='wh') s.setAttribute('aria-labelledby','wrH'); else s.setAttribute('aria-labelledby', k==='ap' ? 'apH' : 'utab-'+k);
     });
-    syncNav();
     if (oldPage !== page && page === 'dscan' && $('dsIn') && !matchMedia('(pointer: coarse)').matches) $('dsIn').focus({ preventScroll: true });
-    if (LAZY[page]) showLazy(page);
+    if (ap) apTo($('utilMain'), page); else if (LAZY[page]) showLazy(page);
     if (!page || page === 'act') showActivity();
     if (page === 'opi') showOpi();
     if (page === 'gank' && root.WCGank) root.WCGank.show();
@@ -905,10 +927,10 @@
     if (p === 'act') return !!api.activity;
     if (p === 'opi') return !!api.opi && api.canLocal();
     if (p === 'haul') return !!(root.WCGank && api.trip && (root.WCHaulReport || (api.loadScript && $('haulSource'))));
-    if (p === 'ap') return !!(root.WCMkt && (root.WCAppraisal || (api.loadScript && $('apSource'))));
+    if (isAp(p) || p === 'ap') return !!(root.WCMkt && (root.WCAppraisal || (api.loadScript && $('apSource'))));
     if (p === 'pi') return !!(root.WCPI || (api.loadScript && $('piSource')));
     if (p === 'gank') return !!root.WCGank;
-    if (p === 'wh' || p === 'whhome') return !!root.WCWhRef;
+    if (p === 'wh') return !!root.WCWhRef;
     if (p === 'field') return !!(root.WCFieldRef || (api.loadScript && $('fieldSource')));
     var c = api.cards.filter(function (x) { return x.page === p; })[0];
     return !!(c && c.el && !c.el.hidden);
@@ -920,7 +942,6 @@
       navMarkup();
       $('utilMenuToggle').textContent=t('util.menu');
       $('utilSearch').setAttribute('aria-label',t('util.wikiSearch'));
-      if ($('utilWhBack')) $('utilWhBack').textContent='← '+t('util.whBack');
       drawHome();
     } else soloTabs();
     $('opiH').textContent = t('util.opi');
@@ -991,8 +1012,9 @@
   // Opening either legacy link supersedes any pending paste or link decode.
   function openLink(kind, token) {
     if (kind === 'ap') {   // an appraisal: its page, then the list once the tool is in
+      apToken = token;
       go('ap');
-      return Promise.resolve(LAZY.ap.loading).then(function () { if (page === 'ap' && root.WCAppraisal) return root.WCAppraisal.open(token); });
+      return Promise.resolve();
     }
     if (kind === 'op') {   // the summary of an analysis (app/opshare.js); one that cannot be read is said on its page
       go('opi');
@@ -1028,10 +1050,10 @@
     api.copyLink(btn, url);
     if (msg) msg.textContent = url.length > 1900 ? api.t('share.long', api.num(url.length)) : api.t('share.done');
   }
-  function show() { if (built) { mountRest(); go(came ? page : ''); came = false; } }   // the first page of the tab, or the one a login came back to
+  function show(p) { if (built) { mountRest(); go(came ? page : p || ''); came = false; } }   // a page, the first one of Tools, or the one a login came back to
   function pageKey() { return page; }
 
-  root.WCUtil = { analyse: analyse, tiers: tiers, checkLocal: checkLocal, putBack: putBack, keepText: keepText, came: function () { return came; }, localReady: localReady, askKind: askKind, openText: openText, init: init, show: show, setLang: setLang, go: go, pageKey: pageKey, detectIntel: detectIntel, parse: parse, summarize: summarize, distKm: distKm,
+  root.WCUtil = { analyse: analyse, tiers: tiers, checkLocal: checkLocal, putBack: putBack, keepText: keepText, came: function () { return came; }, localReady: localReady, askKind: askKind, openText: openText, init: init, show: show, tabOf: tabOf, rail: rail, openMenu: openMenu, appraisal: function (host) { apTo(host, 'ap'); }, setLang: setLang, go: go, pageKey: pageKey, detectIntel: detectIntel, parse: parse, summarize: summarize, distKm: distKm,
     initDscan: initDscan, pairShips: pairShips, pack: pack, unpack: unpack, TOKEN_MAX: TOKEN_MAX, packScan: packScan, findLink: findLink, openLink: openLink, linkMade: linkMade, scanPayload: scanPayload, scanRows: scanRows,
     gradeName: gradeName, isNavy: isNavy, metaOf: metaOf, metaTag: metaTag, metaWrap: metaWrap, brkOf: brkOf, brkRank: brkRank };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.WCUtil;

@@ -58,11 +58,11 @@ function fixture(make) {
       document.querySelectorAll('dialog[open]').forEach((d) => d.close());
       document.querySelectorAll('details').forEach((d) => { d.open = true; });
       check(q('#bmList li') && q('#savedRoutes li') && q('#followList .fo-item'), 'bookmarks, routes and tracked names are listed');
-      for (const v of ['mkt', 'util', 'map', 'chain']) {
-        press(q('[data-view="' + v + '"]')); await wait(150);
+      for (const v of ['[data-view="mkt"]', '[data-view="ind"]', '[data-view="util"]', '[data-sub="map"]', '[data-sub="wh"]', '[data-sub="chain"]']) {
+        press(q(v)); await wait(150);
         for (const e of [...document.querySelectorAll('[role="tab"], [data-tool], [data-cf]')]) if (e.offsetParent) { press(e); await wait(10); }
       }
-      press(q('[data-view="chain"]'));
+      press(q('[data-sub="chain"]'));
       await until(() => document.querySelectorAll('.ch-node').length === 2, 'the stored chain');
       press(q('#chShare'));
       const room = make(X, Date.now()).chain;

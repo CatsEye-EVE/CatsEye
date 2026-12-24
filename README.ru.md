@@ -58,7 +58,7 @@
 
 ### Инструменты и настройки
 
-- **[Утилиты](https://catseye-eve.github.io/CatsEye/guide-ru.html#start)**: [оценка предметов](https://catseye-eve.github.io/CatsEye/guide-ru.html#ap), калькулятор риска ганка, [отчёт о перевозке](https://catseye-eve.github.io/CatsEye/guide-ru.html#trip), справочник по червоточинам, доход с ПИ и частые вопросы на одной вкладке. Проверка ганка оценивает фит от «Минимальная выгода» до «Лакомая добыча».
+- **[Промышленность и инструменты](https://catseye-eve.github.io/CatsEye/guide-ru.html#start)**: доход с ПИ, переработка, сжатая руда, цены материалов и [отчёт о перевозке](https://catseye-eve.github.io/CatsEye/guide-ru.html#trip) на вкладке «Промышленность»; разведка, калькулятор риска ганка и частые вопросы на вкладке «Инструменты». [Оценка предметов](https://catseye-eve.github.io/CatsEye/guide-ru.html#ap) — на вкладке «Рынок», таблицы червоточин — на вкладке «Карта». Проверка ганка оценивает фит от «Минимальная выгода» до «Лакомая добыча».
 - **[Настройка под себя](https://catseye-eve.github.io/CatsEye/guide-ru.html#save)**: готовые наборы карты для перевозок, PvP, капиталов, вормхолов, производства и торговли, лимит 30 или 15 FPS для нескольких клиентов и выбор между устройством и [Discord](https://catseye-eve.github.io/CatsEye/guide-ru.html#discord) для каждого вида оповещений.
 
 <p><img src="assets/guide/route-en.webp" width="260" alt="Маршрут из Jita в Amamake в обход лоусека повстанцев"> <img src="assets/guide/kills-en.webp" width="260" alt="Когда в системе случаются киллы"> <img src="assets/guide/market-en.webp" width="260" alt="Пять торговых хабов рядом"></p>
