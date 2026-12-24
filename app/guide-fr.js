@@ -236,8 +236,8 @@
         'Dans <b>Marché</b> → <b>Estimation</b>, collez une liste copiée de l’inventaire, d’un scan de cargaison ou d’un fit, ou écrivez-la, par exemple <b>Tritanium 1000</b>. Les lignes non reconnues sont affichées à part et exclues du total.',
         'Choisissez Jita, Amarr, Dodixie, Rens, Hek ou les ordres fixes des PNJ, puis l’achat, le prix médian ou la vente. Avec la <b>Moyenne des 5 % les meilleurs</b>, un seul petit ordre ne déplace pas le prix. <b>Pourcentage, note, regroupement</b> permet de fixer une part, comme 90 %, et d’écrire une note.',
         'Le tableau affiche la quantité, le volume, l’achat, la vente et la variation du prix sur 30 jours. Les ordres d’achat d’autres systèmes comptent si leur portée atteint le hub. Cliquez sur un en-tête pour trier.',
-        '<b>Retraitement</b> montre les matériaux obtenus avec votre rendement et leur valeur, comparés à la vente en l’état.',
-        '<b>Minerai compressé</b> cherche le mélange de minerai compressé le moins cher qui donne les minéraux de la liste. Choisissez les types de minerai, votre rendement et le coût du transport.',
+        '<b>Retraitement</b> montre les matériaux obtenus avec votre rendement et leur valeur, comparés à la vente en l’état. <b>Retraitement</b>, dans l’onglet <b>Industrie</b>, indique pour chaque objet ce qui rapporte le plus, avec l’installation, sa taxe et vos compétences.',
+        '<b>Minerai compressé</b> cherche le mélange de minerai compressé le moins cher qui donne les minéraux de la liste. Choisissez les types de minerai, votre rendement et le coût du transport. Dans l’onglet <b>Industrie</b>, il suffit d’indiquer les minéraux voulus : l’économie par rapport à l’achat direct s’affiche d’abord.',
         '<b>Copier le lien</b> met dans le lien la liste et ses prix à cet instant. Le destinataire voit le même total ; <b>Modifier et réestimer</b> le recalcule aux prix actuels.'
       ],
       img: ['ap'],

@@ -8,6 +8,7 @@ WC_REPROC {v, sde,
   m: {typeId: [units per batch, kind, material, quantity, material, quantity, ...]}   kind 0 scrap, 1 ore, ice and moon
      ore, 2 compressed gas (a batch gives the gas itself),
   o: [[compressed ore typeId, class index, grade]]   class: CLASSES below; grade 0, 5, 10, 15: yield over the plain ore,
+  s: {skill typeId: [ore typeIds]}   the processing skill that raises an ore's yield (dogma attribute 790),
   j: {hub systemId: {systemId: jumps}}   systems of the hub's own region, for the range of buy orders}
 """
 import argparse
@@ -29,6 +30,7 @@ GROUPS = {**dict.fromkeys(['Arkonor', 'Bistot', 'Kernite', 'Spodumain', 'Mercoxi
           'Bezdnacine': 'trig', 'Rakovene': 'trig', 'Talassonite': 'trig',
           'Ubiquitous Moon Asteroids': 'r4', 'Common Moon Asteroids': 'r8', 'Uncommon Moon Asteroids': 'r16',
           'Rare Moon Asteroids': 'r32', 'Exceptional Moon Asteroids': 'r64', 'Ice': 'ice'}
+ORE_SKILL = 790   # dogma attribute reprocessingSkillType
 ASTEROID, GAS = 25, 4168   # category Asteroid, group Compressed Gas
 
 
@@ -85,7 +87,13 @@ def build(zf):
             cls = GROUPS.get(groups[g]['name']['en'], 'other')
             grade = 0 if cls == 'ice' else max([0] + [x for x in (5, 10, 15) if x <= more + 1.5])
             o.append([t, CLASSES.index(cls), grade])
-    return {'v': 1, 'sde': '%04d-%02d-%02d' % zf.getinfo('types.jsonl').date_time[:3], 'm': m, 'o': sorted(o), 'j': jumps()}
+    skill = collections.defaultdict(list)
+    for d in jl(zf, 'typeDogma.jsonl'):
+        if d['_key'] in m and m[d['_key']][1] == 1:
+            for a in d.get('dogmaAttributes', []):
+                if a['attributeID'] == ORE_SKILL:
+                    skill[int(a['value'])].append(d['_key'])
+    return {'v': 1, 'sde': '%04d-%02d-%02d' % zf.getinfo('types.jsonl').date_time[:3], 'm': m, 'o': sorted(o), 's': {k: sorted(v) for k, v in sorted(skill.items())}, 'j': jumps()}
 
 
 def main():
@@ -94,7 +102,7 @@ def main():
     a = ap.parse_args()
     with zipfile.ZipFile(a.sde) as zf:
         d = build(zf)
-    assert len(d['m']) > 5000 and len(d['o']) > 100 and all(len(x) > 50 for x in d['j'].values()), 'static data looks wrong'
+    assert len(d['m']) > 5000 and len(d['o']) > 100 and len(d['s']) > 10 and all(len(x) > 50 for x in d['j'].values()), 'static data looks wrong'
     assert d['j'][30000142].get(30000144) == 1, 'jumps look wrong'   # Jita, Perimeter
     path = ROOT / 'data' / 'reproc.js'
     path.write_text('window.WC_REPROC=' + json.dumps(d, separators=(',', ':')) + ';\n', encoding='utf-8')

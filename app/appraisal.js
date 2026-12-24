@@ -1,6 +1,6 @@
 /* Appraisal (Market tab, and its own page catseye-eve.github.io/a/): paste a list of items, see what it is worth at a
-   hub, what it reprocesses into, and the cheapest compressed ore that gives the minerals on it. The Industry tab opens the
-   same tool on the last two (show('re'), show('ore')); the list pasted is shared between them.
+   hub, what it reprocesses into, and the cheapest compressed ore that gives the minerals on it. The Industry tab has pages of
+   its own for the last two (app/refine.js), which use the arithmetic and the prices here.
    Prices: Fuzzwork's hub summaries first, then the public ESI order books of the most valuable lines, which add the
    buy orders placed in other systems whose range reaches the hub. NPC prices come from data/npc.js, materials from
    data/reproc.js. Lists, notes and prices stay on this device; a link carries them itself (WCUtil.pack).
@@ -146,15 +146,15 @@
   }
 
   // ---------- reprocessing ----------
-  // D: data/reproc.js. eff: {ore, gas, scrap}. What cannot be reprocessed, and units short of a batch, stay as they are.
+  // D: data/reproc.js. eff: {ore, gas, scrap}, or of(type, kind) for a yield of each item's own. What cannot be reprocessed, and units short of a batch, stay as they are.
   function reprocess(rows, D, eff) {
     var out = {}, order = [], kept = [], rate = [eff.scrap, eff.ore, eff.gas];
     var add = function (type, n) { if (!(n > 0)) return; if (out[type] == null) { out[type] = 0; order.push(+type); } out[type] += n; };
     merge(rows).forEach(function (r) {
       var m = D.m[r.type];
       if (!m) { add(r.type, r.n); kept.push(r.type); return; }
-      var batches = Math.floor(r.n / m[0]);
-      for (var k = 2; k < m.length; k += 2) add(m[k], Math.floor(batches * m[k + 1] * rate[m[1]] + 1e-6));
+      var batches = Math.floor(r.n / m[0]), y = eff.of ? eff.of(r.type, m[1]) : rate[m[1]];
+      for (var k = 2; k < m.length; k += 2) add(m[k], Math.floor(batches * m[k + 1] * y + 1e-6));
       add(r.type, r.n - batches * m[0]);
     });
     return { rows: order.map(function (t) { return { type: t, n: out[t] }; }), kept: kept };
@@ -191,7 +191,7 @@
     }
     return null;
   }
-  // rows: the list; D: data/reproc.js; opt: {eff, classes: [index], grades: [0, 5, 10, 15], minerals: may buy the minerals
+  // rows: the list; D: data/reproc.js; opt: {eff: one yield or eff(type), fee(type): tax in ISK on reprocessing one lot, classes: [index], grades: [0, 5, 10, 15], minerals: may buy the minerals
   // themselves, cost(type) -> ISK per unit or null, vol(type) -> m3, ship: ISK per m3, coll: share of the cost}
   // -> {buy: [{type, n}], over: [{type, n}], ignored: [{type, n}], unmet: [type]}
   function plan(rows, D, opt) {
@@ -202,9 +202,9 @@
       if (opt.classes.indexOf(o[1]) < 0 || opt.grades.indexOf(o[2]) < 0) return;
       var u = opt.cost(o[0]);
       if (!(u > 0)) return;
-      var give = {};
-      for (k = 2; k < m.length; k += 2) { give[m[k]] = m[k + 1] * opt.eff; made[m[k]] = 1; }
-      list.push({ type: o[0], lot: m[0], give: give, isk: u });
+      var give = {}, y = typeof opt.eff === 'function' ? opt.eff(o[0]) : opt.eff;
+      for (k = 2; k < m.length; k += 2) { give[m[k]] = m[k + 1] * y; made[m[k]] = 1; }
+      list.push({ type: o[0], lot: m[0], give: give, isk: u, fee: opt.fee ? opt.fee(o[0]) : 0 });
     });
     var need = [], ignored = [], unmet = [];
     merge(rows).forEach(function (r) {
@@ -216,13 +216,18 @@
     var out = { buy: [], over: [], ignored: ignored, unmet: unmet };
     if (!need.length) return out;
     list = list.filter(function (x) { return need.some(function (r) { return x.give[r.type] > 0; }); });
-    list.forEach(function (x) { x.lotIsk = x.lot * (x.isk * (1 + (opt.coll || 0)) + (opt.ship || 0) * (opt.vol(x.type) || 0)); });
+    list.forEach(function (x) { x.lotIsk = x.lot * (x.isk * (1 + (opt.coll || 0)) + (opt.ship || 0) * (opt.vol(x.type) || 0)) + (x.fee || 0); });
     var x = cheapest(need.map(function (r) { return list.map(function (o) { return (o.give[r.type] || 0) / r.n; }); }), need.map(function () { return 1; }),
       list.map(function (o) { return o.lotIsk; }));
     if (!x) { out.unmet = unmet.concat(need.map(function (r) { return r.type; })); return out; }
     var used = list.map(function (o, i) { return { o: o, k: Math.ceil(x[i] - 1e-7) }; }).filter(function (u) { return u.k > 0; });
-    var got = function (type) { return Math.floor(used.reduce(function (s, u) { return s + (u.o.give[type] || 0) * u.k; }, 0) + 1e-6); };
-    var enough = function () { return need.every(function (r) { return got(r.type) >= r.n; }); };
+    // the game rounds down for each ore on its own
+    var got = function (type) { return used.reduce(function (s, u) { return s + Math.floor((u.o.give[type] || 0) * u.k + 1e-6); }, 0); };
+    var lacks = function (r) { return got(r.type) < r.n; }, enough = function () { return !need.some(lacks); };
+    // that rounding can leave a mineral a few units short: another batch of the ore that gives it for the least
+    for (var miss, turn = 0; (miss = need.filter(lacks)[0]) && turn < 1000; turn++) {
+      used.filter(function (u) { return u.o.give[miss.type] > 0; }).sort(function (a, b) { return a.o.lotIsk / a.o.give[miss.type] - b.o.lotIsk / b.o.give[miss.type]; })[0].k++;
+    }
     // whole batches round up; take back what is not needed, dearest first
     used.sort(function (a, b) { return b.o.lotIsk - a.o.lotIsk; }).forEach(function (u) {
       while (u.k > 0) { u.k--; if (!enough()) { u.k++; break; } }
@@ -263,7 +268,7 @@
   function share(v, def) { v = +v; return finite(v) && v > 0 && v <= 1 ? v : def; }
 
   // ---------- page ----------
-  var api = null, el = null, cfg = null, cur = null, job = 0, busy = '', note = '', names = null, namesFor = '', tab = 'list', mode = 'ap', single = false, sort = { k: '', dir: 1 };
+  var api = null, el = null, cfg = null, cur = null, job = 0, busy = '', note = '', names = null, namesFor = '', tab = 'list', single = false, sort = { k: '', dir: 1 };
   var linkNote = '', held = false, re = null, ore = null, oreTab = 'buy', oreJob = 0, reJob = 0;
   function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function $(id) { return document.getElementById(id); }
@@ -320,7 +325,7 @@
       return Mkt.orders(all || h.region, type, { background: true }).then(function (rows) { return bookOf(rows, all ? null : h, D.j[h.system]); });
     });
   }
-  // summaries, then books and 30-day trends for the most valuable lines. step() after each change; alive() ends the job
+  // summaries, then books and 30-day trends (into.trends) for the most valuable lines. step() after each change; alive() ends the job
   function price(market, rows, into, alive, step) {
     var types = merge(rows).map(function (r) { return r.type; });
     return summary(market, types).then(function (q) {
@@ -334,11 +339,67 @@
       var top = types.slice().sort(function (a, b) { return worth[b] - worth[a]; }).slice(0, BOOKS_MAX);
       into.books = { done: 0, all: top.length, failed: 0, of: types.length };
       return Promise.all(top.map(function (type) {
-        var hist = root.WCMkt.historyAt(root.WCMkt.hub(market), type, { background: true }).then(function (h) { if (alive()) { into.trends[type] = trend(h); step(); } }, function () { /* no trend */ });
+        var hist = into.trends && root.WCMkt.historyAt(root.WCMkt.hub(market), type, { background: true }).then(function (h) { if (alive()) { into.trends[type] = trend(h); step(); } }, function () { /* no trend */ });
         var b = book(market, type).then(function (x) { if (alive() && (x.buy || x.sell)) into.quotes[type] = x; }, function () { into.books.failed++; })
           .then(function () { into.books.done++; if (alive()) step(); });
         return Promise.all([hist, b]);
       }));
+    });
+  }
+
+  // the cheapest compressed ore for the rows, at what the sell orders really cost. o: {eff, fee, classes, grades, minerals} as for
+  // plan(), pay: PAY, ship: ISK per m3, coll: %. -> {buy, over, ignored, unmet, short: [type nobody sells enough of], isk, ship,
+  // coll, tax, all, m3, quotes, market, direct: the same for buying the minerals themselves, or null}; null when alive() ended it
+  function findOre(list, market, o, alive) {
+    var books = {};
+    return materials().then(function (D) {
+      var rows = merge(list), types = D.o.map(function (x) { return x[0]; }), made = {};
+      D.o.forEach(function (x) { for (var m = D.m[x[0]], k = 2; k < m.length; k += 2) made[m[k]] = 1; });
+      return summary(market, types.concat(Object.keys(made).map(Number), rows.map(function (r) { return r.type; }))).then(function (q) {
+        var paid = {}, best = null;
+        // what the units bought last time really cost out of the sell orders; the best price until then
+        var cost = function (type) { return o.pay !== 'fill' ? unit(q[type], o.pay, 'now') : paid[type] || unit(q[type], 'sell', 'now'); };
+        var opt = { eff: o.eff, fee: o.fee, classes: o.classes, grades: o.grades, minerals: o.minerals, cost: cost, vol: volume, ship: o.ship, coll: o.coll / 100 };
+        var bill = function (buy) {
+          var r = { isk: 0, m3: 0, tax: 0, short: [] };
+          buy.forEach(function (x) {
+            var f = o.pay === 'fill' && books[x.type] ? fill(books[x.type].sells, x.n) : { isk: cost(x.type) * x.n, short: 0 };
+            r.isk += f.isk; r.m3 += (volume(x.type) || 0) * x.n;
+            if (o.fee && D.m[x.type]) r.tax += o.fee(x.type) * x.n / D.m[x.type][0];
+            if (f.short > 0) r.short.push(x.type);
+          });
+          r.ship = r.m3 * o.ship; r.coll = r.isk * o.coll / 100; r.all = r.isk + r.ship + r.coll + r.tax;
+          return r;
+        };
+        var read = function (buy) {
+          return Promise.all(buy.filter(function (x) { return !books[x.type]; }).map(function (x) {
+            return book(market, x.type).then(function (b) { books[x.type] = b; }, function () { /* the summary price stays */ });
+          }));
+        };
+        var round = function (left) {
+          var p = plan(rows, D, opt);
+          if (o.pay !== 'fill') { best = { p: p, b: bill(p.buy) }; return null; }
+          return read(p.buy).then(function () {
+            if (!alive()) return null;
+            var b = bill(p.buy), better = !best || b.short.length < best.b.short.length || (b.short.length === best.b.short.length && b.all < best.b.all - 0.01), moved = false;
+            if (better) best = { p: p, b: b };
+            p.buy.forEach(function (x) {
+              if (!books[x.type]) return;
+              var f = fill(books[x.type].sells, x.n), got = x.n - f.short, u = f.short ? (got > 0 ? f.isk / got : unit(q[x.type], 'sell', 'now') || 1) * (1 + 10 * f.short / x.n) : f.isk / x.n;
+              if (Math.abs(u / cost(x.type) - 1) > 1e-4) moved = true;
+              paid[x.type] = u;
+            });
+            return moved && left > 0 ? round(left - 1) : null;
+          });
+        };
+        var want = rows.filter(function (r) { return made[r.type]; });
+        return Promise.resolve(round(6)).then(function () { return alive() && o.pay === 'fill' ? read(want) : null; }).then(function () {
+          if (!alive()) return null;
+          var p = best.p, b = best.b, known = want.length && want.every(function (r) { return cost(r.type) > 0; });
+          return { buy: p.buy, over: p.over, ignored: p.ignored, unmet: p.unmet, short: b.short, isk: b.isk, ship: b.ship, coll: b.coll, tax: b.tax, all: b.all, m3: b.m3, quotes: q, market: market,
+            direct: known ? bill(want) : null };
+        });
+      });
     });
   }
 
@@ -376,15 +437,15 @@
   function texts() {
     el.querySelectorAll('[data-ap]').forEach(function (n) { n.textContent = t(n.dataset.ap); });
     $('apHub').querySelectorAll('option').forEach(function (o) { o.textContent = o.value === 'npc' ? t('ap.npc') : marketName(o.value); });
-    var name = t(mode === 'ap' ? 'util.ap' : 'ap.tab.' + mode);
-    $('apH').textContent = name; $('apRun').textContent = t(mode === 're' ? 'ap.tab.re' : mode === 'ore' ? 'ap.oreRun' : 'ap.run');
+    var name = t('util.ap');
+    $('apH').textContent = name; $('apRun').textContent = t('ap.run');
     $('apIn').placeholder = t('ap.ph'); $('apIn').setAttribute('aria-label', name); $('apRange').setAttribute('aria-label', t('ap.pct'));
     var page = api.toolPage ? api.toolPage('ap') : '';
     $('apPage').hidden = !page;
     if (page) { $('apPage').href = page; $('apPage').textContent = t('dp.own') + ' ↗'; $('apPage').title = t('dp.ownTip'); }
     about();
   }
-  function about() { $('apWhat').textContent = (mode === 'ore' ? t('ap.oreWhat') + ' ' : '') + (cfg.hub === 'npc' ? t('ap.aboutNpc') : t('ap.about', marketName(cfg.hub))); }
+  function about() { $('apWhat').textContent = (cfg.hub === 'npc' ? t('ap.aboutNpc') : t('ap.about', marketName(cfg.hub))); }
   function fillIn() {
     $('apKind').value = cfg.kind; $('apHub').value = cfg.hub; $('apSide').value = cfg.side; $('apWay').value = cfg.way;
     $('apPct').value = String(cfg.pct); $('apRange').value = String(cfg.pct); $('apMerge').checked = cfg.merge;
@@ -482,7 +543,7 @@
     if (!ore.buy.length) return h + '<p class="note">' + esc(t('ap.oreNone')) + '</p>' + (ore.ignored.length ? '<p class="note">' + esc(t('ap.oreIgnored') + ': ' + list(ore.ignored.map(function (r) { return r.type; }))) + '</p>' : '');
     var sum = function (rows) { return totals(rows, ore.quotes, 'now', volume).sell.isk; };
     h += dl([[t('ap.oreCost'), isk(ore.isk) + ' ISK'], [t('ap.oreShip'), isk(ore.ship) + ' ISK'], cfg.coll ? [t('ap.coll'), isk(ore.coll) + ' ISK'] : null, [t('ap.oreTotal'), isk(ore.isk + ore.ship + ore.coll) + ' ISK'],
-      ore.direct == null ? null : [t('ap.oreDirect'), isk(ore.direct) + ' ISK'], [t('ap.volume'), nf(ore.m3, 2) + ' m³'], [t('ap.pricedAt'), marketName(ore.market)]]);
+      ore.direct == null ? null : [t('ap.oreDirect'), isk(ore.direct.all) + ' ISK'], [t('ap.volume'), nf(ore.m3, 2) + ' m³'], [t('ap.pricedAt'), marketName(ore.market)]]);
     var T = [['buy', ore.buy, isk(ore.isk)], ['over', ore.over, isk(sum(ore.over))], ['ignored', ore.ignored, isk(sum(ore.ignored))]];
     h += '<div class="mtabs" role="tablist">' + T.map(function (x) { return '<button type="button" role="tab" data-apore="' + x[0] + '" aria-selected="' + (oreTab === x[0]) + '">' + esc(t('ap.ore.' + x[0])) + '<span class="ct">' + esc(x[2]) + '</span></button>'; }).join('') + '</div>';
     var rows = T.filter(function (x) { return x[0] === oreTab; })[0][1];
@@ -533,7 +594,7 @@
       cur = { at: Date.now(), hub: cfg.hub, kind: cfg.kind, side: cfg.side, way: cfg.way, pct: cfg.pct, note: $('apNote').value.trim().slice(0, NOTE_MAX), merge: cfg.merge, rows: p.rows, fails: p.fails, quotes: {}, trends: {} };
       busy = 'price'; paint();
       return price(cur.hub, cur.rows, cur, function () { return id === job; }, function () { busy = ''; later(); })
-        .then(function () { if (id === job) { busy = ''; later(); if (tab === 're') runRe(); else if (tab === 'ore' && mode === 'ore') runOre(); } });
+        .then(function () { if (id === job) { busy = ''; later(); if (tab === 're') runRe(); } });
     }).catch(function () { if (id === job) { busy = ''; say('ap.failed'); paint(); } });
   }
   function open(token) {
@@ -556,52 +617,10 @@
   }
   function runOre() {
     if (!cur) return;
-    var id = ++oreJob, c = cur, market = c.hub === 'npc' ? 'jita' : c.hub, books = {}, alive = function () { return id === oreJob && c === cur; };
+    var id = ++oreJob, c = cur, market = c.hub === 'npc' ? 'jita' : c.hub, alive = function () { return id === oreJob && c === cur; };
     ore = { busy: true }; oreTab = 'buy'; paint();
-    materials().then(function (D) {
-      var rows = merge(c.rows), types = D.o.map(function (o) { return o[0]; }), made = {};
-      D.o.forEach(function (o) { for (var m = D.m[o[0]], k = 2; k < m.length; k += 2) made[m[k]] = 1; });
-      return summary(market, types.concat(Object.keys(made).map(Number), rows.map(function (r) { return r.type; }))).then(function (q) {
-        var paid = {}, best = null;
-        // what the units bought last time really cost out of the sell orders; the best price until then
-        var cost = function (type) { return cfg.pay !== 'fill' ? unit(q[type], cfg.pay, 'now') : paid[type] || unit(q[type], 'sell', 'now'); };
-        var opt = { eff: cfg.ore, classes: cfg.cls, grades: cfg.grd, minerals: cfg.min, cost: cost, vol: volume, ship: cfg.ship, coll: cfg.coll / 100 };
-        var bill = function (p) {
-          var r = { isk: 0, m3: 0, short: [] };
-          p.buy.forEach(function (x) {
-            var f = cfg.pay === 'fill' && books[x.type] ? fill(books[x.type].sells, x.n) : { isk: cost(x.type) * x.n, short: 0 };
-            r.isk += f.isk; r.m3 += (volume(x.type) || 0) * x.n;
-            if (f.short > 0) r.short.push(x.type);
-          });
-          r.ship = r.m3 * cfg.ship; r.coll = r.isk * cfg.coll / 100; r.all = r.isk + r.ship + r.coll;
-          return r;
-        };
-        var round = function (left) {
-          var p = plan(rows, D, opt);
-          if (cfg.pay !== 'fill') { best = { p: p, b: bill(p) }; return null; }
-          return Promise.all(p.buy.filter(function (x) { return !books[x.type]; }).map(function (x) {
-            return book(market, x.type).then(function (b) { books[x.type] = b; }, function () { /* the summary price stays */ });
-          })).then(function () {
-            if (!alive()) return null;
-            var b = bill(p), better = !best || b.short.length < best.b.short.length || (b.short.length === best.b.short.length && b.all < best.b.all - 0.01), moved = false;
-            if (better) best = { p: p, b: b };
-            p.buy.forEach(function (x) {
-              if (!books[x.type]) return;
-              var f = fill(books[x.type].sells, x.n), got = x.n - f.short, u = f.short ? (got > 0 ? f.isk / got : unit(q[x.type], 'sell', 'now') || 1) * (1 + 10 * f.short / x.n) : f.isk / x.n;
-              if (Math.abs(u / cost(x.type) - 1) > 1e-4) moved = true;
-              paid[x.type] = u;
-            });
-            return moved && left > 0 ? round(left - 1) : null;
-          });
-        };
-        return Promise.resolve(round(6)).then(function () {
-          if (!alive()) return;
-          var p = best.p, b = best.b, want = rows.filter(function (r) { return made[r.type]; }), raw = totals(want, q, 'now', volume).sell;
-          ore = { buy: p.buy, over: p.over, ignored: p.ignored, unmet: p.unmet, short: b.short, isk: b.isk, ship: b.ship, coll: b.coll, m3: b.m3, quotes: q, market: market,
-            direct: want.length && !raw.missing.length ? raw.isk : null };
-          later();
-        });
-      });
+    findOre(c.rows, market, { eff: cfg.ore, classes: cfg.cls, grades: cfg.grd, minerals: cfg.min, pay: cfg.pay, ship: cfg.ship, coll: cfg.coll }, alive).then(function (x) {
+      if (x && alive()) { ore = x; later(); }
     }).catch(function () { if (alive()) { ore = { err: true }; paint(); } });
   }
 
@@ -661,9 +680,7 @@
     $('apOut').addEventListener('click', function (e) {
       var b = e.target.closest('button'), d = b && b.dataset;
       if (!b || !cur) return;
-      // in Industry the two are pages of their own: the menu beside them moves along
-      if (d.aptab && api.onTab && mode !== 'ap' && d.aptab !== 'list' && d.aptab !== mode) { sort = { k: '', dir: 1 }; api.onTab(d.aptab); }
-      else if (d.aptab) { tab = d.aptab; sort = { k: '', dir: 1 }; if (tab === 're' && !re) runRe(); else paint(); }
+      if (d.aptab) { tab = d.aptab; sort = { k: '', dir: 1 }; if (tab === 're' && !re) runRe(); else paint(); }
       else if (d.apsort) { sort = { k: d.apsort, dir: sort.k === d.apsort ? -sort.dir : d.apsort === 'item' ? 1 : -1 }; paint(); }
       else if (d.apunit) { single = d.apunit === '1'; paint(); }
       else if (d.apcopy) copy(b, copyRows(d.apcopy));
@@ -697,20 +714,12 @@
     texts(); if (note) say(note);
     if (cur) items().then(function () { paint(); }, function () { paint(); }); else paint();
   }
-  // m: 'ap' the appraisal, 're' reprocessing, 'ore' compressed ore; without one it stays as it is
-  function show(m) {
-    if (!el) return;
-    if (m && m !== mode) {
-      mode = m; tab = m === 'ap' ? 'list' : m;
-      texts();
-      if (cur && !busy && tab === 're' && !re) { runRe(); return; }
-      if (cur && !busy && tab === 'ore' && !ore) { runOre(); return; }
-    }
-    paint();
-  }
+  function show() { if (el) paint(); }
+  // app/refine.js uses the names, prices and searches here without the page
+  function use(a) { if (!api) api = a; }
 
   var pub = { count: count, parse: parse, merge: merge, best5: best5, reaches: reaches, bookOf: bookOf, fill: fill, unit: unit, totals: totals, trend: trend, reprocess: reprocess, cheapest: cheapest, plan: plan,
-    payload: payload, fromPayload: fromPayload, YIELD: YIELD, CLASSES: CLASSES, MARKETS: MARKETS, init: init, show: show, setLang: setLang, open: open, reload: function () { if (el) { loadCfg(); setLang(); } } };
+    payload: payload, fromPayload: fromPayload, YIELD: YIELD, CLASSES: CLASSES, MARKETS: MARKETS, init: init, show: show, setLang: setLang, open: open, PAY: PAY, GRADES: GRADES, HUBS: Object.keys(HUBS), use: use, items: items, lookup: lookup, typeName: typeName, volume: volume, materials: materials, price: price, findOre: findOre, marketName: marketName, isk: isk, nf: nf, pct: pct, reload: function () { if (el) { loadCfg(); setLang(); } } };
   if (typeof module !== 'undefined' && module.exports) module.exports = pub;
   root.WCAppraisal = pub;
 }(typeof window !== 'undefined' ? window : globalThis));

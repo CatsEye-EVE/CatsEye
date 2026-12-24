@@ -72,6 +72,7 @@ on:
       - 'app/gank.js'
       - 'app/haul-report.js'
       - 'app/appraisal.js'
+      - 'app/refine.js'
       - 'data/reproc.js'
       - 'data/npc.js'
       - 'app/whref.js'

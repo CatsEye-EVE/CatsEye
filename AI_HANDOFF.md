@@ -1909,3 +1909,17 @@ Owner, 16:18 Korean time, with a picture of the owner window: "이거 왜 마지
 - `data-sec` belongs to the folding headings of the system panel: `app/map.js` listens for it on the whole document. The menu uses `data-rail`.
 - Tests: whole suite on GitHub with Chrome. New `tests/four-tabs-browser.test.js` walks through every entry, 18 old links, 11 saved views and the back button at 1280 and 390 px. Pictures of 57 screens looked at (Korean, light and dark, phone; the other languages at 1280 and 390 px) beside the chosen ones.
 - Not tried: a real EVE login, the installed app by hand, Safari, a real phone. The pictures in the guides still show the old tabs; `tests/utility_navigation.py` and `tests/intel_browser.py` (run by hand) still name old elements.
+
+### 2026-12-25 — Claude — Reprocessing and compressed ore: pages of their own in Industry
+- Branch `claude/reprocess-ore` on `d1ef75e` (5.11.0). No version bump, no patch entry: the owner looks at it first and decides about main and the release (a minor step).
+- Owner: "압축광석구매랑 재처리는 그냥 기존에 감정기능 이랑 다를바없느거같은데", then "그렇게 만들어줘" to two pages: sell or reprocess for each item with tax and own skills, and minerals in, ore and saving out.
+- New `app/refine.js` (`WCRefine`, both pages, loaded with `app/appraisal.js` when one opens). Names, prices, `reprocess()`, `plan()` and the search (`findOre()`, taken out of the page code) stay in `app/appraisal.js`. The appraisal in the market keeps its three tabs; its modes for Industry (`show('re')`, `onTab`) are gone. `#utab-re`, `#utab-ore` and saved pages open the new pages.
+- Yields: figures from ESI dogma (2026-12-24): base 0.5, rig 0.51/0.53 (attribute 717), security 1/1.06/1.12 (2355 to 2357, only with a rig), Athanor 2%, Tatara 5.5% (2722), implants 1/2/4%, gas 0.8 (3262) + 0.04/0.1 (3261) + 0.01 a level. The formula is EVE University's "Reprocessing". The best cases match the three presets of the appraisal (0.9063, 0.8577, 0.8092).
+- `data/reproc.js` has `s`, {skill: ore types} (attribute 790). Filled from ESI here; `tools/build_reproc.py` writes it from `typeDogma.jsonl` at the next build, not tried with the SDE file in the workspace.
+- Tax: rate x adjusted price (ESI `/markets/prices/`) of what comes out; NPC 5%, 0 from a standing of 6.67 (EVE University, forum). No source names a tax on decompressing gas; it is counted like the rest. M rigs work on their own kind of ore only; the page has one rig for all and says so.
+- `plan()` rounds down for each ore on its own, as the game does, and adds a batch where that leaves a mineral short (before, it could be a unit or two short with several ores). "Buying the minerals" now counts the sell orders for the full amount, with shipping and collateral, in the appraisal too.
+- Settings `refine` go with the sync and the backup; the list `reIn` and the amounts `oreNeed` only with the backup. First start takes over hub, own yield, shipping and ore choice from `apCfg`.
+- Korean texts of the appraisal say 미네랄 as the game does (were 광물). The seven guides name the two pages.
+- Tests: `tests/refine.test.js`, `tests/refine-browser.test.js` (Korean 1440 px, Russian 390 px, made-up login and prices). Looked at in Chromium with real Jita orders at 1440, 1100, 390 and 320 px in several languages.
+- Not tried: a real EVE login, the installed app, Safari, a real phone, item pictures (blocked in the workspace). The figures were not compared with the reprocessing window in the game.
+- `claude/phone-banner` changes `app/map.css` and this file too.

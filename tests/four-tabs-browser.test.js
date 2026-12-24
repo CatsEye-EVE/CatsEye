@@ -70,7 +70,7 @@ function parentPage() {
     await go('ind'); await until(() => heading('#piH'), 'the first page'); check(at('ind', '', 'pi') && on() === 'utab-pi', 'the first page');
     if (phone) check(q('#utilMenuToggle').getAttribute('aria-expanded') === 'true' && shown('#utab-price-min'), 'the list is open on a phone');
     check(all('#utilNav [data-rail="ind"] button:disabled').map((b) => b.textContent.trim()).join() === '생산준비 중,리액션준비 중', 'still to come');
-    for (const [k, h] of [['re', '#apH'], ['ore', '#apH'], ['haul', '#upage-haul h2'], ['pi', '#piH']]) {
+    for (const [k, h] of [['re', '#reH'], ['ore', '#orH'], ['haul', '#upage-haul h2'], ['pi', '#piH']]) {
       step = 'industry ' + k; q('#utab-' + k).click(); await until(() => at('ind', '', k) && heading(h), 'the page'); check(on() === 'utab-' + k, 'the menu says ' + on());
     }
     for (const k of ['min', 'ice', 'moon', 'fuel', 'gas', 'pi']) {

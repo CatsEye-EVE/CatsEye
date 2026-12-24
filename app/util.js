@@ -1,6 +1,6 @@
 /* The tool pages of the Tools and Industry tabs, and the wormhole tables of the Map tab: combined D-scan/local intel, fight
    analysis, the gank check (app/gank.js), the hauling report (app/haul-report.js), PI (app/pi.js), reprocessing and compressed
-   ore (app/appraisal.js, which the Market tab shows too) and the wormhole reference (app/whref.js). One section draws them all;
+   ore (app/refine.js), the appraisal of the Market tab (app/appraisal.js) and the wormhole reference (app/whref.js). One section draws them all;
    the menu at its left shows the part that belongs to the top tab (app/map.js syncTabs).
    The two windows keep their own code in app/map.js; init() moves their cards into the tab.
    D-scan: the lines copied from the game's directional scanner (type id, name, type, distance, tab separated);
@@ -645,7 +645,7 @@
     el.innerHTML = '<aside class="util-rail"><button type="button" id="utilMenuToggle" aria-controls="utilNav" aria-expanded="false"></button><nav class="util-nav" id="utilNav"></nav></aside><div class="util-body"><div id="utilSearch" role="search"></div><div class="util-main" id="utilMain">' +
       '<section class="util-page" data-page="home"><div id="utilHome"></div><div id="actHome" hidden></div></section>' +
       '<section class="util-page" data-page="dscan">' + dscanCard() + '</section><section class="util-page" data-page="opi">' + opiCard() + '</section>' +
-      '<section class="util-page" data-page="ap"></section><section class="util-page" data-page="pvp"></section><section class="util-page" data-page="pi"></section><section class="util-page" data-page="gank"></section><section class="util-page" data-page="haul"></section><section class="util-page" data-page="wh"></section><section class="util-page" data-page="act"></section><section class="util-page" data-page="field"></section></div></div>';
+      '<section class="util-page" data-page="ap"></section><section class="util-page" data-page="re"></section><section class="util-page" data-page="ore"></section><section class="util-page" data-page="pvp"></section><section class="util-page" data-page="pi"></section><section class="util-page" data-page="gank"></section><section class="util-page" data-page="haul"></section><section class="util-page" data-page="wh"></section><section class="util-page" data-page="act"></section><section class="util-page" data-page="field"></section></div></div>';
     api.cards.forEach(function (c) {
       var box = c.page === 'intel' ? $('dsLocal') : el.querySelector('.util-page[data-page="' + c.page + '"]');
       if (box && c.el) { box.appendChild(c.el); c.el.open = true; c.el.classList.add('util-card'); }
@@ -707,7 +707,7 @@
       if (p[0]==='#') return '<button type="button" class="mnav-btn" disabled>'+esc(t('ind.'+k))+side(t('ind.soon'))+'</button>';
       if (p[0]==='=') return '<button type="button" class="mnav-btn" id="utab-price-'+k+'" data-prices="'+k+'"'+(api.openPrices ? '' : ' disabled')+'>'+esc(t('ind.p.'+k))+'</button>';
       if (p[0]==='@') return '<button type="button" class="mnav-btn" data-panel="'+k+'"'+(api.openMap ? '' : ' disabled')+'>'+esc(t(k==='jump' ? 'card.jump' : 'card.route'))+side(t('util.onMap'))+'</button>';
-      var b='<button type="button" class="mnav-btn" id="utab-'+p+'" aria-controls="upage-'+(isAp(p) ? 'ap' : p)+'" data-upage="'+p+'"'+(pageOk(p)?'':' disabled')+'>'+esc(pageName(p))+'</button>';
+      var b='<button type="button" class="mnav-btn" id="utab-'+p+'" aria-controls="upage-'+p+'" data-upage="'+p+'"'+(pageOk(p)?'':' disabled')+'>'+esc(pageName(p))+'</button>';
       // a tool's own page beside its menu item, to open on its own and bookmark (owner, 4.7.1 and 5.0.0)
       var own=pageOk(p)?ownPage(p):'', ds=p==='dscan';
       return own ? '<div class="unav-row">'+b+'<a class="unav-ext" href="'+esc(own)+'" target="_blank" rel="noopener" title="'+esc(t(ds?'dp.openTip':'dp.ownTip'))+'" aria-label="'+esc(ds?t('dp.open'):pageName(p)+' · '+t('dp.own'))+'">↗</a></div>' : b;
@@ -719,7 +719,7 @@
       return '<button type="button" class="mnav-btn" id="utab-wh-'+k+'" data-wh-tab="'+k+'" aria-controls="upage-wh">'+esc(t('wr.tab.'+k))+'</button>';
     }).join('')+(wh ? '<a class="mnav-btn unav-own" href="'+esc(wh)+'" target="_blank" rel="noopener" title="'+esc(t('dp.ownTip'))+'">'+esc(t('dp.own'))+' ↗</a>' : '')+'</div>';
   }
-  function pageName(p) { return api.t(p==='field' ? 'util.faq' : p==='wh' ? 'util.whReference' : isAp(p) ? 'ap.tab.'+p : 'util.'+p); }
+  function pageName(p) { return api.t(p==='field' ? 'util.faq' : p==='wh' ? 'util.whReference' : p==='re' || p==='ore' ? 'ap.tab.'+p : 'util.'+p); }
   // map.js says which top tab is on; its part of the menu shows, with the entry on screen marked. A price list of the
   // Industry tab is drawn by the market section, so the menu stands in there meanwhile (host).
   function rail(tab, prices, host) {
@@ -752,7 +752,7 @@
   }
   // Pages tags the template's script URL with the same content hash as other scripts.
   // Keep one in-flight load per tool and start price/skill reads only for an open page.
-  var LAZY = { pi: { src: 'piSource', mod: 'WCPI', err: 'pi.loadError' }, ap: { src: 'apSource', mod: 'WCAppraisal', err: 'ap.failed', init: mountAp, show: showAp }, haul: { src: 'haulSource', mod: 'WCHaulReport', err: 'trip.loadError' },
+  var LAZY = { pi: { src: 'piSource', mod: 'WCPI', err: 'pi.loadError' }, ap: { src: 'apSource', mod: 'WCAppraisal', err: 'ap.failed', init: mountAp, show: showAp }, haul: { src: 'haulSource', mod: 'WCHaulReport', err: 'trip.loadError' }, re: refine('re'), ore: refine('ore'),
     field: { src: 'fieldSource', mod: 'WCFieldRef', err: 'util.faqError', init: mountFaq, show: showFaq } };
   // the questions: the search box sits above the page; faqAt is the question a link asked for
   var faqAt = null;
@@ -766,6 +766,11 @@
     if (faqAt) revealQuestion(true);
     faqAt = null;
   }
+  // reprocessing and compressed ore (app/refine.js) count with the names, prices and arithmetic of the appraisal
+  function refine(k) {
+    return { src: 'refineSource', mod: 'WCRefine', err: 'ap.failed', first: { src: 'apSource', mod: 'WCAppraisal' }, init: function (box) { root.WCRefine.init(k, api, box); }, show: function () { root.WCRefine.show(k); } };
+  }
+  function scriptOf(x) { return api.loadScript($(x.src).content.querySelector('script').getAttribute('src')); }
   function showLazy(p) {
     var box = $('upage-' + p), tool = LAZY[p];
     if (!box || tool.loading) return;
@@ -775,27 +780,25 @@
       if (!tool.ready) { if (tool.init) tool.init(box); else root[tool.mod].init(api, box); tool.ready = true; }
       if (tool.show) tool.show(); else root[tool.mod].show();
     }
-    if (root[tool.mod]) { mount(); return; }
+    if (root[tool.mod] && !(tool.first && !root[tool.first.mod])) { mount(); return; }
     box.innerHTML = '<p class="note" role="status">' + esc(api.t('loadingShort')) + '</p>';
-    var src = $(tool.src).content.querySelector('script').getAttribute('src');
-    tool.loading = api.loadScript(src).then(mount).catch(function () {
+    tool.loading = Promise.resolve(tool.first && !root[tool.first.mod] ? scriptOf(tool.first) : null).then(function () { return root[tool.mod] ? null : scriptOf(tool); }).then(mount).catch(function () {
       box.innerHTML = '<p class="note" role="alert">' + esc(api.t(tool.err)) +
         '</p><button class="mbtn" type="button">' + esc(api.t('room.retry')) + '</button>';
       box.querySelector('button').addEventListener('click', function () { showLazy(p); });
     }).finally(function () { tool.loading = null; });
   }
-  // ---------- appraisal (app/appraisal.js): one tool, shown by the Market tab, and by Industry as reprocessing and as compressed ore ----------
-  var apMode = 'ap', apToken = '';
-  function isAp(p) { return p === 're' || p === 'ore'; }
-  function mountAp(box) { root.WCAppraisal.init(Object.assign({}, api, { onTab: go }), box); }
+  // ---------- appraisal (app/appraisal.js), shown by the Market tab ----------
+  var apToken = '';
+  function mountAp(box) { root.WCAppraisal.init(api, box); }
   function showAp() {
-    root.WCAppraisal.show(apMode);
+    root.WCAppraisal.show();
     if (apToken) { var k = apToken; apToken = ''; root.WCAppraisal.open(k); }
   }
-  function apTo(host, mode) {
+  function apTo(host) {
     var box = $('upage-ap');
     if (box.parentNode !== host) host.appendChild(box);
-    apMode = mode; box.hidden = false;
+    box.hidden = false;
     showLazy('ap');
   }
   // ---------- sector activity (app/activity.js): the board on the first page, and its own page ----------
@@ -903,18 +906,16 @@
     if (page==='field' && leaf!=null) faqAt=leaf;
     if (page==='wh' && leaf) root.WCWhRef.open(leaf,null,code);
     if (oldPage !== page) $('utilMain').scrollTop = 0;
-    var ap = isAp(page) && !$('util').hidden;   // while the Market tab shows the tool, it stays there
-    if (ap && $('upage-ap').parentNode !== $('utilMain')) $('utilMain').appendChild($('upage-ap'));
     document.querySelectorAll('#util .util-page').forEach(function (s) {
       var k = s.dataset.page;
-      s.hidden = k !== (isAp(page) ? 'ap' : page || 'home');
+      s.hidden = k !== (page || 'home');
       s.id = 'upage-' + k;
       if (k==='home') return;
       s.setAttribute('role','region');
       if (k==='wh') s.setAttribute('aria-labelledby','wrH'); else s.setAttribute('aria-labelledby', k==='ap' ? 'apH' : 'utab-'+k);
     });
     if (oldPage !== page && page === 'dscan' && $('dsIn') && !matchMedia('(pointer: coarse)').matches) $('dsIn').focus({ preventScroll: true });
-    if (ap) apTo($('utilMain'), page); else if (LAZY[page]) showLazy(page);
+    if (LAZY[page]) showLazy(page);
     if (!page || page === 'act') showActivity();
     if (page === 'opi') showOpi();
     if (page === 'gank' && root.WCGank) root.WCGank.show();
@@ -927,7 +928,8 @@
     if (p === 'act') return !!api.activity;
     if (p === 'opi') return !!api.opi && api.canLocal();
     if (p === 'haul') return !!(root.WCGank && api.trip && (root.WCHaulReport || (api.loadScript && $('haulSource'))));
-    if (isAp(p) || p === 'ap') return !!(root.WCMkt && (root.WCAppraisal || (api.loadScript && $('apSource'))));
+    if (p === 're' || p === 'ore') return pageOk('ap') && !!(root.WCRefine || $('refineSource'));
+    if (p === 'ap') return !!(root.WCMkt && (root.WCAppraisal || (api.loadScript && $('apSource'))));
     if (p === 'pi') return !!(root.WCPI || (api.loadScript && $('piSource')));
     if (p === 'gank') return !!root.WCGank;
     if (p === 'wh') return !!root.WCWhRef;
@@ -970,6 +972,7 @@
     if (solo) return;
     if (root.WCPI) root.WCPI.setLang();
     if (root.WCAppraisal) root.WCAppraisal.setLang();
+    if (root.WCRefine) root.WCRefine.setLang();
     if (root.WCHaulReport) root.WCHaulReport.setLang();
     if (root.WCGank) root.WCGank.setLang();
     if (root.WCWhRef) root.WCWhRef.setLang();
@@ -1053,7 +1056,7 @@
   function show(p) { if (built) { mountRest(); go(came ? page : p || ''); came = false; } }   // a page, the first one of Tools, or the one a login came back to
   function pageKey() { return page; }
 
-  root.WCUtil = { analyse: analyse, tiers: tiers, checkLocal: checkLocal, putBack: putBack, keepText: keepText, came: function () { return came; }, localReady: localReady, askKind: askKind, openText: openText, init: init, show: show, tabOf: tabOf, rail: rail, openMenu: openMenu, appraisal: function (host) { apTo(host, 'ap'); }, setLang: setLang, go: go, pageKey: pageKey, detectIntel: detectIntel, parse: parse, summarize: summarize, distKm: distKm,
+  root.WCUtil = { analyse: analyse, tiers: tiers, checkLocal: checkLocal, putBack: putBack, keepText: keepText, came: function () { return came; }, localReady: localReady, askKind: askKind, openText: openText, init: init, show: show, tabOf: tabOf, rail: rail, openMenu: openMenu, appraisal: function (host) { apTo(host); }, setLang: setLang, go: go, pageKey: pageKey, detectIntel: detectIntel, parse: parse, summarize: summarize, distKm: distKm,
     initDscan: initDscan, pairShips: pairShips, pack: pack, unpack: unpack, TOKEN_MAX: TOKEN_MAX, packScan: packScan, findLink: findLink, openLink: openLink, linkMade: linkMade, scanPayload: scanPayload, scanRows: scanRows,
     gradeName: gradeName, isNavy: isNavy, metaOf: metaOf, metaTag: metaTag, metaWrap: metaWrap, brkOf: brkOf, brkRank: brkRank };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.WCUtil;

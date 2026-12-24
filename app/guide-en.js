@@ -236,8 +236,8 @@
         'Under <b>Market</b> → <b>Appraisal</b>, paste a list copied from your inventory, a cargo scan or a fit, or type one such as <b>Tritanium 1000</b>. Lines it cannot read are listed and left out of the total.',
         'Pick Jita, Amarr, Dodixie, Rens, Hek or the standing NPC orders, and whether to count at buy, split or sell. <b>Average of the best 5%</b> keeps one small order from moving the price. <b>Percentage, note, merging</b> sets a share such as 90% and holds a note.',
         'The table shows count, volume, buy, sell and the 30-day price change of each item. Buy orders placed in other systems count when their range reaches the hub. Press a heading to sort.',
-        '<b>Reprocess</b> shows the materials you would get at your own yield and what they are worth, compared with selling the items as they are.',
-        '<b>Buy as compressed ore</b> finds the cheapest mix of compressed ore that gives the minerals in the list. Choose the ore types, your yield and the shipping cost.',
+        '<b>Reprocess</b> shows the materials you would get at your own yield and what they are worth, compared with selling the items as they are. <b>Reprocess</b> in the <b>Industry</b> tab says for each item which of the two pays more, with your facility, its tax and your skills.',
+        '<b>Buy as compressed ore</b> finds the cheapest mix of compressed ore that gives the minerals in the list. Choose the ore types, your yield and the shipping cost. In the <b>Industry</b> tab you only enter the minerals you need, and it first shows how much cheaper the ore is than the minerals.',
         '<b>Copy link</b> puts the list and its prices at that moment into the link. Whoever opens it sees the same total; <b>Edit and appraise again</b> prices it anew.'
       ],
       img: ['ap'],

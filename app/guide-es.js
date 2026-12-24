@@ -236,8 +236,8 @@
         'En <b>Mercado</b> → <b>Tasación</b>, pega una lista copiada del inventario, de un escaneo de carga o de un ajuste, o escríbela tú, por ejemplo <b>Tritanium 1000</b>. Las líneas no reconocidas se muestran aparte y no entran en el total.',
         'Elige Jita, Amarr, Dodixie, Rens, Hek o las órdenes fijas de NPC, y si se cuenta a compra, punto medio o venta. Con la <b>Media del mejor 5 %</b>, una sola orden pequeña no mueve el precio. En <b>Porcentaje, nota, agrupación</b> fijas una parte, como el 90 %, y escribes una nota.',
         'La tabla muestra cantidad, volumen, compra, venta y el cambio de precio en 30 días de cada objeto. Las órdenes de compra de otros sistemas cuentan si su alcance llega al hub. Pulsa un encabezado para ordenar.',
-        '<b>Reprocesado</b> muestra los materiales que obtendrías con tu eficiencia y su valor, comparado con vender los objetos tal como están.',
-        '<b>Mineral comprimido</b> busca la mezcla más barata de mineral comprimido que da los minerales de la lista. Puedes elegir los tipos de mineral, tu eficiencia y el coste de transporte.',
+        '<b>Reprocesado</b> muestra los materiales que obtendrías con tu eficiencia y su valor, comparado con vender los objetos tal como están. <b>Reprocesado</b>, en la pestaña <b>Industria</b>, dice para cada objeto qué da más, con la instalación, su impuesto y tus habilidades.',
+        '<b>Mineral comprimido</b> busca la mezcla más barata de mineral comprimido que da los minerales de la lista. Puedes elegir los tipos de mineral, tu eficiencia y el coste de transporte. En la pestaña <b>Industria</b> solo indicas los minerales que necesitas y primero ves cuánto más barato sale.',
         '<b>Copiar enlace</b> guarda en el enlace la lista y sus precios de ese momento. Quien lo abre ve el mismo total; <b>Editar y volver a tasar</b> lo calcula con los precios actuales.'
       ],
       img: ['ap'],

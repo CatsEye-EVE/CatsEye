@@ -236,8 +236,8 @@
         'Unter <b>Markt</b> → <b>Schätzung</b> eine Liste aus Inventar, Frachtscan oder Fitting einfügen oder selbst schreiben, etwa <b>Tritanium 1000</b>. Nicht erkannte Zeilen werden aufgeführt und zählen nicht zur Summe.',
         'Wähle Jita, Amarr, Dodixie, Rens, Hek oder die festen NPC-Aufträge und ob Kauf, Mittelwert oder Verkauf zählt. Beim <b>Mittel der besten 5 %</b> verschiebt ein einzelner kleiner Auftrag den Preis nicht. Unter <b>Prozentsatz, Notiz, Zusammenfassen</b> legst du etwa 90 % fest und schreibst eine Notiz.',
         'Die Tabelle zeigt Menge, Volumen, Kauf, Verkauf und die Preisänderung über 30 Tage. Kaufaufträge aus anderen Systemen zählen mit, wenn ihre Reichweite den Hub erreicht. Ein Klick auf die Überschrift sortiert.',
-        '<b>Aufbereitung</b> zeigt, welche Materialien bei deiner Ausbeute herauskommen und was sie wert sind, im Vergleich zum Verkauf im jetzigen Zustand.',
-        '<b>Als komprimiertes Erz</b> sucht die günstigste Mischung aus komprimiertem Erz, die die Mineralien der Liste ergibt. Erzarten, Ausbeute und Transportkosten sind wählbar.',
+        '<b>Aufbereitung</b> zeigt, welche Materialien bei deiner Ausbeute herauskommen und was sie wert sind, im Vergleich zum Verkauf im jetzigen Zustand. <b>Aufbereitung</b> im Reiter <b>Industrie</b> sagt für jeden Gegenstand, was mehr bringt, samt Anlage, Steuer und deinen Skills.',
+        '<b>Als komprimiertes Erz</b> sucht die günstigste Mischung aus komprimiertem Erz, die die Mineralien der Liste ergibt. Erzarten, Ausbeute und Transportkosten sind wählbar. Im Reiter <b>Industrie</b> trägst du nur die benötigten Mineralien ein und siehst zuerst, wie viel günstiger das Erz ist.',
         '<b>Link kopieren</b> legt die Liste und die Preise dieses Moments in den Link. Empfänger sehen dieselbe Summe; <b>Bearbeiten und neu schätzen</b> rechnet mit aktuellen Preisen.'
       ],
       img: ['ap'],

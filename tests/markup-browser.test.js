@@ -24,7 +24,8 @@ function stored(X, now) {
     haulTrips: [{ at: now, a: J, b: A, ship: X, jumps: X, value: X, profit: X }, { at: now - 1, a: J, b: A, ship: X, jumps: 5, value: 1e9, profit: 1e7 }],
     mktWatch: [X, 34, { id: X }], mktMine: [X, { id: X, q: X, p: X }, { id: 34, q: X, p: X, n: X }], mktFees: { broker: X, tax: X }, mktHaul: { m3: X, isk: X, from: X, to: X },
     haulTrip: { a: J, b: A, ship: X, cargo: X, reward: X, coll: X, sell: X }, alertWays: { [X]: X }, bmAlert: X, nearAlert: X, nearRange: X, foAlert: X, foRange: X, fightAlert: X, fightMin: { s: X, i: X }, mineAlert: X,
-    homes: { [X]: X, 90000001: X }, pi: { sys: X, plan: X, level: X }, gankFit: '[Badger, ' + X + ']\n' + X, gankCargo: X, gankSec: X, apIn: 'Tritanium 5\n' + X, apCfg: { hub: X, kind: X, side: X, way: X, pct: X, ore: X, gas: X, scrap: X, pay: X, ship: X, coll: X, cls: [X], grd: X, min: X }, shipKg: { [X]: X, 587: X },
+    homes: { [X]: X, 90000001: X }, pi: { sys: X, plan: X, level: X }, gankFit: '[Badger, ' + X + ']\n' + X, gankCargo: X, gankSec: X, apIn: 'Tritanium 5\n' + X, apCfg: { hub: X, kind: X, side: X, way: X, pct: X, ore: X, gas: X, scrap: X, pay: X, ship: X, coll: X, cls: [X], grd: X, min: X },
+    refine: { hub: X, side: X, place: X, rig: X, sec: X, imp: X, tax: X, own: { ore: X }, char: X, sk: { 3385: X }, pay: X, ship: X, cls: [X], grd: X }, reIn: 'Tritanium 5\n' + X, oreNeed: [[34, X], [X, 5], X, [35, 1000]], shipKg: { [X]: X, 587: X },
     dock: [X, 99000001], dockCoal: X, whsites: { [X]: X, q: X }, jdc: X, ship: X,
     bm: { items: { [J]: { c: X, n: X, t: now, d: 1 }, [A]: { c: '#ff0000', n: X, t: now }, 60003760: { c: X, n: X, y: J, t: now }, [X]: { c: X, n: X } }, avoid: [X, A], area: [X] },
     ends2: [J, A], stops: [X], capVia: [X], colorHide: [X], alertLog: [{ key: X, title: X, body: X, url: 'javascript:alert(1)', t: now, i: X }]

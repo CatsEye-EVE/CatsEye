@@ -7812,6 +7812,7 @@
     if (window.WCMktView && any('mktFees', 'mktHaul', 'mktWatch', 'mktMine', 'mineAlert')) window.WCMktView.reload();
     if (window.WCPI && any('pi', 'mktFees')) window.WCPI.reload();   // PI takes its fees from the market tab
     if (window.WCAppraisal && keys.apCfg) window.WCAppraisal.reload();
+    if (window.WCRefine && keys.refine) window.WCRefine.reload();
     if (keys.homes) renderSso();
   }
 

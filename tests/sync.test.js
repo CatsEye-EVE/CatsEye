@@ -152,9 +152,9 @@ test('settings this version does not know go through untouched', { skip }, async
 });
 
 test('nothing private is among what moves', () => {
-  const S = fresh(), never = ['sso', 'ssoRoom', 'dcHook', 'admin', 'adminBox', 'chain', 'chainUndo', 'draw', 'roomLocks', 'lastRoom', 'asHist', 'seen', 'haulTrips', 'haulTrip', 'gankFit', 'gankCargo', 'apIn', 'alertWays', 'sync', 'syncDoc', 'syncUndo', 'names'];
+  const S = fresh(), never = ['sso', 'ssoRoom', 'dcHook', 'admin', 'adminBox', 'chain', 'chainUndo', 'draw', 'roomLocks', 'lastRoom', 'asHist', 'seen', 'haulTrips', 'haulTrip', 'gankFit', 'gankCargo', 'apIn', 'reIn', 'oreNeed', 'alertWays', 'sync', 'syncDoc', 'syncUndo', 'names'];
   assert.deepEqual(S.KEYS.filter((k) => never.includes(k)), []);
-  const all = read('app/map.js') + read('app/mktview.js') + read('app/pi.js') + read('app/appraisal.js') + read('app/map-settings.js');
+  const all = read('app/map.js') + read('app/mktview.js') + read('app/pi.js') + read('app/appraisal.js') + read('app/refine.js') + read('app/map-settings.js');
   S.KEYS.forEach((k) => assert.ok(all.includes("save('" + k + "'"), k + ' is still a key of the app'));
   assert.equal(S.LISTS.follows.max, +/FOLLOW_ALL = (\d+)/.exec(all)[1]); assert.equal(S.LISTS.mktMine.max, +/MINE_MAX = (\d+)/.exec(all)[1]);
 });

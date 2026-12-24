@@ -133,9 +133,9 @@ test('wide tables stop at 1400px on big screens', () => {
 // ---------- a11y ----------
 test('the flat tool menu labels regions and exposes mobile expanded state', () => {
   assert.match(util, /aria-controls="utilNav" aria-expanded="false"/);
-  assert.match(util, /aria-controls="upage-'\+\(isAp\(p\) \? 'ap' : p\)/);
+  assert.match(util, /aria-controls="upage-'\+p\+'"/);
   assert.match(util, /setAttribute\('role','region'\)/);
-  // a page is named by its menu item; the wormhole tables and the appraisal, which several items lead to, by their own heading
+  // a page is named by its menu item; the wormhole tables, which several items lead to, and the appraisal by their own heading
   assert.match(util, /setAttribute\('aria-labelledby','wrH'\); else s\.setAttribute\('aria-labelledby', k==='ap' \? 'apH' : 'utab-'\+k\)/);
   assert.match(read('app/whref.js'), /id="wrH"/);
   assert.match(read('app/appraisal.js'), /id="apH"/);

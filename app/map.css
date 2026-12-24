@@ -3239,6 +3239,86 @@ html.cw-root, .cw-body { height: auto; min-height: 100%; overflow: auto; backgro
 #apBody > .ht-dl { margin: 4px 0; }
 .mtabs .ct { margin-left: 6px; color: var(--dim); font-weight: 400; font-variant-numeric: tabular-nums; }
 @media (pointer: coarse) { .ap-set .check { min-height: 36px; } .ap-range { min-height: 32px; } }
+/* reprocessing and compressed ore (app/refine.js): the answer first, on its own line, with the ways compared under it */
+.rf-set { min-width: 0; }
+.rf-common { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+.rf-wrap .icl { white-space: normal; overflow: visible; }
+.rf-wrap .icl > span { white-space: normal; overflow-wrap: anywhere; }
+.rf-wrap > .ds-out { scroll-margin-top: 8px; }
+.rf-wrap > .ds-out:empty { display: none; }
+.rf-fold > summary { width: auto; }
+.rf-fold > summary b { color: var(--text); font-weight: 600; }
+.rf-fold[open] > summary .rf-sum { display: none; }
+.rf-fold > .note { margin: 6px 0 0; }
+.rf-who { display: flex; flex-direction: column; gap: 6px; }
+.rf-who .pi-skl { flex: none; padding: 0; }
+.rf-yield { margin: 0; }
+#orOpts { margin-top: 8px; }
+.rf-say { margin: 0; color: var(--ink); font-size: calc(18px * var(--fz)); font-weight: 700; line-height: 1.35; overflow-wrap: anywhere; }
+.rf-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.rf-cards.rf-two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.rf-card { display: flex; flex-direction: column; gap: 2px; min-width: 0; padding: 8px 12px 10px; border: 1px solid var(--line); background: var(--raised); border-radius: var(--radius); }
+.rf-card > span { color: var(--muted); font-size: calc(12px * var(--fz)); }
+.rf-card > b { color: var(--text); font-size: calc(16px * var(--fz)); font-weight: 700; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.rf-card i { color: var(--muted); font-size: calc(12px * var(--fz)); font-style: normal; font-weight: 400; }
+.rf-card small { color: var(--muted); font-size: calc(12px * var(--fz)); }
+.rf-card.on { border-color: var(--good); background: color-mix(in srgb, var(--good) 8%, var(--raised)); }
+.rf-card.on > b { color: var(--ink); }
+.rf-cards:not(.rf-two) .rf-card.on small { color: var(--good); }
+.rf-copy { display: flex; flex-wrap: wrap; gap: 6px; }
+.rf-n { display: flex; align-items: flex-start; gap: 8px; min-width: 0; }
+.rf-n .pi-more { margin-top: 2px; }
+.rf-i { display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; }
+.rf-n .pi-more:disabled { visibility: hidden; }
+.rf-x { color: var(--muted); font-weight: 400; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.rf-why { display: block; color: var(--muted); font-weight: 400; font-size: calc(11.5px * var(--fz)); }
+.rf-badge { display: inline-block; padding: 1px 8px; border: 1px solid var(--line2); border-radius: var(--radius); color: var(--ink2); font-size: calc(11.5px * var(--fz)); font-weight: 600; white-space: nowrap; }
+.rf-re .rf-badge { border-color: color-mix(in srgb, var(--good) 60%, transparent); background: color-mix(in srgb, var(--good) 12%, transparent); color: var(--good); }
+.rf-no .rf-badge, .rf-none .rf-badge { border-color: transparent; padding-inline: 0; color: var(--muted); font-weight: 400; }
+.rf-t td { vertical-align: top; }
+.rf-t td.rf-hi { color: var(--ink); font-weight: 700; }
+.rf-t td.cnum small { display: block; font-size: calc(11px * var(--fz)); }
+.rf-t .rf-sub > td { padding: 4px 6px 12px 36px; white-space: normal; }
+.rf-t .rf-sub .note { margin: 0 0 4px; }
+.rf-out { list-style: none; margin: 0; padding: 0; }
+.rf-out li { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(96px, auto); align-items: center; gap: 4px 12px; padding: 4px 0; border-bottom: 1px solid var(--line-soft); font-size: calc(12.5px * var(--fz)); font-variant-numeric: tabular-nums; }
+.rf-out li > span:not(.icl) { text-align: right; }
+.rf-out .icl { display: inline-flex; align-items: center; gap: 8px; min-width: 0; text-align: left; }
+.rf-out .icl img { flex: none; }
+.rf-out .rf-isk { color: var(--muted); }
+.rf-buy li { padding: 6px 0; font-size: calc(13px * var(--fz)); }
+.rf-buy li > span:nth-child(2) { color: var(--ink); font-weight: 700; }
+.rf-mats .mbtn { margin-top: 8px; }
+.rf-busy { opacity: 0.6; }
+.rf-need { margin: 0; padding: 6px 10px 10px; border: 1px solid var(--line); min-width: 0; }
+.rf-need legend { padding: 0 4px; color: var(--text); font-weight: 600; font-size: calc(12.5px * var(--fz)); }
+.rf-mins { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; }
+.rf-min { display: grid; grid-template-columns: 24px minmax(0, 1fr) minmax(0, 136px); align-items: center; gap: 8px; color: var(--text); font-size: calc(12.5px * var(--fz)); }
+.rf-min > span { overflow-wrap: anywhere; line-height: 1.25; }
+.rf-min input { width: 100%; min-width: 0; height: 30px; box-sizing: border-box; padding: 4px 8px; text-align: right; font: calc(12.5px * var(--fz)) var(--num); color: var(--text); background: var(--sunk); border: 1px solid var(--line2); border-radius: var(--radius); }
+.rf-wrap .rf-fold .intel-in { height: 96px; }
+@container (min-width: 720px) {
+  .util-page[data-page="re"], .util-page[data-page="ore"] { max-width: 1680px; }
+  .rf-wrap .ds-inp { position: static; }
+}
+/* the list and the settings under it on the left, the answer beside both; in one column the answer stands between them */
+@container (min-width: 1000px) {
+  .rf-wrap { grid-template-areas: "in out" "set out"; grid-template-rows: auto 1fr; row-gap: 12px; }
+  .rf-wrap > .rf-in { grid-area: in; }
+  .rf-wrap > .ds-out { grid-area: out; }
+  .rf-wrap > .rf-set { grid-area: set; }
+  .rf-wrap .ap-inp #reIn { height: clamp(150px, 26vh, 300px); }
+}
+@container (max-width: 647px) {
+  .rf-cards:not(.rf-two) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .rf-cards:not(.rf-two) > .on { grid-column: 1 / -1; }
+  .rf-t.mc td.cname { flex: 1 1 60%; }
+  .rf-t.mc td.rf-v { flex: none; }
+  .rf-t.mc td.cnum[data-l]::before { display: block; }
+  .rf-t.mc tr.rf-sub { padding-top: 0; }
+  .rf-t.mc .rf-sub > td { padding: 0; }
+}
+@media (pointer: coarse) { .rf-min input { height: 40px; } .rf-fold > summary { padding-block: 8px; } .rf-out li { min-height: 36px; } }
 /* one tool in a window of its own (?tool=pvp, app/map.js) */
 .solo-bar { display: flex; align-items: center; gap: 12px; }
 .solo-bar[hidden] { display: none; }
