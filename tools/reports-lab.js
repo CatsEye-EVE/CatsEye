@@ -12,7 +12,8 @@
      others who fly with the same pilots. A sign is judged only on pairs proven without it. AUC: the chance that a proven pair
      shows more of it than another pair (0.5 says nothing). A sign worth building stands high in the first column, low in the
      last, and is then measured on all public killmails, as the notes in app/opmbx.js say.
-   marks: the same for "is an FC, a logi FC, ...": reported pilots against others in the same fleets. A commander can sit in any
+   marks: the same for "is an FC, a logi FC, ...": pilots whose report the records or the owner confirm against others in the
+     same fleets; what is on hold is left out on both sides, and a logi FC always needs the owner's word. A commander can sit in any
      hull (players say so, and that it is hardly ever logi), so the table looks at what somebody does in fleets as well.
    compare: the estimate of this repository against another version of app/opmbx.js on the same records. "Better" is said only
      when it names more of the proven alts in the half of the pilots kept aside (sign test, 5%), and no more of the others.
@@ -128,8 +129,13 @@ function fleetFacts(kms, id, group) {   // null: hardly seen in fleets
     tags: me.filter((a, i) => (a.damage_done || 0) < 0.1 * (l[i].victim.damage_taken || 1) / l[i].attackers.length).length / me.length,   // on the mail with next to no damage
     followed: with10.reduce((n, v) => n + v, 0) / (10 * l.length) };   // the same ten people around, fleet after fleet
 }
+// who is taken for one: what the records or the owner say, never a report alone. The unproven are no "others" either
+function markIds(entries, kind) {
+  const l = entries.filter((e) => e.kind === kind && (e.own || e.state) !== 'bad'), ids = l.filter((e) => (e.own ? e.own === 'valid' : e.use && e.state === 'valid')).map((e) => e.who);
+  return { ids: [...new Set(ids)], known: new Set(l.map((e) => e.who)) };
+}
 async function markRows(entries, kind, get, group) {
-  const ids = [...new Set(entries.filter((e) => e.kind === kind && e.use && e.own !== 'bad').map((e) => e.who))], known = new Set(ids), rows = [];
+  const { ids, known } = markIds(entries, kind), rows = [];
   for (const id of ids) {
     const kms = await kmsOf(get, id); if (!kms) continue;
     const f = fleetFacts(kms, id, group); if (f) rows.push({ set: 'in', val: f });
@@ -215,4 +221,4 @@ async function main(argv) {
   return 0;
 }
 if (require.main === module) main(process.argv.slice(2)).then((c) => { process.exitCode = c; }, (e) => { console.error(e.message); process.exitCode = 1; });
-module.exports = { pairsOf, othersOf, proven, auc, signTable, verdict, tail, fleetFacts, markTable, gather, rowsOf, compareOf, NEW, main };
+module.exports = { pairsOf, othersOf, proven, auc, signTable, verdict, tail, fleetFacts, markIds, markTable, gather, rowsOf, compareOf, NEW, main };

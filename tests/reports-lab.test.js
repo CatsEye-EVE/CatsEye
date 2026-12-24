@@ -32,6 +32,11 @@ test('what somebody does in fleets, whatever the hull', () => {
   const t = L.markTable([{ set: 'in', val: { logi: 0 } }, { set: 'other', val: { logi: 1 } }]); assert.deepEqual([t[0].auc, t[0].n, t[0].o], [0, 1, 1]);
 });
 
+test('a report alone makes nobody an FC: what is on hold stays out on both sides until the owner says so', () => {
+  const e = (who, state, o) => Object.assign({ kind: 'lc', who, state, own: '', use: state === 'bad' ? 0 : 1 }, o), r = L.markIds([e(1, 'hold'), e(2, 'hold', { own: 'valid' }), e(3, 'valid'), e(4, 'bad'), e(5, 'valid', { own: 'bad', use: 0 }), e(6, 'valid', { use: 0 }), e(7, 'valid', { kind: 'fc' })], 'lc');
+  assert.deepEqual([r.ids, [...r.known]], [[2, 3], [1, 2, 3, 6]]);
+});
+
 test('ids of players are never written into the repository', async () => {
   const say = console.error; let said = ''; console.error = (s) => { said = s; };
   try { assert.equal(await L.main(['signs', 'x.json', '--cache', path.join(ROOT, 'tmp')]), 2); } finally { console.error = say; } assert.match(said, /outside the repository/);
