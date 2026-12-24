@@ -34,10 +34,7 @@ test('pictures', { skip: !chrome, timeout: 500000 }, async (t) => {
     await exec(chrome, ['--headless', '--no-first-run', '--hide-scrollbars', '--user-data-dir=' + dir, '--window-size=' + Math.max(w, 500) + ',844', '--force-device-scale-factor=' + scale, '--virtual-time-budget=16000', '--screenshot=' + path.join(dir, 'x.png'), 'http://127.0.0.1:' + server.address().port + '/w' + w + '?' + qs], { timeout: 100000, maxBuffer: 2e7 });
     return [name, fs.readFileSync(path.join(dir, 'x.png')).toString('base64')];
   };
-  const list = [];
-  for (const th of ['graphite', 'ruby', 'nebula', 'obsidian']) { list.push(['pc-' + th, 1360, 'th=' + th, 1.25], ['ph-' + th, 390, 'th=' + th, 2]); }
-  for (const th of ['ruby', 'nebula', 'obsidian']) for (const v of ['market', 'chain', 'util']) list.push([v + '-' + th, 1360, 'th=' + th + '&v=' + v, 1]);
-  list.push(['room', 1360, 'th=obsidian&v=room&off=1', 1.5], ['look', 1360, 'th=ruby&v=look&off=1', 1.5], ['tiers', 1360, 'th=nebula&v=tiers&off=1', 1], ['cvd', 1360, 'th=nebula&cvd=1', 1], ['lookph', 390, 'th=nebula&v=look', 2], ['rubylook', 1360, 'th=graphite&v=look&tier=Ruby&l=en', 1]);
+  const list = [['room', 1360, 'th=obsidian&v=room&off=1', 1.5], ['pc-light', 1360, 'th=light', 1], ['pc-classic', 1360, 'th=classic', 1]];
   while (list.length) for (const j of await Promise.allSettled(list.splice(0, 4).map((x) => run(...x)))) {
     if (j.status !== 'fulfilled') { console.log('JOBFAIL ' + String(j.reason).slice(0, 300)); continue; }
     const [n, v] = j.value;

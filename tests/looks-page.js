@@ -36,7 +36,7 @@ function mock() {
       R.affiliation = async (l) => l.map((id) => ({ character_id: id, corporation_id: CORP }));
       window.WCDraw.openRoom(); await T.createLocked('Olga', ''); await until(() => T.room() && T.room().lk.dsE === 0 && T.room().st === 'live', 'the room');
       const L = T.room().lk; let q = Date.now();
-      const COLOR = ['#ffb02e', '#5fca86', '#4fb8d4', '#b48cff'], AT = [[0.36, 0.42], [0.6, 0.3], [0.52, 0.62], [0.72, 0.52]], c = document.getElementById('map').getBoundingClientRect();
+      const COLOR = ['#ffb02e', '#5fca86', '#4fb8d4', '#b48cff'], AT = [[0.62, 0.2], [0.8, 0.36], [0.6, 0.62], [0.82, 0.6]], c = document.getElementById('map').getBoundingClientRect();
       for (const [i, who] of PEOPLE.slice(1).entries()) {
         const sg = await R.newSigner(), dh = await R.newDh(), u = 'peer' + 'abcdef'.repeat(2).slice(i, i + 6);
         // Cyn was let in by Ada: only a member's word so far
@@ -54,7 +54,7 @@ function mock() {
 const drawJs = () => {
   const src = read('app/draw.js'), i = src.indexOf('  function mqtt('), j = src.indexOf('  // ---------- room: session', i);
   return (src.slice(0, i) + '  function mqtt(url, id, topic, on, state) { return window.wire(topic, on, state); }\n\n' + src.slice(j))
-    .replace('  window.WCDraw = {', '  window.T = { room: function () { return room; }, createLocked: createLocked, handle: handle, toMap: function (x, y) { return api.toMap(x, y); } };\n  window.WCDraw = {');
+    .replace("return 'https://images.evetech.net/corporations/' + (+corp) + '/logo?size=64';", "return 'app/mark.png?' + corp;").replace('  window.WCDraw = {', '  window.T = { room: function () { return room; }, createLocked: createLocked, handle: handle, toMap: function (x, y) { return api.toMap(x, y); } };\n  window.WCDraw = {');
 };
 // before(): runs ahead of the page's scripts. pages: more files by name
 function open(before, pages) {
