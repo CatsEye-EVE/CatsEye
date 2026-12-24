@@ -2359,7 +2359,7 @@
     var r = state.routes.short;
     return { text: nodeName(endNode('start')) + ' → ' + nodeName(endNode('goal')) + ' · ' + (r ? t('jumps', r.jumps) + (r.whJumps ? ' · ' + t('whN', r.whJumps) : '') : t('noRoute')), ready: true };
   }
-  function showRoute() { setView('map'); bringCard('measure'); fitRoute(); }
+  function showRoute() { setView('map'); setSheet(false); bringCard('measure'); fitRoute(); }
   // a system typed into the route window: an empty box clears that end
   function pickEnd(k, i) {
     if (i < 0) { if (endNode(k) >= 0) setEnd(k, -1); return; }
