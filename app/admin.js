@@ -70,7 +70,7 @@
       quick: '기간 선택', month: '{0}개월', ever: '기한 없음', extend: '1개월 연장', frOn: '이용 중', frEver: '기한 없음', frLeft: '{0}일 남음',
       sHead: '중복을 뺀 접속 세션 {0}개', sCounter: '접속자 수 표시: {0}', sWait: '중계 서버에 붙는 중입니다.',
       sUp: '연결됨', sDown: '재연결 중',
-      sNote: '3.4.0 이상에서 집계에 참여한 세션의 최근 200초간 보고입니다. 3분마다 무작위 번호, 언어, 버전, 웹/앱 구분을 받습니다. 서버를 옮긴 세션은 양쪽에 보여도 합계에는 한 번만 들어갑니다.',
+      sNote: '3.4.0 이상에서 집계에 참여한 세션의 최근 250초간 보고입니다. 3분마다 무작위 번호, 언어, 버전, 웹/앱 구분을 받습니다. 서버를 옮긴 세션은 양쪽에 보여도 합계에는 한 번만 들어갑니다.',
       sApp: '웹 / 앱', sLang: '화면 언어', sVer: '버전', web: '웹', app: '앱'
     },
     en: {
@@ -130,7 +130,7 @@
       quick: 'Set the period', month: '{0} mo.', ever: 'No end', extend: 'Add 1 month', frOn: 'Active', frEver: 'No end', frLeft: '{0} days left',
       sHead: '{0} distinct sessions', sCounter: 'Online counter: {0}', sWait: 'Connecting to the relay.',
       sUp: 'Connected', sDown: 'Reconnecting',
-      sNote: 'Reports from participating sessions on 3.4.0 or later in the last 200 seconds. Random ID, language, version and web or app arrive every 3 minutes. Sessions switching relays count only once in the total.',
+      sNote: 'Reports from participating sessions on 3.4.0 or later in the last 250 seconds. Random ID, language, version and web or app arrive every 3 minutes. Sessions switching relays count only once in the total.',
       sApp: 'Web / app', sLang: 'Page language', sVer: 'Version', web: 'Web', app: 'App'
     }
   };
