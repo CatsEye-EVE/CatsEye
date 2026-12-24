@@ -16,7 +16,7 @@ function exercise() {
   localStorage.setItem('wcmap:lang', '"en"');
   const finish = (v) => { parent.document.getElementById('result').textContent = 'TABS_RESULT ' + v; };
   const check = (ok, what) => { if (!ok) throw Error(what); };
-  const until = async (f, what) => { for (let i = 0; i < 300; i++) { if (f()) return; await new Promise((ok) => setTimeout(ok, 20)); } throw Error('waited for ' + what); };
+  const until = async (f, what) => { for (let i = 0; i < 300; i++) { if (f()) return; await new Promise((ok) => setTimeout(ok, 20)); } throw Error('waited for ' + what + ' ' + (q('.as-hero-v') ? q('.as-hero-v').title + ' ' + (q('.as-hero-split') || {}).innerText : q('#mmain').innerText.slice(0, 300)).replace(/[<\s]+/g, ' ')); };
   const tab = (name) => all('.as-tab').find((b) => b.innerText.includes(name)), press = (name) => { const b = tab(name); check(b && b.getClientRects().length, 'no tab ' + name); b.click(); check(tab(name).getAttribute('aria-selected') === 'true', 'not chosen: ' + name); };
   const total = () => Math.round(+q('.as-hero-v').title.replace(/[^\d.]/g, '')), body = () => q('#mmain').innerText, rows = () => all('.as-t tbody.as-place').length;
   const narrow = (what) => { check(document.documentElement.scrollWidth <= innerWidth + 1, 'page wider than the window: ' + what); all('.as-tab,.as-tabs select').forEach((e) => { const r = e.getBoundingClientRect(); check(r.left >= 0 && r.right <= innerWidth + 1, 'tab outside: ' + what + ' ' + e.innerText); }); };

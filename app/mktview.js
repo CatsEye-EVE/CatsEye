@@ -774,8 +774,8 @@
       }).join('') + '</ul></details>';
   }
   /* My assets of one character: a tab each beside "All characters", in the order they logged in, with the value or what
-     went wrong. Past AS_CHIPS characters the largest AS_TABS get a tab, the chosen one always, and a list holds them all. */
-  var AS_TABS = 5;
+     went wrong. Past AS_CHIPS characters the largest AS_PICKS get a tab, the chosen one always, and a list holds them all. */
+  var AS_PICKS = 5;
   function asCharOf(sum) {   // the chosen character, 0 for all; one that signed out is let go
     if (asF.char && !(sum.chars.length > 1 && sum.chars.some(function (c) { return c.id === asF.char; }))) asF.char = 0;
     return asF.char;
@@ -784,7 +784,7 @@
     var cur = asF.char, order = asChars().map(function (c) { return c.id; }), at = function (c) { var i = order.indexOf(c.id); return i < 0 ? 1e9 : i; };
     var all = sum.chars.slice().sort(function (a, b) { return at(a) - at(b); }), list = all, many = all.length > AS_CHIPS;
     if (many) {
-      var top = (sum.part ? all : all.slice().sort(function (a, b) { return num(b) - num(a) || at(a) - at(b); })).slice(0, AS_TABS);
+      var top = (sum.part ? all : all.slice().sort(function (a, b) { return num(b) - num(a) || at(a) - at(b); })).slice(0, AS_PICKS);
       list = top.concat(all.filter(function (c) { return c.id === cur && top.indexOf(c) < 0; }));
     }
     var tab = function (id, body, off, tip) {
