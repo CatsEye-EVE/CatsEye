@@ -39,6 +39,30 @@ test('trust: one mistake mutes nobody, "nothing found" costs nothing, nonsense d
   assert.deepEqual(trust(many(8, (i) => ({ cand: 7e8 + i, at: NOW + i * 1000 }))).flags, {}, 'eight alts of one pilot at once are fine');
 });
 
+test('roles: shown by the records from a number of days and a share, never bad, and the page judges by the same table', async () => {
+  const P = (await load()).parts, X = require('../app/optell.js'), s = (kind, ev) => P.sort(kind, P.clean(kind, ev)).join(' ');
+  assert.deepEqual(P.KINDS.slice(1).sort(), X.KINDS.slice().sort()); assert.deepEqual(P.BLIND, X.BLIND); assert.deepEqual(P.ROLE, X.ROLE);
+  assert.deepEqual(P.KINDS.filter((k) => !P.ROLE[k] && !P.BLIND.includes(k)), ['alt', 'fc', 'media', 'cap']);
+  for (const [k, [n, of]] of Object.entries(P.ROLE)) {
+    assert.equal(s(k, { rd: n, al: of ? Math.floor(n / of) : 900 }), 'valid signs', k); assert.equal(s(k, {}), 'hold none', k); assert.equal(s(k, { foe: 9, split: 9 }), 'hold none', k);
+    if (n > 1) assert.equal(s(k, { rd: n - 1, al: n }), 'hold some', k); if (of) assert.equal(s(k, { rd: n, al: Math.ceil(n / of) + 1 }), 'hold some', k + ' now and then');
+  }
+  assert.equal(s('jf', { ls: 1 }), 'valid signs', 'lost one years ago'); assert.equal(s('haul', { ls: 1 }), 'hold some'); assert.equal(s('roll', { rd: 50 }), 'hold none', 'no killmail shows who rolls holes');
+});
+
+test('trust and the day count what is said about a pilot, not the boxes ticked', { skip: !sqlite }, async () => {
+  const { trust, MUTED } = (await load()).parts, five = (who, o) => ['tackle', 'dic', 'haul', 'jf', 'mine'].map((kind, i) => Object.assign({ kind, who, cand: 0, state: 'hold', why: 'none', at: NOW + i, fame: 0 }, o));
+  assert.equal(trust(five(A, { state: 'valid', why: 'signs' })).t, 58, 'five roles the records show are one good report'); assert.equal(trust(five(A).concat(five(B), five(C))).t, 50, 'three pilots with five roles each are no burst');
+  assert.equal(trust(five(A, { state: 'bad', why: 'foe' })).t, 40); assert.ok(trust(five(A, { state: 'bad', why: 'foe' }).concat(five(B, { state: 'bad', why: 'foe' }))).t >= MUTED, 'two pilots taken for something they are not'); assert.ok(trust([A, B, C].flatMap((w) => five(w, { state: 'bad', why: 'foe' }))).t < MUTED);
+  const x = await setup(), t = await x.token(ME), say = (who, ...k) => x.call('/report', t, { who, items: k.map((kind) => ({ kind, ev: {} })) }).then((r) => r.j);
+  assert.deepEqual(await say(A, 'tackle', 'dic', 'skirm'), { kept: [1, 1, 1], left: 9 }); assert.deepEqual(await say(A, 'haul', 'jf', 'mine'), { kept: [1, 1, 0], left: 9 }, 'five roles of one pilot, whenever they are sent'); assert.deepEqual(await say(A, 'dic', 'jf'), { kept: [1, 1], left: 9 }, 'the same again only brings newer numbers');
+  assert.deepEqual(await say(B, 'mine'), { kept: [1], left: 8 });
+  // a report the version before kept is read, counted and judged as it was
+  const at = x.P.dayOf(NOW); x.env.DB.db.prepare("INSERT INTO entries (at, day, by, kind, who, cand, ev, state, why) VALUES (?, ?, ?, 'cap', ?, 0, '{\"cp\":2,\"fl\":3}', 'valid', 'signs')").run(NOW, at, ME, C);
+  const l = (await x.call('/owner/list', await x.boss(), {})).j; assert.equal(l.list.length, 7); assert.deepEqual(l.list[0].ev, { cp: 2, fl: 3 }); assert.equal((await say(B, 'rat')).left, 7);
+  const due = (await x.call('/owner/due', await x.boss(), {})).j.list.map((e) => e.kind); assert.ok(due.includes('haul')); await say(B, 'roll', 'lc'); assert.ok(!(await x.call('/owner/due', await x.boss(), {})).j.list.some((e) => e.kind === 'roll' || e.kind === 'lc'));
+});
+
 test('only CCP\'s word for a character lets anyone in, and only a token that opens nothing else', { skip: !sqlite }, async () => {
   const x = await setup(), body = { who: A, items: [alt(B)] }, st = async (t) => { const r = await x.call('/report', t, body); return r.status + ' ' + (r.j.error || 'ok'); };
   assert.equal(await st(''), '401 login'); assert.equal(await st('a.b.c'), '401 login');
@@ -56,16 +80,17 @@ test('only CCP\'s word for a character lets anyone in, and only a token that ope
 test('a report is kept once, says nothing about how it was sorted, and stops at the daily limit', { skip: !sqlite }, async () => {
   const x = await setup(), t = await x.token(ME);
   let r = await x.call('/report', t, { who: A, items: [alt(B, { s: ['joins'], d: 5 }), alt(C, { foe: 5 }), { kind: 'fc', ev: {} }, { kind: 'lc', ev: {} }] });
-  assert.deepEqual(r.j, { kept: [1, 1, 1, 1], left: 6 }); assert.equal(r.head.get('access-control-allow-origin'), '*');
+  assert.deepEqual(r.j, { kept: [1, 1, 1, 1], left: 7 }, 'two alts, and the roles of a pilot as one'); assert.equal(r.head.get('access-control-allow-origin'), '*');
   assert.deepEqual(x.env.DB.db.prepare('SELECT kind, cand, state, why FROM entries ORDER BY id').all().map((e) => ({ ...e })), [{ kind: 'alt', cand: B, state: 'valid', why: 'signs' }, { kind: 'alt', cand: C, state: 'bad', why: 'foe' }, { kind: 'fc', cand: 0, state: 'hold', why: 'none' }, { kind: 'lc', cand: 0, state: 'hold', why: 'none' }]);
-  r = await x.call('/report', t, { who: A, items: [alt(B)] }); assert.deepEqual(r.j, { kept: [1], left: 6 }, 'the same again is no second one');
+  r = await x.call('/report', t, { who: A, items: [alt(B)] }); assert.deepEqual(r.j, { kept: [1], left: 7 }, 'the same again is no second one');
   const ev = () => x.env.DB.db.prepare('SELECT state FROM entries WHERE cand = ?').get(B).state; assert.equal(ev(), 'hold'); await x.call('/report', t, { who: A, items: [alt(B, { s: ['said'] })] }); await x.call('/report', t, { who: A, items: [alt(B, { miss: 1 })] }); assert.equal(ev(), 'valid', 'records that did not come take nothing back');
-  r = await x.call('/report', t, { who: B, items: Array.from({ length: 8 }, (_, i) => alt(6e8 + i)) }); assert.deepEqual(r.j, { kept: [1, 1, 1, 1, 1, 1, 0, 0], left: 0 });
+  r = await x.call('/report', t, { who: B, items: Array.from({ length: 8 }, (_, i) => alt(6e8 + i)) }); assert.deepEqual(r.j, { kept: [1, 1, 1, 1, 1, 1, 1, 0], left: 0 });
+  assert.deepEqual((await x.call('/report', t, { who: A, items: [{ kind: 'dic', ev: {} }] })).j, { kept: [1], left: 0 }, 'one more role of a pilot already counted today'); assert.deepEqual((await x.call('/report', t, { who: C, items: [{ kind: 'dic', ev: {} }] })).j, { kept: [0], left: 0 });
   const later = (h) => x.token(ME, { exp: NOW / 1000 + h * 3600 + 900 }).then((k) => x.call('/report', k, { who: C, items: [alt(6e8)] }, NOW + h * 36e5));
   assert.deepEqual((await later(22)).j, { kept: [0], left: 0 }, 'after midnight it is still the same day'); assert.deepEqual((await later(23)).j, { kept: [1], left: 9 }, 'the day turns at downtime');
-  for (const bad of [{ who: 98000001, items: [alt(B)] }, { who: A, items: [alt(A)] }, { who: A, items: [] }, { who: A, items: [{ kind: 'ceo' }] }, { who: '1', items: [alt(B)] }, { who: A, items: Array(11).fill(alt(B)) }, [], 'no json', 'null']) assert.equal((await x.call('/report', t, bad)).status, 400, JSON.stringify(bad));
+  for (const bad of [{ who: 98000001, items: [alt(B)] }, { who: A, items: [alt(A)] }, { who: A, items: [] }, { who: A, items: [{ kind: 'ceo' }] }, { who: '1', items: [alt(B)] }, { who: A, items: Array(16).fill(alt(B)) }, { who: A, items: ['fc', 'lc', 'dic', 'haul', 'jf', 'mine'].map((kind) => ({ kind })) }, [], 'no json', 'null']) assert.equal((await x.call('/report', t, bad)).status, 400, JSON.stringify(bad));
   assert.equal((await x.call('/report', t, 'x'.repeat(20000))).status, 413);
-  x.env.OPEN = '0'; assert.equal((await x.call('/report', t, { who: A, items: [alt(B)] })).j.error, 'closed'); assert.deepEqual((await x.call('/status')).j, { open: false, day: 10 });
+  x.env.OPEN = '0'; assert.equal((await x.call('/report', t, { who: A, items: [alt(B)] })).j.error, 'closed'); assert.deepEqual((await x.call('/status')).j, { open: false, day: 10, kinds: x.P.KINDS, roles: 5 });
   const cols = x.env.DB.db.prepare("SELECT name FROM pragma_table_info('entries')").all().map((c) => c.name); assert.ok(!cols.some((c) => /name|token|addr|ip/.test(c)), cols.join());
 });
 

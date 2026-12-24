@@ -1,5 +1,5 @@
-/* The store for what players report in the pilot analysis: "B-1 is an alt of B", "B is an FC, a logi FC, a streamer, a
-   capital character". One file without packages, so it can be pasted into Cloudflare's editor as it is; it needs a D1
+/* The store for what players report in the pilot analysis: "B-1 is an alt of B", "B is an FC, a tackler, a hauler, a
+   streamer" and the other roles in KINDS. One file without packages, so it can be pasted into Cloudflare's editor as it is; it needs a D1
    database bound as DB and makes its own tables.
 
    Who reports: a character signed in with EVE. The page sends a short-lived EVE access token that carries the scope
@@ -21,8 +21,13 @@ const PLAIN = 'publicData';                                // the only scope a r
 // is shown (app/roomlock.js), so a plain token of the owner's must not open the list to that member
 const MINE = 'esi-ui.write_waypoint.v1';
 
-const KINDS = ['alt', 'fc', 'lc', 'media', 'cap'];
-const LIMIT = { day: 10, all: 1000, items: 10, body: 16384, page: 100, export: 5000 };
+const KINDS = ['alt', 'fc', 'lc', 'media', 'cap', 'tackle', 'dic', 'skirm', 'boost', 'logi', 'ewar', 'bomber', 'blops', 'cyno', 'scout', 'haul', 'jf', 'roll', 'camp', 'gank', 'rat', 'mine'];
+const BLIND = ['lc', 'roll'];                              // no killmail can show these: only the owner's word settles them
+/* When the killmails show a role: [on how many (rd: days, kills or losses), out of all (al), the least share]. The same table
+   stands in app/optell.js, for what the reporter reads. How many of 1,999 random pilots pass each: server/reports/README.md */
+const ROLE = { tackle: [3, 0.33], dic: [3, 0.1], skirm: [10, 0.6], boost: [2, 0.05], logi: [3, 0.15], ewar: [3, 0.2], bomber: [3, 0.1], blops: [3, 0.05], cyno: [2, 0], scout: [3, 0.15], haul: [2, 0], jf: [1, 0], camp: [10, 0.4], gank: [3, 0], rat: [3, 0], mine: [3, 0] };
+// day: for one character. An alt is one, and so are all the roles of one pilot together (roles: how many at most)
+const LIMIT = { day: 10, all: 1000, items: 15, roles: 5, body: 16384, page: 100, export: 5000 };
 const DAY = 86400000, TURN = 11 * 3600000;                 // the day turns at downtime, as everywhere in the analysis
 
 // ---------- sorting: valid, hold or bad ----------
@@ -35,7 +40,7 @@ const TWICE = ['said', 'joins'];
 // Fewer days say nothing: 18 of 121 pairs of one owner had shot each other at least once. Of pairs often on one killmail
 // 3 of 111 with 3+ splits carry such a sign, 118 of 589 of the others.
 const CLASH = { foe: 3, split: 3 };
-const NUM = { d: 4000, n: 100000, foe: 4000, split: 1000, a: 1000, b: 1000, kl: 100000, lo: 10000, fl: 4000, lg: 4000, cp: 100000 };
+const NUM = { d: 4000, n: 100000, foe: 4000, split: 1000, a: 1000, b: 1000, kl: 100000, lo: 10000, fl: 4000, lg: 4000, cp: 100000, rd: 100000, al: 100000, ls: 100000 };
 const FLAG = ['bio', 'known', 'miss'];
 
 function clean(kind, ev) {   // the numbers of the check, nothing else gets in
@@ -51,7 +56,7 @@ function clean(kind, ev) {   // the numbers of the check, nothing else gets in
 /* What the numbers say. An alt that nothing points to is no nonsense: the alts the estimate misses are what this store is
    for, so those wait ("hold") and are looked at again. Only two characters who plainly are two people are "bad": they fight
    each other on several days, or are in two places at once again and again, and no sign says otherwise. A commander can sit
-   in any hull and a logi FC leaves no trace that says so, so nothing about FC, LC, streamer or capital is ever "bad". */
+   in any hull and a logi FC leaves no trace that says so, so nothing about a role is ever "bad". */
 function sort(kind, ev) {
   if (kind === 'alt') {
     const hard = ev.s.filter((s) => HARD.includes(s)), like = ev.s.includes('name') || ev.s.includes('kin');
@@ -64,6 +69,11 @@ function sort(kind, ev) {
   if (kind === 'fc') return ev.known || ev.lo || (ev.kl || 0) >= 3 ? ['valid', 'signs'] : ['hold', ev.kl ? 'some' : 'none'];
   if (kind === 'media') return ev.known || ev.bio ? ['valid', 'signs'] : ['hold', 'none'];
   if (kind === 'cap') return ev.cp ? ['valid', 'signs'] : ['hold', 'none'];
+  const R = ROLE[kind], n = ev.rd || 0;
+  if (R) {   // ls: ships of that class ever lost, which zKillboard counts further back than the killmails read
+    if ((n >= R[0] && n >= R[1] * (ev.al || 0)) || (ev.ls || 0) >= R[0]) return ['valid', 'signs'];
+    return ['hold', n || ev.ls ? 'some' : 'none'];
+  }
   return ['hold', (ev.lg || 0) >= 3 ? 'some' : 'none'];    // lc: flying logi is no proof of leading it
 }
 
@@ -72,19 +82,22 @@ function sort(kind, ev) {
    two people who fight each other, well-known pilots named here and there, one character named as the alt of many, and
    many at once about different pilots. "Nothing found" alone costs nothing. One mistake never brings anyone under MUTED;
    under it none of their entries counts for the learning, and nobody tells them. Two friends taken for one player (split) is
-   an honest mistake: the entry is out, the trust stays. rows: {kind, who, cand, state, why, at, fame} */
-const TRUST = { start: 50, valid: 8, up: 40, bad: 20, fame: 12, wide: 15, burst: 25 }, MUTED = 30, WIDE = 3, BURST = { ms: 600000, n: 8, who: 3 };
+   an honest mistake: the entry is out, the trust stays. A role the owner calls wrong costs half of a wrong alt: whoever met
+   a pilot once may take them for a tackler. rows: {kind, who, cand, state, why, at, fame} */
+const TRUST = { start: 50, valid: 8, up: 40, bad: 20, role: 10, fame: 12, wide: 15, burst: 25 }, MUTED = 30, WIDE = 3, BURST = { ms: 600000, n: 8, who: 3 };
+// one thing said about a pilot: an alt each, and all roles of the pilot together, so ticking five boxes weighs like one
+const unit = (r) => (r.kind === 'alt' ? 'a' + r.who + ':' + r.cand : 'r' + r.who), units = (l) => new Set(l.map(unit)).size;
 function trust(rows) {
-  const flags = {}, got = rows.filter((r) => r.state === 'valid').length, bad = rows.filter((r) => r.state === 'bad' && r.why === 'foe').length;
+  const flags = {}, wrong = rows.filter((r) => r.state === 'bad' && r.why === 'foe'), off = new Set(wrong.map(unit)), bad = off.size, got = units(rows.filter((r) => r.state === 'valid' && !off.has(unit(r))));
   const empty = rows.filter((r) => r.state !== 'valid' && r.why !== 'some' && r.why !== 'mixed');
-  let t = TRUST.start + Math.min(TRUST.up, got * TRUST.valid) - bad * TRUST.bad;
+  let t = TRUST.start + Math.min(TRUST.up, got * TRUST.valid) - [...off].reduce((n, u) => n + (u[0] === 'a' ? TRUST.bad : TRUST.role), 0);
   if (bad) flags.foe = bad;
   const alts = empty.filter((r) => r.kind === 'alt'), fame = new Set(alts.filter((r) => r.fame).map((r) => r.cand + ':' + r.who)).size;
   if (fame > 1) { t -= (fame - 1) * TRUST.fame; flags.fame = fame; }   // the first may be meant
   const by = {}; alts.forEach((r) => { (by[r.cand] = by[r.cand] || new Set()).add(r.who); });
   const wide = Object.values(by).filter((s) => s.size >= WIDE).length;
   if (wide) { t -= wide * TRUST.wide; flags.wide = wide; }
-  const at = empty.slice().sort((a, b) => a.at - b.at); let burst = 0;
+  const once = new Set(), at = empty.slice().sort((a, b) => a.at - b.at).filter((r) => !once.has(unit(r)) && once.add(unit(r))); let burst = 0;
   for (let i = 0; i + BURST.n <= at.length;) {
     const l = at.slice(i, i + BURST.n);
     if (l[BURST.n - 1].at - l[0].at <= BURST.ms && new Set(l.map((r) => r.who)).size >= BURST.who) { burst++; i += BURST.n; } else i++;
@@ -158,7 +171,9 @@ async function rate(db, by) {
   const x = trust(rows);
   await db.prepare('INSERT INTO people (id, trust, flags) VALUES (?, ?, ?) ON CONFLICT (id) DO UPDATE SET trust = excluded.trust, flags = excluded.flags').bind(by, x.t, JSON.stringify(x.flags)).run();
 }
-async function used(db, by, day) { return (await db.prepare('SELECT COUNT(*) AS n FROM entries WHERE day = ? AND by = ?').bind(day, by).first()).n; }
+// what counts as one for the day: an alt, or the roles of one pilot (unit() above, for the database)
+const UNIT = "CASE kind WHEN 'alt' THEN who || ':' || cand ELSE who || '' END";
+async function used(db, by, day) { return (await db.prepare(`SELECT COUNT(DISTINCT ${UNIT}) AS n FROM entries WHERE day = ? AND by = ?`).bind(day, by).first()).n; }
 
 async function report(db, me, b, now, get) {
   const who = b && b.who, items = b && Array.isArray(b.items) ? b.items : [];
@@ -168,14 +183,16 @@ async function report(db, me, b, now, get) {
     if (!KINDS.includes(kind) || (kind === 'alt' && (!isPilot(cand) || cand === who))) throw new Refuse(400, 'form');
     const ev = clean(kind, x.ev); return { kind, cand, ev, sorted: sort(kind, ev) };
   });
+  if (new Set(list.filter((x) => x.kind !== 'alt').map((x) => x.kind)).size > LIMIT.roles) throw new Refuse(400, 'form');
   const day = dayOf(now), stars = list.some((x) => x.kind === 'alt') ? await famous(now, get) : new Set();
   // the caps stand inside the statement, so ten requests at once cannot slip past them. The same entry again only brings
   // newer numbers: none when the records did not come (miss), and none once the owner's page has checked it
   const put = db.prepare(`INSERT INTO entries (at, day, by, kind, who, cand, ev, state, why, fame)
     SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10 WHERE EXISTS (SELECT 1 FROM entries WHERE by = ?3 AND kind = ?4 AND who = ?5 AND cand = ?6)
-      OR ((SELECT COUNT(*) FROM entries WHERE day = ?2 AND by = ?3) < ${LIMIT.day} AND (SELECT COUNT(*) FROM entries WHERE day = ?2) < ${LIMIT.all})
+      OR ((SELECT COUNT(DISTINCT ${UNIT}) FROM entries WHERE day = ?2 AND by = ?3 AND ${UNIT} <> ?12) < ${LIMIT.day} AND (SELECT COUNT(*) FROM entries WHERE day = ?2) < ${LIMIT.all}
+        AND (?4 = 'alt' OR (SELECT COUNT(*) FROM entries WHERE by = ?3 AND who = ?5 AND kind <> 'alt') < ${LIMIT.roles}))
     ON CONFLICT (by, kind, who, cand) DO UPDATE SET ev = IIF(ckat + ?11, ev, excluded.ev), state = IIF(ckat + ?11, state, excluded.state), why = IIF(ckat + ?11, why, excluded.why)`);
-  const done = await db.batch(list.map((x) => put.bind(now, day, me.id, x.kind, who, x.cand, JSON.stringify(x.ev), x.sorted[0], x.sorted[1], stars.has(x.cand) ? 1 : 0, x.ev.miss || 0)));
+  const done = await db.batch(list.map((x) => put.bind(now, day, me.id, x.kind, who, x.cand, JSON.stringify(x.ev), x.sorted[0], x.sorted[1], stars.has(x.cand) ? 1 : 0, x.ev.miss || 0, x.kind === 'alt' ? who + ':' + x.cand : String(who))));
   const kept = done.map((r) => (r.meta.changes ? 1 : 0));
   if (kept.some(Boolean)) await rate(db, me.id);
   // no word about how an entry was sorted, nor about trust: whoever plays the system would come back with a new character
@@ -196,7 +213,7 @@ async function owner(db, path, b, now) {
     return { list: l.slice(0, LIMIT.page).map(row), more: l.length > LIMIT.page, sum, quiet, muted: MUTED };
   }
   if (path === 'due') {   // waiting for the owner's page to look at them: never checked first, then those checked longest ago
-    const l = (await db.prepare(ROWS + " WHERE e.own = '' AND e.kind <> 'lc' AND (e.ckat = 0 OR (e.state = 'hold' AND e.ckat < ?)) ORDER BY e.ckat, e.id LIMIT 20").bind(now - 14 * DAY).all()).results;
+    const l = (await db.prepare(ROWS + " WHERE e.own = '' AND e.kind NOT IN ('" + BLIND.join("', '") + "') AND (e.ckat = 0 OR (e.state = 'hold' AND e.ckat < ?)) ORDER BY e.ckat, e.id LIMIT 20").bind(now - 14 * DAY).all()).results;
     return { list: l.map(row) };
   }
   if (path === 'check') {
@@ -230,7 +247,7 @@ async function handle(req, env, now, get) {
   if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: HEAD });
   try {
     const open = String(env.OPEN || '1') !== '0';   // the variable OPEN = 0 closes the form everywhere without a release
-    if (path === '/status') return say(200, { open, day: LIMIT.day });
+    if (path === '/status') return say(200, { open, day: LIMIT.day, kinds: KINDS, roles: LIMIT.roles });   // the form offers what this version takes
     if (req.method !== 'POST') throw new Refuse(404, 'path');
     if (+req.headers.get('Content-Length') > LIMIT.body) throw new Refuse(413, 'form');
     const me = await pilot(req, now, get), text = await req.text(); let b;
@@ -249,5 +266,5 @@ const worker = {
   fetch: (req, env) => handle(req, env, Date.now(), (u) => fetch(u, { cf: { cacheTtl: 3600 } }))
 };
 // for the tests. Not listed among what the Worker offers, so that Cloudflare sees fetch and nothing else
-Object.defineProperty(worker, 'parts', { value: { handle, sort, clean, trust, counts, MUTED, LIMIT, CLASH, OWNER, MINE, PLAIN, CLIENT, dayOf, reset() { keys = { at: 0, list: [] }; fame = { at: 0, set: new Set() }; } } });
+Object.defineProperty(worker, 'parts', { value: { handle, sort, clean, trust, counts, MUTED, LIMIT, CLASH, KINDS, BLIND, ROLE, OWNER, MINE, PLAIN, CLIENT, dayOf, reset() { keys = { at: 0, list: [] }; fame = { at: 0, set: new Set() }; } } });
 export default worker;

@@ -5,7 +5,7 @@
    records is not used. It prints numbers for all pairs together, never a name or an id, and changes nothing by itself.
 
      node tools/reports-lab.js signs   FILE [--cache DIR]
-     node tools/reports-lab.js marks   FILE --kind fc|lc|media|cap [--cache DIR]
+     node tools/reports-lab.js marks   FILE --kind fc|tackle|haul|... [--cache DIR]
      node tools/reports-lab.js compare FILE --with OTHER/opmbx.js [--cache DIR]
 
    signs: how often each sign stands on pairs that surely are one player, on reported pairs that nothing proves yet, and on
@@ -13,7 +13,7 @@
      shows more of it than another pair (0.5 says nothing). A sign worth building stands high in the first column, low in the
      last, and is then measured on all public killmails, as the notes in app/opmbx.js say.
    marks: the same for "is an FC, a logi FC, ...": pilots whose report the records or the owner confirm against others in the
-     same fleets; what is on hold is left out on both sides, and a logi FC always needs the owner's word. A commander can sit in any
+     same fleets; what is on hold is left out on both sides, and a logi FC or a hole roller always needs the owner's word. A commander can sit in any
      hull (players say so, and that it is hardly ever logi), so the table looks at what somebody does in fleets as well.
    compare: the estimate of this repository against another version of app/opmbx.js on the same records. "Better" is said only
      when it names more of the proven alts in the half of the pilots kept aside (sign test, 5%), and no more of the others.
@@ -197,7 +197,7 @@ function groups() { const box = {}; box.window = box; require('node:vm').runInNe
 const pc = (v) => (v == null ? '   –' : String(Math.round(v * 100)).padStart(3) + '%'), dec = (v) => (v == null ? '   –' : v.toFixed(2));
 async function main(argv) {
   const [job, file] = argv, opt = (k) => (argv.indexOf('--' + k) > 0 ? argv[argv.indexOf('--' + k) + 1] : ''), dir = path.resolve(opt('cache') || path.join(os.tmpdir(), 'catseye-reports-lab'));
-  if (!['signs', 'marks', 'compare'].includes(job) || !file || (job === 'marks' && !['fc', 'lc', 'media', 'cap'].includes(opt('kind'))) || (job === 'compare' && !opt('with'))) { console.error('node tools/reports-lab.js signs FILE | marks FILE --kind fc|lc|media|cap | compare FILE --with OTHER/opmbx.js [--cache DIR]'); return 2; }
+  if (!['signs', 'marks', 'compare'].includes(job) || !file || (job === 'marks' && !T.KINDS.includes(opt('kind'))) || (job === 'compare' && !opt('with'))) { console.error('node tools/reports-lab.js signs FILE | marks FILE --kind ' + T.KINDS.join('|') + ' | compare FILE --with OTHER/opmbx.js [--cache DIR]'); return 2; }
   if (!path.relative(ROOT, dir).startsWith('..')) { console.error('The cache holds ids of players: give a folder outside the repository.'); return 2; }
   const M = require('../app/opmbx.js'), data = JSON.parse(fs.readFileSync(file, 'utf8')), pairs = pairsOf(data);
   if (job === 'marks') {

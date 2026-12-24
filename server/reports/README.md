@@ -1,6 +1,6 @@
 # The store for player reports
 
-`worker.js` keeps what players report in the pilot analysis (alts, FC, logi FC, streamer, capital character): a
+`worker.js` keeps what players report in the pilot analysis (alts, and 21 roles from FC to miner): a
 Cloudflare Worker with a D1 database, on the free plan. The page's side is `app/optell.js`, the owner's list
 `app/admin-reports.js`, the learning `tools/reports-lab.js`.
 
@@ -10,15 +10,18 @@ Cloudflare Worker with a D1 database, on the free plan. The page's side is `app/
 2. Workers & Pages, Create application, Start with Hello World!, name `catseye-reports`, Deploy.
 3. In that Worker: Bindings, Add binding, D1 database, variable name `DB`, database `catseye-reports`.
 4. Edit code: replace everything with the content of `worker.js`, Deploy.
-5. Open the Worker's address with `/status` behind it. It answers `{"open":true,"day":10}`.
+5. Open the Worker's address with `/status` behind it. It answers `{"open":true,"day":10,"kinds":[...],"roles":5}`.
 
 The tables make themselves with the first report. There is no secret to set: a reporter is known by a login of EVE, the
 owner by a login of the owner's character. Then the address goes into `STORE` in `app/optell.js` and into `connect-src` of
 `d/index.html` in the repository catseye-eve.github.io; until then the form does not show.
 
 - **Close the form everywhere at once**: a variable `OPEN` with the value `0` on the Worker.
-- **A new version**: paste `worker.js` again. Data stays.
-- **Limits**: 10 entries a day for a character, 1,000 a day in all, so the free plan's daily limits are far away.
+- **A new version**: paste `worker.js` again (step 4) and open `/status`. Data stays; the tables have not changed since
+  the first version. The app asks `/status` which kinds the store takes, so either may be updated first: with the first
+  version, which names no `kinds`, the form offers FC, logi FC, streamer and capital only.
+- **Limits**: 10 a day for a character (an alt is one, and all roles of one pilot together are one), five roles of one pilot
+  from one reporter, 1,000 entries a day in all, so the free plan's daily limits are far away.
 - **Try it here**: `node --test tests/reports-store.test.js`, or `npx wrangler dev` in this folder.
 
 ## What is kept
@@ -26,3 +29,33 @@ owner by a login of the owner's character. Then the address goes into `STORE` in
 The reporter's character id, the pilot, the reported character or mark, the time, the numbers the check of the public
 records gave, and how far the reporter is trusted. No names, tokens or addresses. **None of it belongs into this
 repository**, nor does the file from the owner window.
+
+## When the public records show a role
+
+`ROLE` in `worker.js` and the same table in `app/optell.js`. Counted on the newest killmail page (up to 200) by `traces()` in
+`app/opcombat.js`; the all-time losses come from zKillboard's totals. The last column: how many of 1,999 random pilots with 10
+or more sorties pass (75 days of public killmails up to 2026-12-22), so it says how little a match proves by itself.
+
+| Role | Shown by | Random pilots |
+|---|---|---|
+| fc | the Monitor lost once or on 3 kills, or the list in `data/known.js` | 1.0% |
+| tackle | point, web or an interceptor or interdictor on 3 days and a third of all days | 33.8% |
+| dic | interdictor or heavy interdictor on 3 days, 10% | 13.7% |
+| skirm | 10 kills with 2 to 9 pilots, 60% of the kills | 23.8% |
+| boost | lost with a command burst fitted on 2 days, 5% | 8.9% |
+| logi | logistics hull, or lost with two remote repairers, on 3 days, 15% | 6.6% |
+| ewar | recon or electronic attack ship, or lost with two e-war modules, on 3 days, 20% | 10.6% |
+| bomber | 3 days, 10% | 6.2% |
+| blops | black ops battleship on 3 days, 5% | 7.7% |
+| cap | any capital, ever | not measured |
+| cyno | lost with one in a high slot on 2 days | 3.5% |
+| scout | covert ops, or lost with a probe launcher and at most one gun, on 3 days, 15% | 6.6% |
+| haul | industrial, transport or freighter on 2 days, or 2 ever lost | 4.5% |
+| jf | one jump freighter lost, ever | under 0.1% |
+| camp | 10 kills within 300 km of a stargate, 40% of the kills outside wormholes | 20.9% (of 110) |
+| gank | a ship lost to CONCORD on 3 days | 1.5% |
+| rat, mine | 3 ships lost at it in 120 days | 8.1%, 2.1% |
+| media | a channel in the bio, or the list | |
+| lc, roll | nothing: only the owner's "right" | |
+
+Everything short of that waits ("hold"); nothing about a role is ever "bad" by itself.

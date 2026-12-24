@@ -34,6 +34,9 @@ function page() {
     await until(() => q('[data-tell="open"]'), 'the form'); q('[data-tell="open"]').click();
     check(document.activeElement === q('#opiTellA'), 'the cursor stands in the box');
     q('#opiTellA').value = 'Harrow Vexa\nSalt Marrow'; q('#opiTellA').dispatchEvent(new Event('input', { bubbles: true })); q('[data-tell-k="lc"]').click();
+    if (stop === 'form') ['tackle', 'jf'].forEach((k) => q('[data-tell-k="' + k + '"]').click());
+    else { const rest = [...document.querySelectorAll('[data-tell-k]')].filter((x) => !x.checked), at = q('.tell-k'); rest.slice(0, 4).forEach((x) => x.click()); check(rest.slice(4).every((x) => x.disabled) && at === q('.tell-k') && /5/.test(q('.tell-k legend').innerText), 'five roles, then no more'); rest.slice(0, 4).forEach((x) => x.click()); check(!q('[data-tell-k]:disabled') && document.querySelectorAll('.tell-c.on').length === 1, 'and back'); }
+    document.querySelectorAll('.tell-c').forEach((x) => check(x.scrollWidth <= x.clientWidth + 1, 'a role is cut: ' + x.innerText));
     fits(document.documentElement, 'the form');
     if (stop === 'form') { document.activeElement.blur(); q('#opiTell').scrollIntoView({ block: 'end' }); out.textContent = 'TELL_RESULT STOP'; return; }
     WCOpIntel.setLang(); check(q('#opiTellA').value.includes('Salt') && q('[data-tell-k="lc"]').checked, 'a new drawing keeps what was typed');
@@ -49,6 +52,8 @@ function page() {
     q('[data-rp="due"]').click(); await until(() => !q('[data-rp="due"]').disabled && row('Harrow Vexa') && !/확인 전|not checked/.test(row('Harrow Vexa').innerText), 'looked at again');
     if (stop === 'owner') { out.textContent = 'TELL_RESULT STOP'; return; }
     row('LC').querySelector('[data-rp="no"]').click(); await until(() => row('LC') && row('LC').querySelector('[data-rp="undo"]'), 'marked wrong');
+    const kind = q('[data-rp-kind]'); check(kind.options.length === WCTell.KINDS.length + 2, 'every kind in the list'); kind.value = 'lc'; kind.dispatchEvent(new Event('change', { bubbles: true })); await until(() => document.querySelectorAll('.adr-row').length === 1 && q('[data-rp-kind]').value === 'lc', 'only the LC');
+    q('[data-rp-kind]').value = ''; q('[data-rp-kind]').dispatchEvent(new Event('change', { bubbles: true })); await until(() => document.querySelectorAll('.adr-row').length === 3, 'all kinds again');
     q('[data-rp="state"][data-v="bad"]').click(); await until(() => document.querySelectorAll('.adr-row').length === 2, 'only the bad ones');
     window.confirm = () => true; row('LC').querySelector('[data-rp="delall"]').click(); await until(() => !q('.adr-row') && !q('[data-rp="due"]').disabled, 'all of one reporter gone');
     out.textContent = 'TELL_RESULT PASS';
