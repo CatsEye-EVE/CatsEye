@@ -36,7 +36,7 @@ function page() {
   const type = (i, v) => { box(i).value = v; box(i).dispatchEvent(new Event('input', { bubbles: true })); };
   (async () => {
     const kept = { adminBox: await WCAdmin.seal('github_pat_test', 'a long password', 1000) };
-    WCAdmin.init({ esc, lang: () => 'ko', load: (k, d) => k in kept ? kept[k] : d, save(k, v) { kept[k] = v; }, repo: 'CatsEye-EVE/notice' });
+    WCAdmin.init({ esc, lang: () => innerWidth < 500 ? 'ko' : 'en', load: (k, d) => k in kept ? kept[k] : d, save(k, v) { kept[k] = v; }, repo: 'CatsEye-EVE/notice' });
     WCAdmin.open(); await wait(50);
     q('[name="pw"]').value = 'a long password'; q('[data-adm-form="unlock"] button').click(); await wait(500);
     q('[data-adm-tab="banner"]').click(); await wait(50);
@@ -104,7 +104,7 @@ for (const width of [390, 1000]) test('banner seconds in the owner window and in
   const server = http.createServer((req, res) => {
     const file = new URL(req.url, 'http://localhost').pathname.slice(1);
     const send = (type, data) => { res.writeHead(200, { 'Content-Type': type, 'Cache-Control': 'no-store' }); res.end(data); };
-    if (file === 'in') return send('text/html; charset=utf-8', '<!doctype html><html lang="ko"><meta name="viewport" content="width=device-width"><link rel="stylesheet" href="app/map.css"><output id="result"></output><div id="promo" class="promo" hidden></div>' +
+    if (file === 'in') return send('text/html; charset=utf-8', '<!doctype html><html lang="ko"><meta name="viewport" content="width=device-width"><link rel="stylesheet" href="app/map.css"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;700&display=block"><style>*{font-family:"Noto Sans KR",sans-serif!important}</style><output id="result"></output><div id="promo" class="promo" hidden></div>' +
       '<script src="app/admin.js"></script><script src="app/promo.js"></script><script>(' + page.toString() + ')()</script>');
     if (file === 'all') return send('text/html', '<!doctype html><iframe src="/in" width="' + width + '" height="' + (width === 390 ? 844 : 700) + '" style="border:0;position:absolute;left:0;top:0"></iframe><output id="r"></output><script>var i=setInterval(function(){var d=frames[0].document,e=d&&d.getElementById("result");if(e&&e.textContent){clearInterval(i);document.getElementById("r").textContent=e.textContent}},100)</script>');
     if (/^app\/(admin|promo)\.js$/.test(file)) return send('application/javascript; charset=utf-8', read(file));
