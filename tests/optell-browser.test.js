@@ -38,19 +38,19 @@ function page() {
     if (stop === 'form') { document.activeElement.blur(); q('#opiTell').scrollIntoView({ block: 'end' }); out.textContent = 'TELL_RESULT STOP'; return; }
     WCOpIntel.setLang(); check(q('#opiTellA').value.includes('Salt') && q('[data-tell-k="lc"]').checked, 'a new drawing keeps what was typed');
     q('[data-tell="send"]').click(); await until(() => q('.tell-res'), 'the answer');
-    check(q('.tell-res').children.length === 3 && q('.tell-res').innerText.includes(T('opi.why.joins')), 'what was found: ' + q('.tell-res').innerText); check(q('.tell-res').children[1].innerText.includes(T('opt.r.none')), 'no word about their fights'); fits(document.documentElement, 'the answer');
+    check(q('.tell-res').children.length === 3 && q('.tell-res').innerText.includes(T('opi.why.joins')), 'what was found: ' + q('.tell-res').innerText); check(q('.tell-res').children[1].innerText.includes(T('opt.r.none')) && q('.tell-res').children[2].innerText.includes(T('opt.r.lc')), 'no word about their fights'); fits(document.documentElement, 'the answer');
     if (stop === 'result') { q('#opiTell').scrollIntoView({ block: 'end' }); out.textContent = 'TELL_RESULT STOP'; return; }
     // the owner's list
     q('#opi').remove(); const box = document.createElement('div'); box.className = 'adm'; box.innerHTML = '<div class="adm-win"><header class="adm-head"><h2>' + (KO ? '관리자 · 제보' : 'Admin · Reports') + '</h2></header><div class="adm-body"><div id="admTell"></div></div></div>'; document.body.append(box);
     let me = null; const api = { esc: (s) => String(s).replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) + ';'), lang: C.lang, plan: { to: { name: NAMES[OWNER] } }, loadScript: C.loadScript, reports: { who: () => me, ctx: () => C, login: async () => { me = { mine: await token(OWNER, true), exp: Date.now() + 6e5 }; return me; } } };
-    WCAdminReports.mount(q('#admTell'), api); check(!q('.rp-row') && q('[data-rp="login"]'), 'a login first'); q('[data-rp="login"]').click();
-    await until(() => document.querySelectorAll('.rp-row').length === 3, 'the list'); const row = (s) => [...document.querySelectorAll('.rp-row')].find((x) => x.innerText.includes(s));
-    check(row('Salt Marrow').querySelector('.rp-bad') && row('Harrow Vexa').querySelector('.rp-valid') && row('LC').querySelector('.rp-hold'), 'sorted'); fits(q('.adm-body'), 'the list');
+    WCAdminReports.mount(q('#admTell'), api); check(!q('.adr-row') && q('[data-rp="login"]'), 'a login first'); q('[data-rp="login"]').click();
+    await until(() => document.querySelectorAll('.adr-row').length === 3, 'the list'); const row = (s) => [...document.querySelectorAll('.adr-row')].find((x) => x.innerText.includes(s));
+    check(row('Salt Marrow').querySelector('.adr-bad') && row('Harrow Vexa').querySelector('.adr-valid') && row('LC').querySelector('.adr-hold'), 'sorted'); fits(q('.adm-body'), 'the list');
     q('[data-rp="due"]').click(); await until(() => !q('[data-rp="due"]').disabled && row('Harrow Vexa') && !/확인 전|not checked/.test(row('Harrow Vexa').innerText), 'looked at again');
     if (stop === 'owner') { out.textContent = 'TELL_RESULT STOP'; return; }
     row('LC').querySelector('[data-rp="no"]').click(); await until(() => row('LC') && row('LC').querySelector('[data-rp="undo"]'), 'marked wrong');
-    q('[data-rp="state"][data-v="bad"]').click(); await until(() => document.querySelectorAll('.rp-row').length === 2, 'only the bad ones');
-    window.confirm = () => true; row('LC').querySelector('[data-rp="delall"]').click(); await until(() => !q('.rp-row') && !q('[data-rp="due"]').disabled, 'all of one reporter gone');
+    q('[data-rp="state"][data-v="bad"]').click(); await until(() => document.querySelectorAll('.adr-row').length === 2, 'only the bad ones');
+    window.confirm = () => true; row('LC').querySelector('[data-rp="delall"]').click(); await until(() => !q('.adr-row') && !q('[data-rp="due"]').disabled, 'all of one reporter gone');
     out.textContent = 'TELL_RESULT PASS';
   })().catch((e) => { out.textContent = 'TELL_RESULT FAIL ' + e.message; });
 }

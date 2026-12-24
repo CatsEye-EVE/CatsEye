@@ -2736,8 +2736,8 @@ button.fit-aim:focus-visible { outline: 1px solid var(--accent); outline-offset:
 .tell-res li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
 .tell-w { display: inline-flex; align-items: center; gap: 6px; }
 @media (pointer: coarse) { .tell-k label { min-height: 36px; } .opi-tell textarea { font-size: 16px; } .tell-go .link { padding: 8px 0; } }
-.rp-row { flex-wrap: wrap; } .rp-row .note { display: block; } .rp-row .adm-row-main { flex: 1 1 320px; min-width: 0; } .rp-row .adm-row-acts { flex-wrap: wrap; }
-.rp-valid { border-color: var(--good, #4caf7a); } .rp-bad { border-color: var(--bad, #d0605e); }
+.adr-row .note { display: block; } .adr-row .adm-row-main { flex: 1 1 auto; } .adr-row .opi-tag { justify-self: start; }
+.adr-valid { border-color: var(--good, #4caf7a); } .adr-bad { border-color: var(--bad, #d0605e); }
 #admTell .adm-acts { margin: 8px 0; } #admTell .adm-acts .on { border-color: var(--accent); color: var(--ink); }
 .opi-sec p.opi-peak:first-of-type { margin-top: 0; }
 .opi-day { display: flex; align-items: flex-end; gap: 2px; height: 56px; margin-top: 8px; }
