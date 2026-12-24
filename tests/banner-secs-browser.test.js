@@ -61,9 +61,11 @@ function page() {
     const png = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 13, 10, 26, 10].concat(Array(8).fill(0))), dt = new DataTransfer(), Real = window.Image;
     window.Image = function () { const im = { naturalWidth: 1200, naturalHeight: 200 }; setTimeout(() => im.onload(), 0); return im; };
     dt.items.add(new File([png], 'n.png')); q('[data-adm-form="banner"] [name="img"]').files = dt.files;
-    q('[data-adm-form="banner"] [name="img"]').dispatchEvent(new Event('change', { bubbles: true })); await wait(200);
+    // the form is drawn anew once the picture is read, on a slow machine later than any fixed time
+    const until = async (f) => { for (let i = 0; i < 100 && !f(); i++) await wait(50); }, box = q('[data-adm-form="banner"] [name="img"]');
+    box.dispatchEvent(new Event('change', { bubbles: true })); await until(() => !box.isConnected);
     window.Image = Real;
-    q('[data-adm-form="banner"] [name="name"]').value = 'New'; q('[data-adm-form="banner"] [type="submit"]').click(); await wait(300);
+    q('[data-adm-form="banner"] [name="name"]').value = 'New'; q('[data-adm-form="banner"] [type="submit"]').click(); await until(() => doc.items.length === 4); await wait(300);
     check(doc.items.map((b) => b.name).join() === 'New,One,Three,Second', 'a new one comes first: ' + JSON.stringify(doc.items));
     check(!q('[data-adm="top"][data-i="0"]') && !q('[data-adm="top"][data-i="1"]'), 'no "to the top" where "up" does it');
     const n = commits.length; q('[data-adm="top"][data-i="3"]').click(); await wait(300);
