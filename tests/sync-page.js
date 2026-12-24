@@ -16,7 +16,7 @@ function mock() {   // everything outside: made-up answers, no network
     const u = String((url && url.url) || url), json = (b) => new Response(JSON.stringify(b), { headers: { 'Content-Type': 'application/json' } });
     if (/characters\/affiliation/.test(u)) return json(JSON.parse(opt.body).map((id) => ({ character_id: id, corporation_id: 98000001 })));
     if (/universe\/names/.test(u)) return json(JSON.parse(opt.body).map((id) => ({ id, name: PILOTS[id] || 'Pilot ' + id, category: 'character' })));
-    if (/banners\.json/.test(u)) return json({ v: 1, items: [], notices: [], unlimited: [] });
+    if (/banners\.json/.test(u)) return json({ v: 1, items: [], notices: [], unlimited: [{ kind: 'character', id: 90000001, tier: 'Ruby', from: '2020-01-01' }] });
     if (/^(https?:)?\/\//.test(u) && !u.startsWith(location.origin)) throw new TypeError('no network here');
     return real(url, opt);
   };
