@@ -2791,6 +2791,7 @@ button.fit-aim:focus-visible { outline: 1px solid var(--accent); outline-offset:
 .opi-n-fc { --n: #ffd23f; --i: polygon(50% 0,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%); }
 .opi-n-media { --n: #b48cff; --i: polygon(10% 0,100% 50%,10% 100%); }
 .opi-n-tube { --n: #e08cff; --i: polygon(10% 0,100% 50%,10% 100%); }
+.opi-n-at { --n: #ffcf8a; --i: polygon(18% 0,82% 0,63% 40%,84% 56%,84% 84%,64% 100%,36% 100%,16% 84%,16% 56%,37% 40%); }
 .opi-n-capital { --n: #ff4d6d; --i: polygon(25% 5%,75% 5%,100% 50%,75% 95%,25% 95%,0 50%); }
 .opi-n-titan { --n: #ff3b30; --i: polygon(50% 0,100% 38%,82% 100%,18% 100%,0 38%); }
 .opi-n-super { --n: #ff5f9e; --i: polygon(0 60%,50% 10%,100% 60%,100% 95%,50% 50%,0 95%); }

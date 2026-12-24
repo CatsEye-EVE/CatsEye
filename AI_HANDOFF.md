@@ -1821,3 +1821,12 @@ Owner, 16:18 Korean time, with a picture of the owner window: "이거 왜 마지
 - Links people share: the new marks stand at the end of `MARK` in `app/opshare.js`; an older app leaves them out.
 - Tests: `tests/opmarks.test.js` new, `tests/optell.test.js`, `tests/reports-store.test.js`, `tests/optell-browser.test.js`. Pictures with real killmails under invented names. Not tried: the new `worker.js` at Cloudflare, a real EVE login, the installed app, Safari, a real phone.
 - Goes out as 5.8.0 with the navy corner above, on the owner's word ("1" and "음.. 5.8해", 2026-12-24, after the pictures and the notice). Still open: the owner pastes the new `server/reports/worker.js` at Cloudflare; until then the form offers the four kinds of 5.7.0. Afterwards `/status` must name `kinds`.
+
+### 2026-12-24 — Claude — Who flew in the Alliance Tournament (branch `claude/amazing-carson-lyuoks`, not released)
+- Owner: "AT 나갓다오면 그 훈장같은거 박아두고 하지않나 그 유저들 각각 훈장 조회해보면안되나?". Medals open only with the pilot's own login (`esi-characters.read_medals.v1`). The matches of the main event are fought on Tranquility in closed systems of region 10000004, so both teams are on public killmails. Asked whether the character ids may go into this repository and the mark into the app: "응 ㄱㄱ".
+- `data/known.js`: new `flewIn` (tournaments, the oldest first) and `flew` ({mask: [ids]}, bit i stands for `flewIn[i]`), 3,040 pilots of AT XIII to XXII, ids only, 41 KB (20 KB packed). The rest is the list of 5.7.1. Made by catseye-research `notable/tools/publish.js`; people who ask to be left out go into its opt-out list.
+- `app/opknown.js`: mark `at` and `flew(id)`. `app/opintel.js`: the mark beside the name, among the role marks (a record), and in "Known about them" the tournaments with a link to the pilot's killmails in that region. The local list names them beside the button and in its groups. `at` stands at the end of `MARK` in `app/opshare.js`. The mark changes no risk level.
+- Not on the list: matches on the test server (qualifiers, and all of XXII before its finals) and pilots who were on no killmail. XIII has its last weekend only.
+- Measured in the research: 121 pilots of XX to XXII with 20+ recent fights of fewer than ten attackers have a middle share of kills of 94%, 183 ordinary pilots 75%.
+- Tests: `tests/opknown.test.js`. Looked at in Chrome with two real reports, Korean at 1440 px and English at 390 px. Not tried: a real EVE login, the installed app, Safari, a real phone.
+- Open: the owner's word for a release, then the version and its patch entry.

@@ -1106,7 +1106,7 @@
      later days (1%); gank, 88% lost a ship to CONCORD again (3%). why, when given, takes what each mark stands on: [kind, n, of]. */
   var KEEP = { dic: [3, 0.2], blops: [3, 0.1], smart: [2, 0.2], gank: 3, solo: [5, 1 / 3], skirm: [10, 0.75], fleet: [10, 0.5], camp: [10, 0.5] };
   // what stands on the killmails or in the pilot's own words; the other marks are estimates and drawn with a broken line
-  var FIRM = { fc: 1, media: 1, tube: 1, capital: 1, titan: 1, 'super': 1, lancer: 1, fax: 1, cyno: 1, dic: 1, blops: 1, bomber: 1, jf: 1, hauler: 1, gank: 1, smart: 1, solo: 1, skirm: 1, fleet: 1, mine: 1 };
+  var FIRM = { fc: 1, media: 1, tube: 1, at: 1, capital: 1, titan: 1, 'super': 1, lancer: 1, fax: 1, cyno: 1, dic: 1, blops: 1, bomber: 1, jf: 1, hauler: 1, gank: 1, smart: 1, solo: 1, skirm: 1, fleet: 1, mine: 1 };
   var MONITOR = 45534, FLAG = 1972;
   // Every killmail of the pilot in or with a Monitor (owner, 2026-12-23: "모니터 타고 몇번 출격했었다 이런게 있어야하지않나"): one
   // request of a few rows. The pages read otherwise reach back some hundred killmails, the all-time totals name ten hulls.
@@ -1558,7 +1558,7 @@
   function ownMarks(r) { var m = (r.marks || []).slice(); return root.WCKnown ? root.WCKnown.join(r.id, m) : m; }
   // every mark of the pilot with what it stands on, and whether that is a record or an estimate
   function markRows(r) {
-    var W = r.why || {}, SAY = { fc: ['fc'], media: ['bio'], tube: ['bio'] };
+    var W = r.why || {}, AT = root.WCKnown ? root.WCKnown.flew(r.id) : [], SAY = { fc: ['fc'], media: ['bio'], tube: ['bio'], at: ['at', AT.length, AT[AT.length - 1]] };
     return ownMarks(r).filter(function (k) { return k !== 'rat' && k !== 'mine'; }).map(function (k) {   // those two have their own lines below
       var w = W[k] || SAY[k], n = w && w.slice(1).map(function (x) { return typeof x === 'number' ? fmtN(x) : x; });
       if (!w || (w[0] === 'cyno' && !w[1])) return '';
@@ -2129,7 +2129,7 @@
   function face(id) { return '<img class="opi-ic" src="https://images.evetech.net/characters/' + (+id) + '/portrait?size=32" width="18" height="18" alt="" loading="lazy">'; }
   // a pilot's estimated alts one per line, each with how sure and why; the likely ones (2+ reasons) first
   // role marks; alt: named as an alt's ("Tackle alt")
-  var NO_ALT = { main: 1, fc: 1, media: 1, tube: 1, solo: 1, skirm: 1, fleet: 1, gank: 1, camp: 1, smart: 1 };
+  var NO_ALT = { main: 1, fc: 1, media: 1, tube: 1, at: 1, solo: 1, skirm: 1, fleet: 1, gank: 1, camp: 1, smart: 1 };
   function neon(list, alt, max) {
     return (list || []).length ? '<span class="opi-neons">' + list.slice(0, max || 4).map(function (k) {
       var n = T('opi.nb.' + k); return '<span class="opi-neon opi-n-' + k + '" title="' + esc(T(FIRM[k] ? 'opi.mk.rec' : 'opi.est')) + '">' + esc(alt && !NO_ALT[k] ? T('opi.nb.alt', n) : n) + '</span>';
@@ -2304,7 +2304,7 @@
     return sec('fight', h, false, [T('opi.fightNote')]);
   }
   function knownHtml(r) {
-    var K = root.WCKnown ? root.WCKnown.about(r.kind, r.id, r.ally) : { list: [], at: null }, tags = K.list, A = K.at;
+    var K = root.WCKnown ? root.WCKnown.about(r.kind, r.id, r.ally) : { list: [], flew: [], at: null }, tags = K.list, A = K.at, F = K.flew;
     var ships = shipTable(), g = r.fcLog, fc = (r.marks || []).indexOf('fc') >= 0 || K.fc, log = '', help = [];
     if (g && g.kills + g.lost) {
       var mon = shipName(ships, MONITOR);
@@ -2316,8 +2316,10 @@
     tags.forEach(function (x) {
       log += '<p><span class="opi-tag opi-star">' + esc(T('opi.k.' + x.tag)) + '</span>' + (x.src ? ' <a class="zk" href="' + esc(x.src) + '" target="_blank" rel="noopener">' + esc(T(x.post ? 'opi.k.post' : 'opi.k.chan')) + ' ↗</a>' : '') + '</p>';
     });
+    if (F.length) log += '<p><span class="opi-tag opi-star">' + esc(T('opi.nb.at')) + '</span> <b>' + esc(T('opi.mk.at', fmtN(F.length), F[F.length - 1])) + '</b></p><p class="note">' + (F.length > 1 ? esc('AT ' + F.join(', ')) + ' · ' : '') + '<a class="zk" href="' + esc(K.src) + '" target="_blank" rel="noopener">' + esc(T('opi.at.km')) + ' ↗</a></p>';
     if (A) log += '<p><span class="opi-tag opi-star">AT</span> <b>' + esc(A.best ? (A.best < 4 ? T('opi.at.' + A.best) : T('opi.at.top', A.best)) + ' (AT ' + A.name + ')' : T('opi.at.out')) + '</b></p><p class="note">' + esc((A.own ? '' : T('opi.at.ally') + ' · ') + T('opi.at.n', A.of, A.n)) + '</p>';
     if (tags.length) help.push(T('opi.k.src', K.to));
+    if (F.length) help.push(T('opi.at.flewQ', K.to));
     if (A && !A.own) help.push(T('opi.at.q'));
     return sec('known', log || '<p class="note">' + esc(T('opi.known0')) + '</p>', !log, help);
   }
