@@ -4172,3 +4172,16 @@ html[data-theme="light"] .opc-twin { --a: #2468c4; --b: #c4372f; }
   .app.menu-folded:not(.v-page) .bar { flex-wrap: wrap; }
   .app.menu-folded:not(.v-page) .bar > #mapSw:not([hidden]) { display: flex; }
 }
+
+.util-nav .mnav-h { padding: 0 8px; margin-top: 12px; } .util-nav .mnav-h:first-child { margin-top: 2px; }
+.mnav-list[hidden], .mnav-h[hidden] { display: none; }
+.mnav-tree > summary { margin-top: 10px; padding: 8px 8px; font-size: calc(14px * var(--fz)); color: var(--ink); background: var(--raised); border: 1px solid var(--line2); }
+.mnav-tree .tree > .tnode > .tbtn { padding: 5px 8px; font-size: calc(13px * var(--fz)); color: var(--text); }
+.mcats { display: none; }
+@media (max-width: 860px) {
+  .mnav-tree > summary { margin: 4px 0 0; padding: 11px 12px; }
+  .mcats { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .mcats h3 { grid-column: 1 / -1; margin: 0; font-size: calc(15px * var(--fz)); color: var(--ink); }
+  .mcats button { display: flex; gap: 6px; align-items: center; min-height: 44px; padding: 6px 10px; text-align: start; border: 1px solid var(--line); background: var(--win); color: var(--text); font-weight: 600; font-size: calc(13px * var(--fz)); }
+  .mcats .ct { margin-left: auto; color: var(--dim); font-weight: 400; font-size: calc(12px * var(--fz)); }
+}

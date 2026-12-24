@@ -26,7 +26,11 @@
   // the tools with a window of their own come first (owner, 5.0.0)
   var MENU = ['dscan', 'opi', 'ap', 'gank', 'pvp', 'wh', 'pi', 'haul', 'act', 'field'], WH_TABS = ['st', 'list', 'sites', 'fx', 'jump'];
   // mockup: the tools by top tab
-  var SECS = { ind: ['pi', 'haul', 'gank'], intel: ['opi', 'dscan', 'pvp', 'act'], map: ['wh'], mkt: ['ap'], help: ['field'] }, SOON = ['생산', '리액션'], sec = 'intel';
+  var SECS = { ind: ['pi', 'haul'], intel: ['opi', 'dscan', 'pvp', 'act', 'gank', 'field'], map: ['wh'], mkt: ['ap'] }, sec = 'intel';
+  // '#' coming later, '=' an existing screen that moves here, '@' a panel of the map
+  var RAIL = { ind: [['만들기', ['#생산', '#리액션', 'pi']], ['재료', ['=재처리', '=압축 광석 구매']], ['재료 시세', ['=미네랄', '=아이스 생산품', '=위성 자원', '=연료 블록', '=가스', '=행성 자원']], ['운송', ['haul']]],
+    intel: [['인텔', ['opi', 'dscan', 'pvp', 'act']], ['이동', ['gank', '@점프 경로', '@게이트 경로']], ['참고', ['field']]] };
+  var HOMES = [['who', '인텔', ['opi', 'dscan', 'pvp']], ['move', '이동', ['gank', '@jump', '@measure']], ['know', '참고', ['field']]];
   function secOf(p) { p = p === 'whhome' ? 'wh' : p; return Object.keys(SECS).filter(function (k) { return SECS[k].indexOf(p) >= 0; })[0] || sec; }
   function setSec(k) { sec = k; }
   var api = null, built = false, page = '', ships = null, shipsReq = null, lastText = '', timer = 0, shared = null;
@@ -718,13 +722,14 @@
     nav.setAttribute('aria-label',t('view.util'));
     nav.dataset.sec=sec;
     if (sec==='map') { nav.innerHTML=WH_TABS.map(function(k){ return '<button type="button" class="mnav-btn'+(page==='wh'&&root.WCWhRef&&root.WCWhRef.tabKey()===k?' on':'')+'" data-wh-tab="'+k+'">'+esc(t('wr.tab.'+k))+'</button>'; }).join(''); return; }
-    nav.innerHTML=SECS[sec].map(function(p){
+    nav.innerHTML=(RAIL[sec]||[['',SECS[sec]]]).map(function(gr){ return (gr[0]?'<div class="mnav-h">'+gr[0]+'</div>':'')+gr[1].map(function(p){
+      if (/^[#=@]/.test(p)) return '<button type="button" class="mnav-btn"'+(p[0]==='#'?' disabled':'')+'>'+p.slice(1)+(p[0]==='#'?'<span class="ct">준비 중</span>':p[0]==='@'?'<span class="ct">지도에서 열기</span>':'')+'</button>';
       var b='<button type="button" class="mnav-btn" id="utab-'+p+'" aria-controls="upage-'+(p==='wh'?'whhome':p)+'" data-upage="'+p+'"'+
         (pageOk(p)?'':' disabled')+'>'+esc(t(p==='field'?'util.faq':p==='wh'?'util.whReference':'util.'+p))+'</button>';
       // a tool's own page beside its menu item, to open on its own and bookmark (owner, 4.7.1 and 5.0.0)
       var own=pageOk(p)?ownPage(p):'', ds=p==='dscan';
       return own ? '<div class="unav-row">'+b+'<a class="unav-ext" href="'+esc(own)+'" target="_blank" rel="noopener" title="'+esc(t(ds?'dp.openTip':'dp.ownTip'))+'" aria-label="'+esc(ds?t('dp.open'):t('util.'+p)+' · '+t('dp.own'))+'">↗</a></div>' : b;
-    }).join('') + (sec==='ind' ? SOON.map(function(n){ return '<button type="button" class="mnav-btn" disabled>'+n+'<span class="ct">준비 중</span></button>'; }).join('') : '');
+    }).join(''); }).join('');
     $('utilWhTitle').textContent=t('util.whReference');
     $('utilWhList').innerHTML=WH_TABS.map(function(k){
       return '<button type="button" class="field-table-link" data-wh-tab="'+k+'" aria-controls="upage-wh">'+esc(t('wr.tab.'+k))+'</button>';
@@ -870,9 +875,9 @@
   var HOME = [['who', ['dscan', 'opi', 'pvp']], ['move', ['@measure', '@jump', 'gank', 'haul']], ['trade', ['ap', '@mkt', 'pi']], ['know', ['wh', 'field']]];
   function drawHome() {
     var t = api.t;
-    $('utilHome').innerHTML = [['who', SECS.intel.slice(0, 3)]].map(function (g) {
-      var l = g[1].filter(function (k) { return k[0] === '@' ? !!api.openMap : pageOk(k); });
-      return !l.length ? '' : '<section class="uh-g g-' + g[0] + '"><h3>' + esc(t('util.home.' + g[0])) + '</h3><div class="uh-l">' + l.map(function (k) {
+    $('utilHome').innerHTML = HOMES.map(function (g) {
+      var l = g[2].filter(function (k) { return k[0] === '@' ? !!api.openMap : pageOk(k); });
+      return !l.length ? '' : '<section class="uh-g g-' + g[0] + '"><h3>' + g[1] + '</h3><div class="uh-l">' + l.map(function (k) {
         var id = k.replace('@', 'm.');
         return '<button type="button" class="uh-c" data-home="' + k + '"><b>' + esc(t(k === '@measure' ? 'card.route' : k === '@jump' ? 'card.jump' : k === '@mkt' ? 'view.mkt' : k === 'field' ? 'util.faq' : k === 'wh' ? 'util.whReference' : 'util.' + k)) + '</b><span>' + esc(t('util.home.' + id)) + '</span></button>';
       }).join('') + '</div></section>';

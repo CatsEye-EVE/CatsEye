@@ -34,7 +34,7 @@ function before() {
       if (sub) $('#mapSw [data-mapsub="' + sub + '"]').click();
       if (shot === 'map' && q.get('fold') === '0') $('#mapMenu').click();
       if (shot === 'ind') { tab('ind'); if (q.get('menu')) { await nap(1500); $('#utilMenuToggle').click(); } }
-      if (shot === 'mkt') tab('mkt');
+      if (shot === 'mkt') { tab('mkt'); }
       if (shot === 'intel') { tab('intel'); if (q.get('menu')) { await nap(1500); $('#utilMenuToggle').click(); } }
       if (shot === 'dscan') {
         tab('intel'); await nap(800); $('#utilNav [data-upage="dscan"]').click();

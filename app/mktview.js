@@ -514,11 +514,11 @@
     var h = '<div class="mnav-chips"><div class="mnav-list mnav-top">' + nb('heat', '▦ ' + t('mkt.ov')) + nb('watch', '★ ' + t('mkt.watch'), watch().length) + '<button type="button" class="mnav-btn">≡ ' + esc(t('util.ap')) + '</button></div>' +
       '<div class="mnav-h">' + esc(t('mkt.my')) + '</div><div class="mnav-list">' + nb('mine', '◆ ' + t('mine.title'), mineCount()) +
       (asOk() ? nb('assets', '◈ ' + t('as.title')) + nb('contracts', '▤ ' + t('ct.title')) + nb('wallet', '⇄ ' + t('wl.title')) : '') + '</div>' +
-      '<div class="mnav-h">' + esc(t('mkt.listTip')) + '</div><div class="mnav-list">' +
+      '<div class="mnav-h" hidden></div><div class="mnav-list" hidden>' +
       QUICK.map(function (q) {
         return '<button type="button" class="mnav-btn' + (cur === 'q:' + q.key ? ' on' : '') + '" data-board="q:' + q.key + '">' + esc(quickName(q)) + '</button>';
       }).join('') + '</div></div>' +
-      '<details class="mnav-tree" id="mtreeBox"' + (st.treeOpen ? ' open' : '') + '><summary class="mnav-h">' + esc(t('mkt.tree')) + '</summary><div class="tree" id="mtree">' +
+      '<details class="mnav-tree" id="mtreeBox"' + (matchMedia('(max-width: 860px)').matches ? '' : ' open') + '><summary class="mnav-h">전체 분류</summary><div class="tree" id="mtree">' +
       I.tops.map(treeNode).join('') + '</div></details>';
     $('mnav').innerHTML = h;
     $('mtreeBox').addEventListener('toggle', function () { st.treeOpen = this.open; });
@@ -2193,6 +2193,7 @@
     var main = $('mmain'), tok = st.token;
     heatW = 0;
     main.innerHTML = '<div class="mhead"><div class="mhead-txt"><h2 class="mtitle">' + esc(t('mkt.ov')) + '</h2><div class="msub" id="hmSub"></div></div></div>' +
+      '<div class="mcats"><h3>분류로 찾기</h3>' + I.tops.map(function (g) { return '<button type="button" data-g="' + g + '">' + esc(groupName(g)) + '<span class="ct">' + I.count[g] + '</span></button>'; }).join('') + '</div>' +
       '<div class="hm-bar"><div class="modes hm-span" role="radiogroup">' + [1, 7].map(function (d) {
         return '<button type="button" class="mode" role="radio" data-act="hspan" data-d="' + d + '" aria-checked="' + (heatSpan === d) + '">' + esc(t('mkt.heatD' + d)) + '</button>';
       }).join('') + '</div><button type="button" class="mbtn" data-act="htable">' + esc(t(heatTable ? 'mkt.heatMap' : 'mkt.heatTable')) + '</button></div>' +
