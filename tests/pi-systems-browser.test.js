@@ -76,7 +76,7 @@ function exercise() {
         if (wide) {   // the window narrower, then another language: the lines go along
           const first = q('.pi-links path').getAttribute('d'); frameElement.width = 1000; await until(() => q('.pi-links path').getAttribute('d') !== first, 'the lines after a resize'); lineEnds('resized');
           const lang = (l) => { const e = q('#dpLang'); e.value = l; e.dispatchEvent(new Event('change', { bubbles: true })); };
-          lang('ko'); await until(() => /산소/.test(q('.pi-board').innerText), 'Korean'); await tick(); lineEnds('in Korean'); lang('en'); await until(() => /Oxygen/.test(q('.pi-board').innerText), 'English'); frameElement.width = 1280;
+          lang('ko'); await until(() => { if (!/산소/.test(q('.pi-board').innerText)) return false; try { lineEnds('in Korean'); return true; } catch (e) { return false; } }, 'the lines in Korean'); lang('en'); await until(() => /Oxygen/.test(q('.pi-board').innerText), 'English'); frameElement.width = 1280;
         }
         press('Rocket Fuel'); check(/Suspended Plasma/.test(q('.pi-lack').innerText) && q('.pi-b.on.no'), 'what is missing here'); press('Coolant');
         q('[data-pirow]').click(); check(q('.pi-hit') && /Coolant/.test(q('.pi-hit').innerText) && !q('.pi-tiers').hidden, 'back to its row');

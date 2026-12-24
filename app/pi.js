@@ -653,7 +653,8 @@
     if (!root.ResizeObserver) return;
     if (!boardRo) boardRo = new root.ResizeObserver(function () { drawLinks(); });
     boardRo.observe(b);
-    b.querySelectorAll('.pi-col > div').forEach(function (d) { boardRo.observe(d); });
+    // the boxes too: a font that arrives late can move two of them and leave their column as tall as before
+    b.querySelectorAll('.pi-col > div, .pi-b.need').forEach(function (d) { boardRo.observe(d); });
   }
   // a line from every lit input to what it goes into, one for each branch it serves, side by side. They live inside the
   // board, so they scroll with it; the ends are spread along the boxes' edges so that lines into one box stay apart
