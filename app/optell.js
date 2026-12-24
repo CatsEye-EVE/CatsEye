@@ -11,9 +11,9 @@
   else root.WCTell = factory(root);
 })(typeof self !== 'undefined' ? self : globalThis, function (root) {
   'use strict';
-  // The address of the store. Empty: there is none yet, and the form does not show. The D-scan page (catseye-eve.github.io/d/)
+  // The address of the store. Empty: the form does not show. The D-scan page (catseye-eve.github.io/d/)
   // lists the addresses it may ask in its own policy, so the store's has to be added there too
-  var STORE = '';
+  var STORE = 'https://catseye-reports.evecatseye.workers.dev';
   var ZK = 'https://zkillboard.com/api', KINDS = ['fc', 'lc', 'media', 'cap'], MANY = 10, PAGE = 200, FLEET = 10, NEAR_S = 90, MONITOR = 45534;
   var LOGI = { 832: 1, 1527: 1, 1538: 1 }, SHOWN = ['said', 'made', 'joins', 'join', 'bio', 'face', 'died', 'box', 'sync', 'twin', 'name', 'kin', 'fit'];
 
