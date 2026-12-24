@@ -1805,7 +1805,7 @@ Owner, 16:18 Korean time, with a picture of the owner window: "이거 왜 마지
 - Not kept over a reload. *Transactions* had its own character box already.
 - Tests: `tests/asset-tabs.test.js`, `tests/asset-tabs-browser.test.js` with `tests/asset-page.js` (the real page in Chrome on the GitHub runner, 1280 and 390 px, six invented characters: two read, one without access, one still loading, one refused by ESI, one with nothing; and twelve). Not checked: a real EVE login, the installed app in use, Safari, a real phone.
 
-### 2026-12-24 — Claude — Hidden banners, and the ring in the comparison table (5.9.0, not released yet)
+### 2026-12-24 — Claude — Hidden banners, and the ring in the comparison table (5.9.0)
 - A first version also had three member themes and the tier's gem and corporation logo beside names in locked rooms. The owner saw the pictures: "이름옆보석은 좀 별로같고 테두리 효과를 등급비교표에 넣어주면 좋을거같고 차라리, 그리고 꾸미기 테마 너무 별론데 ..?? 배너 숨기는건 좋아". Themes, gem and logo are out again; do not offer them anew. The old state is commit 3702b8f in this branch.
 - *Banners:* members of Ruby and up get "Hide banners" in Settings (`promoHtml()` in `app/map.js`; `off()` in `app/promo.js`, asked for banners only: notices always show). The page starts before any login, so `wcmap:promoPass` keeps the last day the last answer holds: 7 days at most, never past the end of the membership, renewed hourly. `wcmap:promoOff`, the choice, stays when a membership ends. `WCSSO.best()` says false only when EVE, ESI and the list have all answered, null otherwise, and null changes nothing. Any character of the device will do. On 2026-12-24 two banners were other people's: 슬민 (Korean pages) and NOIR (English pages, until 2030-12-24).
 - *Ring:* the tier table shows the portrait ring of Ruby and Obsidian as it turns (the same `.tier-ring` as in the character window), on the reader's own portrait, or on a plain figure without a login. It stands still under `prefers-reduced-motion`. The ring itself is not new and nothing about who gets it changed.
@@ -1831,7 +1831,7 @@ Owner, 16:18 Korean time, with a picture of the owner window: "이거 왜 마지
 - Tests: `tests/opmarks.test.js` new, `tests/optell.test.js`, `tests/reports-store.test.js`, `tests/optell-browser.test.js`. Pictures with real killmails under invented names. Not tried: the new `worker.js` at Cloudflare, a real EVE login, the installed app, Safari, a real phone.
 - Goes out as 5.8.0 with the navy corner above, on the owner's word ("1" and "음.. 5.8해", 2026-12-24, after the pictures and the notice). Still open: the owner pastes the new `server/reports/worker.js` at Cloudflare; until then the form offers the four kinds of 5.7.0. Afterwards `/status` must name `kinds`.
 
-### 2026-12-24 — Claude — Settings on every device (5.9.0, not released yet)
+### 2026-12-24 — Claude — Settings on every device (5.9.0)
 - Owner: "2번은 로그인한 상태로 계정단위로 연동해주면 좋긴하겠다", then "멤버십 서버기능은 아직 할건 아닌듯 체인맵이나", "계정연동은 해보자". Built and tested on the branch; the release, the notice and Cloudflare wait for the owner's word.
 - EVE has no account id for apps, so the player joins characters: one name-only EVE login each. Any joined character opens the same settings on another device.
 - What moves: bookmarks and avoided systems, saved routes, followed names, watched items and own prices, homes, docks, ship and skill of the jump planner, alerts and their ranges, fees and hauling, PI and appraisal settings. What stays on the device: EVE logins, wallet and trades, assets, pasted scans, fits and items, the wormhole chain, drawings, the Discord webhook, how alerts arrive.
@@ -1845,7 +1845,7 @@ Owner, 16:18 Korean time, with a picture of the owner window: "이거 왜 마지
 - To release: the owner sets up Cloudflare first and `/status` answers `{"open":true}`; then merge main, the next minor version with its patch notes. `tmp/pilot-sync-shot` only takes the pictures and can be deleted.
 - `tests/asset-tabs-browser.test.js` failed now and then on the runner (2 of 6 runs): the virtual clock of the browser ran out before IndexedDB answered. It waits with a request now; 12 of 12 passed. The page itself was right.
 
-### 2026-12-24 — Claude — Session counter: keep the number on return, both relays carry every session (5.9.0, not released yet)
+### 2026-12-24 — Claude — Session counter: keep the number on return, both relays carry every session (5.9.0)
 - Branch `claude/online-count` on `5da0a07` (5.8.0). `app/draw.js`, `app/admin.js`, `app/i18n.js`, `tests/online.test.js`. No version bump, no patch entry. The owner decides about main and the release.
 - Coming back after more than 75 s behind another window dropped both relays and showed "…" for 35 s. The relays now stay when the page kept running. A gap over 75 s between beats means it stood still (sleep, a frozen tab) and starts over as before; a relay silent for 75 s is replaced alone.
 - Every beat went to the first live relay, so a page that reached only the second relay counted itself alone (≈1). Beats now take turns, the number sent stays the same. A page with one relay waits 70 s before its first number.
@@ -1854,7 +1854,8 @@ Owner, 16:18 Korean time, with a picture of the owner window: "이거 왜 마지
 - Measured on a virtual clock with 21 sessions and on real sockets against two local relays with 13 (not in the repository). Admin window average: 97.3 to 100 % in the foreground, 90.0 to 100 % in the background without loss. The public relays are blocked in the workspace, so the live number is not checked. Real browser throttling, phones and the desktop app are not tested.
 - Known: where both relays are blocked the chip keeps saying it is counting.
 
-### 2026-12-25 — Claude — 5.9.0 put together (branch `release/5.9.0`, NOT on main: waits for the owner's word)
+### 2026-12-25 — Claude — 5.9.0
 - `claude/pilot-sync`, `claude/member-looks` (6a6e33c) and `claude/online-count` (4fa15f1) on 5.8.0. Version, `data/patches.json` in seven languages and the READMEs are done. In the tier table the sync has its line under the looks.
 - The owner set up the Worker and the database `catseye-sync` at Cloudflare on 2026-12-25; `/status` answers `{"open":true}`.
-- Open: a real EVE login with the sync. A Windows test build with a name and a profile folder of its own comes from `tmp/sync-test-build` (never merge). If something is wrong after the release: variable `OPEN` with `0` on the Worker stops the sync everywhere, the settings stay on the devices.
+- Goes out on the owner's word (2026-12-25, "라이브에서 확인할게", "응 5.9 배포해"), without trying the test build.
+- Open: a real EVE login with the sync; the owner checks it on the live site. A Windows test build with a name and a profile folder of its own comes from `tmp/sync-test-build` (never merge). If something is wrong after the release: variable `OPEN` with `0` on the Worker stops the sync everywhere, the settings stay on the devices.
