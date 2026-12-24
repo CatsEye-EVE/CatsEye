@@ -514,7 +514,7 @@
   function mqtt(url, clientId, topics, onMsg, onState, monitor) {
     var lastRx = Date.now();
     var ws, buf = new Uint8Array(0), ready = false, closed = false, pinger = 0, timer = 0, pid = 0, list = [].concat(topics);
-    var none = { pub: function () {}, sub: function () {}, unsub: function () {}, close: function () {} };
+    var none = { heard: function () { return 0; }, pub: function () {}, sub: function () {}, unsub: function () {}, close: function () {} };
     try { ws = new WebSocket(url, 'mqtt'); } catch (e) { setTimeout(function () { onState('fail'); }, 0); return none; }
     function nextId() { pid = pid % 65535 + 1; return new Uint8Array([pid >> 8, pid & 255]); }
     function subPacket(filters, unsub) {
@@ -558,6 +558,7 @@
       }
     }
     return {
+      heard: function () { return lastRx; },
       pub: function (payload, topic) { if (ready && ws.readyState === 1) ws.send(packet(0x30, join_([strField(topic || list[0]), payload]))); },
       sub: function (filters) { if (ready && ws.readyState === 1 && filters.length) ws.send(subPacket(filters)); },
       unsub: function (filters) { if (ready && ws.readyState === 1 && filters.length) ws.send(subPacket(filters, true)); },
@@ -1246,12 +1247,16 @@
   // Above SAMPLE_HI ids a page listens to half as many shards (down to one) and scales the count up; below SAMPLE_LO
   // it listens to twice as many. Shards subscribed less than ONLINE_WARM ago stay out of the estimate.
   // Older versions send to one legacy topic, which is always counted in full. Opting out sends nothing.
+  // The beats take turns between the relays, so a page that reaches only one of them still hears every session once a
+  // minute. Its first count then waits ONLINE_WARM twice.
+  // A page behind another window gets its timers once a minute, but messages at once: the beats of the others keep its own
+  // going every ONLINE_LATE. A gap longer than ONLINE_TTL means the page stood still (sleep, a frozen tab) and starts over.
   var ONLINE_LEGACY = 'catseye/v1/online', ONLINE_SHARD = 'catseye/v1/on/', SHARDS = 16;
-  var ONLINE_MS = 30000, ONLINE_TTL = 75000, ONLINE_WARM = 35000, SAMPLE_HI = 96, SAMPLE_LO = 24;
+  var ONLINE_MS = 30000, ONLINE_TTL = 75000, ONLINE_WARM = 35000, ONLINE_LATE = 32000, SAMPLE_HI = 96, SAMPLE_LO = 24;
   // the topics are public: a flood of made-up ids is capped and counted at most once a second
   var ONLINE_MAX_SEEN = 4000, ONLINE_REPORT_MS = 1000;
   // anonymous usage line next to the counter: the same random id, page language, version, web or app
-  var STATS_TOPIC = 'catseye/v1/st', STATS_MS = 180000, STATS_TTL = 200000;
+  var STATS_TOPIC = 'catseye/v1/st', STATS_MS = 180000, STATS_TTL = 250000;
   var STAT_RE = /^([a-z0-9]{10}) ([a-z]{2}) (\d{1,3}\.\d{1,3}\.\d{1,3}) (web|app)$/;
   var online = null;
   function onlineBrokers() { var b = okRelay(api.load('onlineBroker', '')); return b ? [b] : BROKERS; }
@@ -1266,7 +1271,7 @@
     var x = topic.indexOf(ONLINE_SHARD) === 0 ? topic.slice(ONLINE_SHARD.length) : '';
     return /^[0-9a-f]$/.test(x) ? parseInt(x, 16) : null;
   }
-  // Subscribe to both public relays. Publish each beat just once, preferring the first live relay.
+  // Subscribe to both public relays. Publish each beat just once, to one live relay after the other.
   // Each listener retries independently. A stale socket must never write into a new connection.
   function relayPool(prefix, filters, receive, changed) {
     var active = true, links = onlineBrokers().map(function (url) {
@@ -1299,7 +1304,9 @@
     return {
       links: links,
       ready: function () { return links.filter(function (l) { return l.live; }); },
-      reconnect: function () { if (active) links.forEach(function (l) { close(l); connect(l); }); },
+      reconnect: function (silent) {   // all of them, or the live ones that have been silent this long
+        if (active) links.forEach(function (l) { if (!silent || (l.live && Date.now() - l.mq.heard() > silent)) { close(l); connect(l); } });
+      },
       stop: function () { active = false; links.forEach(close); }
     };
   }
@@ -1318,12 +1325,12 @@
       if (m.kind !== 'hello' && m.kind !== 'here') return;
       o.peers[m.tab] = Date.now();
       if (m.born < o.born || (m.born === o.born && m.id < o.me)) {
-        var old = o.me;
-        if (o.sender) onlineLeave(o);
-        delete o.seen[old];
+        var on = o.pool && o.pool.ready().length;
+        if (on) onlineLeave(o);
+        if (o.seen[o.me]) { delete o.seen[o.me]; o.nSeen--; }
         o.me = m.id; o.born = m.born; o.shard = m.shard; o.statAt = 0;
         if (o.lv) onlineLevel(o, 0);
-        if (o.sender) onlineBeat(o);
+        if (on) onlineBeat(o);
       }
       if (m.kind === 'hello') o.announce('here');
     };
@@ -1335,7 +1342,7 @@
     crypto.getRandomValues(b);
     var o = online = { me: rnd(10), tab: rnd(10), born: Date.now(), peers: Object.create(null),
       shard: b[0] & (SHARDS - 1), lv: 0, subs: {}, seen: Object.create(null), nSeen: 0, soon: 0,
-      cb: cb, moved: 0, sender: null, lastBeat: Date.now(), statAt: 0 };
+      cb: cb, moved: 0, turn: 0, counted: false, lastBeat: Date.now(), statAt: 0 };
     shardsAt(o, 0).forEach(function (s) { o.subs[s] = 0; });
     shareSession(o);
     o.pool = relayPool('ce-o-', function () { return [ONLINE_LEGACY].concat(filtersAt(o, o.lv)); }, function (bytes, topic) {
@@ -1350,6 +1357,8 @@
       if (!o.seen[id] && o.nSeen >= ONLINE_MAX_SEEN) return;
       if (!o.seen[id]) o.nSeen++;
       o.seen[id] = [Date.now(), s]; onlineSoon(o);
+      if (Date.now() - o.lastBeat > ONLINE_TTL) wake();
+      else if (Date.now() - o.lastBeat > ONLINE_LATE) onlineBeat(o);
     }, function (link) {
       var live = o.pool.ready();
       if (link.live) {
@@ -1357,48 +1366,43 @@
         clearTimeout(link.warm);
         link.warm = setTimeout(function () { if (online === o) onlineReport(); }, ONLINE_WARM);
       }
-      if (o.sender !== live[0]) {
-        o.sender = live[0];
-        if (o.sender) onlineBeat(o);
-      }
+      if (live.length) onlineBeat(o, link.live ? link : null);
       onlineReport();
     });
+    function wake() {
+      if (api.load('noCount', false) === true) { stopOnline(true); return; }
+      o.lastBeat = Date.now(); o.pool.reconnect();
+    }
     function resume() {
       if (online !== o || document.hidden) return;
-      if (api.load('noCount', false) === true) { stopOnline(true); return; }
-      if (!o.pool.ready().length || Date.now() - o.lastBeat > ONLINE_TTL || (o.hiddenAt && Date.now() - o.hiddenAt > ONLINE_TTL)) {
-        o.sender = null; o.lastBeat = Date.now(); o.pool.reconnect();
-      } else onlineBeat(o);
-      o.hiddenAt = 0;
+      if (!o.pool.ready().length || Date.now() - o.lastBeat > ONLINE_TTL) wake();
+      else { o.pool.reconnect(ONLINE_TTL); onlineBeat(o); }   // the count went on behind the other window: keep it
       onlineReport();
     }
-    function visibility() {
-      if (document.hidden) o.hiddenAt = Date.now();
-      else resume();
-    }
-    document.addEventListener('visibilitychange', visibility);
+    document.addEventListener('visibilitychange', resume);
     window.addEventListener('online', resume);
     o.unbind = function () {
-      document.removeEventListener('visibilitychange', visibility);
+      document.removeEventListener('visibilitychange', resume);
       window.removeEventListener('online', resume);
     };
     o.timer = setInterval(function () {
-      if (!document.hidden && Date.now() - o.lastBeat > ONLINE_TTL) resume();
+      if (Date.now() - o.lastBeat > ONLINE_TTL) wake();
       else onlineBeat(o);
     }, ONLINE_MS);
     onlineReport();
   }
-  function onlineBeat(o) {
+  function onlineBeat(o, link) {   // link: this relay, else the next one in turn
     // A sibling tab may have opted out before the storage event reaches this page.
     if (online !== o) return;
     if (api.load('noCount', false) === true) { stopOnline(true); return; }
     o.lastBeat = Date.now();
     if (o.announce) o.announce('here');
     Object.keys(o.peers).forEach(function (k) { if (o.lastBeat - o.peers[k] > ONLINE_TTL) delete o.peers[k]; });
-    if (!o.sender) return;
-    var mq = o.sender.mq;
+    var live = o.pool.ready();
+    if (!live.length) return;
+    var mq = (link || live[o.turn++ % live.length]).mq;
     mq.pub(utf8(o.me), ONLINE_SHARD + o.shard.toString(16));
-    if (api.stat && (!o.statAt || Date.now() - o.statAt >= STATS_MS)) {
+    if (api.stat && (!o.statAt || Date.now() - o.statAt > STATS_MS - ONLINE_MS / 2)) {
       var line = o.me + ' ' + api.stat();
       if (STAT_RE.test(line)) { mq.pub(utf8(line), STATS_TOPIC); o.statAt = Date.now(); }
     }
@@ -1433,9 +1437,11 @@
       else per[e[1]] = (per[e[1]] || 0) + 1;
     });
     o.nSeen = Object.keys(o.seen).length;
-    var warm = keys.filter(function (s) { return o.subs[s] && now - o.subs[s] >= ONLINE_WARM; });
-    var ready = o.pool.ready().filter(function (link) { return now - link.since >= ONLINE_WARM; });
-    if (!ready.length || !warm.length) { o.cb(null, false); return; }
+    var need = o.counted || o.pool.ready().length === o.pool.links.length ? ONLINE_WARM : 2 * ONLINE_WARM;
+    var warm = keys.filter(function (s) { return o.subs[s] && now - o.subs[s] >= need; });
+    var ready = o.pool.ready().filter(function (link) { return now - link.since >= need; });
+    o.counted = ready.length > 0 && warm.length > 0;
+    if (!o.counted) { o.cb(null, false); return; }
     var use = warm, sample = 0, got = 0;
     keys.forEach(function (s) { sample += per[s] || 0; });
     use.forEach(function (s) { got += per[s] || 0; });

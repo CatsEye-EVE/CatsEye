@@ -1844,3 +1844,12 @@ Owner, 16:18 Korean time, with a picture of the owner window: "이거 왜 마지
 - `claude/member-looks` changes some of the same lines: `app/map.js`, `tests/ledger.test.js`, and the number of crosses in `tests/oplimit.test.js`, to be counted again.
 - To release: the owner sets up Cloudflare first and `/status` answers `{"open":true}`; then merge main, the next minor version with its patch notes. `tmp/pilot-sync-shot` only takes the pictures and can be deleted.
 - `tests/asset-tabs-browser.test.js` failed now and then on the runner (2 of 6 runs): the virtual clock of the browser ran out before IndexedDB answered. It waits with a request now; 12 of 12 passed. The page itself was right.
+
+### 2026-12-24 — Claude — Session counter: keep the number on return, both relays carry every session (branch, not on main)
+- Branch `claude/online-count` on `5da0a07` (5.8.0). `app/draw.js`, `app/admin.js`, `app/i18n.js`, `tests/online.test.js`. No version bump, no patch entry. The owner decides about main and the release.
+- Coming back after more than 75 s behind another window dropped both relays and showed "…" for 35 s. The relays now stay when the page kept running. A gap over 75 s between beats means it stood still (sleep, a frozen tab) and starts over as before; a relay silent for 75 s is replaced alone.
+- Every beat went to the first live relay, so a page that reached only the second relay counted itself alone (≈1). Beats now take turns, the number sent stays the same. A page with one relay waits 70 s before its first number.
+- A throttled background tab sent one beat a minute. Messages from other sessions now also trigger a due beat, so it is back at the documented 30 s.
+- Usage reports slipped from 180 to 210 or 240 s because of late timers, past the admin window's 200 s. They are now due half a beat early and the window is 250 s, which also covers 5.8.0 and older. Sessions closed without a goodbye stay up to 50 s longer in the admin window. The counter's and privacy texts name the new values in seven languages.
+- Measured on a virtual clock with 21 sessions and on real sockets against two local relays with 13 (not in the repository). Admin window average: 97.3 to 100 % in the foreground, 90.0 to 100 % in the background without loss. The public relays are blocked in the workspace, so the live number is not checked. Real browser throttling, phones and the desktop app are not tested.
+- Known: where both relays are blocked the chip keeps saying it is counting.
