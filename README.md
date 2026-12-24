@@ -8,9 +8,10 @@ English · [한국어](README.ko.md) · [日本語](README.ja.md) · [Русск
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.5.2 · Each banner stays for its own time](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.5.2)**
+**[5.6.0 · Routes from and to wormholes in your chain](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.6.0)**
 
-- Each banner now stays on screen for the time set for it. Until now all of them changed every 8 seconds.
+- A wormhole system in your chain can now be the start or destination of a route. Right-click it in the Chain tab, or type its J number in the route window.
+- The route shows the fastest exit and the wormholes on the way in order, with their signatures. Your ship size and avoided systems still apply.
 <!-- release:end -->
 
 Cat's Eye is a free EVE Online map and route planner, in your browser or as a desktop app. Plot a route and the gate camps and roaming gangs on it show up with it. Capital jumps stop where you can dock, Thera and Turnur offer the shorter way when there is one, and the five trade hubs sit side by side before you haul. Built by a capsuleer, for capsuleers.

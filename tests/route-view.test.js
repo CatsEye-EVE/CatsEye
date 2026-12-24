@@ -163,7 +163,7 @@ test('copied risk and on-screen warnings agree in all seven languages, including
     const ctx={TX,lang,LI:{[lang]:index},S,window:{WCRouteView:view},nm:s=>'sys'+s.i,
       state:{...state(r,r),start:0,goal:3},campOf:i=>i===1?active:null,gankOf:()=>null,
       feedState:()=>f,hhmmLocal:()=> '01:23',when:()=> 'now',stopList:()=>[],
-      shareUrl:empty,theraEntrance:()=>-1,theraExit:()=>-1,$:()=>({}),setTimeout(){},
+      shareUrl:empty,bothEnds:()=>true,endNode:k=>k==='start'?0:3,nodeName:i=>'sys'+i,THERA:S.length,theraEntrance:()=>-1,theraExit:()=>-1,$:()=>({}),setTimeout(){},
       navigator:{clipboard:{writeText:async text=>{copied=text;}}}};
     vm.runInNewContext(part('t','tr')+part('feedErr','feedEmpty')+part('campWords','usualLine')+
       part('routeText','avoidLinkHtml')+src.slice(src.indexOf('  function routeCopy()'),src.indexOf('  // keyboard and mouse list')),ctx);

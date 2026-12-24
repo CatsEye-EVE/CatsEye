@@ -2,6 +2,29 @@
  "v": 1,
  "patches": [
   {
+   "v": "5.6.0",
+   "date": "2026-12-24",
+   "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.6.0",
+   "title": {
+    "ko": "체인 웜홀을 경로 출발지·도착지로",
+    "en": "Routes from and to wormholes in your chain",
+    "ru": "Маршруты из червоточин вашей цепочки и в них",
+    "ja": "チェーンのワームホールをルートの出発地・到着地に",
+    "de": "Routen von und zu Wurmlöchern deiner Kette",
+    "es": "Rutas desde y hasta los agujeros de tu cadena",
+    "fr": "Itinéraires depuis et vers les trous de ver de votre chaîne"
+   },
+   "text": {
+    "ko": "· 체인에 있는 웜홀을 경로의 출발지나 도착지로 고를 수 있습니다. 체인에서 우클릭하거나 경로 창에 J 번호를 치면 됩니다.\n· 가장 빠른 출구와 지나갈 웜홀을 시그니처와 함께 순서대로 보여 줍니다. 내 배 크기와 피하는 항성계도 그대로 적용됩니다.",
+    "en": "· A wormhole system in your chain can now be the start or destination of a route. Right-click it in the Chain tab, or type its J number in the route window.\n· The route shows the fastest exit and the wormholes on the way in order, with their signatures. Your ship size and avoided systems still apply.",
+    "ru": "· Система червоточины из вашей цепочки теперь может быть стартом или целью маршрута. Нажмите на неё правой кнопкой на вкладке «Цепочка» или введите её номер J в окне маршрута.\n· Маршрут показывает самый быстрый выход и червоточины по порядку с сигнатурами. Размер корабля и избегаемые системы учитываются.",
+    "ja": "· チェーンにあるワームホールをルートの出発地や到着地にできるようになりました。チェーンタブで右クリックするか、ルート画面にJ番号を入力します。\n· いちばん早く出られる出口と、通るワームホールをシグネチャ付きで順に表示します。自分の艦のサイズと回避するシステムもそのまま反映します。",
+    "de": "· Ein Wurmlochsystem deiner Kette kann jetzt Start oder Ziel einer Route sein. Klicke es im Tab „Kette“ rechts an oder tippe seine J-Nummer ins Routenfenster.\n· Die Route zeigt den schnellsten Ausgang und die Wurmlöcher der Reihe nach mit ihren Signaturen. Schiffsgröße und gemiedene Systeme gelten weiterhin.",
+    "es": "· Un sistema de agujero de gusano de tu cadena ya puede ser el inicio o el destino de una ruta. Haz clic derecho en él en la pestaña Cadena o escribe su número J en la ventana de ruta.\n· La ruta muestra la salida más rápida y los agujeros por orden, con sus firmas. Se respetan el tamaño de tu nave y los sistemas evitados.",
+    "fr": "· Un système de trou de ver de votre chaîne peut désormais être le départ ou la destination d’un itinéraire. Faites un clic droit dessus dans l’onglet Chaîne ou tapez son numéro J dans la fenêtre d’itinéraire.\n· L’itinéraire montre la sortie la plus rapide et les trous de ver dans l’ordre, avec leurs signatures. La taille de votre vaisseau et les systèmes évités restent pris en compte."
+   }
+  },
+  {
    "v": "5.5.2",
    "date": "2026-12-24",
    "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.5.2",

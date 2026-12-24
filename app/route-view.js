@@ -13,7 +13,8 @@
     var visits = route.path.map(function (i, n) {
       // The router folds a trip through Thera into one leg ending at the exit.
       // A route ending in Thera has no final drawable leg.
-      if (i >= S.length) return { system: null };
+      if (i > S.length) return { system: null, node: i };   // a start or goal in wormhole space
+      if (i === S.length) return { system: null };
       if (!systems.has(i)) {
         var risk = lookup(i);
         systems.set(i, { i: i, camp: risk.camp, gank: risk.gank, gates: new Set() });
@@ -37,7 +38,7 @@
 
   function create(options) {
     var { S, HUB, ROUTE, sgInfo, rsysOpen, t, esc, nm, link, secColor, secBadge, wpBtn, legHtml,
-      campOf, gankOf, campWords, campable, gankable, canRefresh, liveOn, routeGangs,
+      campOf, gankOf, campWords, campable, gankable, canRefresh, liveOn, routeGangs, nodeName,
       feedState, feedCover, feedErr, hhmmLocal, agoText, usualLine } = options;
 
     // Only share live data within one render, never across feed updates.
@@ -84,8 +85,8 @@
     function routeStrip(r) {
       return '<div class="rstrip">' + r.visits.map(function (visit) {
         if (!visit.system) {
-          var th = t('layer.thera');
-          return '<span class="rs" style="--c:' + HUB.thera.color + '" title="' + esc(th) + '" aria-label="' + esc(th) + '"></span>';
+          var th = visit.node ? nodeName(visit.node) : t('layer.thera');
+          return '<span class="rs" style="--c:' + HUB[visit.node ? 'chain' : 'thera'].color + '" title="' + esc(th) + '" aria-label="' + esc(th) + '"></span>';
         }
         var i = visit.system.i, s = S[i], c = visit.system.camp, g = visit.system.gank, camp = c && c.status === 'camp', gank = g && g.status === 'gank', hub = visit.hub;
         var kinds = c ? campWords(c) : '';

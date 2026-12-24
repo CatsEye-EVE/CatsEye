@@ -84,7 +84,7 @@ test('Thera and Turnur connections say the hole letter before the ship size (own
   // every hole size on screen goes through the letter: the list, the map tooltip, the system card and the route rows
   assert.strictEqual((js.match(/t\('upTo', sizeName\(/g) || []).length, 2, 'only holeSize and the lettered list row');
   assert.match(js, /<b class="wh-sz">' \+ \(SIZE_TAG\[w\.size\] \|\| 'M'\) \+ '<\/b> '/);
-  assert.strictEqual((js.match(/holeSize\(/g) || []).length, 5);   // the function, the Nexum line, two route rows, the system card
+  assert.strictEqual((js.match(/holeSize\(/g) || []).length, 6);   // the function, the Nexum line, three route rows (one for the chain), the system card
   // the same S/M/L/XL as the wormhole reference's jump mass classes
   const R = require('../app/whref.js');
   assert.deepStrictEqual([5e6, 62e6, 375e6, 1e9, 2e9].map(R.sizeOf), ['S', 'M', 'L', 'XL', 'XL']);

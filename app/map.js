@@ -47,7 +47,7 @@
     mode: 'sov', hour: 'ship', ship: 'cap', jdc: 5, sel: -1, menu: -1, start: -1, goal: -1,
     rangeOn: false, gateN: 0, inRange: null, routes: { short: null, safe: null }, show: { short: true, safe: true }, hops: null,
     layers: { turnur: true, thera: true, poch: false, camp: false, inc: false, gatecamp: true, kills: true, agents: false, assets: false }, whRoute: true, whSize: 0, avoid: new Set(), avoidLink: new Set(), avoidArea: [], hide: new Set(), cp: null,
-    stOnly: false, noLancer: false, toThera: false, fromThera: false, capVia: [], capLaunch: 0, stops: [], altOpen: -1, dock: new Set(), dockCoal: '',
+    stOnly: false, noLancer: false, toThera: false, fromThera: false, hole: { start: 0, goal: 0 }, capVia: [], capLaunch: 0, stops: [], altOpen: -1, dock: new Set(), dockCoal: '',
     fwView: 'occ', cfTab: 'occ', fwPer: 'y', cyno: -1
   };
   var wh = { list: [], at: '', live: false }, THERA = -1, THERA_ID = 31000005, whAdj = [], pochMax = 0.01, pochDist = null;
@@ -426,7 +426,28 @@
   // safe: each lowsec/null/wormhole system entered costs 10,000 jumps, like the in-game "safer" setting.
   // useWh: true = Turnur and Thera links, 'thera' = Thera links only (the destination is Thera)
   function findRoute(a, b, safe, useWh, avoid, wAdj) {
-    return window.WCRoute.findRoute({ S: S, adj: adj, whAdj: whAdj, thera: THERA }, a, b, safe, useWh, avoid, wAdj);
+    return window.WCRoute.findRoute({ S: S, adj: adj, whAdj: whAdj, thera: THERA, ends: endAdj, nodes: THERA + 3 }, a, b, safe, useWh, avoid, wAdj);
+  }
+  // A start or goal in wormhole space, picked from the chain tab: its id is in state.hole, state.start or state.goal stays -1
+  // as with Thera, and the search gets a node for it after Thera. Thera itself stays state.toThera / state.fromThera, and
+  // the chain's own links of Thera count too.
+  var endAdj = {};
+  function isHole(id) { return id >= 31000000 && id < 32000000; }
+  function endNode(k) {
+    if (k === 'start' ? state.fromThera : state.toThera) return THERA;
+    if (!state.hole[k]) return state[k];
+    return THERA + (k === 'start' || state.hole.goal === state.hole.start ? 1 : 2);
+  }
+  function endId(k) { return endNode(k) === THERA ? THERA_ID : state.hole[k] || (state[k] >= 0 ? S[state[k]].id : 0); }
+  function bothEnds() { return endNode('start') >= 0 && endNode('goal') >= 0; }
+  function anyHole() { return !!(state.hole.start || state.hole.goal); }
+  function nodeName(i) { return i < S.length ? nm(S[i]) : i === THERA ? t('layer.thera') : sysLabel(state.hole[i === THERA + 1 && state.hole.start ? 'start' : 'goal']); }
+  function holeEnds() {
+    var end = function (k) {
+      var id = endId(k);
+      return chainOn && isHole(id) ? { node: endNode(k), id: id, ways: window.WCChain.ways(id, state.whSize) } : null;
+    };
+    endAdj = window.WCRoute.holeEnds({ from: end('start'), to: end('goal'), idx: function (id) { return byId[id] != null ? byId[id] : -1; } });
   }
   // ---------- hauling routes for the market tab ----------
   // kind: 'short' | 'safe' (highsec first) | 'wh' (open Turnur and Thera holes for ships of `size`, any layer)
@@ -906,19 +927,22 @@
     });
   }
   function routeSave() {
-    if (state.start < 0 || state.goal < 0) return;
-    var list = savedList(), a = S[state.start], b = S[state.goal];
-    var r = { id: Date.now().toString(36), a: a.id, b: b.id, stops: stopIds(), ship: state.ship, jdc: state.jdc, stOnly: state.stOnly, noLancer: state.noLancer, via: state.capVia.slice(), launch: state.capLaunch, at: new Date().toISOString() };
+    if (!canSave()) return;
+    var list = savedList();
+    var r = { id: Date.now().toString(36), a: endId('start'), b: endId('goal'), stops: stopIds(), ship: state.ship, jdc: state.jdc, stOnly: state.stOnly, noLancer: state.noLancer, via: state.capVia.slice(), launch: state.capLaunch, at: new Date().toISOString() };
     list = list.filter(function (x) { return !(x.a === r.a && x.b === r.b && x.ship === r.ship && String(x.stops || '') === String(r.stops)); });
     list.unshift(r); save('routes', list.slice(0, 30)); renderSaved();
   }
+  function canSave() { return bothEnds() && !state.fromThera && !state.toThera; }
+  function endOk(id) { return byId[id] != null || (chainOn && isHole(id)); }
+  function putEnd(k, id) { state[k] = byId[id] != null ? byId[id] : -1; state.hole[k] = state[k] < 0 && isHole(id) && id !== THERA_ID ? id : 0; }
   function routeOpen(id) {
     var r = savedList().filter(function (x) { return x.id === id; })[0];
-    if (!r || byId[r.a] == null || byId[r.b] == null) return;
+    if (!r || !endOk(r.a) || !endOk(r.b)) return;
     state.ship = r.ship || state.ship; state.jdc = r.jdc != null ? r.jdc : state.jdc; state.stOnly = !!r.stOnly; state.noLancer = !!r.noLancer;
     save('ship', state.ship); save('jdc', state.jdc); save('stOnly', state.stOnly); save('noLancer', state.noLancer);
     $('ship').value = state.ship; $('jdc').value = state.jdc; $('noLancer').checked = state.noLancer;
-    state.start = byId[r.a]; state.goal = byId[r.b]; state.capVia = (r.via || []).slice(); state.capLaunch = r.launch || 0; state.altOpen = -1;
+    putEnd('start', r.a); putEnd('goal', r.b); state.fromThera = state.toThera = false; state.capVia = (r.via || []).slice(); state.capLaunch = r.launch || 0; state.altOpen = -1;
     state.stops = (r.stops || []).map(function (id) { return byId[id]; }).filter(function (i) { return i != null; }); stopNote = '';
     save('ends2', [r.a, r.b]); save('stops', stopIds()); saveVia();
     recompute(); fitRoute();
@@ -932,10 +956,9 @@
     var box = $('savedRoutes'), list = savedList();
     if (!box) return;
     box.innerHTML = list.length ? '<div class="avoid-head">' + esc(t('routesSaved')) + ' <span>' + list.length + '</span></div><ul class="saved-list">' + list.map(function (r) {
-      var a = byId[r.a], b = byId[r.b];
-      if (a == null || b == null) return '';
+      if (!endOk(r.a) || !endOk(r.b)) return '';
       var nv = (r.stops || []).length;
-      return '<li><button type="button" class="link" data-route-open="' + esc(r.id) + '">' + esc(nm(S[a]) + ' → ' + nm(S[b])) + '</button>' +
+      return '<li><button type="button" class="link" data-route-open="' + esc(r.id) + '">' + esc(sysLabel(r.a) + ' → ' + sysLabel(r.b)) + '</button>' +
         (nv ? ' <span class="pin-tag">' + esc(t('stopsN', nv)) + '</span>' : '') +
         ' <span class="note">' + esc(shipName(SHIPS.filter(function (x) { return x.id === r.ship; })[0])) + '</span>' +
         '<button type="button" class="bm-x" data-route-del="' + esc(r.id) + '" aria-label="' + esc(t('routeDel')) + '">×</button></li>';
@@ -956,13 +979,13 @@
         c && c.sb ? ' [' + t('gc.sb') + ']' : '') +
         (g && g.status === 'gank' ? ' [' + t('gk.tag') + ']' : '');
     };
-    var ends = [state.fromThera ? t('layer.thera') : nm(S[state.start])].concat(stopList(state.start, state.goal).map(function (i) { return nm(S[i]); }), [state.toThera ? t('layer.thera') : nm(S[state.goal])]);
+    var ends = [nodeName(endNode('start'))].concat(stopList(state.start, state.goal).map(function (i) { return nm(S[i]); }), [nodeName(endNode('goal'))]);
     out.push("Cat's Eye · " + ends.join(' → ') + ' · ' + when(new Date().toISOString()) + ' (' + t('tz') + ')');
     ['short', 'safe'].forEach(function (k) {
       var r = state.routes[k];
       if (!r || (k === 'safe' && state.routes.short && state.routes.short.key === r.key)) return;
       out.push('', t('route.' + k) + ': ' + t('jumps', r.jumps));
-      out.push(r.path.filter(function (i) { return i < S.length; }).map(sysTxt).join(' → '));
+      out.push(r.path.filter(function (i) { return i !== THERA; }).map(function (i) { return i < S.length ? sysTxt(i) : nodeName(i); }).join(' → '));
       r.legs.filter(function (l) { return l.hub; }).forEach(function (l) { out.push(t('layer.' + l.hub) + ': ' + legText(l)); });
       var e = theraEntrance(r), w = e >= 0 ? holeAt('thera', e) : null;
       if (w) out.push(t('theraIn') + ': ' + nm(S[e]) + (w.sig ? ' ' + w.sig : '') + (w.hubSig ? ' · ' + t('theraBack', w.hubSig) : ''));
@@ -1000,7 +1023,7 @@
     }).join('') + '</div><button type="button" class="link" id="avoidKeep">' + esc(t('avoidKeep')) + '</button>';
   }
   function routeCopy() {
-    if (!((state.start >= 0 && (state.goal >= 0 || state.toThera)) || (state.fromThera && state.goal >= 0))) return;
+    if (!bothEnds()) return;
     var text = routeText(), btn = $('routeCopy');
     var done = function () { btn.textContent = t('copied'); setTimeout(function () { btn.textContent = t('routeCopy'); }, 1500); };
     var fallback = function () { window.prompt(t('routeCopy'), text); };
@@ -1118,7 +1141,7 @@
       if (state.whRoute) { state.whSize = +o.w; save('whSize', state.whSize); $('routeSize').value = String(state.whSize); buildWhAdj(); renderWh(); }
     }
     state.avoidLink = new Set((o.x || '').split('.').map(Number).filter(function (id) { return byId[id] != null && !state.avoid.has(id); }));
-    state.start = a; state.goal = b; state.fromThera = false; state.toThera = false; state.capVia = []; state.capLaunch = 0; state.altOpen = -1;
+    state.start = a; state.goal = b; state.fromThera = false; state.toThera = false; state.hole = { start: 0, goal: 0 }; state.capVia = []; state.capLaunch = 0; state.altOpen = -1;
     state.stops = (o.v || '').split('.').map(function (id) { return byId[+id]; }).filter(function (i) { return i != null && i !== a && i !== b; }).slice(0, MAX_STOPS);
     stopNote = ''; save('stops', stopIds());
     saveEnds(); saveVia();
@@ -1295,31 +1318,32 @@
     if (a < 0 || b < 0) return null;
     var pts = [a].concat(stopList(a, b), [b]);
     if (pts.length === 2) return findRoute(a, b, safe, useWh, av, wa);
-    var out = { path: [a], legs: [], jumps: 0, whJumps: 0, risky: 0, stops: [] };
+    var out = { path: [a], legs: [], jumps: 0, whJumps: 0, risky: 0, at: [0], stops: [] };
     for (var k = 1; k < pts.length; k++) {
       var r = findRoute(pts[k - 1], pts[k], safe, useWh, av, wa);
       if (!r) return null;
       out.path = out.path.concat(r.path.slice(1)); out.legs = out.legs.concat(r.legs);
+      out.at = out.at.concat(r.at.slice(1).map(function (n) { return n + out.jumps; }));
       out.jumps += r.jumps; out.whJumps += r.whJumps; out.risky += r.risky;
       if (k < pts.length - 1) out.stops.push(out.path.length - 1);
     }
     out.key = out.path.join(',');
     return out;
   }
-  // jumps from src to every node as findRoute counts them (BFS); avoided and closed systems end a path, never carry one
+  // jumps from src to every node as findRoute counts them; avoided and closed systems end a path, never carry one
   function jumpDists(src, useWh, av) {
-    var d = new Int32Array(S.length + 1).fill(-1), q = [src], h = 0, j;
+    var d = new Int32Array(THERA + 3).fill(-1), q = [[0, src]], into = [], j;
+    function go(v, n) { if (d[v] < 0 || n < d[v]) { d[v] = n; heapPush(q, [n, v]); } }
     d[src] = 0;
-    while (h < q.length) {
-      var u = q[h++];
-      if (u !== src && u < S.length && (S[u].noRoute || av.has(S[u].id))) continue;
-      var nb = u < S.length ? adj[u] : [];
-      for (j = 0; j < nb.length; j++) if (d[nb[j]] < 0) { d[nb[j]] = d[u] + 1; q.push(nb[j]); }
-      if (useWh) for (j = 0; j < whAdj[u].length; j++) {
-        var w = whAdj[u][j];
-        if ((useWh !== 'thera' || w.hub === 'thera') && d[w.to] < 0) { d[w.to] = d[u] + 1; q.push(w.to); }
-      }
+    while (q.length) {
+      var top = heapPop(q), u = top[1];
+      if (top[0] > d[u] || (u !== src && u < S.length && (S[u].noRoute || av.has(S[u].id)))) continue;
+      var nb = u < S.length ? adj[u] : [], wa = useWh && whAdj[u] || [], en = endAdj[u] || [];
+      for (j = 0; j < nb.length; j++) go(nb[j], d[u] + 1);
+      for (j = 0; j < wa.length; j++) if (useWh !== 'thera' || wa[j].hub === 'thera') go(wa[j].to, d[u] + (wa[j].c || 1));
+      for (j = 0; j < en.length; j++) if (en[j].t.dir < 0) into.push([en[j].to, d[u] + en[j].c]); else if (u === src) go(en[j].to, d[u] + en[j].c);
     }
+    into.forEach(function (x) { if (d[x[0]] < 0 || x[1] < d[x[0]]) d[x[0]] = x[1]; });   // into a goal in wormhole space, never through it
     return d;
   }
   // D: (n + 2) x (n + 2) jumps, rows 0..n-1 the stops, n the start, n + 1 the goal. Returns the stop order.
@@ -1361,7 +1385,7 @@
   }
   // Best order: the stop order with the fewest gate jumps, start and goal fixed
   function stopOrder() {
-    var a = state.fromThera ? THERA : state.start, b = state.toThera ? THERA : state.goal, st = stopList(a, b), n = st.length;
+    var a = endNode('start'), b = endNode('goal'), st = stopList(a, b), n = st.length;
     if (a < 0 || b < 0 || n < 2) return;
     var useWh = (state.toThera || state.fromThera) && !state.whRoute ? 'thera' : state.whRoute, av = avoidAll(), pts = st.concat([a, b]);
     var D = pts.map(function (p) { var d = jumpDists(p, useWh, av); return pts.map(function (x) { return d[x] < 0 ? Infinity : d[x]; }); });
@@ -1378,7 +1402,7 @@
     stopNote = ''; stopsChanged();
   }
   function renderStops() {
-    var st = state.stops, ok = (state.start >= 0 || state.fromThera) && (state.goal >= 0 || state.toThera);
+    var st = state.stops, ok = bothEnds();
     $('stopList').innerHTML = st.map(function (i, k) {
       return '<li class="stop"><span class="stop-n">' + (k + 1) + '</span>' + link(i) + ' ' + secBadge(S[i].ds) + '<span class="stop-btns">' +
         (k ? '<button type="button" class="bm-x" data-stop-up="' + k + '" title="' + esc(t('stopUp')) + '" aria-label="' + esc(t('stopUp')) + '">↑</button>' : '') +
@@ -1947,6 +1971,7 @@
     }
     if (state.toThera) ring(theraEntrance(state.routes.short), HUB.thera.color, 9);
     if (state.fromThera) ring(theraExit(state.routes.short), HUB.thera.color, 9);
+    if (anyHole()) ['start', 'goal'].forEach(function (k) { var l = endLeg(state.routes.short, k); if (l) ring(kSide(l), HUB.chain.color, 9); });
     if (crabOn()) Object.keys(crabLive).forEach(function (i) { if (vis(S[i])) ring(+i, P.accent, 8); });
     ring(state.sel, P.ink, 12);
     ring(state.menu, P.accent, 15);
@@ -1956,7 +1981,7 @@
   function caps(s) { return !P.caps || lang === 'ko' || lang === 'ja' ? s : String(s).toUpperCase(); }
 
   function ring(i, color, r) {
-    if (i < 0) return;
+    if (i < 0 || i >= S.length) return;
     ctx.beginPath(); ctx.arc(sx(S[i]), sy(S[i]), r, 0, Math.PI * 2);
     ctx.strokeStyle = color; ctx.lineWidth = 2; ctx.stroke();
   }
@@ -2131,8 +2156,7 @@
   }
   // The map's own items, shown only when they would do something.
   function mapMenu() {
-    var both = state.start >= 0 && state.goal >= 0, any = state.start >= 0 || state.goal >= 0 || state.toThera || state.fromThera;
-    var thera = (state.toThera && state.start >= 0) || (state.fromThera && state.goal >= 0);
+    var both = canSave(), any = endNode('start') >= 0 || endNode('goal') >= 0, thera = bothEnds() && !both;
     var show = function (id, on) { $(id).hidden = !on; };
     var holes = openWh().some(function (w) { return w.hub === 'thera' && w.i != null; });
     show('ctxThera', !state.toThera && holes); show('ctxTheraFrom', !state.fromThera && holes);
@@ -2147,18 +2171,19 @@
     show('ctxDrawClear', drawReady && window.WCDraw.count() > 0);
     ['ctxGRoute', 'ctxGView', 'ctxGDraw', 'ctxGLayer'].forEach(function (g) { $(g).hidden = !$(g).querySelector('button:not([hidden])'); });
   }
-  function clearRoute() { state.stops = []; stopNote = ''; save('stops', []); state.capVia = []; state.capLaunch = 0; state.altOpen = -1; state.start = state.goal = -1; state.toThera = state.fromThera = false; state.avoidLink.clear(); setEnd('start', -1); }
+  function clearRoute() { state.stops = []; stopNote = ''; save('stops', []); state.capVia = []; state.capLaunch = 0; state.altOpen = -1; state.start = state.goal = -1; state.toThera = state.fromThera = false; state.hole = { start: 0, goal: 0 }; state.avoidLink.clear(); setEnd('start', -1); }
   // buttons under Jita, each shown only when there is something to clear: the route, and the drawings
   function clearBtn() {
     var r = $('zclear'), d = $('zdclear');
-    if (r) r.hidden = !(state.start >= 0 || state.goal >= 0 || state.toThera || state.fromThera);
+    if (r) r.hidden = endNode('start') < 0 && endNode('goal') < 0;
     if (d) d.hidden = !(drawReady && window.WCDraw.count() > 0);
   }
   function swapRoute() {
     state.altOpen = -1;
-    if (state.toThera || state.fromThera) {   // to Thera <-> from Thera
-      var to = state.toThera; state.toThera = !to; state.fromThera = to;
-      if (to) { state.goal = state.start; state.start = -1; } else { state.start = state.goal; state.goal = -1; }
+    if (state.toThera || state.fromThera || anyHole()) {   // to Thera <-> from Thera, and the same with a wormhole system
+      var to = state.toThera; state.toThera = state.fromThera; state.fromThera = to;
+      var x = state.start; state.start = state.goal; state.goal = x;
+      state.hole = { start: state.hole.goal, goal: state.hole.start };
       state.stops.reverse(); save('stops', stopIds());
       state.capVia = []; state.capLaunch = 0; saveEnds(); saveVia(); recompute(); return;
     }
@@ -2195,11 +2220,11 @@
     if (i < 0) return;
     if (act === 'start' || act === 'goal') {
       setEnd(act, i);
-      if (state.start >= 0 && state.goal >= 0) { setSheet(false); openCard('measure'); $('measureCard').scrollIntoView({ block: 'nearest' }); }
+      if (canSave()) { setSheet(false); openCard('measure'); $('measureCard').scrollIntoView({ block: 'nearest' }); }
     } else if (act === 'stop') {
       var add = !hasStop(i);
       toggleStop(i);
-      if (add && state.start >= 0 && (state.goal >= 0 || state.toThera)) { setSheet(false); openCard('measure'); }
+      if (add && bothEnds()) { setSheet(false); openCard('measure'); }
     } else if (act === 'avoid') toggleAvoid(i);
     else if (act === 'avoidC' || act === 'avoidR') toggleArea(areaKeys(i)[act === 'avoidC' ? 'c' : 'r']);
     else if (act === 'dock') toggleDock(i);
@@ -2306,34 +2331,54 @@
     if (hasStop(i)) { state.stops = state.stops.filter(function (x) { return x !== i; }); save('stops', stopIds()); }
     if (which === 'goal') state.toThera = false;
     if (which === 'start') state.fromThera = false;
+    state.hole[which] = 0;
     saveEnds();
     saveVia();
     recompute();
   }
+  // a wormhole system of the chain tab as an end; Thera goes the way of its own buttons
+  function setHole(which, id) {
+    var thera = id === THERA_ID;
+    state[which] = -1; state.hole[which] = thera ? 0 : id;
+    if (which === 'start') { state.fromThera = thera; if (thera) state.toThera = false; } else { state.toThera = thera; if (thera) state.fromThera = false; }
+    state.capVia = []; state.capLaunch = 0; state.altOpen = -1;
+    saveEnds(); saveVia();
+    recompute();
+  }
+  function holeName(id) { var a = window.WCChain.about(id); return a.nick ? a.nick + ' (' + a.name + ')' : a.name; }
   function endName(k) {
     if (k === 'cyno') return state.cyno >= 0 ? nameOf(state.cyno) : '';
     if (k === 'start' ? state.fromThera : state.toThera) return t('layer.thera');
+    if (state.hole[k]) return chainOn ? holeName(state.hole[k]) : sysLabel(state.hole[k]);
     return state[k] >= 0 ? nameOf(state[k]) : '';
   }
+  // the chain tab's right-click menu: sets the end and says what the route comes to, so the player can stay in the chain
+  function chainEnd(which, id) {
+    if (byId[id] != null) setEnd(which, byId[id]); else setHole(which, id);
+    if (!bothEnds()) return { text: t(which === 'start' ? 'hole.setStart' : 'hole.setGoal', sysLabel(id)), ready: false };
+    var r = state.routes.short;
+    return { text: nodeName(endNode('start')) + ' → ' + nodeName(endNode('goal')) + ' · ' + (r ? t('jumps', r.jumps) + (r.whJumps ? ' · ' + t('whN', r.whJumps) : '') : t('noRoute')), ready: true };
+  }
+  function showRoute() { setView('map'); setSheet(false); bringCard('measure'); fitRoute(); }
   // a system typed into the route window: an empty box clears that end
   function pickEnd(k, i) {
-    if (i < 0) { if (state[k] >= 0 || (k === 'start' ? state.fromThera : state.toThera)) setEnd(k, -1); return; }
-    setEnd(k, i);
-    if (state.start >= 0 && (state.goal >= 0 || state.toThera) || (state.fromThera && state.goal >= 0)) fitRoute(); else centerOn(i, 8);
+    if (i < 0) { if (endNode(k) >= 0) setEnd(k, -1); return; }
+    if (isHole(i)) setHole(k, i); else setEnd(k, i);
+    if (bothEnds()) fitRoute(); else if (!isHole(i)) centerOn(i, 8);
   }
-  function saveEnds() { save('ends2', [state.fromThera ? THERA_ID : state.start >= 0 ? S[state.start].id : 0, state.toThera ? THERA_ID : state.goal >= 0 ? S[state.goal].id : 0]); }
+  function saveEnds() { save('ends2', [endId('start'), endId('goal')]); }
   // Thera as the destination: the route ends at the THERA node through the nearest entrance that fits the ship
   function setThera() {
-    if (state.start < 0 && state.sel >= 0) state.start = state.sel;
-    state.goal = -1; state.toThera = true; state.fromThera = false; state.capVia = []; state.capLaunch = 0; state.altOpen = -1;
+    if (state.start < 0 && !state.hole.start && state.sel >= 0) state.start = state.sel;
+    state.goal = -1; state.hole.goal = 0; state.toThera = true; state.fromThera = false; state.capVia = []; state.capLaunch = 0; state.altOpen = -1;
     saveEnds(); saveVia();
     if (!state.layers.thera) setLayer('thera', true); else recompute();
     openCard('measure');
   }
   // Thera as the start: the route leaves through the Thera hole that gets closest to the destination
   function setTheraFrom() {
-    if (state.goal < 0 && state.sel >= 0) state.goal = state.sel;
-    state.start = -1; state.fromThera = true; state.toThera = false; state.capVia = []; state.capLaunch = 0; state.altOpen = -1;
+    if (state.goal < 0 && !state.hole.goal && state.sel >= 0) state.goal = state.sel;
+    state.start = -1; state.hole.start = 0; state.fromThera = true; state.toThera = false; state.capVia = []; state.capLaunch = 0; state.altOpen = -1;
     saveEnds(); saveVia();
     if (!state.layers.thera) setLayer('thera', true); else recompute();
     openCard('measure');
@@ -2348,9 +2393,8 @@
   // Thera legs run A -> Thera -> B; Turnur legs run between Turnur and another system
   function legSigs(l) {
     if (l.hub === 'chain') {
-      var c = l.t, fwd = byId[c.a] === l.a, mid = c.via.map(function (id) { return [window.WCChain.label(id), '']; });
-      if (!fwd) mid.reverse();
-      return [[l.a, fwd ? c.sa : c.sb]].concat(mid, [[l.b, fwd ? c.sb : c.sa]]);
+      var c = l.t, fwd = c.dir ? c.dir > 0 : byId[c.a] === l.a, pts = fwd ? c.pts : c.pts.slice().reverse(), end = pts.length - 1;
+      return pts.map(function (p, n) { return [byId[p[0]] != null ? byId[p[0]] : window.WCChain.label(p[0]), p[fwd === (n < end) ? 2 : 1]]; });
     }
     if (l.hub === 'thera' && l.a === THERA) { var wo = holeAt('thera', l.b); return [[THERA, wo && wo.hubSig], [l.b, wo && wo.sig]]; }
     if (l.hub === 'thera') {
@@ -2360,6 +2404,12 @@
     var tu = byId[TURNUR], w = holeAt('turnur', l.a === tu ? l.b : l.a);
     return l.a === tu ? [[l.a, w && w.hubSig], [l.b, w && w.sig]] : [[l.a, w && w.sig], [l.b, w && w.hubSig]];
   }
+  // the chain leg out of a start in wormhole space or into such a goal, and its k-space system (-1 when the whole way is wormholes)
+  function endLeg(r, k) {
+    var l = r && r.legs[k === 'start' ? 0 : r.legs.length - 1];
+    return l && l.t && l.t.dir && (k === 'start' ? l.a : l.b) >= S.length ? l : null;
+  }
+  function kSide(l) { var i = l.t.dir > 0 ? l.b : l.a; return i < S.length ? i : -1; }
   function legHtml(l) {
     return '<span style="color:' + HUB[l.hub].color + '">' + legSigs(l).map(function (pt) {
       var name = pt[0] === THERA ? t('layer.thera') : typeof pt[0] === 'string' ? pt[0] : nm(S[pt[0]]);
@@ -2378,7 +2428,8 @@
     }).join(' → ') + (legState(l) ? ' (' + legState(l) + ')' : '');
   }
   function recompute() {
-    var thera = state.toThera || state.fromThera, start = state.fromThera ? THERA : state.start, goal = state.toThera ? THERA : state.goal;
+    var thera = state.toThera || state.fromThera, start = endNode('start'), goal = endNode('goal');
+    holeEnds();
     var useWh = thera && !state.whRoute ? 'thera' : state.whRoute;
     var av = avoidAll();
     state.routes.short = stopRoute(start, goal, false, useWh, av);
@@ -5216,7 +5267,7 @@
   function initRouteView() {
     routeView = window.WCRouteView.create({
       S, HUB, ROUTE, sgInfo, rsysOpen, t, esc, nm, link, secColor, secBadge, wpBtn, legHtml,
-      campOf, gankOf, campWords, campable, gankable, canRefresh, liveOn, routeGangs,
+      campOf, gankOf, campWords, campable, gankable, canRefresh, liveOn, routeGangs, nodeName,
       feedState, feedCover, feedErr, hhmmLocal, agoText, usualLine
     });
     mapLayers = window.WCMapLayers.create({ ctx, S, byId, HUB, sx, sy, alpha, colorHidden,
@@ -5239,6 +5290,7 @@
   }
   // entrance row for a route that ends in Thera: system, signature, hole type, size, time left, signature inside
   function theraRow(r, label) {
+    if (endLeg(r, 'goal')) return chainRow(r, 'goal', label);
     var e = theraEntrance(r), w = e >= 0 ? holeAt('thera', e) : null;
     if (!w) return '<dt>' + esc(t(label)) + '</dt><dd>' + esc(t('theraNone')) + '</dd>';
     return '<dt>' + esc(t(label)) + '</dt><dd>' + link(e) + ' ' + secBadge(S[e].ds) +
@@ -5247,11 +5299,30 @@
       (w.hubSig ? ' · ' + esc(t('theraBack', w.hubSig)) : '') + '</span></dd>';
   }
   function theraOutRow(r, label) {
+    if (endLeg(r, 'start')) return chainRow(r, 'start', label);
     var e = theraExit(r), w = e >= 0 ? holeAt('thera', e) : null;
     if (!w) return '<dt>' + esc(t(label)) + '</dt><dd>' + esc(t('theraOutNone')) + '</dd>';
     return '<dt>' + esc(t(label)) + '</dt><dd>' + (w.hubSig ? '<b class="wh-sig">' + esc(t('theraBack', w.hubSig)) + '</b> → ' : '') +
       link(e) + ' ' + secBadge(S[e].ds) + (w.sig ? ' <b class="wh-sig">' + esc(w.sig) + '</b>' : '') + '<br><span class="note">' +
       esc([w.type, holeSize(w.size), leftText(hoursLeft(w.exp))].filter(Boolean).join(' · ')) + '</span></dd>';
+  }
+  // the chain's exit (or entrance) a route takes: system, wormhole jumps between it and the end, ship size, crit and EOL
+  function chainRow(r, k, label) {
+    var l = endLeg(r, k), i = l ? kSide(l) : -1;
+    if (i < 0) return '';
+    return '<dt>' + esc(t(label)) + '</dt><dd>' + link(i) + ' ' + secBadge(S[i].ds) + '<br><span class="note">' +
+      esc([t('ch.whN', l.t.n), l.t.z >= 0 ? holeSize(l.t.z) : '', legState(l)].filter(Boolean).join(' · ')) + '</span></dd>';
+  }
+  function holeRows() {
+    var rs = state.routes.short, rf = state.routes.safe;
+    var out = ['start', 'goal'].map(function (k) {
+      if (!state.hole[k]) return '';
+      var a = endLeg(rs, k), b = endLeg(rf, k), id = state.hole[k], label = k === 'start' ? 'hole.out' : 'hole.in';
+      if (!window.WCChain.ways(id, 0).length) return '<dd class="howto">' + esc(t('hole.alone', sysLabel(id))) + '</dd>';
+      if (!window.WCChain.ways(id, state.whSize).length) return '<dd class="howto">' + esc(t('hole.small', sysLabel(id), sizeName(state.whSize))) + '</dd>';
+      return chainRow(rs, k, label) + (a && b && kSide(a) !== kSide(b) ? chainRow(rf, k, label + 'Safe') : '');
+    });
+    return out.join('');
   }
   function hhmmLocal(ms) { return when(new Date(ms).toISOString()).replace(/^\d+\/\d+ /, ''); }
   function renderMeasure(cp) {
@@ -5265,7 +5336,12 @@
     $('jSwap').disabled = $('swap').disabled = !endName('start') && !endName('goal');
     $('rangeText').innerHTML = esc(t('rangeText', shipName(), '')) + '<b>' + esc(t('ly', lyTxt(range()))) + '</b>';
     var nums = '', hops = '', sum = t('pickBoth'), jnums = '', jsum = t('rangeText', shipName(), t('ly', lyTxt(range())));
-    if (state.start >= 0 && state.toThera) {
+    if (anyHole() && bothEnds()) {
+      var hs = state.routes.short, hf = state.routes.safe;
+      nums += routeView.rows(state) + (chainOn ? holeRows() : '') + (state.toThera ? theraRow(hs, 'theraIn') : state.fromThera ? theraOutRow(hs, 'theraOut') : '');
+      sum = (hs ? t('sum.short', hs.jumps) : t('noRoute')) + (hf && (!hs || hf.key !== hs.key) ? ' · ' + t('sum.safe', hf.jumps) : '');
+      jnums = '<dd class="howto">' + esc(t('hole.cap')) + '</dd>';
+    } else if (state.start >= 0 && state.toThera) {
       var ts = state.routes.short, tf = state.routes.safe;
       nums += routeView.rows(state) + theraRow(ts, 'theraIn');
       if (tf && theraEntrance(tf) !== theraEntrance(ts)) nums += theraRow(tf, 'theraInSafe');
@@ -5315,9 +5391,10 @@
     $('hops').innerHTML = hops;
     jumpMore();
     fillDockCoal(); renderSaved();
-    $('routeSave').disabled = !(state.start >= 0 && state.goal >= 0);
-    $('routeCopy').disabled = !((state.start >= 0 && (state.goal >= 0 || state.toThera)) || (state.fromThera && state.goal >= 0));
+    $('routeSave').disabled = !canSave();
+    $('routeCopy').disabled = !bothEnds();
     $('routeLink').disabled = !shareUrl('route');
+    $('routeLink').title = anyHole() ? t('hole.noLink') : '';   // the chain is only on this device or in its room
     $('measureSum').textContent = sum;
     renderJf(); renderCyno();
     var av = Array.from(state.avoid).map(function (id) { return byId[id]; }).filter(function (i) { return i != null; });
@@ -6564,6 +6641,7 @@
         return r && D ? D.g[r[1]][0] : 0;
       },
       goSys: function (id) { var i = byId[id]; if (i == null) return; setView('map'); centerOn(i, 6); select(i); },
+      setRouteEnd: chainEnd, showRoute: showRoute,
       myHome: function () { return meChar() ? myHome() : null; },
       setMyHome: function (id) { var c = meChar(); if (c) setHome(c.id, +id || 0); }
     });
@@ -7214,7 +7292,7 @@
     if (p.kind === 'out' || p.kind === 'both') lines.push(esc(t('home.first', (p.out || p.wh).length - 1)) + ' ' + whLine(p.out || p.wh));
     if (p.kind === 'in' || p.kind === 'both') lines.push(esc(t('home.then', p.wh.length - 1)) + ' ' + whLine(p.wh));
     state.stops = []; stopNote = ''; save('stops', []);
-    state.toThera = state.fromThera = false;
+    state.toThera = state.fromThera = false; state.hole = { start: 0, goal: 0 };
     setEnd('start', a);
     pickEnd('goal', b);
     homeMsg(lines.join('<br>'));
@@ -7419,7 +7497,7 @@
     var r = state.routes[compactKey] || state.routes.short || state.routes.safe, f = feedState(), here = meSys();
     if (!r) return { state: 'none' };
     if (compactAt.key !== r.key) compactAt = { key: r.key, k: 0 };
-    var m = window.WCCompact.model({ path: r.path, here: here, last: compactAt.k,
+    var m = window.WCCompact.model({ path: r.path, at: r.at, here: here, last: compactAt.k,
       info: function (i) { var s = S[i]; return s ? { name: nm(s), sec: s.ds, camp: campOf(i), gank: gankOf(i), lost: s.h ? (s.h[0] || 0) + (s.h[1] || 0) : null } : null; },
       feed: { ready: feedClear(), text: feedErr(f, hhmmLocal) || (feedClear() ? '' : t('gc.reading', f.cover || 0)) } });
     if (m.k >= 0) compactAt.k = m.k;
@@ -7431,7 +7509,7 @@
   function compactHtml() {
     var m = compactModel(), f = feedState(), h = '', A = sso();
     var sys = function (x) { return '<button type="button" class="link" data-cw="go" data-v="' + x.i + '">' + esc(x.name) + '</button>'; };
-    if (m.state === 'none') h += '<p class="cw-say">' + esc(state.start >= 0 && state.goal >= 0 ? t('noRoute') : t('cw.none')) + '</p>';
+    if (m.state === 'none') h += '<p class="cw-say">' + esc(bothEnds() ? t('noRoute') : t('cw.none')) + '</p>';
     else {
       h += '<h1 class="cw-h">' + esc(endName('start') + ' → ' + endName('goal')) + '</h1><div class="cw-r">' + ['short', 'safe'].map(function (k) {
         var r = state.routes[k];
@@ -8220,8 +8298,27 @@
     if (e.length > 1) e = e.filter(function (i) { return bmOf(i); }).concat(e.filter(function (i) { return !bmOf(i); }));   // bookmarks first
     return e.concat(a, b).slice(0, 8);
   }
+  // for the route's two ends: the chain's wormhole systems too, by the name given in the chain or the J number (also
+  // without the J). A number or a full name puts them first; they come back as system ids, k-space systems as indexes.
+  function searchEnds(q) {
+    var list = search(q), lq = q.trim().toLowerCase(), first = false;
+    if (!lq || !chainOn) return list;
+    var holes = window.WCChain.holes().filter(function (id) {
+      var a = window.WCChain.about(id), names = [a.name.toLowerCase(), a.nick.toLowerCase()];
+      if (names.indexOf(lq) >= 0) first = true;
+      return names.some(function (x) { return x.indexOf(lq) >= 0; });
+    }).slice(0, 5);
+    if (/^j?\d/.test(lq)) first = true;
+    list = list.slice(0, 8 - holes.length);
+    return first ? holes.concat(list) : list.concat(holes);
+  }
   function suggestHtml(list, idx) {
     return list.map(function (i, n) {
+      if (isHole(i)) {
+        var a = window.WCChain.about(i);
+        return '<li role="option" data-i="' + i + '" aria-selected="' + (n === idx) + '"><span>' + esc(a.nick || a.name) + (a.nick ? ' <span class="s-where">' + esc(a.name) + '</span>' : '') +
+          '</span><span class="s-where">' + esc(t('layer.chain')) + ' · <b class="ch-cls ch-' + a.c + '">' + esc(a.b) + '</b></span></li>';
+      }
       var s = S[i];
       return '<li role="option" data-i="' + i + '" aria-selected="' + (n === idx) + '"><span>' + esc(nm(s)) + (nm(s) !== s.en ? ' <span class="s-where">' + esc(s.en) + '</span>' : '') + '</span><span class="s-where">' + esc(nm(regions[s.r])) + ' · ' + s.ds.toFixed(1) + '</span></li>';
     }).join('');
@@ -8234,12 +8331,12 @@
   }
   // a typed system box with its own suggestion list; pick(-1) when the box is left empty
   // keep: the box stays focused after a pick, for adding several in a row
-  function picker(inp, cur, pick, keep) {
+  function picker(inp, cur, pick, keep, find) {
     var ul = inp.parentNode.querySelector('.suggest'), list = [], idx = 0;
     function show() { ul.innerHTML = suggestHtml(list, idx); ul.hidden = !list.length; }
     function done(i) { list = []; ul.hidden = true; pick(i); inp.value = cur(); if (!keep || inp.disabled) inp.blur(); }
     inp.addEventListener('focus', function () { inp.select(); });
-    inp.addEventListener('input', function () { list = search(inp.value); idx = 0; show(); });
+    inp.addEventListener('input', function () { list = (find || search)(inp.value); idx = 0; show(); });
     inp.addEventListener('keydown', function (e) {
       if (e.key === 'ArrowDown' && list.length) { idx = Math.min(list.length - 1, idx + 1); show(); e.preventDefault(); }
       else if (e.key === 'ArrowUp' && list.length) { idx = Math.max(0, idx - 1); show(); e.preventDefault(); }
@@ -8570,8 +8667,8 @@
       else if (e.key === 'Escape') { $('suggest').hidden = true; }
     });
     q.addEventListener('blur', function () { setTimeout(function () { $('suggest').hidden = true; }, 150); });
-    picker($('startIn'), function () { return endName('start'); }, function (i) { pickEnd('start', i); });
-    picker($('goalIn'), function () { return endName('goal'); }, function (i) { pickEnd('goal', i); });
+    picker($('startIn'), function () { return endName('start'); }, function (i) { pickEnd('start', i); }, false, searchEnds);
+    picker($('goalIn'), function () { return endName('goal'); }, function (i) { pickEnd('goal', i); }, false, searchEnds);
     picker($('jStartIn'), function () { return endName('start'); }, function (i) { pickEnd('start', i); });
     picker($('jGoalIn'), function () { return endName('goal'); }, function (i) { pickEnd('goal', i); });
     picker($('stopIn'), function () { return ''; }, function (i) { if (i >= 0 && !hasStop(i)) toggleStop(i); }, true);
@@ -8691,8 +8788,7 @@
     if (sl.want !== lang) { $('lang').value = sl.want; pickLang(sl.want); }   // its text was not loaded yet (web build)
     document.querySelectorAll('.layer').forEach(function (b) { b.setAttribute('aria-pressed', String(!!state.layers[b.dataset.layer])); });
     var ends = load('ends2', null);
-    state.start = ends && byId[ends[0]] != null ? byId[ends[0]] : -1;
-    state.goal = ends && byId[ends[1]] != null ? byId[ends[1]] : -1;
+    if (Array.isArray(ends)) { putEnd('start', ends[0]); putEnd('goal', ends[1]); }
     state.toThera = !!ends && ends[1] === THERA_ID;
     state.fromThera = !!ends && ends[0] === THERA_ID && !state.toThera;
     var cy = load('cyno', 0);
