@@ -1740,12 +1740,12 @@ Owner, 16:18 Korean time, with a picture of the owner window: "이거 왜 마지
 - 5.5.0 went out at 15:30 UTC: web build, tests, desktop release and Discord post done; the four benefits and `tools/live-check.js` checked on the live site. The hourly timer started its first build at 15:35 UTC and "iv" of the market overview is filled.
 - Found while checking: the killmail cache of `pages.yml` never drops a day (114 days by now), and `tools/build_groups.js` read all of them, so the group files covered more than the 90 days the page names and grew every day (88 s and 368 + 1,159 groups on the server, 58 s and 325 + 982 with 90 days). `load()` now takes the last 90 days, as `tools/build_map.py` does. Goes out as 5.5.1 on the owner's "배포해". 43 alliances and 177 corporations fall below 1,000 killmails in 90 days and have no file any more: the page reads up to 1,000 of their newest killmails from zKillboard, as the guide says, and works out the same facts for members (compared for one of them; about 6 s slower).
 
-### 2026-12-24 — Claude — Seconds for each banner, set in the owner window (branch `feat/banner-secs`, not on main)
+### 2026-12-24 — Claude — Seconds for each banner, set in the owner window (5.5.2)
 - Owner: "관리자모드에서 배너 속도 조절할 수 있게 해주면 좋겠는데 어떤건 몇초 어떤건 몇초", then "시간설정만".
 - `app/admin.js`: every row of the banner list has a seconds box (3 to 120). Changed boxes are kept until one save writes them all (`typed`, `withSecs`); editing, moving, hiding or deleting a banner takes them along. `app/promo.js`: `stay()` reads the new optional `secs` of a banner. Without it, or with 8, a banner stays 8 s as before and nothing is written. Notices keep 8 s.
 - Owner, same day: "new banner 만들면 맨위에부터 뜨게 해줄래.. 순서 조정하는데 하나씩 올리기 너무 힘들다". A new banner goes to the top of the list, and every banner from the third on has a "맨 위로 / To the top" button (one save).
 - Owner: "배너를 언어별로 조절할수있게 해주면 좀더편할듯". Buttons above the list show the banners of one page language (`ofLang`); "up" and "to the top" move among those, past the banners of other languages (`lift`), and a new banner starts with that language ticked.
 - Apps and pages before this change ignore `secs` and turn every 8 s. An owner window still open in the older version drops the `secs` of a banner it edits.
 - Tests: `tests/banner-secs.test.js`; `tests/banner-secs-browser.test.js` runs in Chrome on the GitHub runner (owner window with a stand-in for GitHub, 390 and 1000 px, then the strip's real turns).
-- No version bump and no patch entry yet: the owner decides when it goes out. It needs both with the release.
+- Goes out as 5.5.2 outside the weekly release on the owner's word ("당장 배포해 5.5.2로 공지도 해"), so that installed apps follow the times too.
 - Seen, not changed: a page left open does not take up a banner when its first day comes, because `fetchList()` stops when the list text is the same; a reload shows it.

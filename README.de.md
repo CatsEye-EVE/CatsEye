@@ -7,9 +7,9 @@
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.5.1 · Analyse von Corporations und Allianzen wieder über 90 Tage](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.5.1)**
+**[5.5.2 · Jeder Banner mit eigener Anzeigedauer](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.5.2)**
 
-- Die Analyse von Corporations und Allianzen nutzte Killmails, die älter als die genannten 90 Tage waren. Hauptdoktrinen, aktive Zeiten und Kämpfe stammen jetzt aus den letzten 90 Tagen.
+- Jeder Banner bleibt jetzt so lange stehen, wie es für ihn eingestellt ist. Bisher wechselten alle nach 8 Sekunden.
 <!-- release:end -->
 
 Kostenlose Karte und Routenplaner für EVE Online, im Browser oder als Desktop-App. Eine Route zeigt gleich die Gatecamps und Roaming-Gangs auf ihr. Sprungwege für Capitals halten dort, wo man andocken kann, Thera und Turnur bieten den kürzeren Weg, wenn es einen gibt, und vor dem Transport stehen die fünf Handelshubs nebeneinander.
