@@ -43,7 +43,7 @@ function probe() {
 }
 function real() {
   const p = new URLSearchParams(location.search);
-  localStorage.setItem('wcmap:lang', '"ko"'); localStorage.setItem('wcmap:theme', JSON.stringify(p.get('th')));
+  localStorage.setItem('wcmap:lang', '"ko"'); localStorage.setItem('wcmap:theme', JSON.stringify({ t: p.get('th') }));
   const wait = (ms) => new Promise((r) => setTimeout(r, ms)), q = (s) => document.querySelector(s);
   addEventListener('load', () => setTimeout(async () => {
     if (p.get('v') === 'market') {
