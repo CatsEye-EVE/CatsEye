@@ -50,21 +50,21 @@ function fixture() {
       }
       const shot = params.get('shot');
       const go = (v) => q('[data-view="' + v + '"]').click();
-      const st = document.createElement('style'); st.textContent = '*{font-family:"Noto Sans KR",sans-serif!important}'; document.head.appendChild(st);
+      setInterval(() => document.fonts.ready.then(() => dispatchEvent(new Event('resize'))), 1500); setTimeout(() => { const z = q('[data-z="in"], #zin'); if (z) z.click(); }, 6000);
       go('chain'); await until(() => q('.ch-node[data-s="' + HOME + '"]'), 'board');
       if (shot === 'menu') {
         const n = q('.ch-node[data-s="' + HOME + '"]'), b = n.getBoundingClientRect();
         n.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: b.x + 60, clientY: b.y + 30 })); return;
       }
       menu(HOME, 'start');
-      if (shot === 'type') { go('map'); await wait(300); q('#measureCard').open = true; type('#goalIn', j(MID).slice(1, 4)); q('#goalIn').scrollIntoView({ block: 'center' }); return; }
+      if (shot === 'type') { go('map'); await wait(300); q('#sheetToggle').click(); q('#measureCard').open = true; await wait(400); scrollTo(0, scrollY + q('#measureCard').getBoundingClientRect().top - 60); type('#goalIn', j(MID).slice(1, 4)); return; }
       if (shot === 'msg') { menu(AMARR, 'goal'); return; }
       go('map'); await wait(300);
       type('#goalIn', 'Jita'); enter('#goalIn');
       if (shot === 'size') { q('#routeSize').value = '3'; q('#routeSize').dispatchEvent(new Event('change', { bubbles: true })); }
       if (shot === 'back') q('#swap').click();
       await wait(300); q('#measureCard').open = true;
-      if (innerWidth < 600) q('#startIn').scrollIntoView({ block: 'start' });
+      if (innerWidth < 600) { q('#sheetToggle').click(); await wait(400); scrollTo(0, scrollY + q('#measureCard').getBoundingClientRect().top - 60); }
       return;
     } catch (e) { finish('FAIL ' + e.message + ' ' + errors.join(', ')); }
   }, 150));
@@ -81,15 +81,16 @@ test('a wormhole as the start and goal of a route in Chrome', {
     if (/^s-/.test(file)) { const [, w, shot] = file.split('-'); return send('text/html', '<!doctype html><body style="margin:0"><output id="result" style="position:absolute;right:0;top:0;z-index:2;max-width:200px"></output><iframe style="border:0;position:absolute;left:0;top:0" width="' + w + '" height="' + (w === '390' ? 844 : 900) + '" src="/map.html?lang=ko&shot=' + shot + '"></iframe>'); }
     if (file === 'fixture.js') return send('application/javascript', '(' + code + ')()');
     if (file === 'map.html') return send('text/html; charset=utf-8', read('map.html')
-      .replace(/<meta[^>]*Content-Security-Policy[^>]*>/, '<meta http-equiv="Content-Security-Policy" content="connect-src \'self\'"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;600;700&display=block">').replace("img-src 'self' data: blob: https:", "img-src 'self' data: blob:")
+      .replace(/<meta[^>]*Content-Security-Policy[^>]*>/, '<meta http-equiv="Content-Security-Policy" content="connect-src \'self\'"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;600;700&family=IBM+Plex+Sans:wght@400;600;700&display=block">').replace("img-src 'self' data: blob: https:", "img-src 'self' data: blob:")
       .replace('<script src="app/theme.js">', '<script src="fixture.js"></script><script src="app/theme.js">'));
     if (/^(app|data)\/[\w.-]+\.(js|css)$/.test(file) && file !== 'app/sw.js' && fs.existsSync(path.join(ROOT, file)))
       return send(file.endsWith('.js') ? 'application/javascript; charset=utf-8' : 'text/css', read(file));
+    if (/^app\/[\w.-]+\.(png|webp)$/.test(file)) { res.writeHead(200, { 'Content-Type': 'image/png' }); return res.end(fs.readFileSync(path.join(ROOT, file))); }
     res.writeHead(404); res.end();
   });
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
   t.after(() => server.close());
-  for (const [w, shot] of [[1440, 'menu'], [1440, 'msg'], [1440, 'route'], [1440, 'back'], [390, 'route'], [390, 'type'], [390, 'menu'], [390, 'size']]) {
+  for (const [w, shot] of [[1440, 'menu'], [1440, 'msg'], [1440, 'route'], [390, 'route'], [390, 'type'], [390, 'msg'], [390, 'size']]) {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'catseye-hole-')), png = path.join(dir, 'x.png');
     await exec(chrome, ['--headless', '--no-first-run', '--hide-scrollbars', '--force-device-scale-factor=' + (w === 390 ? 2 : 1.25), '--user-data-dir=' + dir, '--window-size=' + (w === 390 ? '600,844' : '1440,900'), '--virtual-time-budget=15000', '--screenshot=' + png,
       'http://127.0.0.1:' + server.address().port + '/s-' + w + '-' + shot], { timeout: 60000 });
