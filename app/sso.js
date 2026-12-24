@@ -1,4 +1,4 @@
-/* Optional EVE Online login: OAuth 2 authorization code with PKCE (no client secret, no server of ours).
+/* Optional EVE Online login: OAuth 2 authorization code with PKCE (no client secret; only proof() is for a server of ours).
    New web logins use sessionStorage. Existing persistent logins remain until sign-out. Access tokens stay in memory. Requests go
    from this device to login.eveonline.com and esi.evetech.net only. window.WCSSO.
    Web: the page goes to the login page and comes back to CALLBACK with ?code&state (resume()).
