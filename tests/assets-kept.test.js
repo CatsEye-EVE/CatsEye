@@ -144,6 +144,6 @@ test('the page keeps a whole list up while it is read again, and records no day 
   const mv = read('app/mktview.js'), map = read('app/map.js');
   assert.match(mv, /if \(tok !== st\.token \|\| \(asSum && !asSum\.part\)\) return;/);
   assert.match(mv, /if \(!sum \|\| !sum\.priced \|\| sum\.part\) return;/);
-  assert.match(mv, /if \(ok\.length && sum\.priced && !base\.part\) \{ seenLoad\(\); asJitaLoad\(base\); \}/);
+  assert.match(mv, /if \(full\.priced && !full\.part && full\.chars\.some\(isOk\)\) \{ seenLoad\(\); asJitaLoad\(full\); \}/);
   assert.match(map, /if \(state\.layers\.assets && \(!asSum \|\| asSum\.part\)\) asTake\(part\);/);
 });
