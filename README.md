@@ -8,9 +8,9 @@ English · [한국어](README.ko.md) · [日本語](README.ja.md) · [Русск
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.5.1 · Corporation and alliance analysis back to 90 days](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.5.1)**
+**[5.5.2 · Each banner stays for its own time](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.5.2)**
 
-- The analysis of corporations and alliances used killmails older than the 90 days it names. Main doctrines, active hours and fights now come from the last 90 days.
+- Each banner now stays on screen for the time set for it. Until now all of them changed every 8 seconds.
 <!-- release:end -->
 
 Cat's Eye is a free EVE Online map and route planner, in your browser or as a desktop app. Plot a route and the gate camps and roaming gangs on it show up with it. Capital jumps stop where you can dock, Thera and Turnur offer the shorter way when there is one, and the five trade hubs sit side by side before you haul. Built by a capsuleer, for capsuleers.

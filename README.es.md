@@ -7,9 +7,9 @@
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.5.1 · El análisis de corporaciones y alianzas vuelve a 90 días](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.5.1)**
+**[5.5.2 · Cada banner con su propio tiempo](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.5.2)**
 
-- El análisis de corporaciones y alianzas usaba killmails de más de los 90 días indicados. Las doctrinas principales, las horas de actividad y los combates salen ahora de los últimos 90 días.
+- Cada banner permanece ahora en pantalla el tiempo fijado para él. Hasta ahora todos cambiaban cada 8 segundos.
 <!-- release:end -->
 
 Mapa y planificador de rutas gratuito para EVE Online, en el navegador o como app de escritorio. Al trazar una ruta ves los gatecamps y gangs en roaming que hay en ella. Los saltos de capitales paran donde puedes atracar, Thera y Turnur ofrecen el camino corto cuando lo hay, y antes de transportar comparas los cinco hubs comerciales lado a lado.

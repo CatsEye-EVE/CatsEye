@@ -10,8 +10,8 @@
   'use strict';
   var API = 'https://api.github.com', FILE = 'banners.json', KEYFILE = 'admin.json', IMG_DIR = 'assets/banners/';
   var AUTHOR = { name: 'Enso Mighty', email: 'noreply@catseye-eve.github.io' };
-  var LANGS = ['ko', 'en', 'ru', 'ja', 'de', 'es', 'fr'];
-  var IMG_MAX = 1024 * 1024, TEXT_MAX = 2000, TITLE_MAX = 120, PW_MIN = 12, ITER = 600000, SESSION = 'wcmap:adminToken';
+  var LANGS = ['ko', 'en', 'ru', 'ja', 'de', 'es', 'fr'], LANG_NAME = { ko: '한국어', en: 'English', ru: 'Русский', ja: '日本語', de: 'Deutsch', es: 'Español', fr: 'Français' };
+  var IMG_MAX = 1024 * 1024, TEXT_MAX = 2000, TITLE_MAX = 120, SECS = 8, SECS_MIN = 3, SECS_MAX = 120, PW_MIN = 12, ITER = 600000, SESSION = 'wcmap:adminToken';
   var S = {
     ko: {
       title: '관리자', close: '닫기', tNotice: '공지', tBanner: '배너', tFree: '후원자 등급', tStats: '접속 통계', tSet: '설정',
@@ -43,7 +43,7 @@
       expired: '열쇠가 만료되었거나 지워졌습니다. 아래에서 열쇠를 바꿔 주세요.',
       autoNotice: '앱에 지금 보이는 버전 공지 (patches.json에서 자동)', autoNone: '버전 공지를 아직 못 읽었습니다. 사이트의 data/patches.json에서 자동으로 만듭니다.',
       oldPatch: '앱에 안 보이는 옛 버전 공지입니다. 버전 공지는 patches.json에서 자동으로 만들어서 이 줄은 지워도 됩니다.',
-      newNotice: '새 공지', newBanner: '새 배너', edit: '수정', up: '위로', del: '삭제', hide: '숨기기', show: '보이기',
+      newNotice: '새 공지', newBanner: '새 배너', edit: '수정', up: '위로', top: '맨 위로', del: '삭제', hide: '숨기기', show: '보이기',
       save: '저장', cancel: '취소', none: '없습니다.', delAsk: '"{0}"을(를) 지울까요?',
       fTitle: '제목', fText: '내용', fMore: '다른 언어 (ru, ja, de, es, fr)', fUrl: '링크 (https:// 또는 mailto:, 없어도 됨)',
       fChannel: '게임 채널 이름 (링크가 없을 때 누르면 복사, 없어도 됨)', fLangs: '보여 줄 화면 언어 (하나도 안 고르면 전부)',
@@ -52,6 +52,7 @@
       eText: '한국어나 영어 내용 중 하나는 있어야 합니다.', eLong: '{0}이(가) 너무 깁니다.', eUrl: '링크는 https:// 또는 mailto:로 시작해야 합니다.',
       eDate: '날짜가 맞지 않습니다.', eName: '이름을 넣어 주세요.', eImg: '그림을 골라 주세요.', eImgType: 'PNG·JPG·WebP·GIF 그림만 됩니다.',
       eImgBig: '그림이 1MB를 넘습니다.', wRatio: '그림이 {0}×{1}입니다. 1200×200(6:1)이 아니면 잘리거나 늘어나 보입니다.',
+      secs: '보이는 시간', secsUnit: '초', secsSave: '시간 저장', secsNote: '배너마다 몇 초 동안 보일지 정할 수 있습니다. {0}초부터 {1}초까지 되고, 따로 정하지 않으면 {2}초입니다. 여러 개를 바꾼 뒤 한 번만 저장해도 모두 저장됩니다.', eSecs: '보이는 시간은 {0}초부터 {1}초까지 정수로 넣어 주세요.', byLang: '화면 언어별로 보기', byAll: '전체',
       stHidden: '숨김', stOver: '기간 끝남', stSoon: '시작 전', stOn: '보이는 중', stAll: '모든 언어', stEver: '기간 없음',
       newFree: '직접 등록', freeWhat: 'Ruby는 캐릭터 1개, Obsidian은 콥 전체에 적용됩니다. Ruby는 콥·얼라 분석에서 독트린 4개와 FC까지, Obsidian은 독트린 6개와 피팅, 플릿 주축 파일럿까지 볼 수 있고 둘 다 분석 횟수가 무제한입니다. VIP는 후원과 관계없이 직접 지정하는 등급으로, Obsidian의 모든 기능을 쓸 수 있습니다. 캐릭터, 콥, 얼라이언스 모두 지정할 수 있습니다. 얼라이언스 단위 후원은 자동 등록하지 않습니다. 직접 상담한 뒤 [직접 등록]으로 추가하세요.',
       giftHead: '받은 후원', giftGo: '받은 후원 불러오기', giftWhat: '{0}의 지갑에서 최근 30일 입금 내역을 읽습니다. EVE가 1시간마다 갱신하므로 방금 들어온 ISK는 늦게 보일 수 있습니다. 콥 버튼은 보낸 캐릭터의 콥에 등록하니, 사유의 콥 이름과 같은지 확인하세요.',
@@ -102,7 +103,7 @@
       expired: 'The key expired or was removed. Replace it below.',
       autoNotice: 'Version notice the app shows now (made from patches.json)', autoNone: 'The version notice has not been read yet. It is made from the site\'s data/patches.json.',
       oldPatch: 'Old version notice the app does not show. Version notices are made from patches.json, so this row can be deleted.',
-      newNotice: 'New notice', newBanner: 'New banner', edit: 'Edit', up: 'Up', del: 'Delete', hide: 'Hide', show: 'Show',
+      newNotice: 'New notice', newBanner: 'New banner', edit: 'Edit', up: 'Up', top: 'To the top', del: 'Delete', hide: 'Hide', show: 'Show',
       save: 'Save', cancel: 'Cancel', none: 'None.', delAsk: 'Delete "{0}"?',
       fTitle: 'Title', fText: 'Text', fMore: 'Other languages (ru, ja, de, es, fr)', fUrl: 'Link (https:// or mailto:, optional)',
       fChannel: 'In-game channel (copied on click when there is no link, optional)', fLangs: 'Page languages (none = all)',
@@ -111,6 +112,7 @@
       eText: 'Korean or English text is required.', eLong: '{0} is too long.', eUrl: 'Links start with https:// or mailto:.',
       eDate: 'The dates do not fit.', eName: 'Enter a name.', eImg: 'Pick a picture.', eImgType: 'Only PNG, JPG, WebP or GIF pictures.',
       eImgBig: 'The picture is over 1 MB.', wRatio: 'The picture is {0}×{1}. Anything but 1200×200 (6:1) is cropped or stretched.',
+      secs: 'Shown for', secsUnit: 's', secsSave: 'Save times', secsNote: 'Set how long each banner stays, from {0} to {1} seconds; {2} seconds if you set nothing. Change several and save once: all of them are saved.', eSecs: 'The time is a whole number from {0} to {1} seconds.', byLang: 'Show by page language', byAll: 'All',
       stHidden: 'Hidden', stOver: 'Ended', stSoon: 'Not started', stOn: 'Showing', stAll: 'All languages', stEver: 'No dates',
       newFree: 'Add by hand', freeWhat: 'Ruby is for one character, Obsidian for a whole corporation. Ruby shows four doctrines and the FCs in the corp and alliance analysis, Obsidian six doctrines with their fits and the fleet regulars; neither has a daily limit. VIP is yours to give, without ISK: everything Obsidian has, for a character, a corporation or an alliance. A gift for a whole alliance is never registered by itself: arrange it with them, then add it by hand.',
       giftHead: 'ISK received', giftGo: 'Load ISK received', giftWhat: 'Reads the ISK others sent to {0} in the last 30 days. EVE refreshes this record once an hour, so a gift sent just now may show late. The corporation button adds the corporation of the sender: check that it is the one named in the reason.',
@@ -207,6 +209,26 @@
     var ch = String(f.channel || '').trim().slice(0, 60);
     if (ch && !b.url) b.channel = ch;
     return { banner: b };
+  }
+  // ---- how long each banner stays (app/promo.js: stay). typed: {secsKey: what stands in the box}; the usual time is not written ----
+  function secsKey(b) { return b.img + '|' + (b.langs || []).join(','); }
+  // the banners a page in this language shows ('' = the whole list), as places in the list
+  function inLang(b, l) { return !l || !(b.langs && b.langs.length) || b.langs.indexOf(l) >= 0; }
+  function ofLang(items, l) { return items.map(function (b, i) { return inLang(b, l) ? i : -1; }).filter(function (i) { return i >= 0; }); }
+  function lift(items, i, to) { var out = items.slice(); if (to >= 0 && to < i) out.splice(to, 0, out.splice(i, 1)[0]); return out; }   // the others keep their order
+  function secsOf(b) { return Number.isInteger(b.secs) && b.secs >= SECS_MIN && b.secs <= SECS_MAX ? b.secs : SECS; }
+  function withSecs(items, typed, L) {
+    L = L || S.en;
+    var bad = null, out = items.map(function (b) {
+      var k = secsKey(b), v = typed[k], n, o;
+      if (v == null) return b;
+      v = String(v).trim(); n = v === '' ? SECS : /^\d{1,3}$/.test(v) ? +v : 0;
+      if (n < SECS_MIN || n > SECS_MAX) { bad = bad || k; return b; }
+      o = Object.assign({}, b); delete o.secs;
+      if (n !== SECS) o.secs = n;
+      return o;
+    });
+    return bad ? { error: L.eSecs.replace('{0}', SECS_MIN).replace('{1}', SECS_MAX), key: bad } : { items: out };
   }
   // hidden = last day yesterday, so released apps that know only from/until stop showing it too
   function hideBanner(b, now) {
@@ -451,13 +473,6 @@
     });
     return t;
   }
-  function move(list, i, d) {
-    var j = i + d;
-    if (i < 0 || j < 0 || j >= list.length) return list.slice();
-    var out = list.slice(), x = out[i];
-    out[i] = out[j]; out[j] = x;
-    return out;
-  }
 
   function b64bytes(b64) {
     var s = atob(String(b64)), b = new Uint8Array(s.length);
@@ -494,7 +509,7 @@
 
   // ---------- state ----------
   var api = null, box = null, tab = 'notice', token = null, keybox = null, oldKey = false, doc = null, sha = '';
-  var busy = false, msg = '', msgBad = false, form = null, stats = null, stopStats = null, pick = null;
+  var busy = false, msg = '', msgBad = false, form = null, stats = null, stopStats = null, pick = null, typed = {}, bannerLang = '';
 
   function L() { return S[api && api.lang() === 'ko' ? 'ko' : 'en']; }
   function f(s) { var a = arguments; return String(s).replace(/\{(\d)\}/g, function (m, i) { return a[+i + 1] != null ? a[+i + 1] : m; }); }
@@ -611,7 +626,7 @@
     return push(entries, message, function (base) {
       return readFile(base).then(function (x) { if (x.sha !== sha) { var e = new Error('conflict'); e.conflict = true; throw e; } });
     }).then(function () {
-      form = null; pick = null;
+      form = null; pick = null; typed = {};
       if (tiers && root.WCSSO && root.WCSSO.recheck) root.WCSSO.recheck();   // the owner's own page shows it at once
       return load().then(function () { msg = L().saved; msgBad = false; paint(); });
     }, function (e) {
@@ -694,12 +709,14 @@
       ' · ' + esc(x.from || x.until ? (x.from || '…') + ' ~ ' + (x.until || '…') : T.stEver) +
       (x.url ? ' · <span class="adm-url">' + esc(x.url) + '</span>' : x.channel ? ' · ' + esc(x.channel) : '');
   }
-  function rowActs(kind, i, n, x) {
-    var T = L();
+  // seen: the places of the rows on screen; a banner goes up among those, past the ones of other languages
+  function rowActs(kind, i, n, x, seen) {
+    var T = L(), k = seen ? seen.indexOf(i) : i;
     return '<div class="adm-row-acts">' +
       (kind === 'banner' ? '<button type="button" data-adm="' + (x.hidden ? 'show' : 'hide') + '" data-i="' + i + '">' + esc(x.hidden ? T.show : T.hide) + '</button>' : '') +
       '<button type="button" data-adm="edit" data-i="' + i + '">' + esc(T.edit) + '</button>' +
-      (i > 0 ? '<button type="button" data-adm="up" data-i="' + i + '">' + esc(T.up) + '</button>' : '') +
+      (seen && k > 1 ? '<button type="button" data-adm="top" data-i="' + i + '" data-to="' + seen[0] + '">' + esc(T.top) + '</button>' : '') +
+      (k > 0 ? '<button type="button" data-adm="up" data-i="' + i + '" data-to="' + (seen ? seen[k - 1] : i - 1) + '">' + esc(T.up) + '</button>' : '') +
       '<button type="button" class="bad" data-adm="del" data-i="' + i + '">' + esc(T.del) + '</button></div>';
   }
   // The app drops patch-* rows from the notice repository and builds the version notice from the site's patches.json (app/promo.js),
@@ -723,13 +740,46 @@
           '<span class="note">' + meta(n) + '</span></div>' + rowActs('notice', i, list.length, n) + '</li>';
       }).join('') + '</ul>' : '<p class="note">' + esc(T.none) + '</p>');
   }
+  function langPick(list) {
+    var T = L();
+    return '<div class="adm-acts adm-bylang" role="group" aria-label="' + esc(T.byLang) + '">' + [''].concat(LANGS).map(function (l) {
+      return '<button type="button" data-adm="bylang" data-lang="' + l + '" aria-pressed="' + (bannerLang === l) + '"' + (bannerLang === l ? ' class="on"' : '') + '>' + esc(l ? LANG_NAME[l] : T.byAll) + ' ' + ofLang(list, l).length + '</button>';
+    }).join('') + '</div>';
+  }
   function bannerList() {
-    var T = L(), list = doc.items;
+    var T = L(), list = doc.items, seen = ofLang(list, bannerLang);
     return '<div class="adm-acts"><button type="button" class="adm-go" data-adm="new">' + esc(T.newBanner) + '</button></div>' +
-      (list.length ? '<ul class="adm-list">' + list.map(function (b, i) {
+      (list.length ? langPick(list) + '<p class="note">' + esc(f(T.secsNote, SECS_MIN, SECS_MAX, SECS)) + '</p>' : '') +
+      (seen.length ? '<ul class="adm-list">' + seen.map(function (i) {
+        var b = list[i];
         return '<li' + (b.hidden ? ' class="off"' : '') + '><div class="adm-row-main"><img class="adm-ban" src="' + esc(rawBase() + b.img) + '" alt="' + esc(b.name) + '" loading="lazy">' +
-          '<b>' + esc(b.name) + '</b><span class="note">' + meta(b) + '</span></div>' + rowActs('banner', i, list.length, b) + '</li>';
+          '<b>' + esc(b.name) + '</b><span class="note">' + meta(b) + '</span>' + secsBox(b, i) + '</div>' + rowActs('banner', i, list.length, b, seen) + '</li>';
       }).join('') + '</ul>' : '<p class="note">' + esc(T.none) + '</p>');
+  }
+  function secsBox(b, i) {
+    var T = L(), t = typed[secsKey(b)];
+    return '<form class="adm-secs" data-adm-form="secs" data-i="' + i + '" novalidate><label>' + esc(T.secs) + ' <input type="number" name="secs" inputmode="numeric" min="' + SECS_MIN + '" max="' + SECS_MAX + '" step="1" value="' + esc(t == null ? secsOf(b) : t) + '"> ' + esc(T.secsUnit) + '</label>' +
+      '<button type="submit" class="adm-go"' + (t == null ? ' hidden' : '') + '>' + esc(T.secsSave) + '</button></form>';
+  }
+  function onSecs(input) {   // a changed time is kept until one save writes them all
+    var b = doc.items[+input.form.getAttribute('data-i')], k = secsKey(b);
+    if (input.value === String(secsOf(b))) delete typed[k]; else typed[k] = input.validity.badInput ? '?' : input.value;
+    input.form.querySelector('button').hidden = typed[k] == null;
+  }
+  // the times typed in the list go along with whatever is saved next; false when one of them is out of range
+  function takeSecs(next) {
+    var r = withSecs(next.items, typed, L());
+    if (!r.error) { next.items = r.items; return true; }
+    var i = next.items.findIndex(function (b) { return secsKey(b) === r.key; }), at = '.adm-secs[data-i="' + i + '"] input', el;
+    msg = r.error; msgBad = true;
+    if (!form && !box.querySelector(at)) { bannerLang = ''; paint(); } else paintMsg();   // typed under another language
+    el = box.querySelector(at);
+    if (el) el.focus();
+    return false;
+  }
+  function submitSecs() {
+    var next = JSON.parse(JSON.stringify(doc)), n = Object.keys(typed).length;
+    if (n && takeSecs(next)) commit(next, 'Banner times: ' + n);
   }
   function who(x) { return L()[KINDS[x.kind]] + ' · ' + x.name; }
   function freeList() {
@@ -855,7 +905,7 @@
       '<div class="adm-acts"><button type="submit" class="adm-go">' + esc(T.save) + '</button><button type="button" data-adm="cancel">' + esc(T.cancel) + '</button></div></form>';
   }
   function bannerForm() {
-    var T = L(), old = form.i >= 0 ? doc.items[form.i] : {}, x = form.draft || old;
+    var T = L(), old = form.i >= 0 ? doc.items[form.i] : {}, x = form.draft || (form.i < 0 && bannerLang ? { langs: [bannerLang] } : old);
     return '<form class="adm-form" data-adm-form="banner">' +
       '<label>' + esc(T.fName) + '<input type="text" name="name" maxlength="' + TITLE_MAX + '" value="' + esc(x.name || '') + '" required></label>' +
       '<label>' + esc(T.fImg) + '<input type="file" name="img" accept="image/png,image/jpeg,image/webp,image/gif"></label>' +
@@ -887,7 +937,7 @@
 
   // ---------- actions ----------
   function setTab(x) {
-    tab = x; form = null; pick = null; msg = '';
+    tab = x; form = null; pick = null; typed = {}; msg = '';
     if (tab === 'stats') startStats(); else endStats();
     if ((tab === 'notice' || tab === 'banner' || tab === 'free') && !doc && !busy) { load(); return; }
     paint();
@@ -981,7 +1031,10 @@
     if (r.error) { msg = r.error; msgBad = true; paintMsg(); return; }
     if (old && old.hidden) r.banner = hideBanner(r.banner);
     var next = JSON.parse(JSON.stringify(doc));
-    if (old) next.items[form.i] = r.banner; else next.items.push(r.banner);
+    if (!takeSecs(next)) return;
+    if (old && next.items[form.i].secs) r.banner.secs = next.items[form.i].secs;
+    if (old) next.items[form.i] = r.banner; else next.items.unshift(r.banner);   // a new one leads the list
+    if (!inLang(r.banner, bannerLang)) bannerLang = '';
     commit(next, 'Banner: ' + r.banner.name, extra);
   }
   // a name or ticker -> the characters, corporations and alliances it may mean (app/map.js: find)
@@ -1039,6 +1092,7 @@
     if (a === 'lock') { lock(); paint(); return; }
     if (a === 'new') { form = { kind: tab, i: -1 }; pick = null; msg = ''; paint(); return; }
     if (a === 'edit') { form = { kind: tab, i: i }; pick = null; msg = ''; paint(); return; }
+    if (a === 'bylang') { bannerLang = t.getAttribute('data-lang'); paint(); return; }
     if (a === 'cancel') { form = null; pick = null; msg = ''; paint(); return; }
     if (a === 'find') { findWho(); return; }
     if (a === 'gifts') { loadGifts(); return; }
@@ -1055,8 +1109,9 @@
     }
     if (!doc || !doc[list] || !doc[list][i]) return;
     next = JSON.parse(JSON.stringify(doc));
+    if (list === 'items' && !takeSecs(next)) return;
     var x = next[list][i], name = list === 'notices' ? pickText(x.title) || x.id : x.name;
-    if (a === 'up') { next[list] = move(next[list], i, -1); commit(next, (list === 'items' ? 'Banner order: ' : 'Notice order: ') + name); }
+    if (a === 'up' || a === 'top') { next[list] = lift(next[list], i, +t.getAttribute('data-to')); commit(next, (list === 'items' ? 'Banner order: ' : 'Notice order: ') + name); }
     else if (a === 'hide') { next.items[i] = hideBanner(x); commit(next, 'Banner hidden: ' + name); }
     else if (a === 'show') { next.items[i] = showBanner(x); commit(next, 'Banner shown: ' + name); }
     else if (a === 'extend') { next.unlimited[i] = extended(x); commit(next, 'Supporter: ' + name + ' until ' + next.unlimited[i].until); }
@@ -1074,6 +1129,7 @@
     else if (k === 'notice') submitNotice(el);
     else if (k === 'banner') submitBanner(el);
     else if (k === 'free') submitFree(el);
+    else if (k === 'secs') submitSecs();
   }
 
   // ---------- window ----------
@@ -1087,6 +1143,7 @@
     box.addEventListener('click', function (e) { if (e.target === box) close(); else onClick(e); });
     box.addEventListener('submit', onSubmit);
     box.addEventListener('change', function (e) { if (e.target.name === 'img' && e.target.type === 'file') onFile(e.target); });
+    box.addEventListener('input', function (e) { if (e.target.name === 'secs') onSecs(e.target); });
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && box && !box.hidden) close(); });
   }
   function labels() {
@@ -1115,7 +1172,7 @@
     if (!box) return;
     box.hidden = true; endStats();
     if (pick && pick.url) URL.revokeObjectURL(pick.url);
-    pick = null; form = null;
+    pick = null; form = null; typed = {};
   }
   function init(a) {
     api = a;
@@ -1125,8 +1182,8 @@
 
   var X = {
     init: init, open: open, close: close, ready: ready, setLang: function () { if (box && !box.hidden) { labels(); paint(); } },
-    cleanNotice: cleanNotice, cleanBanner: cleanBanner, hideBanner: hideBanner, showBanner: showBanner, state: state, cleanFree: cleanFree, monthsEnd: monthsEnd, extended: extended, gifted: gifted, giftFor: giftFor, giftDone: giftDone, judge: judge, autoState: autoState, named: named, pieces: pieces, finder: finder,
-    tally: tally, move: move, sniff: sniff, slug: slug, serialize: serialize, utf8b64: utf8b64, b64utf8: b64utf8,
+    cleanNotice: cleanNotice, cleanBanner: cleanBanner, hideBanner: hideBanner, showBanner: showBanner, withSecs: withSecs, ofLang: ofLang, lift: lift, state: state, cleanFree: cleanFree, monthsEnd: monthsEnd, extended: extended, gifted: gifted, giftFor: giftFor, giftDone: giftDone, judge: judge, autoState: autoState, named: named, pieces: pieces, finder: finder,
+    tally: tally, sniff: sniff, slug: slug, serialize: serialize, utf8b64: utf8b64, b64utf8: b64utf8,
     seal: seal, unseal: unseal, tokenUrl: tokenUrl, oldPatch: oldPatch, S: S
   };
   if (typeof module === 'object' && module.exports) module.exports = X;

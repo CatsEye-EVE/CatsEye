@@ -7,9 +7,9 @@
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.5.1 · L’analyse des corporations et alliances revient à 90 jours](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.5.1)**
+**[5.5.2 · Chaque bannière a sa propre durée](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.5.2)**
 
-- L’analyse des corporations et alliances utilisait des killmails de plus de 90 jours. Les doctrines principales, les heures d’activité et les combats portent maintenant sur les 90 derniers jours.
+- Chaque bannière reste maintenant affichée pendant la durée fixée pour elle. Jusqu’ici, toutes changeaient toutes les 8 secondes.
 <!-- release:end -->
 
 Carte et planificateur d’itinéraires gratuits pour EVE Online, dans le navigateur ou en app de bureau. Un itinéraire montre tout de suite les gatecamps et les gangs en roaming sur son chemin. Les sauts de capitaux s’arrêtent là où l’on peut docker, Thera et Turnur proposent le chemin court quand il existe, et les cinq hubs commerciaux se comparent côte à côte avant un transport.

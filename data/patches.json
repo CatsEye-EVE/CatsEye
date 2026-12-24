@@ -2,6 +2,29 @@
  "v": 1,
  "patches": [
   {
+   "v": "5.5.2",
+   "date": "2026-12-24",
+   "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.5.2",
+   "title": {
+    "ko": "배너마다 보이는 시간 조정",
+    "en": "Each banner stays for its own time",
+    "ru": "У каждого баннера своё время показа",
+    "ja": "バナーごとに表示時間を調整",
+    "de": "Jeder Banner mit eigener Anzeigedauer",
+    "es": "Cada banner con su propio tiempo",
+    "fr": "Chaque bannière a sa propre durée"
+   },
+   "text": {
+    "ko": "· 배너가 배너마다 정해진 시간만큼 보입니다. 지금까지는 모두 8초마다 넘어갔습니다.",
+    "en": "· Each banner now stays on screen for the time set for it. Until now all of them changed every 8 seconds.",
+    "ru": "· Каждый баннер теперь показывается столько, сколько для него задано. Раньше все сменялись каждые 8 секунд.",
+    "ja": "· バナーが、それぞれに設定された時間だけ表示されるようになりました。これまではすべて8秒ごとに切り替わっていました。",
+    "de": "· Jeder Banner bleibt jetzt so lange stehen, wie es für ihn eingestellt ist. Bisher wechselten alle nach 8 Sekunden.",
+    "es": "· Cada banner permanece ahora en pantalla el tiempo fijado para él. Hasta ahora todos cambiaban cada 8 segundos.",
+    "fr": "· Chaque bannière reste maintenant affichée pendant la durée fixée pour elle. Jusqu’ici, toutes changeaient toutes les 8 secondes."
+   }
+  },
+  {
    "v": "5.5.1",
    "date": "2026-12-23",
    "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.5.1",

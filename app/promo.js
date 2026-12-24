@@ -10,10 +10,10 @@
    name and id, version, page language, web or desktop and the browser go to Web3Forms (api.web3forms.com), which mails
    them to MAIL. Without an access key, or when the send fails, the same text opens in the mail app instead. One report
    a minute and five a day per device (wcmap:reportLog).
-   Several banners or notices rotate every 8 s, banners from a random start, both in list order. They stand still
-   while the window is in the background (another window has focus, or the tab is hidden), so a map left open on a
-   second screen does not move, and go on when the window is used again. Links open without a referrer; a banner
-   with only an in-game channel copies the channel name.
+   Several banners or notices rotate every 8 s (a banner after its own "secs"), banners from a random start, both in
+   list order. They stand still while the window is in the background (another window has focus, or the tab is
+   hidden), so a map left open on a second screen does not move, and go on when the window is used again. Links open
+   without a referrer; a banner with only an in-game channel copies the channel name.
 
    data/banners.json: {"v": 1,
      "items": [{
@@ -23,6 +23,7 @@
        "channel": optional, in-game channel name, copied on click when there is no url
        "langs":   optional, page languages to show it in, e.g. ["ko"]
        "from", "until": optional, YYYY-MM-DD in EVE time, both days included
+       "secs":    optional, whole seconds it stays before the next one, 3 to 120; 8 without it (apps up to 5.5.1 always take 8)
      }],
      "notices": [{
        "id":      new id = shown again to people who closed the old one
@@ -43,7 +44,7 @@
      }]} */
 (function (root) {
   'use strict';
-  var EVERY = 8000, RECHECK = 15 * 60e3, SWIPE = 40;
+  var EVERY = 8000, SECS_MIN = 3, SECS_MAX = 120, RECHECK = 15 * 60e3, SWIPE = 40;
   var MAIL = 'evecatseye@gmail.com';   // closing line of every text notice
   var listText = '', listAt = 0, listBase = '';
   var o = null, data = { items: [], notices: [], report: null }, strips = [], patches = null, patchReq = null;
@@ -58,6 +59,7 @@
       (!b.from || String(b.from) <= day) && (!b.until || String(b.until) >= day);
   }
   function usable(b, lang, day) { return !!b && okImg(b.img) && (b.url == null || okUrl(b.url)) && inWindow(b, lang, day); }
+  function stay(b) { var n = b && b.secs; return Number.isInteger(n) && n >= SECS_MIN && n <= SECS_MAX ? n * 1000 : EVERY; }   // ms a banner is shown
   function textIn(m, lang) { return typeof m === 'string' ? m : m && typeof m[lang] === 'string' ? m[lang] : ''; }
   // the language a notice is shown in: the page's, else English, else none
   function noticeLang(n, lang) {
@@ -270,7 +272,7 @@
     }
     s.arm = function () {
       clearTimeout(s.timer); s.timer = 0;
-      if (s.list.length > 1 && !s.held && !s.folded && active() && el.offsetWidth > 0) s.timer = setTimeout(function () { s.show(s.cur + 1, 1); s.arm(); }, EVERY);
+      if (s.list.length > 1 && !s.held && !s.folded && active() && el.offsetWidth > 0) s.timer = setTimeout(function () { s.show(s.cur + 1, 1); s.arm(); }, kind === 'promo' ? stay(s.list[s.cur]) : EVERY);
     };
     function hold(bit, on) { s.held = on ? s.held | bit : s.held & ~bit; s.arm(); }
     s.render = function () {
@@ -510,6 +512,6 @@
   function setLang() { if (o && strips.length) pickAll(); }
   function report(k) { return strips.some(function (x) { return x.report && x.report(k); }); }
 
-  root.WCPromo = { current: function () { return release; }, releaseNotice: releaseNotice, mergeNotices: mergeNotices, init: init, setLang: setLang, report: report, usable: usable, noticeOk: noticeOk, noticeLang: noticeLang, patchOk: patchOk, reportFields: reportFields, repKey: repKey };
+  root.WCPromo = { current: function () { return release; }, releaseNotice: releaseNotice, mergeNotices: mergeNotices, init: init, setLang: setLang, report: report, usable: usable, stay: stay, noticeOk: noticeOk, noticeLang: noticeLang, patchOk: patchOk, reportFields: reportFields, repKey: repKey };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.WCPromo;
 })(typeof window !== 'undefined' ? window : globalThis);
