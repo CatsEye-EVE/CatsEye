@@ -6730,7 +6730,8 @@
     };
     if (window.WCSSO) window.WCSSO.on(watchOrders);
     watchOrders();
-    document.querySelectorAll('.view-tab').forEach(function (b) { b.addEventListener('click', function () { setView(b.dataset.view); }); });
+    document.querySelectorAll('.view-tab').forEach(function (b) { b.addEventListener('click', function () { if (b.dataset.view === 'map') mapSub(load('mapSub', 'map')); else setView(b.dataset.view); }); });
+    $('mapSw').addEventListener('click', function (e) { var b = e.target.closest('[data-mapsub]'); if (b) mapSub(b.dataset.mapsub); });
     setView((soloTool && $('pvpCard') && !$('pvpCard').hidden) || (utilOn && window.WCUtil.came()) ? 'util' : drawReady && window.WCDraw.invited() ? 'map' : load('view', 'map'));   // an invitation shows the room window
     if (soloTool && curView === 'util') {
       window.WCUtil.go(soloTool);
@@ -6748,7 +6749,20 @@
     var p = promoEl || (promoEl = $('promo')), host = curView !== 'map' && tabMode() ? $(curView) : $('app');
     if (p && host && p.parentNode !== host) host.appendChild(p);
   }
+  // mockup: four tabs. Industry and Intel are the tool section with their own menu; the chain and the wormhole tables are views of the map
+  function mockTabs() {
+    var sec = curView === 'util' && utilOn ? window.WCUtil.sec() : curView === 'chain' ? 'map' : curView;
+    document.querySelectorAll('.view-tab').forEach(function (b) { b.setAttribute('aria-selected', String(b.dataset.view === sec)); });
+    var sub = curView === 'util' ? 'wh' : curView;
+    if (sec === 'map') save('mapSub', sub);
+    $('mapSw').hidden = sec !== 'map';
+    $('mapSw').querySelectorAll('button').forEach(function (b) { b.setAttribute('aria-selected', String(b.dataset.mapsub === sub)); });
+    barSoon();
+  }
+  function mapSub(k) { if (k === 'wh') { window.WCUtil.setSec('map'); setView('util'); } else setView(k); }
+  window.mockTabs = mockTabs;
   function setView(v, target) {
+    if (v === 'ind' || v === 'intel') { window.WCUtil.setSec(v); v = 'util'; }
     if (soloTool && v !== 'util') leaveSolo();   // a system, item or map button needs the whole app
     curView = $('views').hidden ? 'map' : v === 'mkt' ? 'mkt' : v === 'util' && utilOn ? 'util' : v === 'chain' && chainOn ? 'chain' : 'map';
     if (!soloTool) save('view', curView);
@@ -6756,7 +6770,7 @@
     $('app').classList.toggle('v-mkt', curView === 'mkt');
     $('app').classList.toggle('v-util', curView === 'util');
     $('app').classList.toggle('v-chain', curView === 'chain');
-    document.querySelectorAll('.view-tab').forEach(function (b) { b.setAttribute('aria-selected', String(b.dataset.view === curView)); });
+    mockTabs();
     $('mkt').hidden = curView !== 'mkt';
     $('util').hidden = curView !== 'util';
     $('chain').hidden = curView !== 'chain';

@@ -511,7 +511,7 @@
       return '<button type="button" class="mnav-btn' + (cur === key ? ' on' : '') + '" data-board="' + key + '">' + esc(label) + (ct != null ? ' <span class="ct">' + ct + '</span>' : '') + '</button>';
     };
     // market pages first, then what belongs to the logged-in characters
-    var h = '<div class="mnav-chips"><div class="mnav-list mnav-top">' + nb('heat', '▦ ' + t('mkt.ov')) + nb('watch', '★ ' + t('mkt.watch'), watch().length) + '</div>' +
+    var h = '<div class="mnav-chips"><div class="mnav-list mnav-top">' + nb('heat', '▦ ' + t('mkt.ov')) + nb('watch', '★ ' + t('mkt.watch'), watch().length) + '<button type="button" class="mnav-btn">≡ ' + esc(t('util.ap')) + '</button></div>' +
       '<div class="mnav-h">' + esc(t('mkt.my')) + '</div><div class="mnav-list">' + nb('mine', '◆ ' + t('mine.title'), mineCount()) +
       (asOk() ? nb('assets', '◈ ' + t('as.title')) + nb('contracts', '▤ ' + t('ct.title')) + nb('wallet', '⇄ ' + t('wl.title')) : '') + '</div>' +
       '<div class="mnav-h">' + esc(t('mkt.listTip')) + '</div><div class="mnav-list">' +

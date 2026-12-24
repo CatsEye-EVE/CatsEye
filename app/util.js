@@ -25,6 +25,10 @@
   var PAGES = ['act', 'field', 'dscan', 'opi', 'ap', 'pvp', 'gank', 'haul', 'wh', 'whhome', 'pi'];
   // the tools with a window of their own come first (owner, 5.0.0)
   var MENU = ['dscan', 'opi', 'ap', 'gank', 'pvp', 'wh', 'pi', 'haul', 'act', 'field'], WH_TABS = ['st', 'list', 'sites', 'fx', 'jump'];
+  // mockup: the tools by top tab
+  var SECS = { ind: ['pi', 'haul', 'gank'], intel: ['opi', 'dscan', 'pvp', 'act'], map: ['wh'], mkt: ['ap'], help: ['field'] }, SOON = ['생산', '리액션'], sec = 'intel';
+  function secOf(p) { p = p === 'whhome' ? 'wh' : p; return Object.keys(SECS).filter(function (k) { return SECS[k].indexOf(p) >= 0; })[0] || sec; }
+  function setSec(k) { sec = k; }
   var api = null, built = false, page = '', ships = null, shipsReq = null, lastText = '', timer = 0, shared = null;
 
   function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -654,6 +658,7 @@
     });
     $('utilNav').addEventListener('keydown',function(e){ if(e.key==='Escape') closeMenu(); });
     $('utilNav').addEventListener('click',function(e){
+      var w=e.target.closest('[data-wh-tab]'); if (w) { go('wh', w.dataset.whTab); return; }
       var b=e.target.closest('[data-upage]');
       if (b) go(b.dataset.upage === 'wh' ? 'whhome' : b.dataset.upage, b.dataset.upage === 'field' ? '' : null);
     });
@@ -711,19 +716,23 @@
   function navMarkup() {
     var t=api.t, nav=$('utilNav');
     nav.setAttribute('aria-label',t('view.util'));
-    nav.innerHTML=MENU.map(function(p){
+    nav.dataset.sec=sec;
+    if (sec==='map') { nav.innerHTML=WH_TABS.map(function(k){ return '<button type="button" class="mnav-btn'+(page==='wh'&&root.WCWhRef&&root.WCWhRef.tabKey()===k?' on':'')+'" data-wh-tab="'+k+'">'+esc(t('wr.tab.'+k))+'</button>'; }).join(''); return; }
+    nav.innerHTML=SECS[sec].map(function(p){
       var b='<button type="button" class="mnav-btn" id="utab-'+p+'" aria-controls="upage-'+(p==='wh'?'whhome':p)+'" data-upage="'+p+'"'+
         (pageOk(p)?'':' disabled')+'>'+esc(t(p==='field'?'util.faq':p==='wh'?'util.whReference':'util.'+p))+'</button>';
       // a tool's own page beside its menu item, to open on its own and bookmark (owner, 4.7.1 and 5.0.0)
       var own=pageOk(p)?ownPage(p):'', ds=p==='dscan';
       return own ? '<div class="unav-row">'+b+'<a class="unav-ext" href="'+esc(own)+'" target="_blank" rel="noopener" title="'+esc(t(ds?'dp.openTip':'dp.ownTip'))+'" aria-label="'+esc(ds?t('dp.open'):t('util.'+p)+' · '+t('dp.own'))+'">↗</a></div>' : b;
-    }).join('');
+    }).join('') + (sec==='ind' ? SOON.map(function(n){ return '<button type="button" class="mnav-btn" disabled>'+n+'<span class="ct">준비 중</span></button>'; }).join('') : '');
     $('utilWhTitle').textContent=t('util.whReference');
     $('utilWhList').innerHTML=WH_TABS.map(function(k){
       return '<button type="button" class="field-table-link" data-wh-tab="'+k+'" aria-controls="upage-wh">'+esc(t('wr.tab.'+k))+'</button>';
     }).join('');
   }
   function syncNav() {
+    navMarkup();
+    if (root.mockTabs) root.mockTabs();
     var active=$('utab-'+(page==='whhome'?'wh':page));
     $('utilNav').querySelectorAll('[data-upage]').forEach(function(b) {
       b.classList.toggle('on',b===active);
@@ -861,7 +870,7 @@
   var HOME = [['who', ['dscan', 'opi', 'pvp']], ['move', ['@measure', '@jump', 'gank', 'haul']], ['trade', ['ap', '@mkt', 'pi']], ['know', ['wh', 'field']]];
   function drawHome() {
     var t = api.t;
-    $('utilHome').innerHTML = '<h2 class="uh-h">' + esc(t('util.home')) + '</h2>' + HOME.map(function (g) {
+    $('utilHome').innerHTML = [['who', SECS.intel.slice(0, 3)]].map(function (g) {
       var l = g[1].filter(function (k) { return k[0] === '@' ? !!api.openMap : pageOk(k); });
       return !l.length ? '' : '<section class="uh-g g-' + g[0] + '"><h3>' + esc(t('util.home.' + g[0])) + '</h3><div class="uh-l">' + l.map(function (k) {
         var id = k.replace('@', 'm.');
@@ -876,6 +885,7 @@
     if (p==='intel') p='dscan'; // saved local-intel pages and older links
     var oldPage = page;
     page = PAGES.indexOf(p) >= 0 && pageOk(p) ? p : '';
+    if (page) sec = secOf(page);
     closeMenu();
     $('utilSearch').hidden = page !== 'field';
     if (page==='field' && leaf!=null) faqAt=leaf;
@@ -1028,10 +1038,10 @@
     api.copyLink(btn, url);
     if (msg) msg.textContent = url.length > 1900 ? api.t('share.long', api.num(url.length)) : api.t('share.done');
   }
-  function show() { if (built) { mountRest(); go(came ? page : ''); came = false; } }   // the first page of the tab, or the one a login came back to
+  function show() { if (built) { mountRest(); go(came ? page : sec === 'ind' ? 'pi' : sec === 'map' ? 'wh' : ''); came = false; } }   // the first page of the tab, or the one a login came back to
   function pageKey() { return page; }
 
-  root.WCUtil = { analyse: analyse, tiers: tiers, checkLocal: checkLocal, putBack: putBack, keepText: keepText, came: function () { return came; }, localReady: localReady, askKind: askKind, openText: openText, init: init, show: show, setLang: setLang, go: go, pageKey: pageKey, detectIntel: detectIntel, parse: parse, summarize: summarize, distKm: distKm,
+  root.WCUtil = { sec: function () { return sec; }, setSec: setSec, analyse: analyse, tiers: tiers, checkLocal: checkLocal, putBack: putBack, keepText: keepText, came: function () { return came; }, localReady: localReady, askKind: askKind, openText: openText, init: init, show: show, setLang: setLang, go: go, pageKey: pageKey, detectIntel: detectIntel, parse: parse, summarize: summarize, distKm: distKm,
     initDscan: initDscan, pairShips: pairShips, pack: pack, unpack: unpack, TOKEN_MAX: TOKEN_MAX, packScan: packScan, findLink: findLink, openLink: openLink, linkMade: linkMade, scanPayload: scanPayload, scanRows: scanRows,
     gradeName: gradeName, isNavy: isNavy, metaOf: metaOf, metaTag: metaTag, metaWrap: metaWrap, brkOf: brkOf, brkRank: brkRank };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.WCUtil;
