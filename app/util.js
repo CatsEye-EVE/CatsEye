@@ -636,7 +636,7 @@
   function build() {
     var el = $('util'), t = api.t;
     el.innerHTML = '<aside class="util-rail"><button type="button" id="utilMenuToggle" aria-controls="utilNav" aria-expanded="false"></button><nav class="util-nav" id="utilNav"></nav></aside><div class="util-body"><div id="utilSearch" role="search"></div><div class="util-main" id="utilMain">' +
-      '<section class="util-page" data-page="home"><div id="actHome" hidden></div><div id="utilHome"></div></section>' +
+      '<section class="util-page" data-page="home"><div id="utilHome"></div><div id="actHome" style="margin-top:22px" hidden></div></section>' +
       '<section class="util-page" data-page="dscan">' + dscanCard() + '</section><section class="util-page" data-page="opi">' + opiCard() + '</section>' +
       '<section class="util-page" data-page="ap"></section><section class="util-page" data-page="pvp"></section><section class="util-page" data-page="pi"></section><section class="util-page" data-page="gank"></section><section class="util-page" data-page="haul"></section><section class="util-page" data-page="whhome"><div class="card util-own"><h2 id="utilWhTitle" class="util-h"></h2><div id="utilWhList"></div></div></section><section class="util-page" data-page="wh"></section><section class="util-page" data-page="act"></section><section class="util-page" data-page="field"></section></div></div>';
     api.cards.forEach(function (c) {

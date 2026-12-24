@@ -12,9 +12,9 @@ function before() {
   if (q.get('open')) keep('menuFold', false);
   const node = (s, x, y, o) => Object.assign({ s, x, y, t: NOW - H, u: NOW - H }, o);
   const link = (id, a, b, z, sa, sb, o) => Object.assign({ id, a, b, w: '', z, sa, sb, t: NOW - H, u: NOW - H }, o);
-  const W = innerWidth < 600 ? [24, 24, 24, 24, 200, 200] : [48, 312, 312, 576, 576, 840], Y = innerWidth < 600 ? [72, 192, 312, 432, 192, 312] : [168, 72, 264, 72, 264, 264];
+  const W = innerWidth < 600 ? [120, 24, 216, 24, 216] : [48, 312, 312, 576, 576], Y = innerWidth < 600 ? [48, 168, 168, 288, 288] : [168, 72, 264, 72, 264];
   const id = [31001886, 31000885, 31000361, 30002187, 30000144, 30000142];
-  keep('chain', { v: 1, n: [node(id[0], W[0], Y[0], { h: 1, k: '집' }), node(id[1], W[1], Y[1]), node(id[2], W[2], Y[2]), node(id[3], W[3], Y[3]), node(id[4], W[4], Y[4]), node(id[5], W[5], Y[5])],
+  keep('chain', { v: 1, n: [node(id[0], W[0], Y[0], { h: 1, k: '집' }), node(id[1], W[1], Y[1]), node(id[2], W[2], Y[2]), node(id[3], W[3], Y[3]), node(id[4], W[4], Y[4])],
     l: [link('one', id[0], id[1], 2, 'ABC-123', 'BCD-234'), link('two', id[1], id[3], 2, 'CDE-345', 'DEF-456'), link('three', id[0], id[2], 2, 'EFG-567', 'FGH-678'), link('four', id[2], id[4], 2, 'GHI-789', 'HIJ-890', { e: NOW - 60000, el: 1 })].concat([]), g: {}, gt: {}, d: {} });
   const real = window.fetch.bind(window);
   window.fetch = (url, opt) => {
