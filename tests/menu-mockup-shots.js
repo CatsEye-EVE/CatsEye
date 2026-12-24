@@ -68,7 +68,7 @@ function login() {   // invented characters; nobody's ids, so EVE's grey portrai
   const one = async ([name, w, h, scale, qs, wait, clip]) => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'shot-'));
     const kid = require('node:child_process').spawn(chrome, ['--headless', '--no-first-run', '--hide-scrollbars', '--user-data-dir=' + dir, '--remote-debugging-port=0', 'about:blank'], { stdio: 'ignore' });
-    const pf = path.join(dir, 'DevToolsActivePort'); for (let i = 0; i < 100 && !fs.existsSync(pf); i++) await nap(100); await nap(300);
+    const pf = path.join(dir, 'DevToolsActivePort'); for (let i = 0; i < 300 && !fs.existsSync(pf); i++) await nap(100); await nap(300);
     const port = fs.readFileSync(pf, 'utf8').split('\n')[0], tab = (await (await fetch('http://127.0.0.1:' + port + '/json')).json()).find((x) => x.type === 'page');
     const ws = new WebSocket(tab.webSocketDebuggerUrl); await new Promise((r) => { ws.onopen = r; }); let n = 0; const box = {};
     ws.onmessage = (e) => { const m = JSON.parse(e.data); if (box[m.id]) box[m.id](m.result || m.error); };
@@ -84,6 +84,6 @@ function login() {   // invented characters; nobody's ids, so EVE's grey portrai
     console.log('LEN ' + name + ' ' + v.length);
   };
   const list = JSON.parse(read('tests/menu-mockup-list.json'));
-  await Promise.all([0, 1, 2, 3].map(async () => { while (list.length) await one(list.shift()); }));
+  await Promise.all([0, 1, 2].map(async (k) => { await nap(k * 700); while (list.length) await one(list.shift()); }));
   process.exit(0);
 })();
