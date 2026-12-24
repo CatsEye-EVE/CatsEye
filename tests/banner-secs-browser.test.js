@@ -69,7 +69,8 @@ function page() {
     const n = commits.length; q('[data-adm="top"][data-i="3"]').click(); await wait(300);
     check(doc.items.map((b) => b.name + (b.secs || '')).join() === 'Second5,New,One3,Three12' && commits.length === n + 1, 'to the top in one save: ' + JSON.stringify(doc.items));
     // one language: only its banners, and "up" goes past those of other languages
-    doc.items = [doc.items[3], doc.items[0], doc.items[2]]; q('[data-adm="hide"]').click(); await wait(300);   // read again: conflicts are refused, the list is fresh
+    doc.items = [doc.items[3], doc.items[0], doc.items[2]]; sha++;   // changed elsewhere: the next step is refused and the list read again
+    q('[data-adm="hide"]').click(); await wait(300);
     check(doc.items.map((b) => b.name).join() === 'Three,Second,One', 'prepared: ' + JSON.stringify(doc.items));
     q('[data-lang="ko"]').click();
     check([...document.querySelectorAll('.adm-row-main b')].map((b) => b.textContent).join() === 'Second,One' && q('[data-lang="ko"]').textContent === '한국어 2', 'only Korean ones');
@@ -79,7 +80,6 @@ function page() {
     q('[data-adm="new"]').click();
     check([...document.querySelectorAll('[name="langs"]:checked')].map((x) => x.value).join() === 'ko', 'a new banner starts with that language');
     q('[data-adm="cancel"]').click();
-    delete doc.items[0].hidden; delete doc.items[0].until;
     WCAdmin.close();
     // the app: One 3 s, Second 5 s, in turn
     document.hasFocus = () => true;
