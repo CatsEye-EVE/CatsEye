@@ -44,15 +44,15 @@ test('pictures', { skip: !chrome, timeout: 500000 }, async (t) => {
     ws.onmessage = (e) => { const m = JSON.parse(e.data); if (wait[m.id]) wait[m.id](m.result || m.error); };
     const cdp = (method, params) => new Promise((r) => { wait[++n] = r; ws.send(JSON.stringify({ id: n, method, params: params || {} })); });
     await cdp('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: scale, mobile: false });
-    await cdp('Page.navigate', { url: site.url + '/device?d=x&w=' + w + '&h=' + h + '&' + qs }); await nap(20000);
+    await cdp('Page.navigate', { url: site.url + '/device?d=x&w=' + w + '&h=' + h + '&' + qs }); await nap(9000);
     const png = (await cdp('Page.captureScreenshot', { format: 'png' })).data; ws.close(); kid.kill();
     fs.writeFileSync(path.join(dir, 'x.png'), Buffer.from(png, 'base64'));
     return [name, fs.readFileSync(path.join(dir, 'x.png')).toString('base64')];
   };
   const list = [['pc-menu', 1280, 800, 'v=menu', 1, 1], ['pc-start', 1280, 800, 'v=start', 0, 1], ['pc-code', 1280, 800, 'v=new', 0, 1], ['pc-on-light', 1280, 860, 'v=on&t=light', 1, 1], ['ph-start', 390, 844, 'v=start', 0, 2], ['ph-enter', 390, 844, 'v=enter', 1, 2], ['ph-both', 390, 844, 'v=both', 1, 2], ['ph-on', 390, 844, 'v=on', 1, 2], ['ph-tier', 390, 844, 'v=tier', 1, 2], ['ph-menu', 390, 844, 'v=menu0', 0, 2]];
-  while (list.length) for (const j of await Promise.allSettled(list.splice(0, 5).map(run))) {
+  while (list.length) for (const j of await Promise.allSettled(list.splice(0, 1).map(run))) {
     if (j.status !== 'fulfilled') { console.log('JOBFAIL ' + String(j.reason).slice(0, 300)); continue; }
     const [n, v] = j.value;
-    for (let i = 0; i * 3000 < v.length; i++) { console.log('SHOT' + n + ' ' + i + ' ' + v.slice(i * 3000, i * 3000 + 3000) + ' END'); if (i % 20 === 0) await new Promise((r) => setTimeout(r, 4)); }
+for (let turn = 0; turn < 2; turn++) for (let i = 0; i * 3000 < v.length; i++) { console.log('SHOT' + n + ' ' + i + ' ' + v.slice(i * 3000, i * 3000 + 3000) + ' END'); if (i % 4 === 0) await new Promise((r) => setTimeout(r, 25)); }
   }
 });
