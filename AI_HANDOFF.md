@@ -1805,13 +1805,13 @@ Owner, 16:18 Korean time, with a picture of the owner window: "이거 왜 마지
 - Not kept over a reload. *Transactions* had its own character box already.
 - Tests: `tests/asset-tabs.test.js`, `tests/asset-tabs-browser.test.js` with `tests/asset-page.js` (the real page in Chrome on the GitHub runner, 1280 and 390 px, six invented characters: two read, one without access, one still loading, one refused by ESI, one with nothing; and twelve). Not checked: a real EVE login, the installed app in use, Safari, a real phone.
 
-### 2026-12-24 — Claude — Navy ship icons without the N (branch claude/navy-mark, not released)
+### 2026-12-24 — Claude — Navy ship icons without the N (5.8.0)
 - Owner: "네이비 함급에 N 이라고 써있는것좀 치워", "그냥 녹색에 흰동그라미이면 될듯하다", with a picture of the game's corner mark.
 - `app/map.css` `.mt-navy`: the game's green corner with a white ring at the top left, an inline SVG, 8 px at least. `app/pvpreport.js` draws the same on the shared picture. The Navy tooltip stays.
 - Looked at every marked hull on the image server (icon, 32 and 64 px): 26 of 52 navy hulls carry CCP's corner, 26 don't (Caracal, Vexor, Omen Navy Issue and others). Of the other faction hulls 65 carry it and 52 don't (Vigilant, Phantasm), Tech II and III hulls hardly ever. Only navy changed here; the rest was not asked for.
 - `tmp/navy-mark-shot` only took the pictures and can be deleted.
 
-### 2026-12-24 — Claude — 21 roles in the report form, and more role marks (branch claude/report-roles, not released)
+### 2026-12-24 — Claude — 21 roles in the report form, and more role marks (5.8.0)
 - Owner: "제보하기에 태클러, 운송러 점퍼 등등 다 넣어서 선택하게 해주면좋을듯? 스커미쉬, 태클 이런것도?", "카드를 더 다양하게 만드는것도 좋아보이고". "점퍼" was read as jump freighter pilot (it stood beside hauler; cyno and black ops are in the list too), "스커미쉬" as small-gang skirmisher (command bursts are a role of their own).
 - `app/optell.js`: 21 roles in four groups, five at most for a pilot. The form offers the kinds `/status` of the store names (`kinds`); the version pasted before names none and gets its old four, so the app may go out before or after the new `worker.js`. What the report shows as a record is left out of the list, what it only estimates can still be reported.
 - `server/reports/worker.js`: 17 more kinds, no change of the tables. For the day and for the trust all roles of a pilot are one thing said; a role the owner calls wrong costs 10 and not 20. Which records show a role: table `ROLE`, the same in `app/optell.js` (a test compares them), numbers in `server/reports/README.md`. Logi FCs and hole rollers leave no trace: owner's word only.
@@ -1820,4 +1820,4 @@ Owner, 16:18 Korean time, with a picture of the owner window: "이거 왜 마지
 - Measured on 75 days of public killmails (1,999 random pilots with 10+ sorties): no mark 9% -> 5%, "DPS" and nothing else 48% -> 21%, more than four marks 0.1%. The first 42 days against the rest (1,349 pilots): solo 48% of the later kills alone (others 8%), skirmisher 73% with 2 to 9 pilots (34%), big fleets 53% with 30+ (14%), dictor 41% of the later sorties (3%), black ops 27% (1%), smartbomb 16% of the days (1%), ganker 88% lost a ship to CONCORD again (3%). Gate camper on the pages of 110 pilots from zKillboard: 14% marked, older half against newer 59% of the kills at gates (others 22%); somebody who roams along gates looks the same, so it is an estimate.
 - Links people share: the new marks stand at the end of `MARK` in `app/opshare.js`; an older app leaves them out.
 - Tests: `tests/opmarks.test.js` new, `tests/optell.test.js`, `tests/reports-store.test.js`, `tests/optell-browser.test.js`. Pictures with real killmails under invented names. Not tried: the new `worker.js` at Cloudflare, a real EVE login, the installed app, Safari, a real phone.
-- To release: the owner's word (together with the navy corner above, his "1" of 2026-12-24), minor version, notice in seven languages, `worker.js` pasted by the owner, `/status` looked at.
+- Goes out as 5.8.0 with the navy corner above, on the owner's word ("1" and "음.. 5.8해", 2026-12-24, after the pictures and the notice). Still open: the owner pastes the new `server/reports/worker.js` at Cloudflare; until then the form offers the four kinds of 5.7.0. Afterwards `/status` must name `kinds`.

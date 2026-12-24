@@ -7,11 +7,11 @@
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.7.1 · Un onglet par personnage dans Mes biens](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.7.1)**
+**[5.8.0 · 21 rôles à signaler et de nouvelles cartes de rôle](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.8.0)**
 
-- Mes biens a désormais un onglet par personnage : seulement son total, son évolution, ses objets et ses lieux.
-- L’analyse connaît 61 commandants de flotte de plus et 10 autres pilotes ayant une chaîne EVE.
-- Petites corrections, comme une quantité 0 comptée pour 1 dans l’estimation.
+- Pour signaler un pilote, vous avez maintenant le choix entre 21 rôles, comme tackleur, transporteur, jump freighter ou escarmouche, jusqu’à cinq par pilote.
+- 11 nouvelles cartes de rôle à côté du nom, dont solo, escarmouche, dictor / HIC, Black Ops et gatecampeur. Trait plein : archives ; trait pointillé : estimation.
+- Les vaisseaux Navy portent le coin vert du jeu au lieu de la lettre N.
 <!-- release:end -->
 
 Carte et planificateur d’itinéraires gratuits pour EVE Online, dans le navigateur ou en app de bureau. Un itinéraire montre tout de suite les gatecamps et les gangs en roaming sur son chemin. Les sauts de capitaux s’arrêtent là où l’on peut docker, Thera et Turnur proposent le chemin court quand il existe, et les cinq hubs commerciaux se comparent côte à côte avant un transport.
