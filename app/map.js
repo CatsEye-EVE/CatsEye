@@ -6868,7 +6868,7 @@
     if (!window.WCPromo || onClaude) return;
     var web = /\.github\.io$/.test(location.hostname) ? '' : webBase();
     var notice = window.WCLive && window.WCLive.NOTICE;   // the admin window writes there; the site keeps a copy
-    window.WCPromo.init({ fresh: FRESH, el: $('promo'), notice: $('notice'), below: $('mapLegend'), t: t, lang: function () { return lang; }, load: load, save: save,
+    window.WCPromo.init({ fresh: FRESH, off: promoHid, el: $('promo'), notice: $('notice'), below: $('mapLegend'), t: t, lang: function () { return lang; }, load: load, save: save,
       srcs: (notice ? ['https://raw.githubusercontent.com/' + notice + '/main/banners.json'] : []).concat(web + 'data/banners.json'),
       site: web, onVersion: pageOld,
       who: function () { var A = sso(); return A ? A.current() : null; },
@@ -7710,10 +7710,11 @@
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !pop.hidden) { closeSso(); btn.focus(); } });
     document.addEventListener('visibilitychange', function () { pilotsSync(); if (!document.hidden) mePoll(); });
     A.on(meChanged);
-    A.onMember(renderSso); A.onMember(renderNear);
+    A.onMember(renderSso); A.onMember(renderNear); A.onMember(promoTier);
     A.onOut(function () { if (load('sync', null)) syncLoad().then(function () { return window.WCSync.off(); }, function () { /* offline: still on */ }); });
     initSync();
-    setTimeout(function () { tierOn = true; renderSso(); }, 3000);
+    setTimeout(function () { tierOn = true; renderSso(); promoTier(); }, 3000);
+    setInterval(promoTier, 3600e3);   // a page left open keeps the pass fresh
     var back = A.resume();   // takes ?code&state out of the address; a reload should still find the window of one tool
     if (soloTool && !/[?&]tool=/.test(location.search)) { try { history.replaceState(history.state, '', location.pathname + '?tool=' + soloTool + location.hash); } catch (e) { /* file */ } }
     back.then(function (c) { if (c && c.who) syncOpen(c); if (c && (c.key != null || c.mine != null)) { if (c.mine != null) adminMine = c; else adminKey = c; adminLoad().then(function () { window.WCAdmin.open(); }, function () { /* offline */ }); } if (c && !c.pass) { pop.hidden = false; btn.setAttribute('aria-expanded', 'true'); pilotsSync(); renderSso(); } },
@@ -7839,6 +7840,27 @@
     return true;
   }
 
+  // ---------- hidden banners, for members (Ruby and up) ----------
+  // The page starts before anybody is logged in, so it goes by promoPass, the last day the last answer on the tier holds: a
+  // week without a new one (no network, EVE's login down) and never past the end of the membership. The choice (promoOff)
+  // stays when a membership ends, and counts again with the next one. Any character logged in here will do
+  var promoOff = load('promoOff', false) === true;
+  function dayIn(n) { return new Date(Date.now() + n * 864e5).toISOString().slice(0, 10); }   // EVE's day, like the dates of the list
+  function promoMay() { var d = load('promoPass', ''); return typeof d === 'string' && d >= dayIn(0) && d <= dayIn(8); }
+  function promoHid() { return promoOff && promoMay(); }
+  function promoTier() {
+    var A = sso(), had = promoMay(), end = dayIn(7);
+    if (!A || !A.best || !canRefresh()) return;
+    var x = A.best(promoOff || had);
+    if (x === null) return;   // not known: what the last answer allowed stays
+    save('promoPass', !x ? '' : x.until && x.until < end ? x.until : end);
+    if (promoMay() === had) return;
+    if (window.WCPromo) window.WCPromo.refresh();
+    renderLookPop();
+  }
+  function promoHtml() {
+    return !promoMay() ? '' : '<label class="check"><input type="checkbox" id="lookPromo"' + (promoOff ? ' checked' : '') + '> ' + esc(t('look.promo')) + '</label><p class="note">' + esc(t('look.promoNote')) + '</p>';
+  }
   // ---------- colour theme: graphite or classic, faction accent, colour-blind mode (app/theme.js) ----------
   var FAC_ACCENT = { amarr: 500003, caldari: 500001, gallente: 500004, minmatar: 500002 };
   function closeLook() { $('lookPop').hidden = true; $('look').setAttribute('aria-expanded', 'false'); }
@@ -7941,6 +7963,7 @@
       if (e.target.id === 'lookCvd') window.WCTheme.set({ cvd: e.target.checked });
       if (e.target.id === 'lookZoom') { state.zoomInv = e.target.checked; save('zoomInv', state.zoomInv); }
       if (e.target.id === 'lookAct') setActLine(e.target.checked);
+      if (e.target.id === 'lookPromo') { promoOff = e.target.checked; save('promoOff', promoOff); window.WCPromo.refresh(); }
       if (e.target.id === 'lookNames') setNameLang(e.target.value);
     });
     document.addEventListener('click', function (e) { if (!pop.hidden && !e.target.closest('.look-box')) closeLook(); });
@@ -7976,7 +7999,7 @@
     }).join('');
     var keepPrivacy = $('privacySettings') && $('privacySettings').open;
     var keepWays = $('alertWays') && $('alertWays').open;
-    pop.innerHTML = privacyHtml() + alertWaysHtml() + uiHtml() + '<h3 class="look-sep">' + esc(t('look.title')) + '</h3><div class="look-seg">' + seg + '</div>' +
+    pop.innerHTML = privacyHtml() + alertWaysHtml() + uiHtml() + promoHtml() + '<h3 class="look-sep">' + esc(t('look.title')) + '</h3><div class="look-seg">' + seg + '</div>' +
       '<h3>' + esc(t('look.fs')) + '</h3><div class="look-seg">' + fs + '</div>' +
       '<h3>' + esc(t('look.accent')) + '</h3><div class="look-acc">' + acc + '</div>' +
       '<label class="check"><input type="checkbox" id="lookCvd"' + (c.cvd ? ' checked' : '') + '> ' + esc(t('look.cvd')) + '</label>' +

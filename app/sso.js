@@ -610,7 +610,7 @@
   // a row like any other: Obsidian for 120 months (owner, 2026-12-23: "얘만 영구무제한 이런식으로 두지말고"). Asked of that list
   // and of ESI's public affiliation, once an hour; until both have answered, or when they cannot, the daily count applies.
   // member() -> false or {until: 'YYYY-MM-DD' | '', tier} for the current character; tiers() -> the same for each of them, by id.
-  // onMember(f): called when the answers change. recheck(): the owner window has saved the list
+  // onMember(f): called when the answers change, or are known at last. recheck(): the owner window has saved the list
   var ALLY_MS = 3600000, ally = {}, allySubs = [];
   // An open page shows a change within 15 minutes: the list is asked for every 9, GitHub's copy of it is up to 5 old, and
   // follow() looks once a minute
@@ -646,8 +646,10 @@
     var x = ally[id] || {}, o = openFor(openTo.list, { character: id, corporation: x.corp || 0, alliance: x.ally || 0 }, new Date(now).toISOString().slice(0, 10));
     return o ? { until: o.until || '', tier: tierName(o) } : false;
   }
+  // EVE, ESI and the list have all answered for this character: only then does "no tier" mean that there is none
+  function settled(id) { return !!(proven[id] && ally[id] && ally[id].known && openTo.known); }
   function told(ids, change) {   // change what is known of these characters, and say so when it changes an answer
-    var answers = function () { return JSON.stringify(ids.map(function (id) { return freeOf(id, Date.now()); })); }, was = answers();
+    var answers = function () { return JSON.stringify(ids.map(function (id) { return [freeOf(id, Date.now()), settled(id)]; })); }, was = answers();
     change();
     if (answers() !== was) tell();
   }
@@ -716,6 +718,15 @@
     ids.forEach(function (id) { out[id] = freeOf(id, Date.now()); });
     return out;
   }
+  // the highest tier among the characters logged in here: {tier, until}, false when none has one, null while that is not
+  // known (nobody logged in, no network, a login to renew). wide: ask for all of them, not for the current one alone
+  function best(wide) {
+    var ids = read().chars.filter(function (c) { return !c.bad; }).map(function (c) { return c.id; }), cur = member(), now = Date.now();
+    if (cur) return cur;
+    if (wide && ids.length > 1) askTiers(ids);
+    var top = ids.map(function (id) { return freeOf(id, now); }).filter(Boolean).sort(function (a, b) { return RANK[b.tier] - RANK[a.tier]; })[0];
+    return top || (read().chars.length && ids.length === read().chars.length && ids.every(settled) ? false : null);
+  }
   function use(id) { var v = read(); if (v.chars.some(function (x) { return x.id === id; })) { v.cur = id; write(v); emit(); } }
 
   // The back/forward cache can resume a page that missed another tab's logout.
@@ -783,7 +794,7 @@
     chars: function () { return read().chars.map(function (c) { return { id: c.id, name: c.name, bad: !!c.bad }; }); },
     current: function () { var v = read(), c = v.chars.filter(function (x) { return x.id === v.cur; })[0]; return c ? { id: c.id, name: c.name, bad: !!c.bad } : null; },
     on: function (f) { subs.push(f); },
-    member: member, tiers: tiers, recheck: recheck,
+    member: member, tiers: tiers, best: best, recheck: recheck,
     PLAN: PLAN,
     key: function () { return login(null, KEY_PASS); },
     mine: function () { return login(null, MINE_PASS); },

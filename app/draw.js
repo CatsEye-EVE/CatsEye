@@ -741,7 +741,7 @@
   function canLock() { return !!(RL() && pass()); }
   function lockState(code) {
     return { c10: code.slice(1), st: 'need', key: null, rk: '', e: -1, es: null, ch: null, owner: '', list: null, s: null, sg: null, w: null,
-      cc: null, ds: '', dsE: -1, knockDp: '', by: '', vouch: '', vouchDp: '',
+      cc: null, ds: '', dsE: -1, knockDp: '', by: '', vouch: '', vouchN: 0, vouchT: 0, vouchDp: '',
       dh: null, beacons: Object.create(null), tried: Object.create(null), seen: Object.create(null), why: '', busy: false, knocks: Object.create(null), knockN: 0, knockT: 0, stale: 0, note: '' };
   }
   function locks() { var v = api.load('roomLocks', {}); return v && typeof v === 'object' && !Array.isArray(v) ? v : {}; }
@@ -863,7 +863,12 @@
     if (typeof m.dp !== 'string' || m.dp.length > 200 || !m.es || typeof m.es.e !== 'number' || !Array.isArray(m.ch)) return;
     if (typeof m.sp !== 'string' || typeof m.ds !== 'string' || !Array.isArray(m.cc)) return;
     var b = L.beacons[m.u];
-    if (b && b.dp === m.dp && b.e === m.es.e) { b.t = Date.now(); return; }
+    if (b && b.dp === m.dp && b.e === m.es.e) {
+      b.t = Date.now();
+      // the owner was here already when another member opened the door: ask the owner now (b.sp and b.dp were checked)
+      if (L.key && b.sp === L.owner && b.e === L.e) vouch(r, { u: m.u, dp: b.dp });
+      return;
+    }
     R.checkChain(L.c10, m.ch).then(function (owner) {
       return Promise.all([R.verify(owner, { room: L.c10, e: m.es.e, rid: m.es.rid }, m.es.sig),
         R.checkMember(L.c10, owner, m.es.e, m.cc, m.sp, m.dp, m.ds)]);
@@ -871,7 +876,7 @@
       if (!y[0] || !y[1] || room !== r) return;
       if (L.ch && !R.extends(L.ch, m.ch)) { delete L.beacons[m.u]; return; }   // from before a handover this browser knows of
       var handed = L.ch && m.ch.length > L.ch.length;
-      L.beacons[m.u] = { dp: m.dp, e: m.es.e, h: m.ch.length, n: y[1].n, t: Date.now() };
+      L.beacons[m.u] = { dp: m.dp, sp: m.sp, e: m.es.e, h: m.ch.length, n: y[1].n, t: Date.now() };
       if (L.key && (handed || m.es.e > L.e)) {   // the owner changed the key while this browser was away: knock again
         L.key = null; L.rk = ''; L.st = 'wait'; L.tried = Object.create(null); renderRoom(); renderBar();
       }
@@ -880,11 +885,13 @@
     }, function () { /* not a member */ });
   }
   // Let in by a member, not by the owner: with the owner here now, this browser shows the owner its login too, so that the
-  // owner's own word stands behind the name (a key change keeps only those). Once per owner session and epoch.
+  // owner's own word stands behind the name (a key change keeps only those). Up to three
+  // times per owner session and epoch: an answer can get lost.
   function vouch(r, m) {
     var L = r.lk, P = pass(), id = m.dp + '|' + L.e;
-    if (isOwner(L) || !L.sg || L.dsE !== L.e || !L.by || L.vouch === id || L.busy || !P || !P.current() || !L.w || P.current().id !== L.w.id) return;
-    L.vouch = id;
+    if (isOwner(L) || !L.sg || L.dsE !== L.e || !L.by || (L.vouch === id && (L.vouchN >= 3 || Date.now() - L.vouchT < 20000)) || L.busy || !P || !P.current() || !L.w || P.current().id !== L.w.id) return;
+    L.vouchN = L.vouch === id ? L.vouchN + 1 : 1;
+    L.vouch = id; L.vouchT = Date.now();
     P.token().then(function (jwt) { return RL().box(L.dh, m.dp, { jwt: jwt, sp: L.sg.pub }); }).then(function (bx) {
       if (room !== r || !L.key) return;
       L.vouchDp = m.dp;
