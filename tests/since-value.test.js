@@ -64,7 +64,7 @@ test('the card reads only what is new and is shown above the totals', () => {
   assert.match(html, /Math\.abs\(x\.c\) >= 0\.03/);                         // watch movers of 3% or more
   assert.match(html, /asPctChg\(d, from\)/);
   assert.match(fn('paintAssets'), /seenHtml\(/);
-  assert.match(fn('paintAssets'), /seenLoad\(\); asJitaLoad\(base\);/);
+  assert.match(fn('paintAssets'), /seenLoad\(\); asJitaLoad\(full\);/);
   assert.match(fn('asRecord'), /seenPut\(/);
   assert.match(css, /\.as-since \{/);
 });
@@ -116,7 +116,7 @@ test('types far above what Jita pays are flagged, small ones are not', () => {
 
 test('the hero offers the valuation, says where the numbers come from and keeps the choice', () => {
   const paint = fn('paintAssets');
-  assert.match(paint, /sum = asView\(base\)/);
+  assert.match(paint, /whole = asView\(full\)/);
   assert.match(paint, /as-val/);
   assert.match(paint, /asSrcLine\(/);
   assert.match(paint, /asFarLine\(/);

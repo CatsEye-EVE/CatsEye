@@ -80,10 +80,11 @@ test('many characters fold into one list, and the ones to check stay in view', (
   // the fold stays as the viewer left it over repaints (toggle does not bubble: caught on the way down)
   assert.match(src, /root\.addEventListener\('toggle', function \(e\) \{ var k = e\.target\.dataset && e\.target\.dataset\.keep; if \(k\) keepOpen\[k\] = e\.target\.open; \}, true\);/);
   // every page with chips says how to sort them
-  assert.equal((src.match(/asChips\([^;]*?, function \(c\) \{ return [^}]*\}, function \(c\) \{/g) || []).length, 3);
+  assert.equal((src.match(/asChips\([^;]*?, function \(c\) \{ return [^}]*\}, function \(c\) \{/g) || []).length, 2);
+  assert.match(src, /asChips\(sum\.chars, chv, chn, true\)/);   // my assets: the values the tabs show as well
   // run it: ten characters, one failed
   const box = { esc: (s) => String(s), t: (k, a) => k + (a != null ? ':' + a : ''), nf: (v) => String(v), window: { WCAssets: { PAGES_MAX: 50 } } };
-  vm.runInNewContext('var AS_CHIPS = 8, keepOpen = {};' + fn('asChip') + fn('asChips') + 'this.f = asChips;', box);
+  vm.runInNewContext('var AS_CHIPS = 8, keepOpen = {};' + fn('asChip') + fn('asChipTip') + fn('asChipVal') + fn('asChips') + 'this.f = asChips;', box);
   const chars = Array.from({ length: 10 }, (_, i) => ({ id: i + 1, name: 'C' + i, state: i === 3 ? 'err' : 'ok', v: i * 10 }));
   const html = box.f(chars, (c) => c.v + ' ISK', (c) => c.v);
   assert.equal((html.match(/class="as-chip off"/g) || []).length, 1);

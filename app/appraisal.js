@@ -36,7 +36,8 @@
     if (/^\[[^\]]*\]$/.test(line)) return [];                       // [Empty High slot]
     var cols = line.split('\t').map(tidy);
     if (cols.length > 1) {                                          // inventory, contract, multibuy: name, count, ...
-      if ((t = lookup(cols[0]))) return [[t, count(cols[1]) || 1]];
+      // no number is an assembled ship; a number that is no count (0, -5) is reported, not read as one
+      if ((t = lookup(cols[0]))) return (n = count(cols[1])) || !/^[-\u2212]?\d[\d.,' ]*$/.test(cols[1]) ? [[t, n || 1]] : null;
       if ((n = count(cols[0])) && (t = lookup(cols[1]))) return [[t, n]];
       line = cols[0];
     }

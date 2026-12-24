@@ -41,6 +41,7 @@ test('a line that is not understood is reported, never dropped or guessed', () =
   assert.deepEqual(p.fails, ['NotAnItem 3', 'Tritanium -5', '0 Tritanium']);
   assert.deepEqual(named(p.rows), [['Tritanium', 22222], ['Pyerite', 8000], ['Veldspar', 1000], ['Rifter', 5], ['Damage Control II', 2]]);
   assert.equal(A.count('99999999999999999999'), 0, 'more than the game can hold');
+  assert.deepEqual(A.parse('Tritanium\t0\nTritanium\t-5\tMineral\nRifter\tFrigate', lookup), { rows: [{ type: 587, n: 1 }], fails: ['Tritanium\t0', 'Tritanium\t-5\tMineral'] });
 });
 
 test('the same item on several lines is one line only when merged', () => {
