@@ -1,0 +1,6 @@
+{
+  "name": "catseye-sync",
+  "private": true,
+  "type": "module",
+  "description": "The store for the same settings on every device (Cloudflare Worker with a D1 database). No packages needed."
+}
