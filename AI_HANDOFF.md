@@ -1762,3 +1762,4 @@ Owner, 16:18 Korean time, with a picture of the owner window: "이거 왜 마지
 - `tools/stickers/make.py` draws them again, byte for byte (about 1.5 minutes; needs gcc, Playwright and imagequant). It takes the stones from `tools/gems` and does not touch `app/opintel.js`. The first frame is a full pose: the still picture of people who turn animations off.
 - Texts are English and EVE words, because the server is for all languages.
 - Checked: decoded in Chromium and Pillow, on dark and white. Not checked: the upload to Discord, which the owner does. No app change, no version.
+- 2026-12-24, owner: "WTB WTS RIP 만들어줘". Three more cats, `wtb` (tosses a coin), `wts` (a price tag) and `rip` (a halo); 229 to 359 KB. That makes 15, all the places of level 1. The twelve from before are unchanged.

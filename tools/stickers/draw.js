@@ -18,6 +18,7 @@ function eye(side,o){
   const {open=1,pupil=1,look=0,big=1}=o, mood=side<0&&o.moodL||o.mood||'open', m=side<0?'scale(-1,1)':'';
   const at=`translate(${160+side*47},${149})`;
   if(mood==='happy')return `<g transform="${at} ${m}"><path d="M-27,11 C-15,-17 13,-19 29,5" fill="none" stroke="#ffb04a" stroke-width="9" stroke-linecap="round"/></g>`;
+  if(mood==='x')return `<g transform="${at} ${m}"><path d="M-20,-17L20,17M20,-17L-20,17" fill="none" stroke="#ff8d3f" stroke-width="9.5" stroke-linecap="round"/></g>`;
   if(mood==='closed')return `<g transform="${at} ${m}"><path d="M-28,0 C-14,17 12,18 30,-3" fill="none" stroke="#ff8d3f" stroke-width="8" stroke-linecap="round"/></g>`;
   if(mood==='wide'){const g=o.gaze||0,R=25+8*g;return `<g transform="${at} ${m}"><circle r="${R+3}" fill="#ff5a1f" opacity=".55" filter="url(#soft)"/><circle r="${R}" fill="url(#iris)" stroke="#ff6a35" stroke-width="3"/><ellipse rx="${5+11*g}" ry="${20-1*g}" fill="#160505"/><circle cx="${-side*9}" cy="-10" r="6.5" fill="#fff"/><circle cx="${side*7}" cy="9" r="3" fill="#fff" opacity=".8"/><path d="M-22,${-R-9-7*g} Q2,${-R-20-9*g} 26,${-R-5-6*g}" fill="none" stroke="#ff9a58" stroke-width="7" stroke-linecap="round"/></g>`;}
   const up=-27*big*open+9*(1-open), sh=`M-32,10 C-20,${up} 10,${up-9} 37,-13 C35,14 14,28 -6,25 C-18,23 -27,18 -32,10Z`, id=`e${side<0?'l':'r'}`, px=look*side*11, w=5.4*pupil;
@@ -47,6 +48,8 @@ const text=(s,x,y,size,fill=PALE,rot=0,sp=1)=>`<text x="${x}" y="${y}" text-anch
 const paw=(x,y,r,len=90)=>`<g transform="translate(${x},${y}) rotate(${r})"><path d="M-19,0 C-24,-30 24,-30 19,0 L17,${len} H-17Z" fill="url(#fur)" stroke="#ff8a55" stroke-width="3.5" stroke-linejoin="round"/><path d="M-7,-20V-8M7,-20V-8" stroke="#ff8a55" stroke-width="3.5" stroke-linecap="round"/></g>`;
 const heart=(x,y,s,c='#ff4a55',o=1)=>`<path transform="translate(${x},${y}) scale(${s})" opacity="${o}" d="M0,8 C-14,-3 -10,-14 -4,-12 C-1,-11 0,-8 0,-7 C0,-8 1,-11 4,-12 C10,-14 14,-3 0,8Z" fill="${c}" stroke="${INK}" stroke-width="1.6"/>`;
 const star=(x,y,r,o=1,c='#ffd98a')=>r<.5?'':`<path transform="translate(${x},${y})" opacity="${o}" d="M0,${-r}C${r*.12},${-r*.12} ${r*.12},${-r*.12} ${r},0C${r*.12},${r*.12} ${r*.12},${r*.12} 0,${r}C${-r*.12},${r*.12} ${-r*.12},${r*.12} ${-r},0C${-r*.12},${-r*.12} ${-r*.12},${-r*.12} 0,${-r}Z" fill="${c}"/>`;
+const coin=(x,y,f=1)=>{const w=Math.max(.14,Math.abs(f));return `<g transform="translate(${x},${y}) scale(${w},1)"><circle r="23" fill="#ffc53d" stroke="${INK}" stroke-width="5"/><circle r="15.5" fill="#ffdf85" stroke="#d98d12" stroke-width="2.5"/><path d="M0,-11C5,-5 5,5 0,11C-5,5 -5,-5 0,-11Z" fill="#a85a08"/></g>`;};
+const tag=(x,y,rot)=>`<g transform="translate(${x},${y}) rotate(${rot})"><path d="M0,-6V16" stroke="#ffe3c9" stroke-width="4"/><path d="M0,8L32,34V98H-32V34Z" fill="#ffc24f" stroke="${INK}" stroke-width="5" stroke-linejoin="round"/><circle cy="31" r="6" fill="${INK}"/><text y="79" text-anchor="middle" style="${T}font-size:36px" fill="#5a1d08">ISK</text></g>`;
 const blink=(t,at)=>1-bump(t,at,at+.05,at+.07,at+.13)*.97;
 const S={
  'o7':t=>{const k=bump(t,.08,.2,.7,.84),limb=(d,w,c)=>`<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`,arm='M236,120L286,196L240,262';
@@ -62,10 +65,15 @@ const S={
    return head({mood:'happy',mouth:'open',blush:1,tilt:4*wave(t,1)})+h+text('THANKS!',160,291,70,'#ff8f8a',0,1);},
  'fixed':t=>{const k=wave(t,2);const c=ez(t/.14)*(1-ez((t-.93)/.07));return head({moodL:bump(t,.0,.05,.42,.5)>.5?'happy':'open',tilt:-3,mouth:'open'})+`<g transform="translate(258,176) rotate(${14+k*13})"><path d="M-8,70L-8,-12C-26,-20 -28,-44 -12,-56L-12,-34L0,-27L12,-34L12,-56C28,-44 26,-20 8,-12L8,70C8,80 -8,80 -8,70Z" fill="#c9d3dc" stroke="${INK}" stroke-width="5" stroke-linejoin="round"/></g>`+paw(258,214,8,60)+`<g transform="translate(52,58) scale(${.2+.8*c})" opacity="${c}"><circle r="30" fill="#2fbf71" stroke="${INK}" stroke-width="6"/><path d="M-13,1L-4,11L14,-10" fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/></g>`+text('FIXED!',150,293,78,'#63e39c',0,1);},
  'i-see-you':t=>{const l=t<.5?L(-1,1,ez((t-.1)/.16)):L(1,-1,ez((t-.62)/.16));return head({look:l,pupil:1+.8*bump(t,.3,.4,.5,.6),open:.9*blink(t,.82),mouth:'flat',tilt:l*2})+text('I SEE YOU',160,290,62,'#ffc24f',0,1);},
+ 'wtb':t=>{const u=Math.sin(Math.min(1,t/.8)*Math.PI),c=t<.8?u:0,y=186-c*128;
+   return head({mood:'wide',gaze:.55+.45*c,mouth:'open',dy:-3*c,tilt:-3})+paw(262,226+(t>.8?5*Math.sin((t-.8)*5*Math.PI):0),-6,60)+coin(262,y,t<.8?Math.cos(t/.8*TAU*1.5+Math.PI)*-1:1)+text('WTB',142,296,88,'#63e39c',0,2);},
+ 'wts':t=>{const w=wave(t,1),l=bump(t,.02,.08,.5,.58)>.5;return head({moodL:l?'happy':'open',mouth:'open',tilt:-3+2*w,blush:l?1:0})+paw(262,136,4,96)+tag(260,136,13*w)+text('WTS',132,296,88,'#ff9d42',0,2);},
+ 'rip':t=>{const b=wave(t,1),h=(o)=>`<ellipse cx="160" cy="${49-5*b}" rx="50" ry="14" fill="none" ${o}/>`;
+   return ['',`<g transform="translate(8,22) scale(.95)">${head({mood:'x',mouth:'flat',tilt:3+2*wave(t,1,.2),ear:.45})}</g>`+h(`stroke="${INK}" stroke-width="17"`)+h('stroke="#ffd45c" stroke-width="8"')+text('RIP',160,298,88,'#cfd9e6',0,4),star(50,64,16*Math.max(0,wave(t,1,.05)),1,'#fff2c4')+star(272,74,20*Math.max(0,wave(t,1,.45)),1,'#fff2c4')];},
 };
 const L=(a,b,t)=>a+(b-a)*t;
 // a pose that says it all comes first: it is the still picture of people who turn animations off
-const FIRST={'o7':.4,'gf':.25,'gate-camp':.22,'hot-drop':.5,'afk':.5,'thanks':.3,'fixed':.25,'i-see-you':.45};
+const FIRST={'o7':.4,'gf':.25,'gate-camp':.22,'hot-drop':.5,'afk':.5,'thanks':.3,'fixed':.25,'i-see-you':.45,'wtb':.3,'wts':.2,'rip':.12};
 // the four tiers: the stone of the app in the cat's paws
 const TIER={silver:['SILVER',84,['#ffffff','#aebccb'],78],ruby:['RUBY',96,['#ffb3c0','#e0355a'],74],obsidian:['OBSIDIAN',68,['#e2d8ff','#8566e0'],52],vip:['VIP',104,['#fff3bf','#eaa91c'],78]};
 const PTS=[[70,60,17,.05],[252,82,20,.4],[236,34,13,.72],[92,150,12,.6]];
