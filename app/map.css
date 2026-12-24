@@ -4178,11 +4178,11 @@ html[data-theme="light"] .ws-tag-dta { color: #1c7a48; }
   .util-nav .mnav-btn, .field-table-link, .field-related .mbtn { min-height: 44px; }
   .unav-ext { min-width: 44px; }
   /* the five wormhole tables stand as buttons above the table: a folded list would hide them */
-  .util-rail:has(.util-nav[data-tab="map"]) > #utilMenuToggle { display: none; }
-  .util-rail > #utilMenuToggle + .util-nav[data-tab="map"] { display: block; padding: 6px 12px; }
-  .util-nav[data-tab="map"] .unav-sec:not([hidden]) { flex-flow: row wrap; gap: 6px; }
-  .util-nav[data-tab="map"] .mnav-btn { width: auto; min-height: 36px; margin: 0; border: 1px solid var(--line); padding: 3px 10px; }
-  .util-nav[data-tab="map"] .mnav-btn.on { border-color: var(--accent); }
+  .util-rail:has(.util-nav[data-rail="map"]) > #utilMenuToggle { display: none; }
+  .util-rail > #utilMenuToggle + .util-nav[data-rail="map"] { display: block; padding: 6px 12px; }
+  .util-nav[data-rail="map"] .unav-sec:not([hidden]) { flex-flow: row wrap; gap: 6px; }
+  .util-nav[data-rail="map"] .mnav-btn { width: auto; min-height: 36px; margin: 0; border: 1px solid var(--line); padding: 3px 10px; }
+  .util-nav[data-rail="map"] .mnav-btn.on { border-color: var(--accent); }
   .field-guide { padding-inline: 0; }
   .field-guide .util-h { padding-inline: 12px; }
   #utilSearch .field-filters { margin: 8px 12px 4px; }
