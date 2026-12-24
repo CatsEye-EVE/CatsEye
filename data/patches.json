@@ -2,6 +2,29 @@
  "v": 1,
  "patches": [
   {
+   "v": "5.11.0",
+   "date": "2026-12-25",
+   "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.11.0",
+   "title": {
+    "ko": "탭 정리: 지도, 마켓, 산업, 도구",
+    "en": "New tabs: Map, Market, Industry, Tools",
+    "ru": "Новые вкладки: Карта, Рынок, Промышленность, Инструменты",
+    "ja": "新しいタブ: マップ、相場、産業、ツール",
+    "de": "Neue Reiter: Karte, Markt, Industrie, Werkzeuge",
+    "es": "Nuevas pestañas: Mapa, Mercado, Industria, Herramientas",
+    "fr": "Nouveaux onglets : Carte, Marché, Industrie, Outils"
+   },
+   "text": {
+    "ko": "· 위쪽 탭이 지도, 마켓, 산업, 도구로 바뀌었습니다. 체인과 웜홀 참고표는 지도 탭 안에 있습니다.\n· 산업 탭에 PI, 재처리, 압축 광석, 재료 시세, 운송 보고서를 모았습니다. 감정과 내 자산은 마켓 왼쪽 메뉴에 있습니다.\n· 마켓은 전체 분류가 처음부터 펼쳐져 있습니다. 예전 링크와 북마크는 그대로 열립니다.",
+    "en": "· The top tabs are now Map, Market, Industry and Tools. The chain and the wormhole tables are inside Map.\n· Industry holds PI, reprocessing, compressed ore, material prices and the hauling report. Appraisal and My assets are in the left menu of Market.\n· Market shows all its categories from the start. Old links and bookmarks still work.",
+    "ru": "· Вкладки сверху теперь: Карта, Рынок, Промышленность и Инструменты. Цепочка и таблицы червоточин находятся внутри Карты.\n· В Промышленности собраны ПИ, переработка, сжатая руда, цены материалов и отчёт о перевозке. Оценка и моё имущество теперь в левом меню Рынка.\n· Все категории Рынка раскрыты сразу. Старые ссылки и закладки работают.",
+    "ja": "· 上のタブがマップ、相場、産業、ツールになりました。チェーンとワームホール表はマップの中にあります。\n· 産業にはPI、再処理、圧縮鉱石、素材の相場、輸送レポートをまとめました。査定と自分の資産は「相場」の左メニューにあります。\n· 「相場」の全カテゴリーは最初から開いています。以前のリンクとブックマークもそのまま使えます。",
+    "de": "· Die Reiter oben heißen jetzt Karte, Markt, Industrie und Werkzeuge. Kette und Wurmloch-Tabellen sind in der Karte.\n· Unter Industrie stehen PI, Aufbereitung, komprimiertes Erz, Materialpreise und der Transportbericht. Schätzung und Meine Assets sind im linken Menü des Markts.\n· Der Markt zeigt alle Kategorien von Anfang an. Alte Links und Lesezeichen funktionieren weiter.",
+    "es": "· Las pestañas de arriba ahora son Mapa, Mercado, Industria y Herramientas. La cadena y las tablas de agujeros de gusano están dentro de Mapa.\n· Industria reúne PI, reprocesado, mineral comprimido, precios de materiales y el informe de transporte. La tasación y Mis activos están en el menú izquierdo de Mercado.\n· Mercado muestra todas las categorías desde el principio. Los enlaces y marcadores antiguos siguen funcionando.",
+    "fr": "· Les onglets du haut sont maintenant Carte, Marché, Industrie et Outils. La chaîne et les tables de trous de ver sont dans Carte.\n· Industrie regroupe PI, retraitement, minerai compressé, prix des matériaux et rapport de transport. L’estimation et Mes biens sont dans le menu de gauche du Marché.\n· Le Marché affiche toutes les catégories dès le départ. Les anciens liens et favoris fonctionnent toujours."
+   }
+  },
+  {
    "v": "5.10.0",
    "date": "2026-12-25",
    "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.10.0",

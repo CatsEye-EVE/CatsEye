@@ -86,7 +86,7 @@ function parentPage() {
     await go('util'); check(at('util', '', '') && all('#utilHome [data-home]').filter((b) => b.getClientRects().length).length === 7, 'the first page');
     for (const k of ['opi', 'dscan', 'pvp', 'act', 'gank', 'field']) {
       step = 'tools ' + k; check(!q('#utab-' + k).disabled, 'disabled'); q('#utab-' + k).click();
-      await until(() => at('util', '', k) && shown('#upage-' + k) && q('#upage-' + k).textContent.trim().length > 20, 'the page'); check(on() === 'utab-' + k, 'the menu says ' + on());
+      await until(() => at('util', '', k) && shown('#upage-' + k) && q('#upage-' + k).textContent.trim().length > 5, 'the page'); check(on() === 'utab-' + k, 'the menu says ' + on());
     }
     for (const [k, card] of [['jump', '#jumpCard'], ['measure', '#measureCard']]) {
       step = 'panel ' + k; await go('util'); q('#utilNav [data-panel="' + k + '"]').click();

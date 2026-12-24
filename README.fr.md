@@ -7,11 +7,11 @@
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.10.0 · Bénéfice PI repensé et pilotes de l’Alliance Tournament](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.10.0)**
+**[5.11.0 · Nouveaux onglets : Carte, Marché, Industrie, Outils](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.11.0)**
 
-- Ajoutez des systèmes au bénéfice PI : seul ce que leurs planètes peuvent produire reste affiché, trié par bénéfice. Le transport et le volume par jour y figurent aussi.
-- Dans « Matériaux en un coup d’œil », cliquez sur un produit : des lignes et des couleurs montrent ce qui le compose.
-- L’analyse de pilote et l’intel du local signalent les pilotes qui ont volé à l’Alliance Tournament (AT), d’après les killmails publiques des matchs.
+- Les onglets du haut sont maintenant Carte, Marché, Industrie et Outils. La chaîne et les tables de trous de ver sont dans Carte.
+- Industrie regroupe PI, retraitement, minerai compressé, prix des matériaux et rapport de transport. L’estimation et Mes biens sont dans le menu de gauche du Marché.
+- Le Marché affiche toutes les catégories dès le départ. Les anciens liens et favoris fonctionnent toujours.
 <!-- release:end -->
 
 Carte et planificateur d’itinéraires gratuits pour EVE Online, dans le navigateur ou en app de bureau. Un itinéraire montre tout de suite les gatecamps et les gangs en roaming sur son chemin. Les sauts de capitaux s’arrêtent là où l’on peut docker, Thera et Turnur proposent le chemin court quand il existe, et les cinq hubs commerciaux se comparent côte à côte avant un transport.

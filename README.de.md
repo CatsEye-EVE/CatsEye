@@ -7,11 +7,11 @@
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.10.0 · PI-Gewinn überarbeitet, AT-Piloten markiert](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.10.0)**
+**[5.11.0 · Neue Reiter: Karte, Markt, Industrie, Werkzeuge](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.11.0)**
 
-- Gib im PI-Gewinn Systeme ein, und es bleibt nur, was ihre Planeten herstellen können, nach Gewinn sortiert. Transportkosten und Tagesvolumen stehen dabei.
-- Unter „Materialien im Blick“ zeigen Linien und Farben, was in ein angeklicktes Produkt eingeht.
-- Pilotenanalyse und Local-Intel kennzeichnen Piloten, die im Alliance Tournament (AT) geflogen sind, laut den öffentlichen Killmails der Matches.
+- Die Reiter oben heißen jetzt Karte, Markt, Industrie und Werkzeuge. Kette und Wurmloch-Tabellen sind in der Karte.
+- Unter Industrie stehen PI, Aufbereitung, komprimiertes Erz, Materialpreise und der Transportbericht. Schätzung und Meine Assets sind im linken Menü des Markts.
+- Der Markt zeigt alle Kategorien von Anfang an. Alte Links und Lesezeichen funktionieren weiter.
 <!-- release:end -->
 
 Kostenlose Karte und Routenplaner für EVE Online, im Browser oder als Desktop-App. Eine Route zeigt gleich die Gatecamps und Roaming-Gangs auf ihr. Sprungwege für Capitals halten dort, wo man andocken kann, Thera und Turnur bieten den kürzeren Weg, wenn es einen gibt, und vor dem Transport stehen die fünf Handelshubs nebeneinander.
