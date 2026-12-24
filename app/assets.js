@@ -338,6 +338,28 @@
     out.chars.sort(byValue);
     return dress(out);
   }
+  // one character's part of a list over all of them (finish, or a copy of it valued another way): what it owns of every
+  // item at the same unit price, its places and totals. Nothing is read; a new list comes back, the one given stays as it is
+  function only(sum, id) {
+    var out = Object.assign({}, sum, { chars: sum.chars.filter(function (c) { return c.id === +id; }), places: [], bySys: {}, total: 0, escrow: 0, kept: 0 });
+    out.chars.forEach(function (c) { out.escrow += c.escrow || 0; });
+    sum.places.forEach(function (p) {
+      var q = Object.assign({}, p, { items: [], value: 0, count: 0 });
+      p.items.forEach(function (x) {
+        if (!(id in x.chars)) return;
+        var n = x.chars[id], y = Object.assign({}, x, { qty: n, value: x.qty ? x.value * n / x.qty : 0, chars: {} });
+        y.chars[id] = n;
+        q.items.push(y); q.value += y.value; q.count++;
+        if (x.kept) out.kept++;
+      });
+      if (!q.items.length) return;
+      q.items.sort(byValue);
+      out.places.push(q); out.total += q.value;
+      if (q.sys) out.bySys[q.sys] = (out.bySys[q.sys] || 0) + q.value;
+    });
+    out.places.sort(function (a, b) { return (b.kind === 'safe') - (a.kind === 'safe') || byValue(a, b); });
+    return out;
+  }
 
   function charState(A, c, scope) {
     if (c.bad) return 'bad';
@@ -458,7 +480,9 @@
         return charState(A, c, SCOPES[0]) === 'ok' && (force || !x || Date.now() > until(x) || (A.has(ORD_SCOPE, c.id) && Date.now() > x.ordNext));
       });
       if (due.length || !prices || Date.now() - pricesAt >= PRICE_TTL) show(true);
-      return Promise.all([loadPrices().catch(function () { return null; }), pool(due.map(function (c) {
+      // lists that came in before the prices are shown again with them
+      var had = !!prices;
+      return Promise.all([loadPrices().catch(function () { return null; }).then(function () { if (!had && prices) show(true); }), pool(due.map(function (c) {
         return function () {
           return readOne(A, c, force).then(function () { res[c.id] = {}; }, function (e) { res[c.id] = { err: e }; }).then(function () { show(); });
         };
@@ -645,7 +669,7 @@
     last: function () { return fresh(last) ? last : null; }, structName: structName,
     decorate: decorate, owner: owner, whRegion: whRegion,
     on: function (f) { subs.push(f); },
-    gather: gather, finish: finish, placeKind: placeKind
+    gather: gather, finish: finish, only: only, placeKind: placeKind
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.WCAssets;
 })(typeof window !== 'undefined' ? window : globalThis);

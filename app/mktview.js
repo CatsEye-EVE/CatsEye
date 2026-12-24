@@ -724,7 +724,7 @@
   function mineDel(n) { var list = mineManual(); list.splice(n, 1); api.save('mktMine', list); markNav(); renderMine(); }
 
   // ---------- my assets and market transactions over every logged-in character (app/assets.js) ----------
-  var asF = { q: '', sys: 0, safe: false, tab: 'hold', by: 'cat', days: 30, pt: 0, val: 'avg' }, asOpen = {}, asIds = '', asSum = null, asWalErr = false, wlSum = null, wlF = { side: '', char: 0, days: 30, tab: 'item', day: 0, from: '', to: '', type: 0, limit: 300 }, xName = {}, AS_ROWS = 200, WL_ROWS = 300, AS_KEEP = 120, AS_SLICES = 8;
+  var asF = { char: 0, q: '', sys: 0, safe: false, tab: 'hold', by: 'cat', days: 30, pt: 0, val: 'avg' }, asOpen = {}, asIds = '', asSum = null, asWalErr = false, wlSum = null, wlF = { side: '', char: 0, days: 30, tab: 'item', day: 0, from: '', to: '', type: 0, limit: 300 }, xName = {}, AS_ROWS = 200, WL_ROWS = 300, AS_KEEP = 120, AS_SLICES = 8;
   function asOk() { return !!(window.WCAssets && api && api.sso && api.sso()); }
   function asChars() { var A = api.sso(); return A ? A.chars() : []; }
   function asTime(ms) { var d = new Date(ms); return d.toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' }); }
@@ -752,13 +752,17 @@
   function asGrantHtml(chars) { return grantHtml(chars, 'as.need', 'asGrant'); }
   function asChip(c, val) {
     // a failure says what ESI answered, and a list read in part says so, with ESI's own words (no tooltip on a phone)
-    return '<span class="as-chip' + (c.state === 'ok' ? '' : ' off') + '"' + (c.missed ? ' title="' + esc(t('as.partTip', c.missed, c.pages) + (c.missDetail ? '\n' + c.missWhy + ': ' + c.missDetail : '')) + '"' : '') + '><b>' + esc(c.name) + '</b> ' +
-      esc(c.state === 'wait' ? t('mkt.loading') : c.state === 'ok' ? val(c) + (c.missed ? ' · ' + t('as.part', c.missed) + (c.missWhy ? ' (' + (c.missWhy === 'max' ? t('as.cap', window.WCAssets.PAGES_MAX) : c.missWhy + (c.missDetail ? ': ' + c.missDetail.slice(0, 60) : '')) + ')' : '') : '') : t('as.st.' + c.state) + (c.state === 'err' && c.why ? ' (' + c.why + ')' : '')) + '</span>';
+    return '<span class="as-chip' + (c.state === 'ok' ? '' : ' off') + '"' + asChipTip(c) + '><b>' + esc(c.name) + '</b> ' + asChipVal(c, val) + '</span>';
+  }
+  function asChipTip(c) { return c.missed ? ' title="' + esc(t('as.partTip', c.missed, c.pages) + (c.missDetail ? '\n' + c.missWhy + ': ' + c.missDetail : '')) + '"' : ''; }
+  function asChipVal(c, val) {
+    return esc(c.state === 'wait' ? t('mkt.loading') : c.state === 'ok' ? val(c) + (c.missed ? ' · ' + t('as.part', c.missed) + (c.missWhy ? ' (' + (c.missWhy === 'max' ? t('as.cap', window.WCAssets.PAGES_MAX) : c.missWhy + (c.missDetail ? ': ' + c.missDetail.slice(0, 60) : '')) + ')' : '') : '') : t('as.st.' + c.state) + (c.state === 'err' && c.why ? ' (' + c.why + ')' : ''));
   }
   /* one chip per character; past AS_CHIPS characters the ones read in full fold into one list, largest first (num),
      and the ones that need a look (not read, read in part) stay in view above it. The fold stays as it was left. */
   var AS_CHIPS = 8, keepOpen = {};   // details[data-keep] the viewer opened (see the toggle listener in init)
-  function asChips(chars, val, num) {
+  // pick: rows of the folded list open that character's assets
+  function asChips(chars, val, num, pick) {
     if (chars.length <= AS_CHIPS) return '<div class="as-chars">' + chars.map(function (c) { return asChip(c, val); }).join('') + '</div>';
     var calm = function (c) { return c.state === 'wait' || (c.state === 'ok' && !c.missed); }, look = chars.filter(function (c) { return !calm(c); }), fine = chars.filter(calm);
     fine = fine.slice().sort(function (a, b) { return (num ? (num(b) || 0) - (num(a) || 0) : 0) || String(a.name).localeCompare(String(b.name)); });
@@ -766,8 +770,38 @@
       '<details class="as-chars-fold" data-keep="chars"' + (keepOpen.chars ? ' open' : '') + '><summary>' + esc(t('as.nChars', nf(chars.length, 0))) +
       (look.length ? ' <span class="as-chars-look">' + esc(t('as.nLook', nf(look.length, 0))) + '</span>' : '') + '</summary>' +
       '<ul class="as-clist">' + fine.map(function (c) {
-        return '<li><span class="as-cn" title="' + esc(c.name) + '">' + esc(c.name) + '</span><span class="as-cv">' + esc(c.state === 'wait' ? t('mkt.loading') : val(c)) + '</span></li>';
+        return '<li>' + (pick ? '<button type="button" class="link as-cn" data-act="asChar" data-id="' + (+c.id) + '"' : '<span class="as-cn"') + ' title="' + esc(c.name) + '">' + esc(c.name) + (pick ? '</button>' : '</span>') + '<span class="as-cv">' + esc(c.state === 'wait' ? t('mkt.loading') : val(c)) + '</span></li>';
       }).join('') + '</ul></details>';
+  }
+  /* My assets of one character: a tab each beside "All characters", in the order they logged in, with the value or what
+     went wrong. Past AS_CHIPS characters the largest AS_PICKS get a tab, the chosen one always, and a list holds them all. */
+  var AS_PICKS = 5;
+  function asCharOf(sum) {   // the chosen character, 0 for all; one that signed out is let go
+    if (asF.char && !(sum.chars.length > 1 && sum.chars.some(function (c) { return c.id === asF.char; }))) asF.char = 0;
+    return asF.char;
+  }
+  function asTabsHtml(sum, val, num) {
+    var cur = asF.char, order = asChars().map(function (c) { return c.id; }), at = function (c) { var i = order.indexOf(c.id); return i < 0 ? 1e9 : i; };
+    var all = sum.chars.slice().sort(function (a, b) { return at(a) - at(b); }), list = all, many = all.length > AS_CHIPS;
+    if (many) {
+      var top = (sum.part ? all : all.slice().sort(function (a, b) { return num(b) - num(a) || at(a) - at(b); })).slice(0, AS_PICKS);
+      list = top.concat(all.filter(function (c) { return c.id === cur && top.indexOf(c) < 0; }));
+    }
+    var tab = function (id, body, off, tip) {
+      return '<button type="button" role="tab" class="as-tab' + (off ? ' off' : '') + '" data-act="asChar" data-id="' + (+id) + '" aria-selected="' + (cur === id) + '"' + (tip || '') + '>' + body + '</button>';
+    };
+    return '<div class="as-tabs"><div class="as-tabl" role="tablist" aria-label="' + esc(t('as.who')) + '">' + tab(0, '<span class="as-tabt"><b>' + esc(t('wl.allChars')) + '</b><span>' + esc(isk(all.reduce(function (a, c) { return a + (c.state === 'ok' ? num(c) : 0); }, 0))) + '</span></span>') + list.map(function (c) {
+      return tab(c.id, '<img src="https://images.evetech.net/characters/' + (+c.id) + '/portrait?size=64" width="26" height="26" alt="" loading="lazy"><span class="as-tabt"><b>' + esc(c.name) + '</b><span>' + asChipVal(c, val) + '</span></span>', c.state !== 'ok', asChipTip(c));
+    }).join('') + '</div>' + (many ? '<select id="asChar" aria-label="' + esc(t('as.who')) + '"><option value="0">' + esc(t('as.nChars', nf(all.length, 0))) + '</option>' +
+      all.slice().sort(function (a, b) { return String(a.name).localeCompare(String(b.name)); }).map(function (c) {
+        return '<option value="' + (+c.id) + '"' + (c.id === cur ? ' selected' : '') + '>' + esc(c.name) + ' · ' + asChipVal(c, val) + '</option>';
+      }).join('') + '</select>' : '') + '</div>';
+  }
+  function asCharGo(id) {
+    if (asF.char === id) return;
+    asF.char = id; asF.pt = 0; paintAssets();
+    var b = document.querySelector('.as-tab[aria-selected="true"]');
+    if (b) b.focus({ preventScroll: true });
   }
   function typeLabel(type) {
     var k = byType[type];
@@ -787,6 +821,7 @@
   // why a page is empty: nothing matched, ESI failed, or nobody has given the scopes
   function asWhyEmpty(chars, ok, none) {
     if (ok) return none;
+    if (chars.length && chars.every(function (c) { return c.state === 'wait'; })) return 'mkt.loading';
     return chars.some(function (c) { return c.state === 'err'; }) ? 'as.retry' : chars.some(function (c) { return c.state === 'scope'; }) ? 'as.none' : 'as.relog';
   }
   // the note under an empty page; none when the band above already asks for the access (it said it three times: UI review 3.14.0)
@@ -809,7 +844,7 @@
     if (p.name) return p.name;
     return t(p.kind === 'safe' ? 'as.safe' : p.kind === 'str' ? 'as.struct' : p.kind === 'sys' ? 'as.space' : 'as.other');
   }
-  function openAssets(sysId) { asF.sys = +sysId || 0; asF.q = ''; asF.safe = false; if (pageKey() === 'b:assets') renderPage(); else goPage('b:assets'); }
+  function openAssets(sysId) { asF.sys = +sysId || 0; asF.char = 0; asF.q = ''; asF.safe = false; if (pageKey() === 'b:assets') renderPage(); else goPage('b:assets'); }
 
   // while a list loads: the pages read so far, and once it runs long or ESI had to be asked again, a note that we keep waiting
   var asWaitT = 0;
@@ -967,7 +1002,7 @@
         // only the new ones are read, at most SEEN_KM: when and whose loss
         return Promise.all(fresh.slice(0, SEEN_KM).map(function (x) {
           return window.WCNet.publicJson('https://esi.evetech.net/killmails/' + x.id + '/' + encodeURIComponent(x.h) + '/?compatibility_date=2026-11-19').then(function (k) {
-            return { at: Date.parse(k.killmail_time) || 0, loss: !!(k.victim && k.victim.character_id === x.c) };
+            return { c: x.c, at: Date.parse(k.killmail_time) || 0, loss: !!(k.victim && k.victim.character_id === x.c) };
           }, function () { return null; });
         }));
       }).then(function (list) {
@@ -975,7 +1010,8 @@
       }, function () { /* no kills line */ });
     }
   }
-  function seenHtml(ok, bal, part) {
+  // char: one character's changes; the watched prices are nobody's in particular and stay on the page of all
+  function seenHtml(ok, bal, part, char) {
     var base = seenBase(), now = Date.now();
     if (!base) return '<p class="as-since as-since0">' + esc(t('as.sinceFirst')) + '</p>';
     var rows = [], busy = !!part;
@@ -992,25 +1028,26 @@
     var w = asWal();
     if (w) {
       var s = 0, b = 0, ns = 0, nb = 0;
-      w.tx.forEach(function (x) { if (x.at > base.at) { if (x.buy) { b += x.qty * x.price; nb++; } else { s += x.qty * x.price; ns++; } } });
+      w.tx.forEach(function (x) { if (x.at > base.at && (!char || x.char === char)) { if (x.buy) { b += x.qty * x.price; nb++; } else { s += x.qty * x.price; ns++; } } });
       if (ns || nb) rows.push('<li><span>' + esc(t('wl.title')) + '</span><b>' + esc(t('as.sinceTx', nf(ns, 0), isk(s), nf(nb, 0), isk(b))) + '</b></li>');
     } else busy = true;
     if (ctSum) {
       var mine = {}, cd = 0, cn = 0, cx = 0;
       ctSum.chars.forEach(function (c) { mine[c.id] = 1; });
       ctSum.list.forEach(function (c) {
+        if (char && c.mine.indexOf(char) < 0) return;
         if (/^finished/.test(c.status) && c.done > base.at) cd++;
         else if (c.issued > base.at && !mine[c.issuer] && ctLive(ctState(c, now))) cn++;
-        else if (c.status === 'outstanding' && mine[c.issuer] && c.expires > base.at && c.expires <= now) cx++;
+        else if (c.status === 'outstanding' && (char ? c.issuer === char : mine[c.issuer]) && c.expires > base.at && c.expires <= now) cx++;
       });
       if (cd || cn || cx) rows.push('<li><span>' + esc(t('ct.title')) + '</span><b>' + esc(t('as.sinceCt', nf(cd, 0), nf(cn, 0), nf(cx, 0))) + '</b></li>');
     } else if (seenX.ctRun) busy = true;
     if (seenX.km && seenX.km.all) {
       var kk = 0, kl = 0;
-      seenX.km.list.forEach(function (x) { if (x.at > base.at) { if (x.loss) kl++; else kk++; } });
+      seenX.km.list.forEach(function (x) { if (x.at > base.at && (!char || x.c === char)) { if (x.loss) kl++; else kk++; } });
       if (kk || kl) rows.push('<li><span>' + esc(t('km.kill') + ' · ' + t('km.loss')) + '</span><b>' + esc(t('as.sinceKm', nf(kk, 0), nf(kl, 0)) + (seenX.km.more ? ' +' : '')) + '</b></li>');
     } else if (seenX.kmRun) busy = true;
-    if (seenX.w && base.w) {
+    if (char) { /* no prices */ } else if (seenX.w && base.w) {
       var mv = Object.keys(seenX.w).filter(function (id) { return base.w[id] > 0; }).map(function (id) { return { id: +id, c: seenX.w[id] / base.w[id] - 1 }; })
         .filter(function (x) { return Math.abs(x.c) >= 0.03; }).sort(function (a, b) { return Math.abs(b.c) - Math.abs(a.c); });
       if (mv.length) rows.push('<li><span>' + esc(t('mkt.watch')) + '</span><b>' + mv.slice(0, 3).map(function (x) {
@@ -1282,7 +1319,7 @@
       p.items.forEach(function (x) {
         var j = P[x.type], u = j ? j[mode] : null, unit = x.bpc ? 0 : u != null ? u : x.qty ? x.value / x.qty : 0;
         if (!x.bpc && u == null) out.kept++;
-        var y = Object.assign({}, x, { value: unit * x.qty });
+        var y = Object.assign({}, x, { value: unit * x.qty, kept: !x.bpc && u == null });
         Object.keys(x.chars).forEach(function (id) { if (chars[id]) chars[id].value += unit * x.chars[id]; });
         q.items.push(y); q.value += y.value;
       });
@@ -1294,6 +1331,13 @@
     out.chars = sum.chars.map(function (c) { return chars[c.id]; }).sort(function (a, b) { return b.value - a.value; });
     asViewGot = { for: sum, mode: mode, at: asJita.at, sum: out };
     return out;
+  }
+  // the flagged types a character holds, with its own share of the value
+  function asFarHere(far, sum) {
+    var v = {}, m = {};
+    sum.places.forEach(function (p) { p.items.forEach(function (x) { if (!x.bpc && far[x.type]) v[x.type] = (v[x.type] || 0) + x.value; }); });
+    Object.keys(v).forEach(function (k) { if (v[k] >= AS_FAR_MIN) m[k] = { x: far[k].x, v: v[k] }; });
+    return m;
   }
   function asFarLine(far, valued, sum) {
     var ks = Object.keys(far), v = ks.reduce(function (a, k) { return a + far[k].v; }, 0);
@@ -1399,10 +1443,13 @@
     }).join('') + '</span>';
   }
   function paintAssets() {
-    var main = $('mmain'), base = asSum;
-    if (!base) { main.innerHTML = asHead(t('as.title'), t('as.noLogin')); return; }
-    var sum = asView(base), far = asFarOf(base), valued = sum !== base;
-    var ok = sum.chars.filter(function (c) { return c.state === 'ok'; }), names = {}, w = asWal(), bal = w || asWalErr ? asBal(w) : asBalLast(ok);
+    var main = $('mmain'), full = asSum;
+    if (!full) { main.innerHTML = asHead(t('as.title'), t('as.noLogin')); return; }
+    // cur: the character whose tab is open; the prices belong to the whole list, so they are put on before its part is taken
+    var cur = asCharOf(full), whole = asView(full), valued = whole !== full, far = asFarOf(full), base = full, sum = whole;
+    if (cur) { base = window.WCAssets.only(full, cur); sum = valued ? window.WCAssets.only(whole, cur) : base; far = asFarHere(far, base); }
+    var isOk = function (c) { return c.state === 'ok'; }, ok = sum.chars.filter(isOk), names = {}, w = asWal(), balAll = w || asWalErr ? asBal(w) : asBalLast(whole.chars.filter(isOk)), bal = balAll;
+    if (cur) { bal = {}; if (balAll[cur] != null) bal[cur] = balAll[cur]; }
     var wv = Object.keys(bal).reduce(function (a, id) { return a + bal[id]; }, 0), net = sum.total + (sum.escrow || 0) + wv, netAvg = base.total + (base.escrow || 0) + wv;
     var top = '';
     if (ok.length) {
@@ -1415,17 +1462,17 @@
           prev ? '<span class="as-hero-d' + wlTone(chg) + '">' + esc(wlSigned(chg) + (prev.v > 0 ? ' (' + asPctChg(chg, prev.v) + ')' : '')) +
           ' <span>' + esc(t('as.chg', asDate(prev.d))) + '</span></span>' : '') +
         '<span class="as-hero-split"><span>' + esc(t('as.items')) + ' <b>' + esc(isk(sum.total)) + '</b></span><span>' + esc(t('wl.bal')) + ' <b>' +
-        esc(w ? isk(wv) : asWalErr ? '–' : wv > 0 ? isk(wv) + ' …' : '…') + '</b></span>' + (sum.escrow > 0 ? '<span>' + esc(t('as.escrow')) + ' <b>' + esc(isk(sum.escrow)) + '</b></span>' : '') + '</span>' +
+        esc(w && !(cur && bal[cur] == null) ? isk(wv) : asWalErr || w ? '–' : wv > 0 ? isk(wv) + ' …' : '…') + '</b></span>' + (sum.escrow > 0 ? '<span>' + esc(t('as.escrow')) + ' <b>' + esc(isk(sum.escrow)) + '</b></span>' : '') + '</span>' +
         '<div class="as-val"><span>' + esc(t('as.val')) + '</span>' + asSeg('asVal', asF.val, [['avg', t('as.valAvg')], ['buy', t('as.valBuy')], ['sell', t('as.valSell')]]) + '</div>' +
-        asFarLine(far, valued, sum) + '<p class="as-src">' + esc(asSrcLine(base)) + '</p></div>';
+        asFarLine(far, valued, sum) + '<p class="as-src">' + esc(asSrcLine(full)) + '</p></div>';
       var rng = pts.length >= 2 ? pts[pts.length - 1].v - pts[0].v : 0;
       var trend = '<figure class="wl-chart as-chart"><figcaption><span class="as-cap"><span>' + esc(t('as.trend')) + (valued ? ' <small>' + esc(t('as.trendAvg')) + '</small>' : '') + '</span>' +
         (pts.length >= 2 ? '<span class="as-rng' + wlTone(rng) + '">' + esc(wlSigned(rng) + ' (' + asPctChg(rng, pts[0].v) + ')') + ' <small>' + esc(t('as.chg', asDate(pts[0].d))) + '</small></span>' : '') + '</span>' +
         asSeg('asDays', asF.days, [[7, t('wl.d7')], [30, t('wl.d30')], [90, t('as.d90')], [365, t('as.d365')], [0, t('as.dAll')]]) + '</figcaption>' +
         (pts.length >= 2 ? asChart(pts, asF.pt) + (tr.left.length ? '<p class="note">' + esc(t('as.trendLeft', ok.filter(function (c) { return tr.left.indexOf(c.id) >= 0; }).map(function (c) { return c.name; }).join(', '))) + '</p>' : '') + asDayTable(pts) : '<p class="as-histnote">' + esc(t('as.histNote')) + '</p>') + '</figure>';
-      var by = asF.by;
+      var by = cur && asF.by === 'char' ? 'cat' : asF.by;
       var alloc = '<section class="as-card"><div class="as-cardh"><span>' + esc(t('as.alloc')) + '</span>' +
-        asSeg('asBy', by, [['cat', t('as.byCat')], ['place', t('mine.place')], ['char', t('as.who')]]) + '</div>' + asAllocHtml(asAlloc(sum, bal, by)) + '</section>';
+        asSeg('asBy', by, [['cat', t('as.byCat')], ['place', t('mine.place')]].concat(cur ? [] : [['char', t('as.who')]])) + '</div>' + asAllocHtml(asAlloc(sum, bal, by)) + '</section>';
       top = '<div class="as-top"><section class="as-card">' + hero + trend + '</section>' + alloc + '</div>';
     }
     var tab = asF.tab === 'place' ? 'place' : 'hold', body = '';
@@ -1434,22 +1481,24 @@
       else body = asPlaceHtml(sum, names);
     }
     var acts = '<button type="button" class="mbtn" data-act="asRefresh">' + esc(t('as.refresh')) + '</button>';
-    if (ok.length && api.openAssetMap && sum.bySys && Object.keys(sum.bySys).some(function (id) { return sum.bySys[id] > 0; })) {
+    if (ok.length && !cur && api.openAssetMap && sum.bySys && Object.keys(sum.bySys).some(function (id) { return sum.bySys[id] > 0; })) {
       acts += '<button type="button" class="mbtn" data-act="asMap">' + esc(t('as.map')) + '</button>';
     }
     // a refresh inside the hour gets the same list back from ESI: say when the next one comes
     var same = !asBusy && asPressed && Date.now() - asPressed < 20000 && sum.next > Date.now();
+    var chn = function (c) { return c.value + (c.escrow || 0) + (balAll[c.id] || 0); }, chv = function (c) { return isk(chn(c)); };
     main.innerHTML = asHead(t('as.title'), ok.length ? t('as.sub', ok.length, asWhen(sum.at)) : '', acts) +
       asBusyHtml() + (same ? '<p class="mnote" role="status">' + esc(t('as.cached', asTime(sum.next))) + '</p>' : '') +
-      asGrantHtml(sum.chars) + asChips(sum.chars, function (c) { return isk(c.value + (c.escrow || 0) + (bal[c.id] || 0)); }, function (c) { return c.value + (c.escrow || 0) + (bal[c.id] || 0); }) +
-      (sum.priced ? '' : '<p class="mnote mfail">' + esc(t('as.noPrice')) + '</p>') + (ok.length ? asSafeHtml(sum) : '') + (ok.length && sum.priced ? seenHtml(base.chars.filter(function (c) { return c.state === 'ok'; }), bal, base.part) : '') + top +
+      (full.chars.length > 1 ? asTabsHtml(whole, chv, chn) : '') + asGrantHtml(sum.chars) +
+      (full.chars.length < 2 || (!cur && full.chars.length > AS_CHIPS) ? asChips(sum.chars, chv, chn, true) : '') +
+      (sum.priced ? '' : '<p class="mnote mfail">' + esc(t('as.noPrice')) + '</p>') + (ok.length ? asSafeHtml(sum) : '') + (ok.length && sum.priced ? seenHtml(base.chars.filter(function (c) { return c.state === 'ok'; }), bal, base.part, cur) : '') + top +
       (ok.length ? '<div class="mtabs" role="tablist">' + [['hold', t('as.tabHold')], ['place', t('as.tabPlace')]].map(function (o) {
         return '<button type="button" role="tab" data-act="asTab" data-v="' + o[0] + '" aria-selected="' + (tab === o[0]) + '">' + esc(o[1]) + '</button>';
       }).join('') + '</div>' : '') +
       '<div class="as-filter"><input id="asQ" type="search" autocomplete="off" spellcheck="false" placeholder="' + esc(t('as.q')) + '" aria-label="' + esc(t('as.q')) + '" value="' + esc(asF.q) + '">' +
       (asF.sys ? '<button type="button" class="mbtn on" data-act="asSysOff">' + esc(t('as.sysOnly', api.sysName(asF.sys))) + ' ×</button>' : '') +
       (asF.safe ? '<button type="button" class="mbtn on" data-act="asSafe">' + esc(t('as.safe')) + ' ×</button>' : '') + '</div>' +
-      (body || asEmptyHtml(sum.chars, ok.length, 'as.empty')) +
+      (body || asEmptyHtml(sum.chars, ok.length, cur && !asFilt() ? 'as.charNone' : 'as.empty')) +
       (ok.length ? recHtml(false) : '') + qTip(t('as.note'));
     recBind();
     var q = $('asQ');
@@ -1458,10 +1507,12 @@
       asF.q = q.value; paintAssets();
       var n = $('asQ'); n.focus(); try { n.setSelectionRange(at, at); } catch (e) { /* search input */ }
     });
+    var pick = $('asChar');
+    if (pick) pick.addEventListener('change', function () { asCharGo(+pick.value); });
     asNames(Object.keys(names).map(Number), paintAssets);
     // the reads that go with a whole list wait for it
-    if (!base.part) asDeco(sum);
-    if (ok.length && sum.priced && !base.part) { seenLoad(); asJitaLoad(base); }
+    if (!full.part) asDeco(full);
+    if (full.priced && !full.part && full.chars.some(isOk)) { seenLoad(); asJitaLoad(full); }
     if (top && main.querySelector('.as-plot')) asChartBind(); else asPlot = null;
   }
   // owners and wormhole regions come in after the list: paint once more when anything new arrived
@@ -1469,7 +1520,7 @@
   function asDeco(sum) {
     if (!sum || asDecoFor === sum || !window.WCAssets.decorate) return;
     asDecoFor = sum;
-    window.WCAssets.decorate(sum).then(function (got) { if (got && asSum === sum && $('asQ')) paintAssets(); }, function () { /* names stay as they are */ });
+    window.WCAssets.decorate(sum).then(function (got) { if (got && asSum === sum && $('asQ')) { asViewGot = null; paintAssets(); } }, function () { /* names stay as they are */ });
   }
 
   // ---------- records kept on this device past ESI's 30 days (app/ledger.js) ----------
@@ -2001,6 +2052,7 @@
       return true;
     }
     if (a === 'wlTab') { if (el.dataset.v === 'item') wlF.type = 0; wlF.tab = el.dataset.v === 'trade' || el.dataset.v === 'month' ? el.dataset.v : 'item'; paintWallet(); return true; }
+    if (a === 'asChar') { asCharGo(+el.dataset.id || 0); return true; }
     if (a === 'asSysOff') { asF.sys = 0; paintAssets(); return true; }
     if (a === 'asSafe') { asF.safe = !asF.safe; if (asF.safe) asF.tab = 'place'; paintAssets(); return true; }
     if (a === 'asPlace') {

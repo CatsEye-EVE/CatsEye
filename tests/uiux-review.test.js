@@ -112,7 +112,7 @@ test('names that come in later redraw the kill list and the fight list', () => {
 // ---------- empty states and item icons ----------
 test('assets, wallet and contracts show no second "log in" text under the permission band', () => {
   assert.match(mkt, /function asEmptyHtml\(chars, ok, none\) \{[\s\S]*?k === 'as\.none' \? ''/);
-  for (const k of ['as.empty', 'wl.empty', 'ct.empty']) assert.match(mkt, new RegExp("asEmptyHtml\\([^)]*'" + k.replace('.', '\\.') + "'\\)"), k);
+  for (const k of ['as.empty', 'wl.empty', 'ct.empty']) assert.match(mkt, new RegExp("asEmptyHtml\\([^;]*?'" + k.replace('.', '\\.') + "'\\)"), k);
 });
 
 test('my orders: a logged-in empty list says so instead of asking to log in', () => {
