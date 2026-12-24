@@ -36,6 +36,7 @@
     bothV: ['연동된 설정과 다른 것이 {0}개예요. 합치면 즐겨찾기 같은 목록은 모두 남고, 서로 다른 설정은 연동된 쪽을 따라요. 지금 설정은 사본을 남겨서 30일 안에는 되돌릴 수 있어요.', '{0} entries differ from the synced ones. Merging keeps everything in lists such as bookmarks; where a setting differs, the synced one is used. A copy of what is here now is kept, so you can go back for 30 days.', 'Отличается записей: {0}. При объединении списки, например закладки, сохраняются целиком, а при разных настройках берутся синхронизированные. Копия текущих настроек хранится 30 дней, и их можно вернуть.', '同期済みの設定と違うものが{0}件あります。統合するとブックマークなどの一覧はすべて残り、食い違う設定は同期側に合わせます。今の設定は控えを残すので、30日以内なら元に戻せます。', '{0} Einträge weichen ab. Beim Zusammenführen bleibt in Listen wie Lesezeichen alles erhalten; bei abweichenden Einstellungen gilt die abgeglichene. Eine Kopie des jetzigen Stands bleibt 30 Tage, so lange kannst du zurück.', '{0} entradas son distintas. Al unir se conserva todo en las listas, como los marcadores; si un ajuste difiere, vale el sincronizado. Se guarda una copia de lo que hay ahora y puedes volver atrás durante 30 días.', '{0} éléments diffèrent. En fusionnant, les listes comme les signets gardent tout ; si un réglage diffère, celui de la synchro l’emporte. Une copie de l’état actuel est gardée 30 jours pour revenir en arrière.'],
     both: ['합치기', 'Merge', 'Объединить', '統合する', 'Zusammenführen', 'Unir', 'Fusionner'],
     theirs: ['연동된 설정만 쓰기', 'Use only the synced ones', 'Только синхронизированные', '同期側の設定だけを使う', 'Nur die abgeglichenen', 'Usar solo los sincronizados', 'Garder ceux de la synchro'],
+    holdAt: ['멈춤 · 마지막 {0}', 'Paused · last synced {0}', 'Пауза · последний раз {0}', '停止中 · 最終 {0}', 'Pausiert · zuletzt {0}', 'En pausa · última vez {0}', 'En pause · dernière fois {0}'],
     onAt: ['연동 중 · 마지막 {0}', 'On · last synced {0}', 'Включено · последний раз {0}', '同期中 · 最終 {0}', 'An · zuletzt {0}', 'Activa · última vez {0}', 'Active · dernière fois {0}'],
     now: ['지금 맞추기', 'Sync now', 'Синхронизировать', '今すぐ同期', 'Jetzt abgleichen', 'Sincronizar ahora', 'Synchroniser'],
     chars: ['묶은 캐릭터', 'Joined characters', 'Связанные персонажи', 'まとめたキャラクター', 'Verbundene Charaktere', 'Personajes unidos', 'Personnages liés'],
@@ -98,7 +99,7 @@
     }
     var err = Y.state.err, dis = Y.state.busy ? ' disabled' : '', hid = hiddenN();
     if (err) h += p(err === 'tier' ? T('eTier', day(Y.state.until || Date.now())) : err === 'code' ? T('eOpen') : why({ message: err }), 'sy-warn') + (err === 'tier' ? '<div class="adm-acts">' + btn('tiers', T('tiers')) + '</div>' : '');
-    h += '<div class="sy-row"><b role="status">' + E.esc(Y.state.busy ? T('wait') : T('onAt', time(c.at))) + '</b>' + btn('now', T('now'), '', dis) + '</div>';
+    h += '<div class="sy-row"><b role="status">' + E.esc(Y.state.busy ? T('wait') : T(err && err !== 'net' ? 'holdAt' : 'onAt', time(c.at))) + '</b>' + btn('now', T('now'), '', dis) + '</div>';
     if (hid) h += p(T('more', hid), 'note');
     h += '<section><h3>' + E.esc(T('code')) + '</h3>' + (st.code ? codeBox() : '<div class="adm-acts">' + btn('show', T('show')) + '</div>') + '</section>';
     h += '<section><h3>' + E.esc(T('chars')) + '</h3>' + p(T('charsV'), 'note') + '<ul class="adm-list sy-chars">' + (c.chars || []).map(function (id) {

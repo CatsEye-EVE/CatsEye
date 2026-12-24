@@ -51,7 +51,7 @@ function exercise() {
         q('#jdc').value = '4'; q('#jdc').dispatchEvent(new Event('change', { bubbles: true })); q('[data-sy="close"]').click(); check(!q('.sy-win'), 'closed');
         await D.nap(1500); await sync(() => !Object.keys(D.kept('syncDoc').p).length, 'sent'); await D.say('jdc');
         await D.hear('undone'); await sync(() => !D.kept('bm').items[30002659], 'what the phone brought is gone'); check(D.kept('bm').items[30000142], 'the own ones stay');
-        await D.get('world?on=0'); await WCSync.run(true); await menu(); await sees('No membership'); fits('without a membership'); check(D.kept('bm').items[30000142] && D.kept('jdc') === 4, 'the settings stay');
+        await D.get('world?on=0'); await WCSync.run(true); await menu(); await sees('No membership'); check(/Paused · last synced/.test(win()) && !/On · last/.test(win()), 'it says so'); fits('without a membership'); check(D.kept('bm').items[30000142] && D.kept('jdc') === 4, 'the settings stay');
         await D.get('world?on=1'); press('[data-sy="now"]'); await sees('On · last synced');
         press('[data-sy="wipe"]'); await sees('cannot be brought back'); press('[data-sy="yes"]'); await sees('Everything in the store is deleted'); check(!D.kept('sync') && !D.kept('syncDoc') && D.kept('bm').items[30000142], 'off, with the settings');
       } else {
