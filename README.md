@@ -8,11 +8,11 @@ English · [한국어](README.ko.md) · [日本語](README.ja.md) · [Русск
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.10.0 · PI profit reworked, and Alliance Tournament pilots](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.10.0)**
+**[5.11.0 · New tabs: Map, Market, Industry, Tools](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.11.0)**
 
-- Add systems to PI profit and it lists only what their planets can make, by profit. Hauling cost and daily volume are there too.
-- In Materials at a glance, press a product and lines and colours show what goes into it.
-- The pilot analysis and local intel now mark pilots who flew in the Alliance Tournament (AT), read from the public killmails of its matches.
+- The top tabs are now Map, Market, Industry and Tools. The chain and the wormhole tables are inside Map.
+- Industry holds PI, reprocessing, compressed ore, material prices and the hauling report. Appraisal and My assets are in the left menu of Market.
+- Market shows all its categories from the start. Old links and bookmarks still work.
 <!-- release:end -->
 
 Cat's Eye is a free EVE Online map and route planner, in your browser or as a desktop app. Plot a route and the gate camps and roaming gangs on it show up with it. Capital jumps stop where you can dock, Thera and Turnur offer the shorter way when there is one, and the five trade hubs sit side by side before you haul. Built by a capsuleer, for capsuleers.

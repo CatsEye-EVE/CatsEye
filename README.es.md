@@ -7,11 +7,11 @@
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.10.0 · Beneficio de PI renovado y pilotos del Alliance Tournament](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.10.0)**
+**[5.11.0 · Nuevas pestañas: Mapa, Mercado, Industria, Herramientas](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.11.0)**
 
-- Añade sistemas al beneficio de PI y verás solo lo que sus planetas pueden fabricar, ordenado por beneficio. También salen el transporte y el volumen diario.
-- En «Materiales de un vistazo», pulsa un producto y verás con líneas y colores qué lleva.
-- El análisis de pilotos y la intel de local señalan a quienes participaron en el Alliance Tournament (AT), según las killmails públicas de los combates.
+- Las pestañas de arriba ahora son Mapa, Mercado, Industria y Herramientas. La cadena y las tablas de agujeros de gusano están dentro de Mapa.
+- Industria reúne PI, reprocesado, mineral comprimido, precios de materiales y el informe de transporte. La tasación y Mis activos están en el menú izquierdo de Mercado.
+- Mercado muestra todas las categorías desde el principio. Los enlaces y marcadores antiguos siguen funcionando.
 <!-- release:end -->
 
 Mapa y planificador de rutas gratuito para EVE Online, en el navegador o como app de escritorio. Al trazar una ruta ves los gatecamps y gangs en roaming que hay en ella. Los saltos de capitales paran donde puedes atracar, Thera y Turnur ofrecen el camino corto cuando lo hay, y antes de transportar comparas los cinco hubs comerciales lado a lado.
