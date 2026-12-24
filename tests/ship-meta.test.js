@@ -37,8 +37,13 @@ test('every place that shows a ship icon puts the mark on it', () => {
   assert.match(read('tools/build_map.py'), /META_TAGS = \(2, 3, 4, 5, 6, 14, 15\)/);
   const css = read('app/map.css');
   assert.doesNotMatch(css, /\.mt-(?:t2|t3|fac|off|dead|abyssal)\s*\{/);
-  assert.match(css, /\.mt-navy \{ left: auto; right: 0/);
-
+  // navy: the game's green corner with the white ring at the top left, no letter
+  const navy = /\.mt-navy \{([^\n]*)\}/.exec(css)[1];
+  assert.match(navy, /M0 0H32L0 32z' fill='%2313500e'/);
+  assert.match(navy, /circle [^>]*stroke='%23fff'/);
+  assert.doesNotMatch(navy, /left:|right:/);
+  assert.doesNotMatch(css, /\.mt-navy[^{]*::after/);
+  assert.doesNotMatch(read('app/pvpreport.js'), /txt\('N'/);
 });
 
 test('the chain tab has no Alpha badge any more', () => {
@@ -49,7 +54,7 @@ test('Navy is a display distinction within SDE faction metaGroup 4', () => {
   for (const id of [33155, 33157, 17619, 17703, 17841, 17812, 73787]) {
     assert.equal(U.metaOf(id), 4);
     assert.ok(U.isNavy(id));
-    assert.match(U.metaTag(id, 40), /mt-navy" data-g="N"/);
+    assert.match(U.metaTag(id, 40), /mt-navy"(?! data-g)/);
   }
   for (const id of [17715, 17738, 11936, 33468]) {
     assert.ok(!U.isNavy(id));

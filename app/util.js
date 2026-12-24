@@ -416,11 +416,11 @@
   function metaTag(type, size) {
     var m = gradeName(type);
     if (!m || m === 't1') return '';
-    var g = size >= 24 ? (m === 'navy' ? 'N' : META_G[metaOf(type)] || '') : '';
+    var g = size >= 24 ? META_G[metaOf(type)] || '' : '';
     var lang = api && api.t ? api.t : null, tip = lang ? lang('meta.' + m) : '';
     return '<i class="mt mt-' + m + '"' + (g ? ' data-g="' + g + '" style="font-size:' + Math.max(7, Math.round(size * 0.17)) + 'px"' : '') + (tip ? ' title="' + esc(tip) + '"' : '') + '></i>';
   }
-  /* img html with a grade tooltip and separate Navy label; unchanged when the ship has no mark */
+  /* img html with a grade tooltip and the navy corner; unchanged when the ship has no mark */
   function metaWrap(imgHtml, type, size, cls) {
     var tag = metaTag(type, size || 32);
     return tag ? '<span class="mt-w' + (cls ? ' ' + cls : '') + '">' + imgHtml + tag + '</span>' : imgHtml;

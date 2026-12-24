@@ -1804,3 +1804,9 @@ Owner, 16:18 Korean time, with a picture of the owner window: "이거 왜 마지
 - `app/mktview.js`: `asF.char` (0 = all). The valuation and the Jita flags belong to the whole list and are put on first, then `only()` cuts it. Total, change, trend, allocation, asset safety, items, places, the wallet balance and "since your last visit" (without the watched prices) follow the tab. The asset map button stands on the page of all characters only, since the map layer shows them all. Up to eight characters have a tab each in login order; past that the five largest, the chosen one and a list of everybody. A system opened from the map goes back to all.
 - Not kept over a reload. *Transactions* had its own character box already.
 - Tests: `tests/asset-tabs.test.js`, `tests/asset-tabs-browser.test.js` with `tests/asset-page.js` (the real page in Chrome on the GitHub runner, 1280 and 390 px, six invented characters: two read, one without access, one still loading, one refused by ESI, one with nothing; and twelve). Not checked: a real EVE login, the installed app in use, Safari, a real phone.
+
+### 2026-12-24 — Claude — Navy ship icons without the N (branch claude/navy-mark, not released)
+- Owner: "네이비 함급에 N 이라고 써있는것좀 치워", "그냥 녹색에 흰동그라미이면 될듯하다", with a picture of the game's corner mark.
+- `app/map.css` `.mt-navy`: the game's green corner with a white ring at the top left, an inline SVG, 8 px at least. `app/pvpreport.js` draws the same on the shared picture. The Navy tooltip stays.
+- Looked at every marked hull on the image server (icon, 32 and 64 px): 26 of 52 navy hulls carry CCP's corner, 26 don't (Caracal, Vexor, Omen Navy Issue and others). Of the other faction hulls 65 carry it and 52 don't (Vigilant, Phantasm), Tech II and III hulls hardly ever. Only navy changed here; the rest was not asked for.
+- `tmp/navy-mark-shot` only took the pictures and can be deleted.
