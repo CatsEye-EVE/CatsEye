@@ -2599,6 +2599,9 @@ html[data-theme="light"] { --as-c1: #257de0; --as-c2: #f47230; --as-c3: #00b894;
 .opi-tt .on { background: var(--panel2); }
 .opi-tt :is(.tier-ring, .tier-none) { display: inline-flex; padding: 3px; vertical-align: middle; }
 .opi-tt-r td { padding-block: 9px; }
+.opi-tt-p td { color: var(--ink); font-size: calc(15px * var(--fz)); font-weight: 600; }
+.opi-tt-a small { display: block; margin-top: 3px; color: var(--muted); font-size: calc(12px * var(--fz)); line-height: 1.45; }
+.opi-tt-a small b { font-weight: 600; }
 .opi-tf { position: relative; display: block; width: 40px; height: 40px; overflow: hidden; background: var(--sunk); }
 .opi-tf svg { display: block; width: 40px; height: 40px; fill: var(--dim); }
 .opi-tf img { position: absolute; inset: 0; }

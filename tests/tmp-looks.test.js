@@ -38,7 +38,7 @@ test('pictures', { skip: !chrome, timeout: 500000 }, async (t) => {
     await exec(chrome, ['--headless', '--no-first-run', '--hide-scrollbars', '--user-data-dir=' + dir, '--window-size=' + Math.max(w, 500) + ',844', '--force-device-scale-factor=' + scale, '--virtual-time-budget=16000', '--screenshot=' + path.join(dir, 'x.png'), 'http://127.0.0.1:' + server.address().port + '/w' + w + '?' + qs], { timeout: 100000, maxBuffer: 2e7 });
     return [name, fs.readFileSync(path.join(dir, 'x.png')).toString('base64')];
   };
-  const list = [['tab', 1360, 'v=tiers', 1.5], ['tabph', 390, 'v=tiers', 2], ['tabout', 1360, 'v=tiers&out=1', 1], ['tablight', 1360, 'v=tiers&th=light', 1], ['film', 1360, 'v=film', 1.5], ['look', 1360, 'v=look&tier=Ruby&off=1', 1.5], ['lookph', 390, 'v=look&tier=Ruby', 2], ['pc-on', 1360, 'tier=Ruby', 1], ['pc-off', 1360, 'tier=Ruby&off=1', 1], ['tabde', 390, 'v=tiers&l=ru', 2]];
+  const list = [['tab', 1360, 'v=tiers', 1.5], ['tabph', 390, 'v=tiers', 2], ['tabob', 1360, 'v=tiers&tier=Obsidian', 1], ['ph-en', 390, 'v=tiers&l=en', 1], ['ph-ru', 390, 'v=tiers&l=ru', 1], ['ph-ja', 390, 'v=tiers&l=ja', 1], ['ph-de', 390, 'v=tiers&l=de', 1], ['ph-es', 390, 'v=tiers&l=es', 1], ['ph-fr', 390, 'v=tiers&l=fr', 1], ['pc-de', 1360, 'v=tiers&l=de', 1], ['light', 1360, 'v=tiers&th=light', 1]];
   while (list.length) for (const j of await Promise.allSettled(list.splice(0, 4).map((x) => run(...x)))) {
     if (j.status !== 'fulfilled') { console.log('JOBFAIL ' + String(j.reason).slice(0, 300)); continue; }
     const [n, v] = j.value;
