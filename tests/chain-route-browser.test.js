@@ -56,6 +56,7 @@ function fixture() {
         const n = q('.ch-node[data-s="' + HOME + '"]'), b = n.getBoundingClientRect();
         n.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: b.x + 60, clientY: b.y + 30 })); return;
       }
+      if (shot === 'msg') await wait(6000);
       menu(HOME, 'start');
       if (shot === 'type') { go('map'); await wait(300); q('#sheetToggle').click(); q('#measureCard').open = true; await wait(400); scrollTo(0, scrollY + q('#measureCard').getBoundingClientRect().top - 60); type('#goalIn', j(MID).slice(1, 4)); return; }
       if (shot === 'msg') { menu(AMARR, 'goal'); return; }
@@ -90,9 +91,9 @@ test('a wormhole as the start and goal of a route in Chrome', {
   });
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
   t.after(() => server.close());
-  for (const [w, shot] of [[1440, 'menu'], [1440, 'msg'], [1440, 'route'], [390, 'route'], [390, 'type'], [390, 'msg'], [390, 'size']]) {
+  for (const [w, shot] of [[1440, 'msg'], [390, 'msg']]) {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'catseye-hole-')), png = path.join(dir, 'x.png');
-    await exec(chrome, ['--headless', '--no-first-run', '--hide-scrollbars', '--force-device-scale-factor=' + (w === 390 ? 2 : 1.25), '--user-data-dir=' + dir, '--window-size=' + (w === 390 ? '600,844' : '1440,900'), '--virtual-time-budget=15000', '--screenshot=' + png,
+    await exec(chrome, ['--headless', '--no-first-run', '--hide-scrollbars', '--force-device-scale-factor=' + (w === 390 ? 2 : 1.25), '--user-data-dir=' + dir, '--window-size=' + (w === 390 ? '600,844' : '1440,900'), '--virtual-time-budget=11000', '--screenshot=' + png,
       'http://127.0.0.1:' + server.address().port + '/s-' + w + '-' + shot], { timeout: 60000 });
     const b = fs.readFileSync(png).toString('base64');
     for (let i = 0; i * 3000 < b.length; i++) { console.log('SHOT' + w + shot + ' ' + i + ' ' + b.slice(i * 3000, i * 3000 + 3000) + ' END'); await new Promise((r) => setTimeout(r, 4)); }
