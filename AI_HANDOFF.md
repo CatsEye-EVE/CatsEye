@@ -1762,3 +1762,9 @@ Owner, 16:18 Korean time, with a picture of the owner window: "이거 왜 마지
 - Tests: `tests/chain-route.test.js` (real map, against trying every exit by hand), `tests/chain-route-browser.test.js` (Chrome on the GitHub runner, 1440 px Korean, 390 px English: menu, boxes, ship size, switch, copy, save, swap, clear, reload). All 1,152 pass there, desktop start on Linux and Windows too. Not checked: Safari, a real phone, the installed desktop app, a chain shared in a room.
 - Goes out as 5.6.0 outside the weekly release on the owner's word ("지금 배포", 2026-12-24). `claude/alt-reports` also edits `app/i18n.js`; the new texts stand beside the Thera ones.
 - `tmp/chain-route-shots` only took the pictures and can be deleted.
+
+### 2026-12-24 — Claude — Likely FCs and regulars are present members only (on the branch claude/fc-current-members)
+- Owner, on Dark Venture Corporation: "얘는 다크벤처 유력 FC로 나오면 어떡하냐 ,,, 다른꼽 간지가 언젠데". The Monitor's page of zKillboard reaches back years and a killmail keeps the corporation of its day; nobody asked where the pilot is now.
+- `app/opgroup.js`: `read(..., { pool: true })` leaves more pilots than fit and the new `trim(g, stays)` cuts them to the numbers shown, so the next one takes the place of one who left. `app/opintel.js`: `stayed()` asks ESI's affiliation once per report (likely FCs, regulars, roles); the count of the free tier goes by it too. Without ESI's answer a likely FC is named only when last seen in a Monitor under 30 days ago.
+- The corporation beside a name in an alliance's report is today's. "Fleet regulars" as a count still covers everybody of the 90 days.
+- Tests: `tests/opgroup.test.js`. Not checked against the live zKillboard and ESI: neither can be reached from the work machine.

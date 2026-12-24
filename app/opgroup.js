@@ -123,7 +123,7 @@
   // dear and big fights: 27% on such groups
   var TEST = { groups: 126, fleets: 5433, page: 0.08, fcFights: 406, fc3: 0.82, fcAgain: [0.2, 0.3, 0.69], again: [0.23, 0.32, 0.63], read: [{ named: 0.22, other: 0.02 }, { named: 0.33, other: 0.04 }, { named: 0.39, other: 0.07 }] };
   var LINE = 0.25;   // a hull this common in a fleet is its line, whatever its class: no sign of a special task
-  var FADE = 30 * DAY, DOCS = [2, 4, 6], FCS = 6, REGULARS = 8;   // doctrines named: Silver, Ruby, Obsidian (owner, 2026-12-23: "2/4/6 으로")
+  var FADE = 30 * DAY, DOCS = [2, 4, 6], FCS = 6, REGULARS = 8, SEATS = 3, POOL = { fcs: 60, core: 60, roles: 20 };   // doctrines named: Silver, Ruby, Obsidian (owner, 2026-12-23: "2/4/6 으로")
   function level(fleets, days) { return days >= 3 && fleets >= 8 ? 2 : days >= 3 && fleets >= 4 ? 1 : 0; }
   // the three hours most of these fights began in: [hour, share], when there are enough fights to say so
   function peak(list) {
@@ -200,12 +200,12 @@
     docs.forEach(function (d, i) { d.list.forEach(function (f) { f.doc = i; }); });
     // who flew the commander's cruiser, in a fight of any size
     var fc = {}; F.concat(before).forEach(function (f) { f.flag.forEach(function (id) { var o = fc[id] = fc[id] || { list: [], w: 0, d: {} }; o.list.push(f); o.d[day(f.start)] = 1; o.w += Math.exp(-Math.max(0, now - f.start) / (45 * DAY)); }); });
-    var fcs = Object.keys(fc).sort(function (a, b) { return fc[b].w - fc[a].w; }).slice(0, FCS).map(function (id) {
+    var fcs = Object.keys(fc).sort(function (a, b) { return fc[b].w - fc[a].w; }).slice(0, POOL.fcs).map(function (id) {
       var o = fc[id], d = Object.keys(o.d).length, last = Math.max.apply(null, o.list.map(function (f) { return f.start; })), fresh = now - last < 30 * DAY, led = {};
       o.list.forEach(function (f) { if (f.doc != null) led[f.doc] = (led[f.doc] || 0) + 1; });
       return { id: +id, corp: corp[id] || 0, n: o.list.length, days: d, last: last, level: now - last > 180 * DAY ? 0 : d >= 4 && fresh ? 2 : d >= 3 ? 1 : 0,   // half a year without it says little about today
         peak: peak(o.list), led: top(led).slice(0, 3) };
-    }).sort(function (a, b) { return b.level - a.level; });   // the surest first, the latest first among equals
+    });
     // who comes to the fleets, in what, and who flies the ships that are not there for the damage
     var who = {}; L.forEach(function (f) { var S = share(f); Object.keys(f.pilots).forEach(function (id) {
       var ty = f.pilots[id], o = who[id] = who[id] || { n: 0, d: {}, hull: {}, role: {}, last: 0 }, g = group(ty);
@@ -218,7 +218,7 @@
     var row = function (id) { var o = who[id], h = top(o.hull)[0]; return { id: +id, corp: corp[id] || 0, n: o.n, days: nd(o), last: o.last, hull: h ? h[0] : 0 }; };
     // command ships are a task like the others: they run bursts, or are the damage of a doctrine, so they name no FC (owner, 2026-12-23)
     var roles = {}; ['logi', 'tackle', 'ewar', 'command'].forEach(function (k) {   // the others follow below
-      var l = ids.filter(function (id) { return (who[id].role[k] || 0) >= 3; }).sort(function (a, b) { return who[b].role[k] - who[a].role[k]; }).slice(0, 3).map(function (id) { return [+id, who[id].role[k]]; });
+      var l = ids.filter(function (id) { return (who[id].role[k] || 0) >= 3; }).sort(function (a, b) { return who[b].role[k] - who[a].role[k]; }).slice(0, POOL.roles).map(function (id) { return [+id, who[id].role[k]]; });
       if (l.length) roles[k] = l;
     });
     // who flies the titans, other capitals and force auxiliaries, and who hauls: seldom in a fleet of the list above, so
@@ -226,12 +226,12 @@
     var seat = { titan: {}, capital: {}, fax: {}, hauler: {} };
     F.forEach(function (f) { Object.keys(f.pilots).forEach(function (id) { var k = SEAT[group(f.pilots[id])]; if (k) seat[k][id] = (seat[k][id] || 0) + 1; }); });
     Object.keys(seat).forEach(function (k) {
-      var l = top(seat[k]).filter(function (x) { return x[1] >= (k === 'hauler' ? 2 : 1); }).slice(0, 3);
+      var l = top(seat[k]).filter(function (x) { return x[1] >= (k === 'hauler' ? 2 : 1); }).slice(0, POOL.roles);
       if (l.length) roles[k] = l;
     });
     var caps = {}; F.forEach(function (f) { var k = {}; Object.keys(f.pilots).forEach(function (id) { var x = CAPS[group(f.pilots[id])]; if (x) k[x] = 1; }); Object.keys(k).forEach(function (x) { var o = caps[x] = caps[x] || { n: 0, last: 0 }; o.n++; o.last = Math.max(o.last, f.start); }); });
     var sizes = L.map(function (f) { return f.n; });
-    return {
+    var g = {
       v: 1, n: n, fights: nF, fleets: L.length, min: P.min, days: Object.keys(days).length, rare: rare, named: named, turn: turned,
       from: file ? file.from : F.length ? least(F.map(function (f) { return f.start; })) : 0, to: F.length ? most(F.map(function (f) { return f.end; })) : 0,
       med: median(sizes), max: most(sizes), peak: peak(L), pilots: ids.length, steady: ids.filter(function (id) { return nd(who[id]) >= 3; }).length,
@@ -242,13 +242,27 @@
           hulls: d.hulls.filter(function (x) { return x[1] >= 0.015; }).slice(0, 8).map(function (x) { return [x[0], round(x[1]), round(x[2])]; }), roles: roles,
           sys: count(d.list, function (f) { return f.sys; }).slice(0, 3), ev: d.list.slice(0, 3).map(function (f) { return { t: f.start, sys: f.sys, n: f.n, km: f.km }; }) };
       }),
-      fcs: fcs, core: core.slice(0, REGULARS).map(row), roles: roles, caps: caps
+      fcs: fcs, core: core.slice(0, POOL.core).map(row), roles: roles, caps: caps
     };
+    return opt && opt.pool ? g : trim(g);
   }
-  // ids to name: pilots, their corporations, systems and hulls the report shows
-  function ids(g) {
+  // The pilots a report names. read() with opt.pool leaves more of them than fit, so that those who have left the group since
+  // (owner, 2026-12-24: "다른꼽 간지가 언젠데") make room for the next. stays(id, last): still one of the group; last: when a
+  // likely FC was last seen in the commander's cruiser, 0 for the others
+  function trim(g, stays) {
+    var ok = function (id, last) { return !stays || stays(+id, last); };
+    g.fcs = g.fcs.filter(function (x) { return ok(x.id, x.last); }).slice(0, FCS).sort(function (a, b) { return b.level - a.level; });   // the surest first, the latest first among equals
+    g.core = g.core.filter(function (x) { return ok(x.id, 0); }).slice(0, REGULARS);
+    Object.keys(g.roles).forEach(function (k) {
+      g.roles[k] = g.roles[k].filter(function (x) { return ok(x[0], 0); }).slice(0, SEATS);
+      if (!g.roles[k].length) delete g.roles[k];
+    });
+    return g;
+  }
+  // ids to name: pilots, their corporations, systems and hulls the report shows. who: the pilots alone
+  function ids(g, who) {
     var o = {}, put = function (x) { if (x) o[x] = 1; };
-    g.fcs.concat(g.core).forEach(function (x) { put(x.id); put(x.corp); });
+    g.fcs.concat(g.core).forEach(function (x) { put(x.id); if (!who) put(x.corp); });
     Object.keys(g.roles).forEach(function (k) { g.roles[k].forEach(function (x) { put(x[0]); }); });
     return Object.keys(o).map(Number);
   }
@@ -315,6 +329,6 @@
     return { sum: sum, docs: docs, fc: fc, core: core };
   }
 
-  root.WCGroup = { fights: fights, share: share, alike: alike, cluster: cluster, pick: pick, doctrines: doctrines, pack: pack, unpack: unpack, read: read, ids: ids, paths: paths, view: view, level: level, ROLE: ROLE, FLAG: FLAG, TEST: TEST, DEEP: DEEP, DOCS: DOCS, MONITOR: 3 };
+  root.WCGroup = { fights: fights, share: share, alike: alike, cluster: cluster, pick: pick, doctrines: doctrines, pack: pack, unpack: unpack, read: read, trim: trim, ids: ids, paths: paths, view: view, level: level, ROLE: ROLE, FLAG: FLAG, TEST: TEST, DEEP: DEEP, DOCS: DOCS, MONITOR: 3 };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.WCGroup;
 })(typeof window !== 'undefined' ? window : globalThis);

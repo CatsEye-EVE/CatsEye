@@ -76,7 +76,7 @@ const asked = (kms, fail, first, site) => {
   return { urls, loaded, c: { t: (k, ...a) => k + (a.length ? '(' + a.join('|') + ')' : ''), lang: () => 'en', load: () => null, save: () => {},
     zk: (u) => { urls.push(u.replace('https://zkillboard.com/api/', '')); return /stats/.test(u) ? Promise.resolve(STATS) : fail && fail.test(u) ? Promise.reject(new Error('busy')) : Promise.resolve(first && !/iskValue|groupID|shipTypeID/.test(u) ? first((/page\/(\d)/.exec(u) || [0, 1])[1] - 1) : /iskValue/.test(u) ? kms : /shipTypeID/.test(u) ? kms.slice(0, 1) : kms); },
     site: site && ((p) => { urls.push(p); return site(p); }),
-    esiPost: (p, l) => Promise.resolve(l.map((id) => ({ id, name: 'Name <' + id + '>' }))), loadScript: (f) => { loaded.push(f); return Promise.resolve(); } } };
+    esiPost: (p, l) => Promise.resolve(l.map((id) => (/affiliation/.test(p) ? { character_id: id, corporation_id: CORP, alliance_id: US } : { id, name: 'Name <' + id + '>' }))), loadScript: (f) => { loaded.push(f); return Promise.resolve(); } } };
 };
 
 test('the top tier: the report of an alliance reads four other lists, and goes on without the ones that do not come', async () => {
@@ -96,6 +96,21 @@ test('the top tier: the report of an alliance reads four other lists, and goes o
   const c = asked(kms), r3 = await O.fetchReport(c.c, { kind: 'corporation', id: CORP }, null, 2);
   assert.strictEqual(r3.grp.fcs[0].id, 901);
   assert.ok(c.urls[2].startsWith('kills/corporationID/98000010/'));
+});
+
+test('whoever has left the group is no longer named: neither as a likely FC nor as a regular, and the next one takes the place', async () => {
+  const now = Date.now(), ago = (d, fc) => kill(now - d * DAY, 30000001, line(12, CERB).concat(fc ? [man(fc, MONITOR)] : []));
+  const kms = [1, 3, 6].map((d) => ago(d, 901)).concat([2, 4].map((d) => ago(d, 902)), [700, 701, 705].map((d) => ago(d, 903)));
+  const at = (gone, moved) => (p, l) => (/affiliation/.test(p) ? Promise.resolve(l.map((id) => (gone.includes(id) ? { character_id: id, corporation_id: 98000077, alliance_id: 99000777 } : { character_id: id, corporation_id: moved || CORP, alliance_id: US }))) : Promise.resolve(l.map((id) => ({ id, name: 'N' + id }))));
+  const run = async (post, level, kind) => { const a = asked(kms); a.c.zk = ((zk) => (u) => (/shipTypeID/.test(u) ? Promise.resolve(kms) : zk(u)))(a.c.zk); a.c.esiPost = post; return O.fetchReport(a.c, { kind: kind || 'alliance', id: kind ? CORP : US }, null, level); };
+  const fcs = (r) => r.grp.fcs.map((x) => x.id).sort();
+  deq(fcs(await run(at([]), 2)), [901, 902, 903]);
+  const r = await run(at([903, 101]), 2); deq(fcs(r), [901, 902]); assert.ok(!r.grp.core.some((x) => x.id === 101) && r.grp.core.length === 8, 'the regular who left makes room for another');
+  deq(fcs(await run(at([903, 901]), 1, 'corporation')), [902]);
+  assert.strictEqual((await run(at([903]), 0)).found.fcs, 2, 'nor counted for the free tier');
+  deq((await run(at([], 98000055), 2)).grp.fcs.map((x) => x.corp), [98000055, 98000055, 98000055], 'the corporation of today, inside the alliance');
+  deq(fcs(await run((p, l) => (/affiliation/.test(p) ? Promise.reject(new Error('down')) : at([])(p, l)), 2)), [901, 902], 'without ESI only those seen lately');
+  const many = G.read(Array.from({ length: 9 }, (_, i) => cerbs(i + 1, 920 + i)), mine, group, NOW, { pool: true }); assert.strictEqual(many.fcs.length, 9); deq(G.trim(many, (id) => id > 922).fcs.map((x) => x.id), [923, 924, 925, 926, 927, 928]);
 });
 
 test('the doctrines named are two, four and six; the middle tier has doctrines and commanders, and neither fits nor regulars, not even in its data', async () => {
