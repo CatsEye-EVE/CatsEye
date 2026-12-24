@@ -1859,3 +1859,14 @@ Owner, 16:18 Korean time, with a picture of the owner window: "이거 왜 마지
 - The owner set up the Worker and the database `catseye-sync` at Cloudflare on 2026-12-25; `/status` answers `{"open":true}`.
 - Goes out on the owner's word (2026-12-25, "라이브에서 확인할게", "응 5.9 배포해"), without trying the test build.
 - Open: a real EVE login with the sync; the owner checks it on the live site. A Windows test build with a name and a profile folder of its own comes from `tmp/sync-test-build` (never merge). If something is wrong after the release: variable `OPEN` with `0` on the Worker stops the sync everywhere, the settings stay on the devices.
+
+### 2026-12-25 — Claude — PI profit: only what the planets of chosen systems can make
+- Branch `claude/pi-systems` on `db46e1a` (5.9.0). `app/pi.js`, `app/i18n.js`, `app/map.css`, `tests/pi.test.js`, new `tests/pi-systems-browser.test.js`. No version bump, no patch entry: the owner looks at it first and decides about main and the release.
+- Asked for by a player, the owner's go-ahead: "응 시작해" (2026-12-25). Up to 20 systems by name or J number; products their planets can't make drop out, the tier buttons show how many are left, the rest is sorted as before. No system: the page as it was. Free for everyone. Saved in `wcmap:pi` as `sys`, so it goes with the sync; a device still on 5.9.0 or older drops it when it changes a PI setting.
+- "Can be made" follows "Make it yourself from": mined, every P0 of the chain must be on the planets; bought inputs need no P0. P4 always needs a barren or temperate planet (EVE University "Planetary buildings"; the game has high-tech plants for these two only, types 2475 and 2482). Shattered planets and the scorched one of Turnur take no colony (EVE University "Planets").
+- The day's profit stops at the planets there are: `unitsPerDay(id, cfg, av)` takes the tightest set of planet types (each step only on the types that carry it). Without systems the old figure.
+- Planets: `data/sysinfo.js`. Wormhole systems are not in it, so theirs come from ESI when one is chosen (`/latest/universe/systems` and `/planets`; `pi.html` allows no other host). CCP dropped these routes at date 2026-11-19 and `/latest/` still answers. Should it stop, the page says so with a retry, and the planets would have to go into the build (`tools/build_map.py`).
+- A line under the systems offers the other customs office when the chosen one does not fit their security.
+- Korean planet names on this page now follow the client: 사막, 바다, 마그마 (were 불모, 해양, 용암).
+- How rich a planet is comes from no public source; the amounts use the P0 an hour set on the page, and the page says so.
+- Tests: whole suite and the page in Chromium at 1280, 390 and 320 px in seven languages, with real Jita prices read from ESI. Not tried: the installed app, Safari, a real phone, item pictures (blocked in the workspace).

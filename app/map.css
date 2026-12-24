@@ -3248,6 +3248,19 @@ html.cw-root, .cw-body { height: auto; min-height: 100%; overflow: auto; backgro
 .pi-skd > summary:hover, .pi-skd[open] > summary { color: var(--text); }
 .pi-skd[open] > summary { margin-bottom: 6px; }
 .pi-tiers { align-self: flex-start; }
+.pi-tiers small { margin-left: 2px; color: inherit; opacity: 0.75; font-size: calc(11px * var(--fz)); font-variant-numeric: tabular-nums; }
+.pi-sys { display: flex; flex-direction: column; gap: 3px; padding: 8px 0; border-block: 1px solid var(--line-soft); font-size: calc(12px * var(--fz)); color: var(--muted); }
+.pi-sysrow, .pi-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.pi-chips:empty { display: none; }
+.pi-sysrow .end-box { flex: 1 1 200px; max-width: 300px; }
+.pi-sysrow .end-in { min-height: 30px; color: var(--text); }
+.pi-chip { display: inline-flex; align-items: center; gap: 4px; padding-left: 8px; border: 1px solid var(--line2); border-radius: var(--radius); background: var(--sunk); color: var(--ink); font-size: calc(13px * var(--fz)); font-weight: 600; }
+.pi-chip small { color: var(--muted); font-weight: 400; font-variant-numeric: tabular-nums; }
+.pi-chip button { min-width: 26px; min-height: 28px; padding: 0; border: 0; background: none; color: var(--muted); font: inherit; cursor: pointer; }
+.pi-chip button:hover { color: var(--ink); }
+.pi-sysmsg { margin: 0; }
+.pi-sysmsg b { color: var(--text); font-weight: 600; }
+@media (pointer: coarse) { .pi-sysrow .end-in { min-height: 40px; } .pi-chip button { min-width: 36px; min-height: 38px; } #piSug li { padding-block: 9px; } }
 .pi-layout { margin: 0; color: var(--text); font-size: calc(12.5px * var(--fz)); font-weight: 600; }
 .pi-scroll { overflow-x: auto; }
 .pi-t td { vertical-align: top; }
@@ -3296,6 +3309,8 @@ html.cw-root, .cw-body { height: auto; min-height: 100%; overflow: auto; backgro
 .pi-tq, .pi-tv { text-align: right; white-space: nowrap; }
 .pi-tv { color: var(--muted); }
 .pi-tn { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.pi-where { color: var(--muted); font-size: calc(11px * var(--fz)); }
+@media (max-width: 560px) { .pi-tn:has(.pi-where) { flex-wrap: wrap; } .pi-where { flex: 1 1 100%; } }
 .pi-tag { font-style: normal; font-size: calc(10.5px * var(--fz)); padding: 0 5px; border-radius: 8px; border: 1px solid var(--line2); color: var(--muted); }
 .pi-tag.pi-mine { color: var(--good); }
 .pi-sum li { display: flex; flex-wrap: wrap; gap: 2px 10px; align-items: baseline; padding: 2px 0; }
