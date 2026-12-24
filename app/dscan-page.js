@@ -168,6 +168,7 @@
     esiGet: function (path) { return window.WCNet.publicJson(ESI + path + ESI_DATE); },
     opi: function (el) { return fights().then(function (f) { return f.opi(el); }); }, threat: function () { return fights().then(function (f) { return f.ctx; }); }, analyse: function (g) { window.WCUtil.analyse(g); },
     localDone: function (r) { window.WCUtil.localReady(r); },   // app/localintel.js: a list has been looked up (null: cleared, or a new one asked for)
+    itemUrl: function (type) { return BASE + '#mkt=' + (+type); },   // an item's page in the full app's market
     shareBase: function () { return PAGE; }, copyLink: copyLink, when: when, ago: ago, cards: [],
     // a page's own links open here again as the bare token, a local list on the d-scan page as #lc=; the rest in the full app
     linkFor: function (kind, tok) { return TOOLS[kind] === tool ? PAGE + '#' + tok : (kind === 'lc' && tool === TOOLS.ds ? PAGE : BASE) + '#' + kind + '=' + tok; }

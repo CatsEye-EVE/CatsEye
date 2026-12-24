@@ -164,6 +164,40 @@ test('the chosen systems are saved with the other settings', () => {
   assert.deepStrictEqual(pi.DEF.sys, []);
 });
 
+test('hauling: the product to the hub, bought inputs to the planets', () => {
+  const coolant = itemId('Coolant'), prices = Object.fromEntries(pi.allTypes().map((id) => [id, { sell: 1000, buy: 900 }])), fee = { tax: 0.03, broker: 0.01 };
+  const at = (more) => pi.row(coolant, prices, Object.assign({}, mined, more), fee);
+  near(at({}).haul, 0);
+  near(at({ haul: 800 }).haul, 5 * 0.75 * 800);   // mined: only the product travels
+  near(at({ haul: 800, from: 1 }).haul, 5 * 0.75 * 800 + 80 * 0.19 * 800);   // the P1 comes from the hub
+  near(at({}).profit - at({ haul: 800 }).profit, at({ haul: 800 }).haul);
+  assert.strictEqual(pi.readCfg({ haul: 'x' }).haul, 0); assert.strictEqual(pi.readCfg({ haul: -5 }).haul, 0); assert.strictEqual(pi.readCfg({ haul: 750.5 }).haul, 750.5);
+});
+
+test('fees come from the market tab once it has some, or from the skills on the page', () => {
+  const M = require('../app/mkt.js'), own = Object.assign({}, pi.DEF, { acc: 3, br: 2 });
+  const saved = { v: 2, on: false, acc: 5, br: 4, hubs: { jita: { fs: 6, cs: 8 }, amarr: { st: true, own: 1 } } };
+  assert.deepStrictEqual(pi.feesFor(own, null, M), { tax: M.salesTax(3), broker: M.brokerFee(2, 0, 0) });
+  // the market's: standings, a structure of one's own, and also when the tab leaves fees out of its margins
+  assert.deepStrictEqual(pi.feesFor(own, saved, M), { tax: M.salesTax(5), broker: M.brokerFee(4, 6, 8) });
+  assert.deepStrictEqual(pi.feesFor(Object.assign({}, own, { hub: 'amarr' }), saved, M).broker, M.structureFee(1));
+  assert.deepStrictEqual(pi.feesFor(Object.assign({}, own, { fee: 'own' }), saved, M), { tax: M.salesTax(3), broker: M.brokerFee(2, 0, 0) });
+  assert.deepStrictEqual(pi.feesFor(Object.assign({}, own, { fee: 'mkt' }), null, M), { tax: M.salesTax(5), broker: M.brokerFee(5, 0, 0) });
+  assert.strictEqual(pi.readCfg({ fee: 'x' }).fee, '');
+});
+
+test('the board: what a product takes and what it goes into', () => {
+  const id = itemId, c = pi.chainOf(id('Coolant'), 0);
+  assert.deepStrictEqual(c.need, { [id('Coolant')]: 1, [id('Electrolytes')]: 8, [id('Water')]: 8, [id('Ionic Solutions')]: 1200, [id('Aqueous Liquids')]: 1200 });
+  assert.ok(c.used[id('Condensates')] && c.used[id('Supercomputers')] && c.used[id('Wetware Mainframe')] && !c.used[id('Broadcast Node')]);
+  assert.deepStrictEqual(Object.keys(pi.chainOf(id('Coolant'), 1).need).length, 3);   // P1 bought: no P0
+  // the same raw material on several branches is one amount, as in the material list
+  pi.RECIPES.forEach(([x]) => { const sums = pi.totals(pi.tree(x, 1, 0)), need = pi.chainOf(x, 0).need; Object.values(sums).forEach((g) => Object.keys(g.items).forEach((k) => near(need[k], g.items[k]))); });
+  assert.deepStrictEqual(pi.chainOf(id('Nano-Factory'), 0).used, {});
+  assert.deepStrictEqual(Object.keys(pi.chainOf(id('Noble Gas'), 0).need), [String(id('Noble Gas'))]);
+  assert.strictEqual(pi.readCfg({ view: 'x' }).view, 'table');
+});
+
 test('skills from the ESI answer', () => {
   const body = { skills: [{ skill_id: 2505, active_skill_level: 4, trained_skill_level: 5 }, { skill_id: 2495, active_skill_level: 3 }, { skill_id: 16622, trained_skill_level: 2 }] };
   assert.deepStrictEqual(pi.skillLevels(body), { cc: 4, ic: 3, cce: 0, acc: 2, br: 0 });
@@ -199,7 +233,7 @@ test('recipe data holds together', () => {
 test('every text the page uses is in app/i18n.js', () => {
   const src = fs.readFileSync(path.join(__dirname, '..', 'app', 'pi.js'), 'utf8');
   const keys = new Set((src.match(/t\('(pi\.[\w.]+|util\.pi)'/g) || []).map((m) => m.slice(3, -1)));
-  (src.match(/'pi\.(sellS|sellB|matsB|matsO|tagMine|tagBuy|zoneHs|zonePc|zoneNpc|skillsBad|skillsWait|skEdit|skLv|sysLow|sysHigh|sysCap|sysNote)'/g) || []).forEach((m) => keys.add(m.slice(1, -1)));
+  (src.match(/'pi\.(sellS|sellB|matsB|matsO|tagMine|tagBuy|zoneHs|zonePc|zoneNpc|skillsBad|skillsWait|skEdit|skLv|sysLow|sysHigh|sysCap|sysNote|viewTable|viewBoard)'/g) || []).forEach((m) => keys.add(m.slice(1, -1)));
   Object.keys(pi.PLANETS).forEach((p) => keys.add('pi.pl.' + p));
   assert.ok(keys.size > 30);
   keys.delete('pi.pl.');   // t('pi.pl.' + planet), added above

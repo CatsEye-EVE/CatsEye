@@ -1,6 +1,7 @@
 'use strict';
 // PI profit with systems chosen, on its own page (pi.html) in Chrome at 1280 and 390 px: typed names, a wormhole by its number,
-// what stays in the list, bought inputs, the customs hint, a failed read, the choice after a reload. Prices and ESI are made up.
+// what stays in the list, bought inputs, the customs hint, a failed read, the choice after a reload; hauling, the market's fees, units
+// traded, the link to the market, and the board that lights up one product's materials. Prices and ESI are made up.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -15,10 +16,11 @@ function exercise() {
   const errors = [], q = (s) => document.querySelector(s), all = (s) => [...document.querySelectorAll(s)], again = sessionStorage.getItem('again');
   let down = false;
   addEventListener('error', (e) => errors.push(e.message)); addEventListener('unhandledrejection', (e) => errors.push('unhandled ' + (e.reason && e.reason.message)));
-  if (!again) { localStorage.clear(); localStorage.setItem('wcmap:lang', '"en"'); }
+  if (!again) { localStorage.clear(); localStorage.setItem('wcmap:lang', '"en"'); localStorage.setItem('wcmap:mktFees', JSON.stringify({ v: 2, on: true, acc: 5, br: 5, hubs: {} })); }
   window.fetch = async (url) => {
     const u = String(url), json = (b) => new Response(JSON.stringify(b), { headers: { 'Content-Type': 'application/json' } });
     if (/aggregates/.test(u)) return json(Object.fromEntries(new URL(u).searchParams.get('types').split(',').map((k) => [k, { buy: { max: 900 + k % 97, orderCount: 3, volume: 9 }, sell: { min: 1000 + k % 97, orderCount: 3, volume: 9 } }])));
+    if (/\/history\//.test(u)) return json(Array.from({ length: 30 }, (_, i) => ({ date: new Date(Date.now() - (30 - i) * 864e5).toISOString().slice(0, 10), average: 1000, highest: 1100, lowest: 900, volume: 300, order_count: 9 })));
     if (down) throw new TypeError('down');
     if (/\/systems\/31000021\//.test(u)) return json({ planets: [{ planet_id: 1 }, { planet_id: 2 }, { planet_id: 3 }] });
     const p = /\/planets\/(\d)\//.exec(u);
@@ -50,6 +52,16 @@ function exercise() {
         q('[data-pitier="4"]').click(); check(!rows() && /can't make any P4/.test(q('#piOut').innerText), 'no P4'); fits('empty');
         q('[data-pifrom="3"]').click(); check(rows() === 8 && /^3 planets/.test(q('#piLayout').innerText) && /bought inputs/.test(q('#piOut').innerText), 'P4 from bought P3: ' + q('#piLayout').innerText);
         q('[data-pifrom="0"]').click(); q('[data-pitier="2"]').click();
+        const day = () => q('tr[data-piid] td:nth-child(4) b').innerText, set = (k, v) => { const e = q('[data-pi="' + k + '"]'); e.value = v; e.dispatchEvent(new Event('change', { bubbles: true })); };
+        check(q('[data-pi="fee"]').value === 'mkt', 'the market fees'); const fees = q('#piAt').innerText; set('fee', 'own'); check(q('#piAt').innerText !== fees, 'fees by the skills'); set('fee', 'mkt'); check(q('#piAt').innerText === fees, 'and back');
+        const was = day(); set('haul', '500'); check(day() !== was && /m³/.test(q('.pi-units').innerText) && /Hauling counts/.test(q('#piOut').innerText), 'hauling'); fits('hauling'); set('haul', '0'); check(day() === was, 'no hauling');
+        await until(() => all('td[data-pivol]').every((e) => /^3\d\d|^300|^29\d/.test(e.innerText.trim().replace(/^Volume\/day\s*/, ''))), 'units traded: ' + q('td[data-pivol]').innerText);
+        check(all('td[data-pivol] .pi-skc').length > 0, 'more than the region trades'); check(/#mkt=\d+$/.test(q('a.pi-mkt').href), 'link to the market'); fits('volume');
+        q('[data-piview="board"]').click(); check(all('.pi-b').length === 83 && q('.pi-tiers').hidden && all('.pi-b.no').length === 5 + 5 + 11 + 16 + 8, 'board: ' + all('.pi-b.no').length); fits('board');
+        const press = (n) => all('.pi-b').find((e) => e.querySelector('span').innerText === n).click(), lit = () => all('.pi-b.need').map((e) => e.querySelector('span').innerText).sort().join();
+        press('Coolant'); check(lit() === 'Aqueous Liquids,Electrolytes,Ionic Solutions,Water' && all('.pi-b.off').length > 60 && !q('.pi-lack'), 'lit: ' + lit()); fits('lit');
+        press('Rocket Fuel'); check(/Suspended Plasma/.test(q('.pi-lack').innerText) && q('.pi-b.on.no'), 'what is missing here'); press('Coolant');
+        q('[data-pirow]').click(); check(q('.pi-hit') && /Coolant/.test(q('.pi-hit').innerText) && !q('.pi-tiers').hidden, 'back to its row');
         down = true; await type('135038'); key('Enter'); await until(() => q('[data-pisysretry]'), 'the failure'); check(!rows() && chips() === 2, 'nothing shown for a system not read'); fits('failed');
         down = false; q('[data-pisysretry]').click(); await until(() => q('#piSysMsg b'), 'the wormhole'); check(/Usable planets 8: Barren 4, Gas 2, Temperate 1, Oceanic 1/.test(msg().replace('Oceanic 1, Temperate 1', 'Temperate 1, Oceanic 1')), msg()); fits('two systems');
         check(!errors.length, errors.join(', '));
