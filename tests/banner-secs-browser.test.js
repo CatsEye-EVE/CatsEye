@@ -1,5 +1,6 @@
 // The owner window in Chrome against a stand-in for GitHub: seconds typed for several banners go out in one save, and the
-// banner strip of the app then turns after them. Also at phone width: nothing in the list is wider than the window.
+// banner strip of the app then turns after them. A new banner leads the list, one press takes any to the top, and one
+// language can be looked at alone. Also at phone width: nothing in the list is wider than the window.
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -21,6 +22,7 @@ function page() {
     const body = opt && opt.body && JSON.parse(opt.body);
     if (/\/collaborators/.test(url)) return reply({}, 403);
     if (/\/contents\/banners\.json/.test(url)) return reply({ sha: 's' + sha, content: WCAdmin.utf8b64(JSON.stringify(doc)) });
+    if (/\/git\/blobs$/.test(url)) return reply({ sha: 'b' });
     if (/\/git\/trees$/.test(url)) { page.next = JSON.parse(body.tree[0].content); return reply({ sha: 't' }); }
     if (/\/git\/commits$/.test(url)) { commits.push(body.message); return reply({ sha: 'c' }); }
     if (/\/git\/refs\/heads\/main$/.test(url)) { doc = page.next; sha++; return reply({}); }
@@ -46,7 +48,6 @@ function page() {
     save(0).click(); await wait(100);
     check(!commits.length && /3초부터 120초/.test(q('.adm-msg').textContent) && document.activeElement === box(0), 'two seconds are refused');
     type(0, '3'); type(1, '5'); type(2, '8');
-    if (location.hash === '#shot') { out.textContent = ''; return; }
     save(1).click(); await wait(300);
     check(commits.join() === 'Banner times: 3', 'one save for all: ' + commits.join());
     check(doc.items.map((b) => b.secs).join() === '3,5,', 'saved: ' + doc.items.map((b) => b.secs).join());
@@ -55,6 +56,30 @@ function page() {
     check(doc.items[1].name === 'Second' && doc.items[1].secs === 5, 'time after an edit');
     type(2, '12'); q('[data-adm="up"][data-i="2"]').click(); await wait(300);
     check(doc.items.map((b) => b.name + (b.secs || '')).join() === 'One3,Three12,Second5', 'after moving one up: ' + JSON.stringify(doc.items));
+    // a new banner leads the list; one press takes any other to the top
+    q('[data-adm="new"]').click();
+    const png = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 13, 10, 26, 10].concat(Array(8).fill(0))), dt = new DataTransfer(), Real = window.Image;
+    window.Image = function () { const im = { naturalWidth: 1200, naturalHeight: 200 }; setTimeout(() => im.onload(), 0); return im; };
+    dt.items.add(new File([png], 'n.png')); q('[data-adm-form="banner"] [name="img"]').files = dt.files;
+    q('[data-adm-form="banner"] [name="img"]').dispatchEvent(new Event('change', { bubbles: true })); await wait(200);
+    window.Image = Real;
+    q('[data-adm-form="banner"] [name="name"]').value = 'New'; q('[data-adm-form="banner"] [type="submit"]').click(); await wait(300);
+    check(doc.items.map((b) => b.name).join() === 'New,One,Three,Second', 'a new one comes first: ' + JSON.stringify(doc.items));
+    check(!q('[data-adm="top"][data-i="0"]') && !q('[data-adm="top"][data-i="1"]'), 'no "to the top" where "up" does it');
+    const n = commits.length; q('[data-adm="top"][data-i="3"]').click(); await wait(300);
+    check(doc.items.map((b) => b.name + (b.secs || '')).join() === 'Second5,New,One3,Three12' && commits.length === n + 1, 'to the top in one save: ' + JSON.stringify(doc.items));
+    // one language: only its banners, and "up" goes past those of other languages
+    doc.items = [doc.items[3], doc.items[0], doc.items[2]]; q('[data-adm="hide"]').click(); await wait(300);   // read again: conflicts are refused, the list is fresh
+    check(doc.items.map((b) => b.name).join() === 'Three,Second,One', 'prepared: ' + JSON.stringify(doc.items));
+    q('[data-lang="ko"]').click();
+    check([...document.querySelectorAll('.adm-row-main b')].map((b) => b.textContent).join() === 'Second,One' && q('[data-lang="ko"]').textContent === '한국어 2', 'only Korean ones');
+    check(win.scrollWidth <= win.clientWidth, 'the language buttons are wider than the window');
+    q('[data-adm="up"]').click(); await wait(300);
+    check(doc.items.map((b) => b.name).join() === 'Three,One,Second' && q('[data-lang="ko"]').getAttribute('aria-pressed') === 'true', 'up within a language: ' + JSON.stringify(doc.items));
+    q('[data-adm="new"]').click();
+    check([...document.querySelectorAll('[name="langs"]:checked')].map((x) => x.value).join() === 'ko', 'a new banner starts with that language');
+    q('[data-adm="cancel"]').click();
+    delete doc.items[0].hidden; delete doc.items[0].until;
     WCAdmin.close();
     // the app: One 3 s, Second 5 s, in turn
     document.hasFocus = () => true;

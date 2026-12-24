@@ -39,6 +39,17 @@ test('hiding and showing a banner keeps its seconds', () => {
   assert.deepEqual(A.showBanner(hidden), b);
 });
 
+test('one language: its banners and those for every language; moving one up leaves the order of the others alone', () => {
+  const all = { name: 'x', img: 'assets/banners/x.webp' }, none = Object.assign({ langs: [] }, all), items = [ko, en, all, en, none];
+  assert.deepEqual(A.ofLang(items, 'ko'), [0, 2, 4]);
+  assert.deepEqual(A.ofLang(items, 'en'), [1, 2, 3, 4]);
+  assert.deepEqual(A.ofLang(items, ''), [0, 1, 2, 3, 4]);
+  const l = ['k1', 'e1', 'e2', 'k2', 'k3'];
+  assert.deepEqual(A.lift(l, 3, 0), ['k2', 'k1', 'e1', 'e2', 'k3']);
+  assert.deepEqual(A.lift(l, 4, 3), ['k1', 'e1', 'e2', 'k3', 'k2']);
+  assert.deepEqual([A.lift(l, 1, 1), A.lift(l, 1, 3), A.lift(l, 1, NaN)], [l, l, l], 'only up');
+});
+
 test('the admin window and the app allow the same seconds, in both languages of the window', () => {
   const num = (src, k) => +new RegExp('\\b' + k + ' = (\\d+)').exec(src)[1], a = read('app/admin.js'), p = read('app/promo.js');
   for (const k of ['SECS_MIN', 'SECS_MAX']) assert.equal(num(a, k), num(p, k), k);
