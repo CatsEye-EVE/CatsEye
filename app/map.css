@@ -1569,7 +1569,8 @@ details.coal.off .coal-name { color: var(--dim); text-decoration: line-through; 
 .mbr:hover { filter: brightness(1.2); }
 .sso-pop .mbr { margin: 0 0 8px; }
 .tier-tag { display: inline-block; padding: 0 5px; margin-left: 2px; font-size: calc(11px * var(--fz)); line-height: 1.5; background: var(--t2); color: var(--t3); border: 1px solid var(--t1); font-weight: 600; }
-.sso-sync { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; min-height: 32px; margin: 0 0 8px; text-align: left; }
+.sso-sync { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; min-height: 32px; margin: 0 0 8px; padding: 4px 10px; text-align: left; background: var(--sunk); color: var(--text); border: 1px solid var(--line2); border-radius: var(--radius); }
+.sso-sync:hover, .sso-sync:focus-visible { border-color: var(--accent); }
 .sso-sync span { font-size: calc(12px * var(--fz)); color: var(--muted); } .sso-sync .ok { color: var(--good); } .sso-sync .bad { color: var(--amber); }
 .sso-name { display: grid; min-width: 0; flex: 1; }
 .sso-name .note { margin: 0; overflow: hidden; text-overflow: ellipsis; }
