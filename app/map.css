@@ -1255,7 +1255,7 @@ a.mbtn[hidden] { display: none; }
   /* the first page of the market: the groups as buttons, or nobody finds them under the fold */
   .mcats { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
   .mcats h3 { grid-column: 1 / -1; margin: 0; font-size: calc(15px * var(--fz)); color: var(--ink); }
-  .mcats button { display: flex; gap: 6px; align-items: center; min-width: 0; min-height: 44px; padding: 6px 10px; text-align: start; border: 1px solid var(--line); border-radius: var(--radius); background: var(--win); color: var(--text); font-weight: 600; font-size: calc(13px * var(--fz)); }
+  .mcats button { display: flex; gap: 4px; align-items: center; min-width: 0; min-height: 44px; padding: 6px 8px; text-align: start; border: 1px solid var(--line); border-radius: var(--radius); background: var(--win); color: var(--text); font-weight: 600; font-size: calc(12.5px * var(--fz)); }
   .mcats button span:first-child { min-width: 0; overflow-wrap: anywhere; hyphens: auto; }
   .mcats .ct { margin-left: auto; color: var(--dim); font-weight: 400; font-size: calc(12px * var(--fz)); }
   .mnav-tree .tree { max-height: 40vh; overflow-y: auto; }
