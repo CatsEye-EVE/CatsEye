@@ -5582,8 +5582,21 @@
   function lpTag(co, cls, text) {
     return utilOn ? '<button type="button" class="' + cls + ' lp-go" data-lp-co="' + (+co) + '" title="' + esc(t('af.lpGo')) + '">' + esc(text) + '</button>' : '<span class="' + cls + '" title="' + esc(t('af.lpTitle')) + '">' + esc(text) + '</span>';
   }
-  // from the LP page: the agents of a corporation, or the stations with its store
-  function openAgents(co, store) {
+  // for the ranking of the LP page: [{co: corporation id, dv, lv, n: agents, sec: security, band}], one row per station.
+  // Without the agents of CONCORD's corporations: the game's data still has them, but they give no missions (patch 18.09, 2020)
+  var NO_MISSIONS = 500006;
+  function agentList() {
+    return loadSysInfo().then(function () {
+      var out = [], off = sysInfo.co.map(function (c) { return c[CO_FA] >= 0 && sysInfo.fa[c[CO_FA]][0] === NO_MISSIONS; });
+      Object.keys(sysInfo.s).forEach(function (id) {
+        var s = S[byId[id]];
+        if (s) sysInfo.s[id][3].forEach(function (x) { var a = x[9] || []; for (var k = 0; k < a.length; k += 4) if (!off[a[k]]) out.push({ co: sysInfo.co[a[k]][CO_ID], dv: a[k + 1], lv: a[k + 2], n: a[k + 3], sec: s.ds, band: afBand(s) }); });
+      });
+      return out;
+    });
+  }
+  // from the LP page: the agents of a corporation, or the stations with its store. as: {dv, lv, sec} it was looked at with
+  function openAgents(co, store, as) {
     loadSysInfo().then(function () {
       var has = {};
       Object.keys(sysInfo.s).forEach(function (id) {
@@ -5593,7 +5606,8 @@
       // the division and level chosen before when the corporation has them, else its first division and highest level
       var l = Object.keys(has).sort(function (p, q) { return p.charAt(0) - q.charAt(0) || q.slice(2) - p.slice(2); });
       var at = store || !l.length ? [3, af.lv] : has[af.dv + ':' + af.lv] ? [af.dv, af.lv] : l[0].split(':').map(Number);
-      Object.assign(af, { dv: at[0], lv: at[1], fa: 0, co: co, sec: 'all', lp: false });
+      if (as && has[as.dv + ':' + as.lv]) at = [as.dv, as.lv]; else as = null;
+      Object.assign(af, { dv: at[0], lv: at[1], fa: 0, co: co, sec: as ? as.sec : 'all', lp: false });
       save('agentFind', af); afMore = 20; whOpen['af-list'] = true;
       setView('map');
       if (phoneSheet()) setSheet(false);
@@ -6429,9 +6443,10 @@
   }
   function retitle() { document.title = isDesktop && window.WC_VERSION ? "Cat's Eye " + window.WC_VERSION : soloTool ? t('util.' + soloTool) + " · Cat's Eye" : t('docTitle'); }
   // market heatmap data, built daily with the web version (tools/build_heat.py); the web build reads its own copy
-  function heatSrc() {
-    var o = load('heatSrc', null);   // local tests only
-    return typeof o === 'string' && o ? o : (/\.github\.io$/.test(location.hostname) ? '' : webBase()) + 'data/heat.json';
+  function heatSrc() { return siteData('heat'); }
+  function siteData(k) {
+    var o = load(k + 'Src', null);   // local tests only
+    return typeof o === 'string' && o ? o : (/\.github\.io$/.test(location.hostname) ? '' : webBase()) + 'data/' + k + '.json';
   }
   // guide page: beside the page on the web and in file pages, on the public site in the app and on claude.ai
   function webBase() {
@@ -6624,6 +6639,7 @@
       openAppraisal: function () { setView('mkt', { page: 'b:ap' }); },
       openTool: function (p) { setView('util', p); },
       openAgents: soloTool ? null : openAgents,
+      agentList: agentList, divisions: function () { return sysInfo ? sysInfo.dv.map(function (n) { return tr(n); }) : ['–', '–', '–']; }, lpRankSrc: siteData('lprank'),
       account: sso, accountFail: ssoFail,   // the logged-in characters, for the points on the LP page
       activity: canRefresh() && !soloTool ? activity : null,   // sector activity (app/activity.js): board and detail page
       opi: function (el) {   // pilot and corporation analysis (app/opintel.js), loaded with the first visit of its page

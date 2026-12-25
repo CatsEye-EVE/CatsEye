@@ -70,7 +70,7 @@ function parentPage() {
     await go('ind'); await until(() => heading('#piH'), 'the first page'); check(at('ind', '', 'pi') && on() === 'utab-pi', 'the first page');
     if (phone) check(q('#utilMenuToggle').getAttribute('aria-expanded') === 'true' && shown('#utab-price-min'), 'the list is open on a phone');
     check(all('#utilNav [data-rail="ind"] button:disabled').map((b) => b.textContent.trim()).join() === '생산준비 중,리액션준비 중', 'still to come');
-    for (const [k, h] of [['re', '#reH'], ['ore', '#orH'], ['haul', '#upage-haul h2'], ['gank', '#upage-gank h2'], ['pi', '#piH']]) {
+    for (const [k, h] of [['re', '#reH'], ['ore', '#orH'], ['pi', '#piH']]) {
       step = 'industry ' + k; q('#utab-' + k).click(); await until(() => at('ind', '', k) && heading(h), 'the page'); check(on() === 'utab-' + k, 'the menu says ' + on());
     }
     for (const k of ['min', 'ice', 'moon', 'fuel', 'gas', 'pi']) {
@@ -83,8 +83,8 @@ function parentPage() {
     await go('mkt'); await until(() => at('mkt', '', 'b:heat'), 'the market itself, not the list of Industry'); check(shown('#mnav') || phone, 'its menu');
 
     // tools: the first page, then every entry
-    await go('util'); check(at('util', '', '') && all('#utilHome [data-home]').filter((b) => b.getClientRects().length).length === 7, 'the first page');
-    for (const k of ['opi', 'dscan', 'pvp', 'act', 'field', 'priv', 'lic']) {
+    await go('util'); check(at('util', '', '') && all('#utilHome [data-home]').filter((b) => b.getClientRects().length).length === 9, 'the first page');
+    for (const k of ['opi', 'dscan', 'pvp', 'act', 'lp', 'gank', 'haul', 'field', 'priv', 'lic']) {
       step = 'tools ' + k; check(!q('#utab-' + k).disabled, 'disabled'); q('#utab-' + k).click();
       await until(() => at('util', '', k) && shown('#upage-' + k) && q('#upage-' + k).textContent.trim().length > 5, 'the page'); check(on() === 'utab-' + k, 'the menu says ' + on());
     }
@@ -101,7 +101,7 @@ function parentPage() {
 
     // old links
     for (const [hash, t, s, p] of [['#util', 'util', '', ''], ['#chain', 'map', 'chain'], ['#mkt', 'mkt', '', 'b:heat'], ['#mkt=34', 'mkt', '', 'i:34'], ['#utab-ap', 'mkt', '', 'b:ap'], ['#utab-pi', 'ind', '', 'pi'],
-      ['#utab-haul', 'ind', '', 'haul'], ['#utab-gank', 'ind', '', 'gank'], ['#utab-priv', 'util', '', 'priv'], ['#utab-lic', 'util', '', 'lic'], ['#utab-dscan', 'util', '', 'dscan'], ['#utab-opi', 'util', '', 'opi'], ['#utab-pvp', 'util', '', 'pvp'], ['#utab-act', 'util', '', 'act'],
+      ['#utab-haul', 'util', '', 'haul'], ['#utab-gank', 'util', '', 'gank'], ['#utab-priv', 'util', '', 'priv'], ['#utab-lic', 'util', '', 'lic'], ['#utab-dscan', 'util', '', 'dscan'], ['#utab-opi', 'util', '', 'opi'], ['#utab-pvp', 'util', '', 'pvp'], ['#utab-act', 'util', '', 'act'],
       ['#utab-field', 'util', '', 'field'], ['#utab-field-abyss', 'util', '', 'field'], ['#utab-wh', 'map', 'wh', 'wh'], ['#utab-wh-fx', 'map', 'wh', 'wh'], ['#tool-jump', 'map', 'map'], ['#sys=30000142', 'map', 'map']]) {
       await load(hash); await wait(t, s, p);
       if (hash === '#utab-wh-fx') check(on() === 'utab-wh-fx', 'the table of effects');

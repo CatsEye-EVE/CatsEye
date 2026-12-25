@@ -18,7 +18,7 @@ const COLOUR = { move: 'data', who: 'bad-text', trade: 'amber', know: 'thera', m
 test('every group of the menu has a colour of its kind', () => {
   const rail = util.slice(util.indexOf('var RAIL = {'), util.indexOf('var KIND = {')), kind = /var KIND = \{([^}]+)\}/.exec(util)[1];
   const heads = [...rail.matchAll(/\['((?:ind|util)\.[\w.]+)', \[/g)].map((m) => m[1]);
-  assert.ok(heads.length >= 7, String(heads));
+  assert.ok(heads.length >= 6, String(heads));
   for (const h of heads) {
     const k = (new RegExp("'" + h.replace(/\./g, '\\.') + "': '(\\w+)'").exec(kind) || [])[1];
     assert.ok(k, h + ' has no colour: add it to KIND in app/util.js');

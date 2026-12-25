@@ -26,6 +26,7 @@ on:
       - 'tools/build_reproc.py'
       - 'tools/build_npc.py'
       - 'tools/build_lp.py'
+      - 'tools/build_lprank.py'
       - 'tools/killers.py'
       - 'tools/build_groups.js'
       - 'tools/coal_verite.py'
@@ -173,11 +174,11 @@ jobs:
         uses: actions/cache@v6
         with:
           path: lp
-          key: lp-${{ steps.sde.outputs.build }}
+          key: lp2-${{ steps.sde.outputs.build }}
       - name: LP stores (the committed copy stays when it fails)
         run: |
           mkdir -p lp
-          test -s lp/lpstore.js || python3 tools/build_lp.py --sde sde.zip --out lp/lpstore.js || { rm -f lp/lpstore.js; echo "LP stores kept from the repository"; }
+          test -s lp/lpstore.js || python3 tools/build_lp.py --sde sde.zip --out lp/lpstore.js --offers lp/offers.json || { rm -f lp/lpstore.js lp/offers.json; echo "LP stores kept from the repository"; }
           test ! -s lp/lpstore.js || cp lp/lpstore.js data/lpstore.js
       # This job reads the repository only: it runs packages and takes in data from outside. The coalition list goes to
       # the small job "coalitions" below, which alone may write.
@@ -187,6 +188,8 @@ jobs:
         run: git diff --quiet -- data/coalitions.json || echo "list=$(gzip -9nc data/coalitions.json | base64 -w0)" >> "$GITHUB_OUTPUT"
       - name: Market heatmap (EVE Ref daily history; the committed copy stays when it fails)
         run: python3 tools/build_heat.py --cache mh || echo "heatmap kept from the repository"
+      - name: Trades behind the LP ranking (the same daily history; the committed copy stays when it fails)
+        run: test -s lp/offers.json && python3 tools/build_lprank.py --offers lp/offers.json --cache mh || echo "LP ranking data kept from the repository"
       - name: Sector activity (public killmail archive, starting from the counts that are live; kept when it fails)
         run: python3 tools/build_activity.py || echo "sector activity kept from the repository"
       - name: Notices and banners from the notice repository (the committed copy stays when it fails)
@@ -268,7 +271,7 @@ jobs:
           # tags for scripts loaded on demand (system info, market items, the 3D fight replay, the UI text of each
           # language, the admin panel)
           lazy = {k: v for k, v in tag.items() if (k.startswith('data/') and k.endswith('.js'))
-                  or k in ('app/pvp3d.js', 'app/admin.js', 'app/opintel.js', 'app/opmbx.js', 'app/opgroup.js', 'app/opcorp.js', 'app/opknown.js', 'app/optell.js', 'app/admin-reports.js', 'app/sync.js', 'app/syncwin.js', 'app/opshare.js', 'app/oprisk.js', 'app/opcombat.js', 'app/opinsight.js', 'app/opplace.js', 'app/opfit.js', 'app/activity.js', 'app/activity.css', 'app/oplocal.js', 'app/shot.js') or re.fullmatch(r'app/i18n-[a-z]{2}\.js', k)}
+                  or k in ('app/pvp3d.js', 'app/lprank.js', 'app/admin.js', 'app/opintel.js', 'app/opmbx.js', 'app/opgroup.js', 'app/opcorp.js', 'app/opknown.js', 'app/optell.js', 'app/admin-reports.js', 'app/sync.js', 'app/syncwin.js', 'app/opshare.js', 'app/oprisk.js', 'app/opcombat.js', 'app/opinsight.js', 'app/opplace.js', 'app/opfit.js', 'app/activity.js', 'app/activity.css', 'app/oplocal.js', 'app/shot.js') or re.fullmatch(r'app/i18n-[a-z]{2}\.js', k)}
           page = page.replace('<!-- head -->', '<!-- head -->\n<script>window.WC_HASH = ' + json.dumps(lazy, separators=(',', ':')) + ';</script>', 1)
           page = csp(page)
           for name in ('map.html', 'index.html'):

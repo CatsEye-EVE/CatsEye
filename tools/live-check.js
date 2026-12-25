@@ -124,6 +124,14 @@ const checks = [
     need(iv < 14, 'intraday list is ' + iv.toFixed(1) + ' hours old');
     return 'days to ' + d.date + ', prices ' + h.toFixed(1) + ' h old';
   } },
+  { name: 'LP ranking on the site', run: async () => {
+    const r = await get(SITE + 'data/lprank.json'), d = r.body;
+    need(r.status === 200 && d && Array.isArray(d.o) && Array.isArray(d.s) && d.h, 'no ranking data (HTTP ' + r.status + ')');
+    const age = (Date.now() - Date.parse(d.day + 'T00:00:00Z')) / DAY, n = Object.keys(d.h.jita || {}).length;
+    need(d.s.length >= 40 && d.o.length >= 1000 && n >= 500, d.s.length + ' stores, ' + d.o.length + ' offers, ' + n + ' items at Jita');
+    need(age < 5, 'newest trades ' + d.day + ' are ' + age.toFixed(1) + ' days old');
+    return 'trades to ' + d.day + ', ' + d.s.length + ' stores';
+  } },
   { name: 'Group files on the site', run: async () => {   // analysis of a corporation or alliance, and the region detail
     const r = await get(SITE + 'grp/index.json'), g = await get(SITE + 'grp/regions.json'), d = r.body, v = g.body;
     need(r.status === 200 && d && d.a && d.c, 'no list of groups (HTTP ' + r.status + ')');

@@ -2037,3 +2037,22 @@ Owner, 16:18 Korean time, with a picture of the owner window: "이거 왜 마지
 - **Not tried: a real EVE login.** Whether CCP grants the scope shows only after signing in, and the web login returns only to the live address. If the switch did not hold, EVE's page answers `invalid_scope` and the button does nothing else. The other permissions are unaffected.
 - Two older browser tests failed now and then on a busy machine, with 5.14.0 too: `four-tabs-browser` measured the ? menu while it still faded out, `banner-secs-browser` waited for a file by the virtual clock. Both corrected; the app is as it was.
 - Live since 2026-12-25 13:14 UTC: web and 14 files of the release; every run on main succeeded. Opened on the live site in Chromium with a made-up login (ko 1280, en 390 px): the scope is asked for, the login returns to the LP page, points, stores and prices are there. A real login is still to be tried by the owner.
+
+### 2026-12-25 — Claude — LP ranking, trusted prices, calculators together in Tools
+- Owner: "LP계산기 저거 LP 어떤거 미션도는게 수익이 좋은지 판단ㄴ할수있게 LP랭킹을 만들어주면ㄴ어떨까", "퍽치기 위험도 계산기도 LP계산기 밑에 계산기 탭으로 보내줘", "운송보고서도 운송계산기 라는 이름으로 마찬가지로 도구로 가자", and "LP스토어는 신뢰도가 핵심이야 물량이 없는거나 바이/셀 오더 가격이 막 터무니없이 이상한걸 지표로삼으면안돼".
+- **Not released**: no version step and no patch note yet. It goes out with the next release, which needs both.
+- **LP ranking** (`app/lprank.js`, loaded with its first visit; second view of the LP page, `lpCfg.view`, `lpCfg.rank`): the same amount of LP is spent at every store on what leaves the most. Filters: LP, agent level, division, security, hub, side, blueprints. Rows with the same result are one row.
+- **What counts as proof** (rules at the top of `app/lprank.js`, `TRUST` in `app/lpstore.js`), for the ranking and for the store page's advice alike:
+  - sold on 20 of the last 28 days and 3 times a day; a price counts at no more than the median of those days' averages, on both sides. Measured on 2026-12-25 in Jita: sell quotes of items with 3 to 10 trades a day stand up to 68 times above it;
+  - at most a fifth of a week's trade per item, and only as many as the buy orders take (order books of every row shown);
+  - what an offer asks for has to be in stock and counts at half its usual price or more; under 10% margin is left out.
+  - The store page hides the others unless "show rarely traded" is on, and never advises one.
+- **CONCORD's corporations are not in the ranking by agents** (`NO_MISSIONS`, `app/map.js`). CCP's data still has their agents, but the notes of patch 18.09 (2020-09-17) say "Disabled missions from some agents, which should have been disabled the whole time", and players named the DED and CONCORD ones (forum thread 267749). Not checked in the game. With them, DED came out first at 9,112 ISK a point. With "every store" they are listed as having no mission agents. The agent finder on the map still lists these agents.
+- LP per mission is in no data of CCP's: the page says so and weighs nothing with it.
+- Data: `data/lprank.json` by `tools/build_lprank.py`, from the offers `tools/build_lp.py --offers` keeps and EVE Ref's daily history (same files as the heatmap). New step in `pages.yml`, cache key `lp2-`. Only corporations of `data/lpstore.js`: Paragon's prices are EverMarks. `tools/live-check.js` checks the file on the site.
+- **Menu**: gank calculator and hauling report stand under the LP page in Tools > Calculators; the report is now called 운송 계산기 / Hauling calculator in seven languages. Old links work. `ind.haul` is gone. Guides, READMEs, About follow.
+- Fixed on the way: opening a store from the ranking kept the offers of the store before.
+- Tests: new `lprank.test.js`; `lpstore`, `four-tabs`, `accent-colors`, `links-browser`, `four-tabs-browser`, `appraisal-browser` adapted. Whole suite passed, 2 skipped. Live prices of 2026-12-25: six filter settings, two stores, Korean at 1440 and 390 px, de/ru/fr/es/ja at 360 px. Both data steps run with CCP's current static data.
+- Not tried: a real EVE login, Safari, a real phone, the installed app, the site build on GitHub itself.
+- Pictures in the guides, on About and in the READMEs still show the old menus: `tools/shots/take.js`.
+- Candidates given to the owner, nothing built: manufacturing profit (`#prod` is reserved in Industry), hub-wide station trading margins, mining ISK per hour, skill injector profit.

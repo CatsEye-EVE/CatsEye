@@ -21,16 +21,16 @@ test('four tabs, and a switch between the map, the chain and the wormhole tables
 });
 
 test('every tool page is in a menu, under the tab it belongs to', () => {
-  assert.deepEqual(entries('ind'), ['#prod', '#react', 'pi', 're', 'ore', 'haul', 'gank', '=min', '=ice', '=moon', '=fuel', '=gas', '=pi']);
-  assert.deepEqual(entries('util'), ['opi', 'dscan', 'pvp', 'act', 'lp', '^guide', 'field', 'priv', 'lic', '^about']);
+  assert.deepEqual(entries('ind'), ['#prod', '#react', 'pi', 're', 'ore', '=min', '=ice', '=moon', '=fuel', '=gas', '=pi']);
+  assert.deepEqual(entries('util'), ['opi', 'dscan', 'pvp', 'act', 'lp', 'gank', 'haul', '^guide', 'field', 'priv', 'lic', '^about']);
   const menus = [...entries('ind'), ...entries('util'), 'wh'];
   assert.deepEqual([...PAGES].filter((p) => !menus.includes(p)), [], 'a page without a way in');
   // what 5.10.0 had in its utility menu, and the appraisal, which moved to the market
   for (const p of ['dscan', 'opi', 'gank', 'pvp', 'wh', 'pi', 'haul', 'act', 'field']) assert.ok(menus.includes(p), p);
   assert.match(mkt, /nb\('ap', /);
   const tabOf = new Function('RAIL', 'page', /function tabOf\(p\) \{[\s\S]*?\n  \}/.exec(util)[0] + '; return tabOf;')(RAIL, '');
-  assert.deepEqual(['pi', 're', 'ore', 'haul', 'gank'].map(tabOf), ['ind', 'ind', 'ind', 'ind', 'ind']);
-  assert.deepEqual(['opi', 'dscan', 'pvp', 'act', 'lp', 'field', 'priv', 'lic', '', undefined].map(tabOf), Array(10).fill('util'));
+  assert.deepEqual(['pi', 're', 'ore'].map(tabOf), ['ind', 'ind', 'ind']);
+  assert.deepEqual(['opi', 'dscan', 'pvp', 'act', 'lp', 'gank', 'haul', 'field', 'priv', 'lic', '', undefined].map(tabOf), Array(12).fill('util'));
   assert.equal(tabOf('wh'), 'map');
   assert.deepEqual([...WH], ['st', 'list', 'sites', 'fx', 'jump']);
 });

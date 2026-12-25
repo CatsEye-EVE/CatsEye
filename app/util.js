@@ -1,5 +1,5 @@
 /* The tool pages of the Tools and Industry tabs, and the wormhole tables of the Map tab: combined D-scan/local intel, fight
-   analysis, the gank check (app/gank.js), the hauling report (app/haul-report.js), PI (app/pi.js), reprocessing and compressed
+   analysis, the gank check (app/gank.js), the hauling calculator (app/haul-report.js), PI (app/pi.js), reprocessing and compressed
    ore (app/refine.js), the appraisal of the Market tab (app/appraisal.js), the wormhole reference (app/whref.js), and the
    privacy and licence pages (app/legal.js). One section draws them all;
    the menu at its left shows the part that belongs to the top tab (app/map.js syncTabs).
@@ -29,11 +29,11 @@
   // The left menu by top tab (owner, 2026-12-25): [heading, entries]. '#' is still to come, '=' a price list of the market
   // (app/mktview.js QUICK), '^' a page beside the app (the guide, About).
   var RAIL = {
-    ind: [['ind.make', ['#prod', '#react', 'pi']], ['ind.mat', ['re', 'ore']], ['ind.haul', ['haul', 'gank']], ['ind.price', ['=min', '=ice', '=moon', '=fuel', '=gas', '=pi']]],
-    util: [['util.home.who', ['opi', 'dscan', 'pvp', 'act']], ['util.home.calc', ['lp']], ['util.home.know', ['^guide', 'field', 'priv', 'lic', '^about']]]
+    ind: [['ind.make', ['#prod', '#react', 'pi']], ['ind.mat', ['re', 'ore']], ['ind.price', ['=min', '=ice', '=moon', '=fuel', '=gas', '=pi']]],
+    util: [['util.home.who', ['opi', 'dscan', 'pvp', 'act']], ['util.home.calc', ['lp', 'gank', 'haul']], ['util.home.know', ['^guide', 'field', 'priv', 'lic', '^about']]]
   };
   // The colour of a group by its heading (.g-* in map.css): make things, trade and prices, travel, intel and fights, reference.
-  var KIND = { 'ind.make': 'make', 'ind.mat': 'make', 'ind.price': 'trade', 'ind.haul': 'move', 'util.home.who': 'who', 'util.home.calc': 'trade', 'util.home.know': 'know' };
+  var KIND = { 'ind.make': 'make', 'ind.mat': 'make', 'ind.price': 'trade', 'util.home.who': 'who', 'util.home.calc': 'trade', 'util.home.know': 'know' };
   function kindOf(p) {
     var k = p === 'wh' ? 'know' : '';
     Object.keys(RAIL).forEach(function (tab) { RAIL[tab].forEach(function (g) { if (p && g[1].indexOf(p) >= 0) k = KIND[g[0]]; }); });
@@ -922,7 +922,7 @@
   function openText(text, kind) { go('dscan'); $('dsIn').value = text; readIntel(false, kind === 'list' ? 'lc' : 'ds'); }
 
   // ---------- the first page of the tab: the tools by what somebody wants to do ----------
-  var HOME = [['who', ['opi', 'dscan', 'pvp']], ['calc', ['lp']], ['know', ['^guide', 'field', 'priv', 'lic', '^about']]];
+  var HOME = [['who', ['opi', 'dscan', 'pvp']], ['calc', ['lp', 'gank', 'haul']], ['know', ['^guide', 'field', 'priv', 'lic', '^about']]];
   function drawHome() {
     var t = api.t;
     $('utilHome').innerHTML = HOME.map(function (g) {

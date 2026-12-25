@@ -57,7 +57,7 @@ La carte, les itinéraires, les prix publics et les calculateurs sont accessible
 - **[Bénéfice PI](https://catseye-eve.github.io/CatsEye/#utab-pi)** : ce que rapporte chaque produit par jour, jusqu’à ses matériaux. Ajoutez des systèmes et seul ce que leurs planètes permettent reste affiché.
 - **[Retraitement](https://catseye-eve.github.io/CatsEye/#utab-re) et [minerai compressé](https://catseye-eve.github.io/CatsEye/#utab-ore)** : vendre ou retraiter, objet par objet, et le minerai compressé le moins cher pour vos minéraux. Les prix des matériaux sont dans le même onglet.
 - **[Calculateur de PL](https://catseye-eve.github.io/CatsEye/#utab-lp)** : quelle offre du magasin de PL d’une corporation laisse le plus d’ISK par PL aux prix du jour, une fois déduits les ISK, les objets et les matériaux des plans. Avec votre connexion, il peut aussi lire vos PL.
-- **[Rapport de transport](https://catseye-eve.github.io/CatsEye/guide-fr.html#trip)** : trois itinéraires pour votre fit et votre cargaison, avec le danger, le nombre de voyages et le profit par saut. Le [calculateur de risque de gank](https://catseye-eve.github.io/CatsEye/#utab-gank) note votre vaisseau de « Incitation minime » à « Proie juteuse ».
+- **[Calculateur de transport](https://catseye-eve.github.io/CatsEye/guide-fr.html#trip)** : trois itinéraires pour votre fit et votre cargaison, avec le danger, le nombre de voyages et le profit par saut. Le [calculateur de risque de gank](https://catseye-eve.github.io/CatsEye/#utab-gank) note votre vaisseau de « Incitation minime » à « Proie juteuse ».
 
 ### Trous de ver
 
@@ -75,7 +75,7 @@ La carte, les itinéraires, les prix publics et les calculateurs sont accessible
 
 <p><img src="assets/guide/whsites-fr.webp" width="400" alt="Sites dormeurs dans la référence des trous de ver"> <img src="assets/guide/gank-fr.webp" width="400" alt="Le calculateur de risque de gank note un transporteur comme proie juteuse"></p>
 
-<p><img src="assets/guide/ap-fr.webp" width="400" alt="Estimation d’objets dans cinq hubs"> <img src="assets/guide/trip-fr.webp" width="400" alt="Rapport de transport comparant trois routes"></p>
+<p><img src="assets/guide/ap-fr.webp" width="400" alt="Estimation d’objets dans cinq hubs"> <img src="assets/guide/trip-fr.webp" width="400" alt="Calculateur de transport comparant trois routes"></p>
 
 <p><img src="assets/guide/pi-fr.webp" width="400" alt="Ce que rapporte chaque produit PI par jour"> <img src="assets/guide/re-fr.webp" width="400" alt="Vendre ou retraiter, comparé objet par objet"></p>
 

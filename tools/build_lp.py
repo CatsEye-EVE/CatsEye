@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Loyalty point stores for the LP page and for the links of an item: data/lpstore.js.
 
-    python3 tools/build_lp.py --sde SDE.zip [--out data/lpstore.js]
+    python3 tools/build_lp.py --sde SDE.zip [--out data/lpstore.js] [--offers offers.json]
 
 From CCP's static data (JSONL zip), data/items.js, data/reproc.js and one ESI read per NPC corporation (about 280, half a minute):
 WC_LP {v, sde, at: unix seconds,
@@ -12,7 +12,8 @@ WC_LP {v, sde, at: unix seconds,
   bp: {blueprint typeId: [product typeId, units per run, material, quantity, ...]}   blueprints the stores hand out,
   re: [market group ids]   groups of which every item can be reprocessed,
   ore: [typeIds]   what comes out of compressed ore}
-Offers and their prices are not kept: the page reads the store it shows from ESI.
+Offers and their prices are not kept: the page reads the store it shows from ESI. --offers keeps the ESI rows for
+tools/build_lprank.py, which makes the ranking's data from them.
 """
 import argparse
 import concurrent.futures as cf
@@ -97,6 +98,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--sde', required=True)
     ap.add_argument('--out', default=str(ROOT / 'data' / 'lpstore.js'))
+    ap.add_argument('--offers')
     a = ap.parse_args()
     offers = stores()
     if len(offers) < MIN_STORES:
@@ -104,6 +106,8 @@ def main():
     with zipfile.ZipFile(a.sde) as zf:
         sde = jl(zf, '_sde.jsonl')[0]
         d = build(zf, offers)
+    if a.offers:
+        pathlib.Path(a.offers).write_text(json.dumps(offers), encoding='utf-8')
     head = {'v': 1, 'sde': str(sde.get('releaseDate') or sde.get('buildNumber') or '')[:10], 'at': int(time.time())}
     pathlib.Path(a.out).write_text('window.WC_LP=' + json.dumps({**head, **d}, ensure_ascii=False, separators=(',', ':')) + ';\n', encoding='utf-8')
     print('%d corporations, %d stores, %d blueprints, %d groups to reprocess, %d ore products' % (len(d['co']), len(d['g']), len(d['bp']), len(d['re']), len(d['ore'])))

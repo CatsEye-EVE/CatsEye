@@ -3394,9 +3394,28 @@ html.cw-root, .cw-body { height: auto; min-height: 100%; overflow: auto; backgro
 .lps-q { width: min(100%, 360px); height: 30px; box-sizing: border-box; padding: 4px 8px; color: var(--text); background: var(--sunk); border: 1px solid var(--line2); border-radius: var(--radius); font: inherit; }
 #lpsFind:empty { display: none; }
 @container (min-width: 720px) { .util-page[data-page="lp"] { max-width: 1120px; } }
-#lpsOut { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
-#lpsOut > * { margin: 0; min-width: 0; }
-#lpsOut > .link, #lpsOut > .mbtn { align-self: flex-start; }
+#lpsOut, #lprOut, #lpsStore, #lpsRank { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+#lpsStore[hidden], #lpsRank[hidden] { display: none; }
+#lpsOut > *, #lprOut > * { margin: 0; min-width: 0; }
+:is(#lpsOut, #lprOut, #lpsRank) > :is(.link, .mbtn) { align-self: flex-start; }
+.lps-view button { padding: 5px 14px; font-weight: 600; }
+/* the ranking of the corporations (app/lprank.js) */
+@container (min-width: 720px) { .lps .pi-set.lpr-top { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@container (min-width: 1000px) { .lps .pi-set.lpr-top { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+.lpr-t .lpr-n { color: var(--ink); overflow-wrap: anywhere; }
+.lpr-t td.cname { white-space: normal; }
+.lpr-t .lpr-top { max-width: 340px; white-space: normal; }
+.lpr-t .lpr-top small { display: block; color: var(--muted); font-size: calc(11px * var(--fz)); }
+.lpr-co { list-style: none; margin: 10px 0 0; padding: 0; max-width: 620px; }
+.lpr-co li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; padding: 6px 0; border-top: 1px solid var(--line-soft); font-size: calc(12.5px * var(--fz)); }
+.lpr-co small { color: var(--muted); }
+.lpr-b { display: flex; flex-wrap: wrap; gap: 6px; }
+.lpr-how ul { margin: 6px 0 0; padding-left: 18px; color: var(--muted); font-size: calc(12.5px * var(--fz)); line-height: 1.5; }
+@container (max-width: 647px) {
+  .lpr-t.mc td.lpr-top { flex: 1 1 100%; order: 11; max-width: none; }
+  .lpr-t.mc td.lpr-top[data-l]::before { display: block; }
+  .lpr-t.mc .rf-x { white-space: normal; }
+}
 .lps-t .lps-per b { color: var(--good); font-size: calc(14px * var(--fz)); }
 .lps-t .lps-per.down b { color: var(--bad-text); }
 .lps-t td.cnum small { color: var(--muted); font-weight: 400; }

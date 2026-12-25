@@ -40,10 +40,13 @@ test('rows without a value come last in both directions, equal ones keep one ord
   assert.ok(S.thin(0, 1) && S.thin(4, 10) && !S.thin(5, 10) && !S.thin(null, 10), 'unknown volume hides nothing');
 });
 test('saved settings that make no sense are dropped', () => {
-  const hubs = ['jita', 'amarr'];
-  assert.deepEqual(S.readCfg(null, hubs), { co: S.FIRST, hub: 'jita', side: 'buy', kind: '', thin: false, have: {} });
+  const hubs = ['jita', 'amarr'], rank = { lp: 100000, lv: 4, dv: 0, sec: 'hi', bp: false };
+  assert.deepEqual(S.readCfg(null, hubs), { co: S.FIRST, hub: 'jita', side: 'buy', kind: '', thin: false, have: {}, view: 'store', rank });
   assert.deepEqual(S.readCfg({ co: 1000035, hub: 'amarr', side: 'sell', kind: 'bp', thin: true, have: { 1000035: 500, x: 1, 1000036: -4, 1000037: 1.5, 1000038: 1e12 } }, hubs),
-    { co: 1000035, hub: 'amarr', side: 'sell', kind: 'bp', thin: true, have: { 1000035: 500 } });
+    { co: 1000035, hub: 'amarr', side: 'sell', kind: 'bp', thin: true, have: { 1000035: 500 }, view: 'store', rank });
+  const own = { lp: 5000, lv: 0, dv: 2, sec: 'null', bp: true };
+  assert.deepEqual(S.readCfg({ view: 'rank', rank: own }, hubs).rank, own); assert.equal(S.readCfg({ view: 'rank' }, hubs).view, 'rank');
+  assert.deepEqual(S.readCfg({ view: 'x', rank: { lp: 999, lv: 6, dv: 3, sec: 'x', bp: 1 } }, hubs).rank, rank); assert.deepEqual(S.readCfg({ rank: { lp: 1e9, lv: '4' } }, hubs).rank, rank);
   assert.equal(S.readCfg({ co: '"><b>', hub: 'x', side: 1, kind: 7, thin: 'yes' }, hubs).co, S.FIRST);
 });
 

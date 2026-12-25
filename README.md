@@ -76,7 +76,7 @@ Use the map, routes, public prices and calculators without logging in. Personal 
 
 <p><img src="assets/guide/whsites-en.webp" width="400" alt="Sleeper sites in the wormhole reference"> <img src="assets/guide/gank-en.webp" width="400" alt="Gank risk calculator rating a hauler as Juicy prey"></p>
 
-<p><img src="assets/guide/ap-en.webp" width="400" alt="Item appraisal in five trade hubs"> <img src="assets/guide/trip-en.webp" width="400" alt="Hauling report comparing three routes"></p>
+<p><img src="assets/guide/ap-en.webp" width="400" alt="Item appraisal in five trade hubs"> <img src="assets/guide/trip-en.webp" width="400" alt="Hauling calculator comparing three routes"></p>
 
 <p><img src="assets/guide/pi-en.webp" width="400" alt="What each PI product earns a day"> <img src="assets/guide/re-en.webp" width="400" alt="Selling compared with reprocessing, item by item"></p>
 

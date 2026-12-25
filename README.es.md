@@ -57,7 +57,7 @@ El mapa, las rutas, los precios públicos y las calculadoras se pueden usar sin 
 - **[Beneficio de PI](https://catseye-eve.github.io/CatsEye/#utab-pi)**: lo que rinde cada producto al día, hasta sus materiales. Añade sistemas y solo verás lo que dan sus planetas.
 - **[Reprocesado](https://catseye-eve.github.io/CatsEye/#utab-re) y [mineral comprimido](https://catseye-eve.github.io/CatsEye/#utab-ore)**: vender o reprocesar, objeto por objeto, y el mineral comprimido más barato para lo que necesitas. Los precios de materiales están en la misma pestaña.
 - **[Calculadora de PL](https://catseye-eve.github.io/CatsEye/#utab-lp)**: qué oferta de la tienda de PL de una corporación deja más ISK por PL a precios de hoy, ya descontados los ISK, los objetos y los materiales de los planos. Con tu inicio de sesión también puede leer los PL que tienes.
-- **[Informe de transporte](https://catseye-eve.github.io/CatsEye/guide-es.html#trip)**: tres rutas para tu ajuste y tu carga, con el peligro, el número de viajes y el beneficio por salto. La [calculadora de riesgo de gankeo](https://catseye-eve.github.io/CatsEye/#utab-gank) valora tu nave de «Incentivo mínimo» a «Presa jugosa».
+- **[Calculadora de transporte](https://catseye-eve.github.io/CatsEye/guide-es.html#trip)**: tres rutas para tu ajuste y tu carga, con el peligro, el número de viajes y el beneficio por salto. La [calculadora de riesgo de gankeo](https://catseye-eve.github.io/CatsEye/#utab-gank) valora tu nave de «Incentivo mínimo» a «Presa jugosa».
 
 ### Agujeros de gusano
 
@@ -75,7 +75,7 @@ El mapa, las rutas, los precios públicos y las calculadoras se pueden usar sin 
 
 <p><img src="assets/guide/whsites-es.webp" width="400" alt="Sitios de durmientes en la referencia de agujeros de gusano"> <img src="assets/guide/gank-es.webp" width="400" alt="La calculadora de riesgo de gankeo valora un transporte como presa jugosa"></p>
 
-<p><img src="assets/guide/ap-es.webp" width="400" alt="Tasación de objetos en cinco centros comerciales"> <img src="assets/guide/trip-es.webp" width="400" alt="Informe de transporte que compara tres rutas"></p>
+<p><img src="assets/guide/ap-es.webp" width="400" alt="Tasación de objetos en cinco centros comerciales"> <img src="assets/guide/trip-es.webp" width="400" alt="Calculadora de transporte que compara tres rutas"></p>
 
 <p><img src="assets/guide/pi-es.webp" width="400" alt="Lo que rinde cada producto de PI al día"> <img src="assets/guide/re-es.webp" width="400" alt="Vender o reprocesar, comparado objeto por objeto"></p>
 

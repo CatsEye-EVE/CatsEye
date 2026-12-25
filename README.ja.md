@@ -57,7 +57,7 @@ Cat's Eye は EVE Online の無料マップ兼ルートプランナーです。�
 - **[PI収益計算](https://catseye-eve.github.io/CatsEye/#utab-pi)**: 品目ごとの1日の収益を材料まで開いて計算します。星系を入れると、そこの惑星で作れるものだけを表示します。
 - **[再処理](https://catseye-eve.github.io/CatsEye/#utab-re)と[圧縮鉱石で購入](https://catseye-eve.github.io/CatsEye/#utab-ore)**: そのまま売るか再処理するかを品目ごとに比べ、必要な鉱物を一番安い圧縮鉱石で揃えます。素材の相場も同じタブにあります。
 - **[LP換算機](https://catseye-eve.github.io/CatsEye/#utab-lp)**: NPCコーポのLPストアで何に交換すると1 LPあたりのISKが一番多く残るかを今の価格で表示します。必要なISK、アイテム、ブループリントの材料費は差し引き済みです。ログインすれば所持LPをゲームから読み込めます。
-- **[輸送レポート](https://catseye-eve.github.io/CatsEye/guide-ja.html#trip)**: フィットと積荷から、3つのルートの危険度、往復回数、ジャンプあたり利益を比べます。[ガンク危険度計算機](https://catseye-eve.github.io/CatsEye/#utab-gank)は自分の艦が狙われるかを「利益動機は最小」から「おいしい獲物」まで判定します。
+- **[輸送計算機](https://catseye-eve.github.io/CatsEye/guide-ja.html#trip)**: フィットと積荷から、3つのルートの危険度、往復回数、ジャンプあたり利益を比べます。[ガンク危険度計算機](https://catseye-eve.github.io/CatsEye/#utab-gank)は自分の艦が狙われるかを「利益動機は最小」から「おいしい獲物」まで判定します。
 
 ### ワームホール
 
@@ -75,7 +75,7 @@ Cat's Eye は EVE Online の無料マップ兼ルートプランナーです。�
 
 <p><img src="assets/guide/whsites-ja.webp" width="400" alt="ワームホール参考表のスリーパーサイト"> <img src="assets/guide/gank-ja.webp" width="400" alt="輸送艦を「おいしい獲物」と判定したガンク危険度計算機"></p>
 
-<p><img src="assets/guide/ap-ja.webp" width="400" alt="5大ハブでのアイテム査定"> <img src="assets/guide/trip-ja.webp" width="400" alt="3つのルートを比べる輸送レポート"></p>
+<p><img src="assets/guide/ap-ja.webp" width="400" alt="5大ハブでのアイテム査定"> <img src="assets/guide/trip-ja.webp" width="400" alt="3つのルートを比べる輸送計算機"></p>
 
 <p><img src="assets/guide/pi-ja.webp" width="400" alt="PI品目ごとの1日の収益"> <img src="assets/guide/re-ja.webp" width="400" alt="そのまま売る場合と再処理の比較"></p>
 

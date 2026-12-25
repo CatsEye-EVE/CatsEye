@@ -385,14 +385,15 @@
     }
     function chg(d) { var a = last[0] > day - d ? avgAt(d) : null; return a ? last[1] / a - 1 : null; }
     function volOver(n) { var s = 0; for (var k = h.length - 1; k >= 0 && h[k][0] > day - n; k--) s += h[k][4]; return s / n; }
-    var isk = 0, units = 0, days = 0, isk7 = 0, units7 = 0, lows = [], highs = [];
+    var isk = 0, units = 0, days = 0, isk7 = 0, units7 = 0, trades = 0, lows = [], highs = [], avgs = [];
     for (var k = h.length - 1; k >= 0 && h[k][0] > day - 30; k--) {
-      isk += h[k][1] * h[k][4]; units += h[k][4]; if (h[k][4] > 0) days++;
+      isk += h[k][1] * h[k][4]; units += h[k][4]; if (h[k][4] > 0) { days++; avgs.push(h[k][1]); trades += h[k][5] || 0; }
       if (h[k][0] > day - 7 && h[k][4] > 0) { isk7 += h[k][1] * h[k][4]; units7 += h[k][4]; lows.push(h[k][3]); highs.push(h[k][2]); }
     }
     return {
       day: day, last: last[0], idle: Math.max(0, top - last[0]), avg: last[1], chg7: chg(7), chg30: chg(30),
       vol7: volOver(7), vol30: volOver(30), avg30: units ? isk / units : null, days30: days,
+      mid30: median(avgs), trades30: trades / 30,   // the middle of the daily averages: one odd sale does not move it
       avg7: units7 ? isk7 / units7 : null, lo7: median(lows), hi7: median(highs),
       spark: h.filter(function (r) { return r[0] > day - 30; }).map(function (r) { return [r[0], r[1]]; })
     };

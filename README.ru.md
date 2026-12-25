@@ -57,7 +57,7 @@
 - **[Доход с ПИ](https://catseye-eve.github.io/CatsEye/#utab-pi)**: сколько приносит каждый продукт за сутки, вплоть до сырья. Укажите системы, и останется только то, что дают их планеты.
 - **[Переработка](https://catseye-eve.github.io/CatsEye/#utab-re) и [сжатая руда](https://catseye-eve.github.io/CatsEye/#utab-ore)**: продать или переработать, по каждому предмету, и самая дешёвая сжатая руда под нужные минералы. Цены материалов на той же вкладке.
 - **[Калькулятор LP](https://catseye-eve.github.io/CatsEye/#utab-lp)**: какой обмен в магазине LP корпорации приносит больше всего ISK за LP по текущим ценам; ISK, предметы и материалы для чертежей уже вычтены. После входа он может сам прочитать, сколько у вас LP.
-- **[Отчёт о перевозке](https://catseye-eve.github.io/CatsEye/guide-ru.html#trip)**: три маршрута для вашего фита и груза: риск, число рейсов и прибыль за прыжок. [Калькулятор риска ганка](https://catseye-eve.github.io/CatsEye/#utab-gank) оценивает корабль от «Минимальная выгода» до «Лакомая добыча».
+- **[Калькулятор перевозки](https://catseye-eve.github.io/CatsEye/guide-ru.html#trip)**: три маршрута для вашего фита и груза: риск, число рейсов и прибыль за прыжок. [Калькулятор риска ганка](https://catseye-eve.github.io/CatsEye/#utab-gank) оценивает корабль от «Минимальная выгода» до «Лакомая добыча».
 
 ### Червоточины
 
@@ -75,7 +75,7 @@
 
 <p><img src="assets/guide/whsites-ru.webp" width="400" alt="Сайты слиперов в справочнике по червоточинам"> <img src="assets/guide/gank-ru.webp" width="400" alt="Калькулятор риска ганка оценивает грузовик как лакомую добычу"></p>
 
-<p><img src="assets/guide/ap-ru.webp" width="400" alt="Оценка предметов в пяти хабах"> <img src="assets/guide/trip-ru.webp" width="400" alt="Отчёт о перевозке сравнивает три маршрута"></p>
+<p><img src="assets/guide/ap-ru.webp" width="400" alt="Оценка предметов в пяти хабах"> <img src="assets/guide/trip-ru.webp" width="400" alt="Калькулятор перевозки сравнивает три маршрута"></p>
 
 <p><img src="assets/guide/pi-ru.webp" width="400" alt="Доход каждого продукта ПИ за сутки"> <img src="assets/guide/re-ru.webp" width="400" alt="Продажа и переработка в сравнении по предметам"></p>
 

@@ -1,0 +1,291 @@
+/* Tools tab, LP exchange: which corporation's points bring the most ISK. Loaded by app/lpstore.js with the ranking's first visit.
+   Every store is weighed with the same amount of points, spent where they leave the most. What counts, and only that:
+   - an item that was really sold on TRUST.days of the last 28 days, TRUST.trades times a day (app/lpstore.js, data/lprank.json)
+   - at no more than the middle of those days' average prices: a quote above what is really paid is not worth more
+   - up to SHARE of one week's trade for each item, whichever offers it comes from, and into buy orders no more than they take
+   - whatever is bought for it (items the offer asks for, a blueprint's materials) has a record of trades too, is in stock, and
+     counts at half of its usual price at least
+   - an exchange that leaves less than MARGIN of the sale is within the noise of the prices, and is left out
+   Points the market takes no more of are worth nothing here, so a store with one good item does not win by it.
+   Offers and trades: data/lprank.json (tools/build_lprank.py). Prices: first the hub's summary, then the order books of
+   everything the rows on screen are made of, again until none of them is unread. Until then the list is not the answer yet.
+   How many points a mission gives is not in any data of CCP's; the page says what is known and weighs nothing with it.
+   window.WCLpRank in a page, module.exports in Node (the pure parts, for the tests). */
+(function (root) {
+  'use strict';
+  var node = typeof module !== 'undefined' && module.exports, S = node ? require('./lpstore.js') : root.WCLpStore;
+  var SHARE = 0.2, WEEK = 7, MARGIN = 0.1, STEPS = 20;
+  var ROWS = 15, CORPS = 6, ASK_MAX = 300, FRESH = 1800000;
+
+  // ---------- data/lprank.json ----------
+  // -> {day, h, stores: [{corps: [corporation], offers: [offer as ESI writes it]}]}
+  function unpack(D) {
+    var offers = D.o.map(function (o, i) {
+      var need = [];
+      for (var k = 4; k < o.length; k += 2) need.push({ type_id: o[k], quantity: o[k + 1] });
+      return { offer_id: i, type_id: o[0], quantity: o[1], lp_cost: o[2], isk_cost: o[3], ak_cost: 0, required_items: need };
+    });
+    return { day: D.day, h: D.h, stores: D.s.map(function (s) { var x = 0; return { corps: s[0], offers: s[1].map(function (d) { x += d; return offers[x]; }) }; }) };
+  }
+
+  // ---------- arithmetic ----------
+  // W, the market it is weighed with: {bp, tax, broker (shares), side, hist: {type: [units a day, trades a day, days, price]},
+  //   bids(type), asks(type): [{p, q, min}] best first, ask(type): price a sell order can stand at}
+  // n units after the first `used`, at price(p) each; null when the list is too short
+  function walk(list, used, n, price) {
+    var skip = used, left = n, isk = 0;
+    for (var k = 0; k < (list || []).length && left > 0; k++) {
+      var x = list[k], q = x.q;
+      if (x.min > used + n) continue;   // an order for more than there is to sell
+      if (skip >= q) { skip -= q; continue; }
+      q -= skip; skip = 0;
+      var take = Math.min(left, q);
+      isk += take * price(x.p); left -= take;
+    }
+    return left > 0 ? null : isk;
+  }
+  function most(h) { return Math.floor(h[0] * WEEK * SHARE); }   // units of an item that count
+  function sold(W, type, used, n) {
+    var h = W.hist[type];
+    if (!S.sure(h) || used + n > most(h)) return null;
+    if (W.side !== 'sell') return walk(W.bids(type), used, n, function (p) { return S.fair(p, h); });
+    var p = W.ask(type);
+    return p > 0 ? S.fair(p, h) * n : null;
+  }
+  function bought(W, type, used, n) {
+    var h = W.hist[type];
+    return h ? walk(W.asks(type), used, n, function (p) { return S.dear(p, h); }) : null;
+  }
+  // k exchanges of an offer on top of what is sold and bought already ({out: {type: units}, got: {type: units}}) -> {isk, k} or null
+  function gain(W, o, k, st) {
+    var g = S.gives(o, W.bp), gross = sold(W, g.type, st.out[g.type] || 0, g.n * k), cost = (o.isk_cost || 0) * k;
+    if (gross == null) return null;
+    var ok = S.needs(o, W.bp).every(function (x) { var c = bought(W, x.type, st.got[x.type] || 0, x.n * k); cost += c || 0; return c != null; });
+    var isk = gross * (1 - W.tax - (W.side === 'sell' ? W.broker : 0)) - cost;
+    return ok && isk >= gross * MARGIN ? { isk: isk, k: k } : null;
+  }
+  // the points spent step by step on whatever leaves the most for a point at that moment
+  // -> {isk, per (for each of all the points), left (points nothing takes), rows: [{o, type, bp, n, k, isk}], types: [every item a price was read for]}
+  function plan(W, offers, lp) {
+    var st = { out: {}, got: {} }, left = lp, all = 0, by = {}, types = {};
+    var list = offers.map(function (o) {
+      var g = S.gives(o, W.bp), h = W.hist[g.type], max = S.sure(h) ? Math.min(Math.floor(lp / o.lp_cost), Math.floor(most(h) / g.n)) : 0;
+      return { o: o, g: g, touch: [g.type].concat(S.needs(o, W.bp).map(function (x) { return x.type; })), step: Math.ceil(max / STEPS) || 0, v: undefined };
+    }).filter(function (c) { return c.step > 0; });
+    for (;;) {
+      var best = null;
+      list = list.filter(function (c) {
+        var k = Math.min(c.step, Math.floor(left / c.o.lp_cost));
+        if (k < 1) return false;
+        if (c.v === undefined || c.v.k > k) for (c.v = null; !c.v && k >= 1; k = k > 1 ? k >> 1 : 0) c.v = gain(W, c.o, k, st);
+        if (!c.v) return false;   // what one more exchange does not pay now, it does not pay later either
+        c.per = c.v.isk / (c.v.k * c.o.lp_cost);
+        if (!best || c.per > best.per) best = c;
+        return true;
+      });
+      if (!best) break;
+      var b = best, k = b.v.k, r = by[b.o.offer_id] = by[b.o.offer_id] || { o: b.o, type: b.g.type, bp: b.g.bp, n: 0, k: 0, isk: 0 };
+      r.n += b.g.n * k; r.k += k; r.isk += b.v.isk; all += b.v.isk; left -= k * b.o.lp_cost;
+      st.out[b.g.type] = (st.out[b.g.type] || 0) + b.g.n * k; types[b.g.type] = 1;
+      S.needs(b.o, W.bp).forEach(function (x) { st.got[x.type] = (st.got[x.type] || 0) + x.n * k; if (!x.mat) types[x.type] = 1; });
+      list.forEach(function (c) { if (c.touch.some(function (t) { return b.touch.indexOf(t) >= 0; })) c.v = undefined; });
+    }
+    return { isk: all, per: lp > 0 ? all / lp : 0, left: left, types: Object.keys(types).map(Number),
+      rows: Object.keys(by).map(function (i) { return by[i]; }).sort(function (a, b) { return b.isk - a.isk || a.o.offer_id - b.o.offer_id; }) };
+  }
+  // the corporations with the agents asked for: agents [{co, dv, lv, n, sec, band}], f {lv (0: every store), dv, sec ('all' or a band)}
+  // -> {corporation: {n, sec: lowest}}, or null for every store
+  function hiring(agents, f) {
+    if (!f.lv) return null;
+    var by = {};
+    agents.forEach(function (a) {
+      if (a.lv !== f.lv || a.dv !== f.dv || (f.sec !== 'all' && a.band !== f.sec)) return;
+      var x = by[a.co] = by[a.co] || { n: 0, sec: 1 };
+      x.n += a.n; x.sec = Math.min(x.sec, a.sec);
+    });
+    return by;
+  }
+  // the stores that belong in the list: {i, offers, corps: [{co, n, sec}]}, most agents first
+  function pool(stores, by, bp, withBp) {
+    return stores.map(function (s, i) {
+      var corps = s.corps.filter(function (c) { return !by || by[c]; }).map(function (c) { return Object.assign({ co: c, n: 0, sec: null }, by ? by[c] : null); });
+      return { i: i, offers: withBp ? s.offers : s.offers.filter(function (o) { return !bp[o.type_id]; }), corps: corps.sort(byAgents) };
+    }).filter(function (s) { return s.corps.length; });
+  }
+  function byAgents(a, b) { return b.n - a.n || (a.sec || 0) - (b.sec || 0) || a.co - b.co; }
+  // best first; stores that come to the very same exchanges are one row
+  function rank(W, list, lp) {
+    var of = {}, out = [];
+    list.forEach(function (s) {
+      var p = plan(W, s.offers, lp), key = p.rows.map(function (r) { return r.o.offer_id + ':' + r.k; }).join(), same = key && of[key];
+      if (same) same.corps = same.corps.concat(s.corps).sort(byAgents); else out.push(of[key] = { i: s.i, corps: s.corps, plan: p });
+    });
+    return out.sort(function (a, b) { return b.plan.per - a.plan.per || a.i - b.i; });
+  }
+
+  // ---------- page: a part of the LP page, which lends its helpers (u, app/lpstore.js) ----------
+  var u = null, box = null, D = null, agents = null, job = 0, state = '', market = '', quotes = {}, books = {}, asked = {}, dead = {}, nAsked = 0, wait = 0, readAt = 0;
+  var open = {}, all = {}, more = ROWS, timer = 0, held = false, looking = false;
+  function M() { return root.WCMkt; }
+  function t() { return u.t.apply(null, arguments); }
+  function cfg() { return u.cfg(); }
+  function f() { return cfg().rank; }
+  function $(id) { return document.getElementById(id); }
+  function world() {
+    var fee = u.fees(), hist = D.h[cfg().hub] || {};
+    return {
+      bp: root.WC_LP.bp, tax: fee.tax, broker: fee.broker, side: cfg().side, hist: hist,
+      bids: function (x) { var b = books[x], q = quotes[x]; return dead[x] ? null : b ? b.buys : q && q.buy > 0 ? [{ p: q.buy5 || q.buy, q: q.buyVol }] : null; },
+      asks: function (x) { var b = books[x], q = quotes[x]; return dead[x] ? null : b ? b.sells.map(function (y) { return { p: y.p, q: y.q }; }) : q && q.sell > 0 ? [{ p: q.sell5 || q.sell, q: q.sellVol }] : null; },
+      ask: function (x) { var b = books[x], q = quotes[x]; return dead[x] ? null : b ? (b.sells.length ? M().quote(b, { vol30: (hist[x] || [0])[0] }).d.sell : null) : q ? q.sell5 || q.sell : null; }
+    };
+  }
+  function list() { return pool(D.stores, hiring(agents || [], f()), root.WC_LP.bp, f().bp); }
+  // every item with a price in the list: what the offers give when it really sells, and what they ask for
+  function wanted() {
+    var hist = D.h[cfg().hub] || {}, bp = root.WC_LP.bp, out = {};
+    D.stores.forEach(function (s) { s.offers.forEach(function (o) {
+      var g = S.gives(o, bp);
+      if (g.bp && !f().bp || !S.sure(hist[g.type])) return;
+      out[g.type] = 1; S.needs(o, bp).forEach(function (x) { if (hist[x.type]) out[x.type] = 1; });
+    }); });
+    return Object.keys(out).map(Number);
+  }
+  // the rows, best first; worked out again only when a price or a setting is new
+  var kept = null;
+  function rows() { return kept || (kept = rank(world(), list(), f().lp)); }
+  function load() {
+    var id = ++job;
+    state = 'load'; kept = null;
+    if (market !== cfg().hub || Date.now() - readAt > FRESH) { quotes = {}; books = {}; asked = {}; dead = {}; nAsked = 0; market = cfg().hub; readAt = Date.now(); }
+    wait = 0; looking = false; Object.keys(asked).forEach(function (x) { if (!books[x] && !dead[x]) { delete asked[x]; nAsked--; } });
+    paint();
+    return Promise.all([u.data(), agents || u.agents().then(function (l) { agents = l; })]).then(function (r) {
+      if (id !== job) return null;
+      D = r[0].stores ? r[0] : unpack(r[0]);
+      form();
+      return M().stationPrices(M().hub(market).station, wanted().filter(function (x) { return !quotes[x]; }));
+    }).then(function (p) {
+      if (id !== job || !p) return;
+      Object.assign(quotes, p); state = ''; kept = null;
+      look(id); paint();
+    }).catch(function () { if (id === job) { state = 'fail'; paint(); } });
+  }
+  function unread() {
+    var out = {};
+    rows().slice(0, more).forEach(function (r) { r.plan.types.forEach(function (x) { if (!asked[x]) out[x] = 1; }); });
+    return Object.keys(out);
+  }
+  // the order books of what the rows on screen are made of; other rows may come up then, so it looks again
+  function look(id) {
+    if (id !== job || state || wait || !box.getClientRects().length) return;
+    var todo = unread(), over = todo.splice(Math.max(0, ASK_MAX - nAsked));
+    over.forEach(function (x) { asked[x] = 1; dead[x] = 1; });   // nothing stands here on a price that was not looked at
+    if (over.length) kept = null;
+    looking = !!todo.length;
+    if (!todo.length) { if (over.length) look(id); return; }
+    todo.forEach(function (x) {
+      asked[x] = 1; nAsked++; wait++;
+      M().hubBook(M().hub(market), +x, { background: true }).then(function (b) { if (id === job) books[x] = b.st; }, function () { if (id === job) dead[x] = 1; }).then(function () {
+        if (id !== job) return;
+        wait--; kept = null; later();
+        if (!wait) { look(id); later(); }
+      });
+    });
+  }
+
+  // ---------- markup ----------
+  function form() {
+    var c = f(), off = !c.lv, sel = function (k, o, cur, no) { return '<select data-lr="' + k + '"' + (no ? ' disabled' : '') + '>' + u.opts(o, cur) + '</select>'; };
+    if (!u.typing()) u.write($('lprTop'), u.field(t('lpr.lp'), '<input type="text" inputmode="numeric" autocomplete="off" data-lr="lp" value="' + u.esc(u.whole(c.lp)) + '">') +
+      u.field(t('lpr.agents'), sel('lv', [5, 4, 3, 2, 1].map(function (l) { return [l, t('lpr.lv', l)]; }).concat([[0, t('lpr.every')]]), c.lv)) +
+      u.field(t('af.dv'), sel('dv', u.divisions().map(function (n, d) { return [d, n]; }), c.dv, off)) +
+      u.field(t('af.sec'), sel('sec', [['hi', t('af.hi')], ['lo', t('af.lo')], ['null', t('af.null')], ['all', t('af.any')]], c.sec, off)) +
+      u.field(t('mkt.hub'), sel('hub', u.hubs(), cfg().hub)) + u.field(t('pi.sell'), sel('side', [['buy', t('pi.sellB')], ['sell', t('pi.sellS')]], cfg().side)));
+    $('lprBp').checked = c.bp;
+  }
+  function texts() {
+    $('lprBpT').textContent = t('lpr.bp');
+    $('lprHow').innerHTML = '<summary><b>' + u.esc(t('lpr.how')) + '</b></summary><ul>' + [t('lpr.how1', S.TRUST.days, S.TRUST.trades), t('lpr.how2'), t('lpr.how3', SHARE * 100), t('lpr.how4'), t('lpr.how5')].map(function (x) { return '<li>' + u.esc(x) + '</li>'; }).join('') + '</ul>';
+    form();
+  }
+  function hires(c) { return c.n ? t(c.n === 1 ? 'lpr.ag1' : 'lpr.ag', u.few(c.n), c.sec.toFixed(1)) : agents.some(function (a) { return a.co === c.co; }) ? '' : t('lpr.noAg'); }
+  function detail(r) {
+    var p = r.plan, h = '<ul class="rf-out">' + p.rows.map(function (x) {
+      return '<li>' + u.item(x.type, x.bp) + '<span>×' + u.few(x.n) + '<small class="rf-why">' + u.esc(t('lps.times', u.few(x.k))) + '</small></span><span class="rf-isk">' + u.whole(x.isk) + '</span></li>';
+    }).join('') + '<li class="lps-sum"><b>' + u.esc(t('lpr.total')) + '</b><span></span><span class="rf-isk">' + u.whole(p.isk) + '</span></li></ul>';
+    if (p.left > f().lp * 0.05) h += '<p class="note">' + u.esc(t('lpr.left', u.whole(p.left))) + '</p>';
+    return h + '<ul class="lpr-co">' + r.corps.slice(0, all[r.i] ? r.corps.length : CORPS).map(function (c) {
+      return '<li><span><b>' + u.esc(u.corpName(c.co)) + '</b>' + ' <small>' + u.esc(hires(c)) + '</small>' + '</span><span class="lpr-b">' + (u.openAgents && hires(c) !== t('lpr.noAg') ? '<button type="button" class="mbtn" data-lragents="' + c.co + '">' + u.esc(t('lpr.find')) + '</button>' : '') +
+        '<button type="button" class="mbtn" data-lrstore="' + c.co + '">' + u.esc(t('lpr.store')) + '</button></span></li>';
+    }).join('') + '</ul>' + (r.corps.length > CORPS && !all[r.i] ? '<button type="button" class="link" data-lrcorps="' + r.i + '">' + u.esc(t('mkt.moreN', u.few(r.corps.length - CORPS))) + '</button>' : '');
+  }
+  function tableRow(r, i) {
+    var o = !!open[r.i], c = r.corps[0], n = r.corps.length - 1, top = r.plan.rows[0], rest = r.plan.rows.length - 1, more = t('lps.more') + ': ' + u.corpName(c.co);
+    return '<tr><td class="cname"><div class="rf-n"><button type="button" class="pi-more" data-lrmore="' + r.i + '" aria-expanded="' + o + '" aria-label="' + u.esc(more) + '">' + (o ? '−' : '+') + '</button><div><b class="lpr-n">' + (i + 1) + '. ' + u.esc(u.corpName(c.co)) + '</b>' +
+      (n ? ' <span class="rf-x">' + u.esc(t(n === 1 ? 'lpr.also1' : 'lpr.also', n)) + '</span>' : '') + '<small class="rf-why">' + u.esc(hires(c)) + '</small></div></div></td>' +
+      '<td class="cnum lps-per" data-l="' + u.esc(t('lps.per')) + '"><b>' + u.per(r.plan.per) + '</b></td><td class="cnum" data-l="' + u.esc(t('lpr.total')) + '">' + u.whole(r.plan.isk) + '</td>' +
+      '<td class="lpr-top" data-l="' + u.esc(t('lpr.top')) + '">' + u.item(top.type, top.bp) + (rest ? '<small>' + u.esc(t(rest === 1 ? 'lpr.rest1' : 'lpr.rest', rest)) + '</small>' : '') + '</td></tr>' +
+      (o ? '<tr class="rf-sub"><td colspan="4">' + detail(r) + '</td></tr>' : '');
+  }
+  function html() {
+    if (state === 'load') return '<p class="note" role="status">' + u.esc(t('loadingShort')) + '</p>';
+    if (state === 'fail') return '<p class="note" role="alert">' + u.esc(t('lpr.failed')) + '</p><button type="button" class="mbtn" data-lrretry>' + u.esc(t('room.retry')) + '</button>';
+    if (!D) return '';
+    var l = rows(), good = l.filter(function (r) { return r.plan.isk > 0; }), busy = wait > 0 || looking, h = '', none = l.reduce(function (n, r) { return n + (r.plan.isk > 0 ? 0 : r.corps.length); }, 0);
+    if (busy) h += '<p class="note" role="status">' + u.esc(t('lpr.busy', u.few(nAsked - wait), u.few(nAsked))) + '</p>';
+    else if (good.length) h += '<p class="rf-say" role="status">' + u.esc(t('lpr.best', u.corpName(good[0].corps[0].co), u.per(good[0].plan.per))) + '</p>';
+    h += good.length ? '<div class="mscroll' + (busy ? ' rf-busy' : '') + '"><table class="mtable mc ap-t rf-t lps-t lpr-t"><thead><tr><th>' + u.esc(t('af.co')) + '</th><th class="cnum">' + u.esc(t('lps.per')) + '</th><th class="cnum">' + u.esc(t('lpr.total')) + '</th><th>' + u.esc(t('lpr.top')) + '</th></tr></thead><tbody>' +
+      good.slice(0, more).map(tableRow).join('') + '</tbody></table></div>' : '<p class="note">' + u.esc(t(l.length ? 'lpr.noSale' : 'lpr.none')) + '</p>';
+    if (good.length > more) h += '<button type="button" class="link" data-lrnext>' + u.esc(t('mkt.moreN', u.few(good.length - more))) + '</button>';
+    h += '<p class="note">' + u.esc(u.marketName() + ' · ' + t('lps.read', u.when(quotes.at || readAt)) + ' · ' + t('lpr.day', D.day)) + '</p>';
+    if (none && good.length) h += '<p class="note">' + u.esc(t(none === 1 ? 'lpr.out1' : 'lpr.out', none)) + '</p>';
+    return h + (f().lv ? '<p class="note">' + u.esc(t('lpr.sec')) + '</p>' : '');
+  }
+  function paint() { if (box && $('lprOut')) u.write($('lprOut'), html()); }
+  function later() { if (!timer) timer = setTimeout(function () { timer = 0; if (held) later(); else paint(); }, 300); }
+  function again() { kept = null; more = ROWS; paint(); look(job); if (looking) paint(); }
+
+  function onClick(e) {
+    var b = e.target.closest('button'), d = b && b.dataset;
+    if (!b) return;
+    if (d.lpitem) u.openItem(+d.lpitem);
+    else if (d.lrmore) { open[d.lrmore] = !open[d.lrmore]; paint(); }
+    else if (d.lrcorps) { all[d.lrcorps] = true; paint(); }
+    else if (d.lragents) u.openAgents(+d.lragents, false, f().lv ? { dv: f().dv, lv: f().lv, sec: f().sec } : null);
+    else if (d.lrstore) u.openStore(+d.lrstore);
+    else if (d.lrnext != null) { more += ROWS; paint(); look(job); if (looking) paint(); }
+    else if (d.lrretry != null) load();
+  }
+  function onChange(e) {
+    var n = e.target, k = n.dataset.lr, c = f(), v = n.value;
+    if (!k) return;
+    if (k === 'hub' || k === 'side') cfg()[k] = v;
+    else if (k === 'bp') c.bp = n.checked;
+    else if (k === 'lp') { var a = u.count(v); if (a >= S.RANK.min && a <= S.RANK.max) c.lp = a; n.value = n.defaultValue = u.whole(c.lp); }
+    else c[k] = k === 'sec' ? v : +v;
+    u.save(); form();
+    if (k === 'hub' || k === 'bp' || state) load(); else if (D) again();
+  }
+  // host: what the LP page lends; el: its box for the ranking
+  function init(host, el) {
+    u = host; box = el;
+    box.innerHTML = '<div class="pi-set lpr-top" id="lprTop"></div><label class="check"><input type="checkbox" data-lr="bp" id="lprBp"> <span id="lprBpT"></span></label><div id="lprOut"></div><details class="pi-skd rf-fold lpr-how" id="lprHow"></details>';
+    box.addEventListener('click', onClick);
+    box.addEventListener('change', onChange);
+    box.addEventListener('keydown', function (e) { if (e.key === 'Enter' && e.target.dataset.lr === 'lp') e.target.blur(); });
+    box.addEventListener('pointerdown', function (e) { if (e.target.closest('#lprOut')) held = true; });
+    ['pointerup', 'pointercancel', 'blur'].forEach(function (x) { root.addEventListener(x, function () { held = false; }); });
+    texts();
+  }
+  function show() {
+    if (!box) return;
+    texts();
+    if (!D || state === 'fail' || market !== cfg().hub || Date.now() - readAt > FRESH) load();
+    else if (!state) { kept = null; look(job); paint(); }
+  }
+
+  var pub = { unpack: unpack, plan: plan, hiring: hiring, pool: pool, rank: rank, walk: walk, SHARE: SHARE, WEEK: WEEK, MARGIN: MARGIN, init: init, show: show, texts: texts };
+  if (node) module.exports = pub;
+  root.WCLpRank = pub;
+}(typeof window !== 'undefined' ? window : globalThis));

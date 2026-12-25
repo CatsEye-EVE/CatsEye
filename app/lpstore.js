@@ -8,17 +8,23 @@
    - items an offer asks for, and a blueprint's materials, are bought from sell orders. Blueprints of these stores have no
      research: one run takes the full amounts. The installation fee of the job is not counted, and the page says so
    - an offer without a price on either side, or paid in analysis kredits, is counted but not ranked
+   - a quote is believed up to the middle of the prices really paid in the last weeks (fair, dear), and an item that hardly
+     sells (TRUST) is hidden and never the advice. That record is data/lprank.json first, then ESI's history of the item
+   The other view of the page compares the corporations: app/lprank.js, loaded when it is first opened.
    Settings: 'lpCfg' (goes with the sync), points held per corporation with it, as typed in.
    Points out of the game: ESI /characters/{id}/loyalty/points/ with SCOPE, asked for by the button of this page only. They stay
    in memory, apart from the typed ones; a number typed over them counts for this visit. ESI renews them once an hour.
    window.WCLpStore in a page, module.exports in Node (the pure parts, for the tests). */
 (function (root) {
   'use strict';
-  var ESI = 'https://esi.evetech.net/loyalty/stores/', DS = '/offers?compatibility_date=2026-11-19', TTL = 1800000;
+  var ESI = 'https://esi.evetech.net/loyalty/stores/', DS = '/offers?compatibility_date=2026-11-19', TTL = 1800000, DAY = 864e5;
   var ICON = 'https://images.evetech.net/types/', SIDES = ['buy', 'sell'], KINDS = ['', 'item', 'bp'], SORTS = ['per', 'profit', 'lp', 'vol'];
   var FIRST = 1000130;                                       // Sisters of EVE, until a corporation is chosen
   var SCOPE = 'esi-characters.read_loyalty.v1', BACK = 'wcmap:lpBack', CHIPS = 6;   // CHIPS: stores with points of one's own that get a button
-  var ROWS = 25, ASK_MAX = 100, HAVE_MAX = 1e10, THIN = 0.5; // THIN: less than half an exchange is traded in a day
+  var ROWS = 25, ASK_MAX = 100, HAVE_MAX = 1e10, THIN = 0.5, CUT = 1.1; // CUT: a quote this far over the real price gets a line; THIN: less than half an exchange is traded in a day
+  // an item's price means something when it was sold on this many of the last days (28 in the file, 30 from ESI), and this often a day
+  var TRUST = { days: 20, trades: 3 }, NONE = [0, 0, 0, null];
+  var VIEWS = ['store', 'rank'], RANK = { min: 1000, max: 1e8, def: 100000 }, SECS = ['hi', 'lo', 'null', 'all'];   // the ranking's settings
   var LI = { ko: 0, en: 1, ru: 2, ja: 3, de: 4, es: 5, fr: 6 };
 
   // ---------- arithmetic ----------
@@ -67,6 +73,12 @@
   function stores(by, co) {
     return co.filter(function (c) { return by[c[0]] > 0; }).map(function (c) { return [c[0], by[c[0]]]; }).sort(function (a, b) { return b[1] - a[1] || a[0] - b[0]; });
   }
+  // h: what an item was really sold for: [units a day, trades a day, days with trades, middle of the days' average prices]
+  function sure(h) { return !!h && h[2] >= TRUST.days && h[1] >= TRUST.trades; }
+  function fair(p, h) { return h && h[3] > 0 ? Math.min(p, h[3]) : p; }        // what is sold counts at no more than that
+  function dear(p, h) { return h && h[3] > 0 ? Math.max(p, h[3] / 2) : p; }    // what is bought at no less than half of it
+  // the same out of ESI's history (WCMkt.summary); null: nothing was sold
+  function record(s) { return s ? [s.vol30, s.trades30, s.days30, s.mid30] : NONE; }
   // units of a day against the units of one exchange
   function thin(vol, n) { return vol != null && vol < n * THIN; }
 
@@ -89,13 +101,16 @@
     s = s && typeof s === 'object' ? s : {};
     var have = {}, h = s.have && typeof s.have === 'object' ? s.have : {};
     Object.keys(h).slice(0, 300).forEach(function (c) { if (/^\d{7}$/.test(c) && Number.isSafeInteger(h[c]) && h[c] > 0 && h[c] <= HAVE_MAX) have[c] = h[c]; });
-    return { co: Number.isSafeInteger(s.co) && s.co > 0 ? s.co : FIRST, hub: pick(s.hub, hubs, hubs[0]), side: pick(s.side, SIDES, 'buy'), kind: pick(s.kind, KINDS, ''), thin: s.thin === true, have: have };
+    var r = s.rank && typeof s.rank === 'object' ? s.rank : {};
+    return { co: Number.isSafeInteger(s.co) && s.co > 0 ? s.co : FIRST, hub: pick(s.hub, hubs, hubs[0]), side: pick(s.side, SIDES, 'buy'), kind: pick(s.kind, KINDS, ''), thin: s.thin === true, have: have, view: pick(s.view, VIEWS, 'store'),
+      rank: { lp: Number.isSafeInteger(r.lp) && r.lp >= RANK.min && r.lp <= RANK.max ? r.lp : RANK.def, lv: pick(r.lv, [0, 1, 2, 3, 4, 5], 4), dv: pick(r.dv, [0, 1, 2], 0), sec: pick(r.sec, SECS, 'hi'), bp: r.bp === true } };
   }
 
   // ---------- page ----------
   var api = null, el = null, cfg = null, ready = false, job = 0, state = '', offers = null, at = 0, cache = {};
   var quotes = {}, books = {}, sums = {}, asked = {}, nAsked = 0, wait = 0, failed = 0, pricedAt = 0;
   var sort = { k: 'per', dir: -1 }, open = {}, more = ROWS, find = 0, q = '', timer = 0, held = false;
+  var trades = null, tradesP = null, tradesAt = 0, ranked = false, rankP = null;   // data/lprank.json; whether app/lprank.js drew its part
   var pts = {}, over = {}, who = 0, lpJob = 0, lpState = '', lpErr = '', seen = '', first = false;   // pts: {character: {corporation: points}}; first: no store was ever chosen
   function A() { return root.WCAppraisal; }
   function M() { return root.WCMkt; }
@@ -106,7 +121,7 @@
   function few(n) { return n === 1 ? 1 : A().nf(n, 0); }
   function whole(v) { return v == null ? '–' : A().nf(Math.round(v), 0); }
   function per(v) { return v == null ? '–' : A().nf(v, Math.abs(v) < 100 ? 1 : 0); }
-  function store() { api.save('lpCfg', cfg); }
+  function store() { api.save('lpCfg', first ? Object.assign({}, cfg, { co: undefined }) : cfg); }   // a store nobody chose is not kept
   function corp(id) { return L().co.filter(function (c) { return c[0] === id; })[0]; }
   function tr(row, from) { return row[from + (LI[api.lang()] == null ? 1 : LI[api.lang()])] || row[from + 1]; }
   function corpName(id) { var c = corp(id); return c ? tr(c, 3) : '#' + id; }
@@ -169,19 +184,32 @@
 
   // ---------- prices ----------
   function sumOf(type) { return sums[type] || null; }
-  function outPrice(type, n, side) {
+  // the record of an item's sales: ESI's once it is read, before that the ranking's file; null while neither is there
+  function past(type) { var h = trades && trades.h[cfg.hub]; return asked[type] === 'ok' ? record(sumOf(type)) : h ? h[type] || NONE : null; }
+  function quoted(type, n, side) {
     var b = books[type], s = quotes[type];
     if (b) return side === 'sell' ? M().quote(b, sumOf(type)).d.sell : M().deep(b, n).buy;
     return s ? s[side] : null;
   }
-  function costPrice(type, n) { var b = books[type]; return b ? M().deep(b, n).sell : quotes[type] ? quotes[type].sell : null; }
+  function outPrice(type, n, side) { var p = quoted(type, n, side); return p > 0 ? fair(p, past(type)) : null; }
+  function costPrice(type, n) { var b = books[type], p = b ? M().deep(b, n).sell : quotes[type] ? quotes[type].sell : null; return p > 0 ? dear(p, past(type)) : null; }
+  // the file of the ranking, read once; the page works without it, with ESI's history alone
+  function readTrades() {
+    if (trades && Date.now() - tradesAt < DAY / 4) return Promise.resolve(trades);
+    if (!tradesP) tradesP = root.WCNet.fetch(api.lpRankSrc).then(function (r) { if (!r.ok) throw new Error('lprank.json ' + r.status); return r.json(); })
+      .then(function (d) { if (!d || !d.h || !Array.isArray(d.o) || !Array.isArray(d.s)) throw new Error('lprank.json'); trades = d; tradesAt = Date.now(); tradesP = null; return d; }, function (e) { tradesP = null; if (trades) return trades; throw e; });
+    return tradesP;
+  }
   // units the buy orders at the hub take now; null while the book is not read
   function room(type) { var b = books[type]; return b ? b.buys.reduce(function (s, x) { return s + x.q; }, 0) : null; }
   function row(o) {
     var f = fees(), n = times(have(), o.lp_cost), P = { cost: costPrice, tax: f.tax, broker: f.broker, times: n };
     var of = function (side) { return value(o, L().bp, Object.assign({ side: side, out: function (type, k) { return outPrice(type, k, side); } }, P)); };
     var r = of(cfg.side), other = of(cfg.side === 'buy' ? 'sell' : 'buy'), s = sumOf(r.type);
-    r.id = o.offer_id; r.other = other.per; r.times = n; r.vol = s ? s.vol30 : asked[r.type] === 'ok' ? 0 : null; r.room = room(r.type);
+    var h = past(r.type), raw = quoted(r.type, r.n * Math.max(1, n), cfg.side);
+    r.id = o.offer_id; r.other = other.per; r.times = n; r.vol = s ? s.vol30 : asked[r.type] === 'ok' ? 0 : h && h !== NONE ? h[0] : null; r.room = room(r.type);
+    r.past = h; r.sure = h ? sure(h) : null; r.cut = raw > 0 && h && h[3] > 0 && raw > h[3] * CUT ? [raw, h[3]] : null;
+    r.can = cfg.side === 'buy' && r.room != null ? Math.min(n, Math.floor(r.room / r.n)) : n;   // no more than the buy orders take
     return r;
   }
   function fits(r) {
@@ -197,7 +225,7 @@
       var r = row(o);
       if (r.per == null) { out.skip++; if (find && r.type === find) out.none.push(r); return; }
       if (!fits(r)) return;
-      if (!cfg.thin && !find && thin(r.vol, r.n)) { out.thin++; return; }
+      if (!cfg.thin && !find && (r.sure === false || thin(r.vol, r.n))) { out.thin++; return; }
       rows.push(r);
     });
     out.rows = order(rows, sort.k, sort.dir);
@@ -235,7 +263,9 @@
       if (id !== job) return null;
       var types = {};
       c.l.filter(counts).forEach(function (o) { types[gives(o, L().bp).type] = 1; needs(o, L().bp).forEach(function (x) { types[x.type] = 1; }); });
-      return M().stationPrices(M().hub(market).station, Object.keys(types).map(Number)).then(function (p) {
+      var file = Promise.race([readTrades().catch(function () { return null; }), new Promise(function (ok) { setTimeout(ok, 4000); })]);
+      return Promise.all([M().stationPrices(M().hub(market).station, Object.keys(types).map(Number)), file]).then(function (got) {
+        var p = got[0];
         if (id !== job) return;
         Object.keys(types).forEach(function (x) { if (p[x]) quotes[x] = { buy: p[x].buy, sell: p[x].sell }; });
         offers = c.l; at = c.at; pricedAt = p.at || Date.now(); state = '';
@@ -319,6 +349,8 @@
     var n = r.n * Math.max(1, r.times), days = r.vol > 0 ? n / r.vol : 0, l = [];
     if (cfg.side === 'buy' && r.room != null && r.room < n) l.push(t('lps.room', A().nf(r.room, 0)));
     if (r.vol === 0) l.push(t('lps.noTrade')); else if (days >= 2) l.push(t('lps.days', A().nf(days, days < 10 ? 1 : 0)));
+    if (r.vol !== 0 && r.sure === false && asked[r.type] === 'ok') l.push(t('lps.few', r.past[2], A().nf(r.past[1], 1)));
+    if (r.cut) l.push(t('lps.cut', whole(r.cut[0]), whole(r.cut[1])));
     return l.length ? '<small class="rf-why">' + esc(l.join(' · ')) + '</small>' : '';
   }
   function tableRow(r) {
@@ -326,7 +358,7 @@
     return '<tr><td class="cname"><div class="rf-n"><button type="button" class="pi-more" data-lpmore="' + r.id + '" aria-expanded="' + o + '" aria-label="' + esc(t('lps.more')) + '" title="' + esc(t('lps.more')) + '">' + (o ? '−' : '+') + '</button><div><div class="rf-i">' + item(r.type, r.bp) +
       (r.n > 1 ? '<span class="rf-x">×' + A().nf(r.n, 0) + '</span>' : '') + '</div>' + warn(r) + '</div></div></td>' +
       cell(t('lps.per'), '<b>' + per(r.per) + '</b><small title="' + esc(t(cfg.side === 'buy' ? 'pi.sellS' : 'pi.sellB')) + '">' + esc(t(cfg.side === 'buy' ? 'lps.asSell' : 'lps.asBuy', per(r.other))) + '</small>', r.per > 0 ? ' lps-per' : ' lps-per down') +
-      (lp ? cell(t('lps.mine'), r.times ? whole(r.profit * r.times) + '<small>' + esc(t('lps.times', few(r.times))) + '</small>' : '–<small>' + esc(t('lps.short')) + '</small>') : '') +
+      (lp ? cell(t('lps.mine'), r.times ? whole(r.profit * r.can) + '<small>' + esc(t('lps.times', few(r.can))) + '</small>' : '–<small>' + esc(t('lps.short')) + '</small>') : '') +
       cell(t('lps.profit'), whole(r.profit)) + cell(t('lps.lp'), whole(r.lp) + (r.cost ? '<small>+ ' + whole(r.cost) + ' ISK</small>' : '')) +
       cell(t('mkt.vol30'), r.vol == null ? '–' : A().nf(r.vol, r.vol < 10 ? 1 : 0)) + '</tr>' + (o ? '<tr class="rf-sub"><td colspan="' + (lp ? 6 : 5) + '">' + detail(r) + '</td></tr>' : '');
   }
@@ -339,13 +371,13 @@
     if (state === 'fail') return '<p class="note" role="alert">' + esc(t('lps.failed')) + '</p><button type="button" class="mbtn" data-lpretry>' + esc(t('room.retry')) + '</button>';
     if (!offers) return '';
     var x = table(), l = x.rows, lp = have(), h = '';
-    // the best of all, whatever the table is sorted by; with points held, the best that they pay for
-    var top = order(l, 'per', -1).filter(function (r) { return !lp || r.times; })[0];
+    // the best of all, whatever the table is sorted by, that really sells and that the orders at the hub take; with points held, one they pay for
+    var top = order(l, 'per', -1).filter(function (r) { return r.sure && !thin(r.vol, r.n) && (lp ? r.can > 0 : cfg.side === 'sell' || r.room == null || r.room >= r.n); })[0];
     if (top && !q && !find) {
       h += '<p class="rf-say" role="status">' + esc(t(top.per > 0 ? 'lps.best' : 'lps.loss', A().typeName(top.type), per(top.per))) + '</p>';
       h += '<div class="rf-cards">' + card(t('lps.per'), per(top.per) + ' <i>ISK</i>', esc(t(cfg.side === 'buy' ? 'pi.sellB' : 'pi.sellS')), true) + card(t('lps.profit'), whole(top.profit) + ' <i>ISK</i>', esc(whole(top.lp) + ' ' + t('lps.unit'))) +
-        card(t('lps.mine'), lp ? whole(top.profit * top.times) + ' <i>ISK</i>' : '–', esc(lp ? t('lps.times', few(top.times)) : t(mine() ? 'lps.zero' : 'lps.enter'))) + '</div>';
-    }
+        card(t('lps.mine'), lp ? whole(top.profit * top.can) + ' <i>ISK</i>' : '–', esc(lp ? t('lps.times', few(top.can)) : t(mine() ? 'lps.zero' : 'lps.enter'))) + '</div>';
+    } else if (!top && !q && !find && l.length && !wait) h += '<p class="note" role="status">' + esc(t('lps.noSure')) + '</p>';
     h += '<div class="ap-bar"><div class="ch-seg ap-seg" role="group" aria-label="' + esc(t('ap.show')) + '">' + KINDS.map(function (k) { return '<button type="button" data-lpkind="' + k + '" aria-pressed="' + (cfg.kind === k) + '">' + esc(t(k === 'bp' ? 'lps.bpc' : k ? 'lps.items' : 'rfn.allRows')) + '</button>'; }).join('') + '</div>' +
       '<label class="check"><input type="checkbox" data-lpthin="1"' + (cfg.thin ? ' checked' : '') + '> <span>' + esc(t('lps.thin')) + '</span></label></div>';
     h += l.length ? '<div class="mscroll"><table class="mtable mc ap-t rf-t lps-t"><thead><tr><th>' + esc(t('ap.item')) + '</th>' + th('per', t('lps.per')) + (lp ? '<th class="cnum">' + esc(t('lps.mine')) + '</th>' : '') + th('profit', t('lps.profit')) + th('lp', t('lps.lp')) + th('vol', t('mkt.vol30')) + '</tr></thead><tbody>' +
@@ -354,21 +386,49 @@
     h += '<p class="note">' + esc(stateLine()) + '</p>' + (x.thin ? '<p class="note">' + esc(t('lps.hidden', few(x.thin))) + '</p>' : '') + (x.skip ? '<p class="note">' + esc(t('lps.skipped', few(x.skip))) + '</p>' : '');
     return h + '<p class="note">' + esc(t('lps.note')) + '</p>';
   }
-  function paint() { if (ready) write($('lpsOut'), html()); }
+  function paint() { if (ready && cfg.view === 'store') write($('lpsOut'), html()); }
   function later() {
     if (timer) return;
     timer = setTimeout(function () { timer = 0; if (held) later(); else paint(); }, 300);
   }
   function texts() {
-    $('lpsH').textContent = t('util.lp'); $('lpsWhat').textContent = t('lps.what');
+    var on = cfg.view === 'rank';
+    $('lpsH').textContent = t('util.lp'); $('lpsWhat').textContent = t(on ? 'lpr.what' : 'lps.what');
+    write($('lpsView'), VIEWS.slice().reverse().map(function (v) { return '<button type="button" data-lpview="' + v + '" aria-pressed="' + (cfg.view === v) + '">' + esc(t(v === 'rank' ? 'lpr.tab' : 'lpr.tabStore')) + '</button>'; }).join(''));
+    $('lpsView').setAttribute('aria-label', t('ap.show'));
+    $('lpsStore').hidden = on; $('lpsRank').hidden = !on;
     $('lpsQ').placeholder = t('lps.search'); $('lpsQ').setAttribute('aria-label', t('lps.search'));
     form();
   }
 
+  // ---------- the ranking, in its own file ----------
+  // what app/lprank.js borrows from this page
+  function lend() {
+    return { t: t, esc: esc, opts: opts, write: write, item: item, corpName: corpName, few: few, whole: whole, per: per, fees: fees, save: store, data: readTrades, when: api.when, openItem: api.openItem, openAgents: api.openAgents,
+      agents: api.agentList, divisions: api.divisions, count: function (v) { return A().count(v); }, cfg: function () { return cfg; }, field: field, marketName: function () { return A().marketName(cfg.hub); },
+      typing: function () { var n = document.activeElement; return !!(n && n.dataset && n.dataset.lr === 'lp' && n.value !== n.defaultValue); },
+      hubs: function () { return A().HUBS.map(function (k) { return [k, A().marketName(k)]; }); }, openStore: function (co) { to(co); view('store'); } };
+  }
+  function ranking() {
+    if (root.WCLpRank && $('lpsRank').firstChild && ranked) { root.WCLpRank.show(); return Promise.resolve(); }
+    if (rankP) return rankP;
+    $('lpsRank').innerHTML = '<p class="note" role="status">' + esc(t('loadingShort')) + '</p>';
+    rankP = Promise.resolve(root.WCLpRank ? null : api.loadScript('app/lprank.js')).then(function () {
+      root.WCLpRank.init(lend(), $('lpsRank')); ranked = true; rankP = null;
+      if (cfg.view === 'rank') root.WCLpRank.show();
+    }).catch(function () { rankP = null; $('lpsRank').innerHTML = '<p class="note" role="alert">' + esc(t('lpr.failed')) + '</p><button type="button" class="mbtn" data-lpview="rank">' + esc(t('room.retry')) + '</button>'; });
+    return rankP;
+  }
+  function view(v) {
+    if (cfg.view !== v) { cfg.view = v; store(); }
+    texts(); show();
+  }
+
   function onClick(e) {
     var b = e.target.closest('button'), d = b && b.dataset;
-    if (!b) return;
-    if (d.lpitem) api.openItem(+d.lpitem);
+    if (!b || d.lpview == null && b.closest('#lpsRank')) return;
+    if (d.lpview) view(d.lpview);
+    else if (d.lpitem) api.openItem(+d.lpitem);
     else if (d.lpgo) api.openAgents(cfg.co, d.lpgo === 'store');
     else if (d.lpgrant != null) grant();
     else if (d.lpread != null) readPoints();
@@ -383,6 +443,7 @@
   }
   function onChange(e) {
     var n = e.target, d = n.dataset, v = n.value;
+    if (n.closest('#lpsRank')) return;
     if (d.lpthin) { cfg.thin = n.checked; store(); paint(); look(job); return; }
     if (d.lp === 'co') go(+v);
     else if (d.lp === 'who') { who = +v; seen = whose(); over = {}; lpErr = ''; form(); paint(); if (granted()) readPoints(); }
@@ -399,13 +460,13 @@
 
   // a: the utility tab's api; box: the page's section
   function init(a, box) {
-    api = a; el = box; ready = false;
+    api = a; el = box; ready = ranked = false;
     A().use(a);
     var kept = api.load('lpCfg', null);
     cfg = readCfg(kept, A().HUBS); first = !(kept && kept.co);
     if (account()) { seen = whose(); account().on(changed); }
-    el.innerHTML = '<div class="card util-own rf lps"><h2 class="util-h" id="lpsH"></h2><p class="note" id="lpsWhat"></p><div class="pi-set lps-top" id="lpsTop"></div><div class="lps-who" id="lpsWho"></div><div class="actions lps-go" id="lpsGo"></div><div id="lpsFind"></div>' +
-      '<input type="search" id="lpsQ" class="lps-q" autocomplete="off" spellcheck="false"><div id="lpsOut"></div></div>';
+    el.innerHTML = '<div class="card util-own rf lps"><h2 class="util-h" id="lpsH"></h2><div class="ch-seg ap-seg lps-view" id="lpsView" role="group"></div><p class="note" id="lpsWhat"></p><div id="lpsStore"><div class="pi-set lps-top" id="lpsTop"></div><div class="lps-who" id="lpsWho"></div><div class="actions lps-go" id="lpsGo"></div><div id="lpsFind"></div>' +
+      '<input type="search" id="lpsQ" class="lps-q" autocomplete="off" spellcheck="false"><div id="lpsOut"></div></div><div id="lpsRank" hidden></div></div>';
     el.addEventListener('click', onClick);
     el.addEventListener('change', onChange);
     el.addEventListener('keydown', function (e) { if (e.key === 'Enter' && e.target.dataset.lp === 'have') e.target.blur(); });
@@ -431,6 +492,11 @@
   }
   function show() {
     if (!el) return;
+    if (cfg.view === 'rank') {
+      (ready ? Promise.resolve(texts()) : draw()).then(function () { return cfg.view === 'rank' ? ranking() : show(); })
+        .catch(function () { $('lpsRank').innerHTML = '<p class="note" role="alert">' + esc(t('ap.failed')) + '</p>'; $('lpsRank').hidden = false; });
+      return;
+    }
     if (ready) { texts(); readPoints(); if (!offers && state !== 'load' || offers && Date.now() - at > TTL) load(); else { paint(); look(job); } return; }
     draw().then(function () {
       var p = readPoints();
@@ -444,6 +510,7 @@
   function to(co, type) {
     find = type || 0; q = ''; more = ROWS;
     if (!el) return;
+    if ((co || type) && cfg.view !== 'store') { cfg.view = 'store'; store(); }   // a link leads into a store
     $('lpsQ').value = '';
     var was = cfg.co;
     if (co) { cfg.co = co; first = false; }
@@ -452,10 +519,11 @@
     if (find) toFind();
     if (cfg.co !== was) { offers = null; state = ''; store(); }
   }
-  function setLang() { if (ready) draw().catch(function () { /* the old names stay */ }); }
-  function reload() { if (el) { cfg = readCfg(api.load('lpCfg', null), A().HUBS); if (ready) { texts(); load(); } } }   // the sync wrote the settings
+  function setLang() { if (ready) draw().then(function () { if (cfg.view === 'rank') ranking(); }).catch(function () { /* the old names stay */ }); }
+  // the sync wrote the settings
+  function reload() { if (el) { cfg = readCfg(api.load('lpCfg', null), A().HUBS); if (ready) { texts(); if (cfg.view === 'store') load(); else { offers = null; state = ''; ranking(); } } } }
 
-  var pub = { gives: gives, needs: needs, counts: counts, value: value, times: times, order: order, thin: thin, points: points, stores: stores, SCOPE: SCOPE, index: index, sellers: sellers, readCfg: readCfg, FIRST: FIRST,
+  var pub = { gives: gives, needs: needs, counts: counts, value: value, times: times, order: order, thin: thin, sure: sure, fair: fair, dear: dear, record: record, TRUST: TRUST, RANK: RANK, points: points, stores: stores, SCOPE: SCOPE, index: index, sellers: sellers, readCfg: readCfg, FIRST: FIRST,
     init: init, show: show, to: to, setLang: setLang, reload: reload };
   if (typeof module !== 'undefined' && module.exports) module.exports = pub;
   root.WCLpStore = pub;

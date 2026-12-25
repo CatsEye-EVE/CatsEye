@@ -1,4 +1,4 @@
-// The LP calculator and the ways between the tabs in Chrome, wide and on a phone, with made-up offers, prices and pilots:
+// The LP calculator, its ranking and the ways between the tabs in Chrome, wide and on a phone, with made-up offers, prices and pilots:
 // an item leads to its LP stores, reprocessing and a hauling report, a store to its agents and back, an opponent in the combat
 // log to the analysis, a fit to the appraisal and the gank calculator. What was typed on those pages before stays saved.
 'use strict';
@@ -28,21 +28,26 @@ function parentPage() {
   let gila = 0;
   const OFFERS = () => [O({ offer_id: 1, type_id: 587, isk_cost: 100000 }), O({ offer_id: 2, type_id: 34, quantity: 100, lp_cost: 10, required_items: [{ type_id: 35, quantity: 1 }] }), O({ offer_id: 3, type_id: gila, lp_cost: 40000 }),
     O({ offer_id: 4, type_id: 587, ak_cost: 5 }), O({ offer_id: 5, type_id: 587, lp_cost: 0 }), O({ offer_id: 6, type_id: 21640 })];
+  // the file behind the ranking: a Rifter that sells, one that hardly does, and a Gila whose orders stand at 2,000 times what is paid for it
+  const RANK = { v: 1, day: '2026-12-24', days: 28, key: 'x', o: [[587, 1, 1000, 100000], [34, 100, 10, 0, 35, 1], [587, 1, 2000, 0], [21640, 1, 1000, 0], [17715, 1, 1000, 0]],
+    s: [[[1000130], [0, 1]], [[1000035], [2]], [[1000036], [3]], [[1000160], [4]], [[1000137], [0]]],
+    h: { jita: { 587: [5000, 50, 28, 1.55e6], 34: [1e6, 900, 28, 6], 35: [1e6, 900, 28, 15], 21640: [0.1, 0.1, 3, 5e6], 17715: [500, 50, 28, 1e5] } } };
+  let ranked = false;
   const open = async (hash) => {
     await new Promise((r) => { frame.onload = r; frame.src = 'about:blank'; });
     await new Promise((r) => { frame.onload = r; frame.src = '/map.html'; });
     w = frame.contentWindow; d = frame.contentDocument;
     w.addEventListener('error', (e) => errors.push(e.message));
-    w.WCMkt.stationPrices = async (st, types) => { const o = {}; types.forEach((t) => { o[t] = { sell: one(t) * 1.5, buy: one(t), sell5: one(t) * 1.5, buy5: one(t) }; }); return o; };
+    w.WCMkt.stationPrices = async (st, types) => { const o = {}; types.forEach((t) => { o[t] = { sell: one(t) * 1.5, buy: one(t), sell5: one(t) * 1.5, buy5: one(t), sellVol: 1e6, buyVol: 1e6 }; }); return o; };
     // Amarr buys at three times Jita's price, so a load there pays
     w.WCMkt.orders = async (region, t) => { const h = w.WCMkt.HUBS.find((x) => x.region === region) || w.WCMkt.hub('jita'), k = h.key === 'amarr' ? 3 : 1, base = { volume_remain: 1e6, volume_total: 1e6, min_volume: 1, range: 'region', location_id: h.station, system_id: h.system, duration: 90, issued: new Date().toISOString() };
       return [Object.assign({ order_id: 1, is_buy_order: false, price: one(t) * 1.5 * k }, base), Object.assign({ order_id: 2, is_buy_order: true, price: one(t) * k }, base)]; };
     w.WCMkt.hubBook = async (h, t) => { const l = await w.WCMkt.orders(h.region, t); return { st: w.WCMkt.book(l, h.station), all: w.WCMkt.book(l, null), at: Date.now() }; };
-    // rows as app/mkt.js keeps them: [day, average, highest, lowest, volume]
+    // rows as app/mkt.js keeps them: [day, average, highest, lowest, volume, trades]
     const today = Math.floor(Date.now() / 864e5);
-    w.WCMkt.historyAt = async (h, t) => Array.from({ length: 40 }, (_, n) => [today - 40 + n, one(t), one(t) * 1.6, one(t), VOL[t] ? (n % 10 ? 0 : 1) : 5000]);
+    w.WCMkt.historyAt = async (h, t) => Array.from({ length: 40 }, (_, n) => [today - 40 + n, one(t) * 1.55, one(t) * 1.6, one(t), VOL[t] ? (n % 10 ? 0 : 1) : 5000, VOL[t] ? 1 : 50]);
     const net = w.WCNet.fetch, json = (v) => Promise.resolve({ ok: true, status: 200, headers: { get: () => null }, json: async () => v, text: async () => JSON.stringify(v) });
-    const answer = (u, o) => (/loyalty\/stores/.test(u) ? (offersRead++, json(OFFERS())) : /universe\/ids/.test(u) ? (posts.push(o && o.body), json({ characters: [{ id: 90000001, name: 'Bob Test' }] })) : null);
+    const answer = (u, o) => (/lprank\.json/.test(u) && ranked ? json(RANK) : /loyalty\/stores\/1000035/.test(u) ? json([O({ offer_id: 9, type_id: 587, lp_cost: 2000 })]) : /loyalty\/stores/.test(u) ? (offersRead++, json(OFFERS())) : /universe\/ids/.test(u) ? (posts.push(o && o.body), json({ characters: [{ id: 90000001, name: 'Bob Test' }] })) : null);
     w.WCNet.fetch = (u, ...a) => answer(String(u), a[0]) || net.call(w.WCNet, u, ...a);
     const f0 = w.fetch; w.fetch = (u, ...a) => answer(String(u && u.url || u), a[0]) || f0.call(w, u, ...a);
     await until(() => w.WCUtil && q('#utab-lp'), 'the page'); d.querySelectorAll('dialog[open]').forEach((x) => x.close());
@@ -74,6 +79,24 @@ function parentPage() {
     step = 'a store and its agents'; q('[data-lpgo="agents"]').click(); await until(() => shown('#agentCard .lp-go') && !d.querySelector('.v-util'), 'the list on the map');
     check(saved('agentFind').co === 1000130 && all('#agentCard .lp-go').every((b) => b.dataset.lpCo === '1000130'), 'of this corporation');
     q('#agentCard .lp-go').click(); await until(() => shown('.lps-t') && q('#lpsCo').value === '1000130', 'and back'); check(offersRead === 1, 'without reading the offers again');
+
+    step = 'the ranking'; ranked = true; await open(); q('#utab-lp').click(); await until(() => shown('.lps-t'), 'the store'); q('[data-lpview="rank"]').click();
+    const top = () => all('#lprOut tbody tr:not(.rf-sub)'), said = () => shown('#lprOut .rf-say') && q('#lprOut .rf-say').textContent, name = (i) => top()[i].querySelector('.lpr-n').textContent, corp = (c) => { const x = w.WC_LP.co.find((r) => r[0] === c); return x[3 + at]; };
+    await until(said, 'the answer'); const per = rifter / 1000;
+    check(top().length === 3 && name(0) === '1. ' + corp(1000130) && name(1) === '2. ' + corp(1000035) && name(2) === '3. ' + corp(1000160), 'by what a point brings: ' + top().map((r) => r.textContent).join(' | '));
+    check(said() === T('lpr.best', corp(1000130), top()[0].querySelector('.lps-per b').textContent) && Math.abs(num(top()[0].querySelector('.lps-per b').textContent) - per) <= 1, 'the best one: ' + said());
+    check(Math.abs(num(top()[2].querySelectorAll('td.cnum')[1].textContent) - 100 * 1e5 * (1 - fee.tax)) <= 1, 'the absurd orders for a Gila count at what is paid for it: ' + top()[2].textContent); check(q('#lprOut').textContent.includes(T('lpr.out1')), 'the store with nothing that sells is left out, and it says so');
+    check(!q('#lprOut').textContent.includes(corp(1000137)), 'agents that give no missions'); fits('.lps');
+    q('#lprOut [data-lrmore]').click(); check(num(q('#lprOut .rf-out .rf-isk').textContent) === Math.round(rifter * 100), 'a hundred Rifters for 100,000 points: ' + q('#lprOut .rf-out').textContent); fits('.lps');
+    check(!/undefined|NaN|\{\d\}|lp[rs]\./.test(q('.lps').textContent), 'broken text');
+    put('[data-lr="lp"]', '2000'); check(saved('lpCfg').rank.lp === 2000 && num(q('#lprOut .lps-sum .rf-isk').textContent) === Math.round(rifter * 2), 'another amount of points'); put('[data-lr="lp"]', 'x'); check(q('[data-lr="lp"]').value.replace(/\D/g, '') === '2000', 'nonsense is not taken');
+    put('[data-lr="lv"]', '0'); check(top()[0].textContent.includes(T('lpr.also1')) && q('[data-lr="dv"]').disabled && q('#lprOut').textContent.includes(corp(1000137)) && q('#lprOut').textContent.includes(T('lpr.noAg')), 'every store, and who has no agents'); put('[data-lr="lv"]', '4');
+    q('#lprOut [data-lrmore]').click(); all('#lprOut [data-lrmore]')[1].click(); q('#lprOut [data-lrstore]').click(); await until(() => shown('.lps-t') && q('#lpsCo').value === '1000035' && !shown('#lpsRank'), 'its store');
+    await until(() => all('[data-lpmore]').length === 1 && q('[data-lpmore="9"]'), 'with the offers of this store, not of the one before'); check(saved('lpCfg').view === 'store', 'kept');
+    q('[data-lpview="rank"]').click(); await until(() => shown('#lprOut [data-lragents]'), 'back in the ranking'); q('#lprOut [data-lragents]').click(); await until(() => shown('#agentCard .lp-go') && !d.querySelector('.v-util'), 'its agents on the map');
+    check(saved('agentFind').co === 1000035 && saved('agentFind').lv === 4 && saved('agentFind').dv === 0 && saved('agentFind').sec === 'hi', 'the ones asked for');
+    ranked = false; await open(); q('#utab-lp').click(); await until(() => shown('#lprOut [data-lrretry]'), 'a file that is not there is said'); ranked = true; q('#lprOut [data-lrretry]').click(); await until(said, 'and read again');
+    ranked = false; q('[data-lpview="store"]').click(); put('[data-lp="co"]', '1000130'); await until(() => all('[data-lpmore]').length === 3, 'the store as it was');
 
     step = 'an item'; await open('#mkt=17715'); await until(() => shown('#mlinks button'), 'where it leads'); check(all('#mlinks button').map((b) => b.dataset.page).join() === 're,lp', all('#mlinks button').map((b) => b.dataset.page).join());
     await until(() => q('[data-act="haulrep"][data-to="amarr"]'), 'a load that pays'); const n = q('[data-act="haulrep"][data-to="amarr"]').dataset.q; fits('#mmain');
@@ -120,7 +143,7 @@ function parentPage() {
   })().catch((e) => { out.textContent = 'LINKS_RESULT FAIL ' + e.message + ' ' + errors.join(', '); });
 }
 
-test('the LP calculator and the ways between the tabs in Chrome, desktop and phone', {
+test('the LP calculator, its ranking and the ways between the tabs in Chrome, desktop and phone', {
   skip: !chrome && !process.env.GITHUB_ACTIONS ? 'needs Chrome on the Linux runner' : false, timeout: 120000
 }, async (t) => {
   assert.ok(chrome, 'Chrome not installed');

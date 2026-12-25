@@ -57,7 +57,7 @@ Karte, Routen, öffentliche Preise und Rechner funktionieren ohne Anmeldung. Per
 - **[PI-Gewinn](https://catseye-eve.github.io/CatsEye/#utab-pi)**: was jedes Produkt am Tag bringt, bis hinunter zum Rohstoff. Mit Systemen bleibt nur übrig, was deren Planeten hergeben.
 - **[Aufbereitung](https://catseye-eve.github.io/CatsEye/#utab-re) und [komprimiertes Erz](https://catseye-eve.github.io/CatsEye/#utab-ore)**: verkaufen oder aufbereiten, Posten für Posten, und das günstigste komprimierte Erz für deine Mineralien. Die Materialpreise stehen im selben Tab.
 - **[LP-Rechner](https://catseye-eve.github.io/CatsEye/#utab-lp)**: welches Angebot im LP-Shop einer Corporation zu heutigen Preisen pro LP am meisten ISK bringt; ISK, Gegenstände und Blaupausenmaterial sind abgezogen. Mit deinem Login liest er deine LP auch selbst aus.
-- **[Transportbericht](https://catseye-eve.github.io/CatsEye/guide-de.html#trip)**: drei Routen für Fitting und Ladung mit Gefahr, Zahl der Fahrten und Gewinn pro Sprung. Der [Gank-Risikorechner](https://catseye-eve.github.io/CatsEye/#utab-gank) stuft dein Schiff von „Minimaler Anreiz“ bis „Leckere Beute“ ein.
+- **[Transportrechner](https://catseye-eve.github.io/CatsEye/guide-de.html#trip)**: drei Routen für Fitting und Ladung mit Gefahr, Zahl der Fahrten und Gewinn pro Sprung. Der [Gank-Risikorechner](https://catseye-eve.github.io/CatsEye/#utab-gank) stuft dein Schiff von „Minimaler Anreiz“ bis „Leckere Beute“ ein.
 
 ### Wurmlöcher
 
@@ -75,7 +75,7 @@ Karte, Routen, öffentliche Preise und Rechner funktionieren ohne Anmeldung. Per
 
 <p><img src="assets/guide/whsites-de.webp" width="400" alt="Sleeper-Seiten im Wurmloch-Nachschlagewerk"> <img src="assets/guide/gank-de.webp" width="400" alt="Der Gank-Risikorechner stuft einen Transporter als leckere Beute ein"></p>
 
-<p><img src="assets/guide/ap-de.webp" width="400" alt="Gegenstandsschätzung in fünf Handelszentren"> <img src="assets/guide/trip-de.webp" width="400" alt="Transportbericht mit drei Routen im Vergleich"></p>
+<p><img src="assets/guide/ap-de.webp" width="400" alt="Gegenstandsschätzung in fünf Handelszentren"> <img src="assets/guide/trip-de.webp" width="400" alt="Transportrechner mit drei Routen im Vergleich"></p>
 
 <p><img src="assets/guide/pi-de.webp" width="400" alt="Was jedes PI-Produkt am Tag bringt"> <img src="assets/guide/re-de.webp" width="400" alt="Verkaufen und Aufbereiten im Vergleich, Posten für Posten"></p>
 
