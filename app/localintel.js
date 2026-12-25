@@ -6,7 +6,7 @@
 (function (root) {
   'use strict';
   var ESI = 'https://esi.evetech.net', ESI_DATE = '?compatibility_date=2026-11-19';   // as app/map.js
-  var ZK = 'https://zkillboard.com/api/', ZK_GAP = 1500, ZK_WAIT = 120000, ZK_KEEP = 15 * 60000;
+  var ZK = 'https://zkillboard.com/api/', ZK_GAP = 1000, ZK_WAIT = 120000, ZK_KEEP = 15 * 60000;
   var GROUPS = 15, WHERE = 3, WHERE_N = 5, RISK_MAX = 60, RISK_KM = 5, LANCER = 4594, JUMP_FREIGHTER = 902;
 
   function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }

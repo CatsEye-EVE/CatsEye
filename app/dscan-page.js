@@ -127,7 +127,7 @@
   // the logged-in characters of the full app, which keeps them in this same browser (app/sso.js): names only
   function mine() { if (window.WCSSO) return window.WCSSO.chars().map(function (c) { return c.name; }); var v = load('sso', null); return ((v && v.chars) || []).map(function (c) { return String((c && c.name) || ''); }).filter(Boolean); }
   // zKillboard: one queue for everything on the page. stop false: that one record is not there, the rest go on (as zkApi in app/map.js)
-  function queue() { return zkq || (zkq = window.WCLocalIntel.zkQueue(window.WCNet.fetch, 1500)); }
+  function queue() { return zkq || (zkq = window.WCLocalIntel.zkQueue(window.WCNet.fetch, 1000)); }
   // what app/opfit.js and the analyses ask for: zKillboard and public ESI
   var zkq = null, ESI_TYPE = 'https://esi.evetech.net/latest/universe/types/';
   function fitApi() {

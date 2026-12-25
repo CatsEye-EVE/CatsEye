@@ -2,9 +2,9 @@
  "v": 1,
  "patches": [
   {
-   "v": "5.13.0",
+   "v": "5.12.2",
    "date": "2026-12-25",
-   "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.13.0",
+   "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.12.2",
    "title": {
     "ko": "분석 결과 짧은 링크, 시세 이름 잘림 수정",
     "en": "Short links for analyses, full names in Key prices",
@@ -15,13 +15,13 @@
     "fr": "Liens courts des analyses, noms complets dans les prix"
    },
    "text": {
-    "ko": "· 파일럿·콥·얼라 분석 결과에 짧은 링크 복사가 생겼습니다. 받은 사람은 로그인 없이 첫 장의 요약을 봅니다. 링크는 1년 동안 열립니다.\n· 시장 개요의 주요 시세에서 품목 이름이 한 글자로 잘리던 문제를 고쳤습니다.\n· 파일럿 분석이 조금 빨라졌습니다.",
-    "en": "· Analyses of pilots, corporations and alliances have a Copy short link button. Whoever opens the link sees the summary on the first page without a login. It works for a year.\n· Key prices in the market overview no longer cut item names down to one letter.\n· The pilot analysis is a little faster.",
-    "ru": "· В анализе пилотов, корпораций и альянсов появилась кнопка «Короткая ссылка». По ней сводка с первой страницы открывается без входа. Ссылка действует год.\n· В ключевых ценах обзора рынка названия предметов больше не обрезаются до одной буквы.\n· Анализ пилота стал немного быстрее.",
-    "ja": "· パイロット・コーポ・アライアンスの分析結果に「短いリンクをコピー」ができました。受け取った人はログインなしで最初のページの概要を見られます。リンクは1年間使えます。\n· マーケット概要の主要相場で、品名が1文字に切れていた問題を直しました。\n· パイロット分析が少し速くなりました。",
-    "de": "· Analysen von Piloten, Corporations und Allianzen haben jetzt den Knopf „Kurzen Link kopieren“. Wer den Link öffnet, sieht die Kurzfassung der ersten Seite ohne Anmeldung. Er gilt ein Jahr.\n· Die Leitpreise in der Marktübersicht kürzen Itemnamen nicht mehr auf einen Buchstaben.\n· Die Pilotenanalyse ist etwas schneller.",
-    "es": "· Los análisis de pilotos, corporaciones y alianzas tienen el botón «Copiar enlace corto». Quien abre el enlace ve el resumen de la primera página sin iniciar sesión. Funciona durante un año.\n· Los precios clave del resumen del mercado ya no cortan los nombres de los objetos a una sola letra.\n· El análisis de pilotos es un poco más rápido.",
-    "fr": "· Les analyses de pilotes, corporations et alliances ont un bouton « Copier le lien court ». La personne qui ouvre le lien voit le résumé de la première page sans connexion. Il fonctionne pendant un an.\n· Les prix clés de l’aperçu du marché ne coupent plus les noms d’objets à une seule lettre.\n· L’analyse de pilote est un peu plus rapide."
+    "ko": "· 파일럿·콥·얼라 분석 결과에 짧은 링크 복사가 생겼습니다. 받은 사람은 로그인 없이 첫 장의 요약을 봅니다. 링크는 1년 동안 열립니다.\n· 시장 개요의 주요 시세에서 품목 이름이 한 글자로 잘리던 문제를 고쳤습니다.\n· 파일럿·콥·얼라 분석이 빨라졌습니다. 보통 30초 넘게 걸리던 분석이 20~30초 정도면 끝납니다.",
+    "en": "· Analyses of pilots, corporations and alliances have a Copy short link button. Whoever opens the link sees the summary on the first page without a login. It works for a year.\n· Key prices in the market overview no longer cut item names down to one letter.\n· Analyses are faster: what mostly took over 30 seconds is done in 20 to 30.",
+    "ru": "· В анализе пилотов, корпораций и альянсов появилась кнопка «Короткая ссылка». По ней сводка с первой страницы открывается без входа. Ссылка действует год.\n· В ключевых ценах обзора рынка названия предметов больше не обрезаются до одной буквы.\n· Анализ стал быстрее: вместо 30 с лишним секунд обычно 20–30.",
+    "ja": "· パイロット・コーポ・アライアンスの分析結果に「短いリンクをコピー」ができました。受け取った人はログインなしで最初のページの概要を見られます。リンクは1年間使えます。\n· マーケット概要の主要相場で、品名が1文字に切れていた問題を直しました。\n· 分析が速くなりました。30秒以上かかることが多かった分析が、20〜30秒ほどで終わります。",
+    "de": "· Analysen von Piloten, Corporations und Allianzen haben jetzt den Knopf „Kurzen Link kopieren“. Wer den Link öffnet, sieht die Kurzfassung der ersten Seite ohne Anmeldung. Er gilt ein Jahr.\n· Die Leitpreise in der Marktübersicht kürzen Itemnamen nicht mehr auf einen Buchstaben.\n· Analysen sind schneller: statt meist über 30 Sekunden dauern sie 20 bis 30.",
+    "es": "· Los análisis de pilotos, corporaciones y alianzas tienen el botón «Copiar enlace corto». Quien abre el enlace ve el resumen de la primera página sin iniciar sesión. Funciona durante un año.\n· Los precios clave del resumen del mercado ya no cortan los nombres de los objetos a una sola letra.\n· Los análisis son más rápidos: de más de 30 segundos por lo general a entre 20 y 30.",
+    "fr": "· Les analyses de pilotes, corporations et alliances ont un bouton « Copier le lien court ». La personne qui ouvre le lien voit le résumé de la première page sans connexion. Il fonctionne pendant un an.\n· Les prix clés de l’aperçu du marché ne coupent plus les noms d’objets à une seule lettre.\n· Les analyses sont plus rapides : 20 à 30 secondes au lieu de plus de 30 le plus souvent."
    }
   },
   {

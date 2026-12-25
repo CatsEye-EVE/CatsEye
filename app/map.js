@@ -5744,7 +5744,9 @@
   // zkillboard.com/api: one request at a time, ZK_GAP apart; a 429, 403, 5xx or network error fails the queue
   // and refuses new requests for ZK_WAIT (longer per error in a row)
   // an answer is kept ZK_KEEP, so building a report again (or a second report on the same pilots) asks nothing new
-  var ZK_GAP = 1500, ZK_WAIT = [120000, 600000, 1800000], ZK_KEEP = 15 * 60000, zkq = [], zkBusy = false, zkUntil = 0, zkWhy = '', zkErrs = 0, zkLast = 0, zkTimer = 0, zkKept = {};
+  // ZK_GAP was 1500 until 5.12.2: an analysis asks about 20 times and mostly waited (owner, 2026-12-25). When refusals (429)
+  // come up more often, go back to it, here, in app/localintel.js and in app/dscan-page.js
+  var ZK_GAP = 1000, ZK_WAIT = [120000, 600000, 1800000], ZK_KEEP = 15 * 60000, zkq = [], zkBusy = false, zkUntil = 0, zkWhy = '', zkErrs = 0, zkLast = 0, zkTimer = 0, zkKept = {};
   // bg: a look-ahead nobody is waiting for (usual kills along a route): it waits while anything else is queued or a
   // fight report is being read, and goes ZK_GAP_BG apart, so it never uses up zKillboard's patience before a report
   var ZK_GAP_BG = 4000, zkbg = [];

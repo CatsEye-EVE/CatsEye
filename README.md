@@ -8,11 +8,11 @@ English · [한국어](README.ko.md) · [日本語](README.ja.md) · [Русск
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.13.0 · Short links for analyses, full names in Key prices](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.13.0)**
+**[5.12.2 · Short links for analyses, full names in Key prices](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.12.2)**
 
 - Analyses of pilots, corporations and alliances have a Copy short link button. Whoever opens the link sees the summary on the first page without a login. It works for a year.
 - Key prices in the market overview no longer cut item names down to one letter.
-- The pilot analysis is a little faster.
+- Analyses are faster: what mostly took over 30 seconds is done in 20 to 30.
 <!-- release:end -->
 
 Cat's Eye is a free EVE Online map and route planner, in your browser or as a desktop app. Plot a route and the gate camps and roaming gangs on it show up with it. Capital jumps stop where you can dock, Thera and Turnur offer the shorter way when there is one, and the five trade hubs sit side by side before you haul. Built by a capsuleer, for capsuleers.

@@ -7,11 +7,11 @@
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.13.0 · Enlaces cortos de análisis y nombres completos en precios](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.13.0)**
+**[5.12.2 · Enlaces cortos de análisis y nombres completos en precios](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.12.2)**
 
 - Los análisis de pilotos, corporaciones y alianzas tienen el botón «Copiar enlace corto». Quien abre el enlace ve el resumen de la primera página sin iniciar sesión. Funciona durante un año.
 - Los precios clave del resumen del mercado ya no cortan los nombres de los objetos a una sola letra.
-- El análisis de pilotos es un poco más rápido.
+- Los análisis son más rápidos: de más de 30 segundos por lo general a entre 20 y 30.
 <!-- release:end -->
 
 Mapa y planificador de rutas gratuito para EVE Online, en el navegador o como app de escritorio. Al trazar una ruta ves los gatecamps y gangs en roaming que hay en ella. Los saltos de capitales paran donde puedes atracar, Thera y Turnur ofrecen el camino corto cuando lo hay, y antes de transportar comparas los cinco hubs comerciales lado a lado.
