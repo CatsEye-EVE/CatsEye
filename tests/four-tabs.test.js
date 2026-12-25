@@ -22,7 +22,7 @@ test('four tabs, and a switch between the map, the chain and the wormhole tables
 
 test('every tool page is in a menu, under the tab it belongs to', () => {
   assert.deepEqual(entries('ind'), ['#prod', '#react', 'pi', 're', 'ore', 'haul', 'gank', '=min', '=ice', '=moon', '=fuel', '=gas', '=pi']);
-  assert.deepEqual(entries('util'), ['opi', 'dscan', 'pvp', 'act', '@jump', '@measure', '^guide', 'field', 'priv', 'lic', '^about']);
+  assert.deepEqual(entries('util'), ['opi', 'dscan', 'pvp', 'act', '^guide', 'field', 'priv', 'lic', '^about']);
   const menus = [...entries('ind'), ...entries('util'), 'wh'];
   assert.deepEqual([...PAGES].filter((p) => !menus.includes(p)), [], 'a page without a way in');
   // what 5.10.0 had in its utility menu, and the appraisal, which moved to the market
@@ -62,7 +62,7 @@ test('market groups follow one order in every language, set by group id', () => 
 });
 
 test('the words of the new menus are in all seven languages', () => {
-  const keys = Object.keys(T).filter((k) => /^(ind|sw|help)\./.test(k)).concat('view.ind', 'mkt.cats', 'util.onMap', 'util.home.who', 'util.home.move', 'util.home.know');
+  const keys = Object.keys(T).filter((k) => /^(ind|sw|help)\./.test(k)).concat('view.ind', 'mkt.cats', 'util.home.who', 'util.home.know');
   assert.ok(keys.length > 20);
   for (const k of keys) assert.ok(T[k].length === 7 && T[k].every((v) => typeof v === 'string' && v.trim()), k);
 });

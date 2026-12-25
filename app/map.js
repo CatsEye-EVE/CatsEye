@@ -6582,11 +6582,6 @@
       openPrices: function (k) { setView('mkt', { page: 'b:q:' + k }); },   // a material list of the market, in the Industry menu
       openAppraisal: function () { setView('mkt', { page: 'b:ap' }); },
       openTool: function (p) { setView('util', p); },
-      openMap: function (k) {   // a panel of the map, from the Tools tab
-        setView('map');
-        if (phoneSheet()) setSheet(false);
-        showCard(k);
-      },
       activity: canRefresh() && !soloTool ? activity : null,   // sector activity (app/activity.js): board and detail page
       opi: function (el) {   // pilot and corporation analysis (app/opintel.js), loaded with the first visit of its page
         // the multibox, fight-role, risk and combat-context estimates load beside it; the analysis works without them

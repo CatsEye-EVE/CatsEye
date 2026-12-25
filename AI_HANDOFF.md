@@ -1976,3 +1976,10 @@ Owner, 16:18 Korean time, with a picture of the owner window: "이거 왜 마지
 - The privacy page and the READMEs name the short links (what, 365 days, nothing about who made one).
 - Pictures `opi`, `opg` and `heat` taken again in seven languages (21). `take.js --base` needs a folder in which `index.html` is `map.html`, as the build makes it; a plain copy of the repository shows a file list there.
 - Tests: whole suite (1,270), once before and once after the change to 1.0 s; `four-tabs-browser` can time out with four parts at once and passes alone. Links made and opened in Chromium with the Worker's own code over a database in memory, on `/d/` (1280 and 390 px) and in the full app. Not tried: sending a report from `/d/`, Safari, a real phone, the installed app.
+
+### 2026-12-25 — Claude — Licence summary in plain terms, no Travel under Tools (not released)
+- Branch `claude/keen-newton-vqoahc` on 5.12.2. No version bump, no patch entry: goes out with the next release.
+- Owner: "라이선스쪽 멘트가 너무 AI스러운데 ... 그냥 해도 되는 것 이라는말이 대체 뭐야", "도구-이동 점프/게이트 경로는 결국 그냥 지도에 있는거잖아 이건 빼고".
+- `app/legal.js`: summary of the licence in seven languages in the terms such pages use (이용 범위, 허락이 필요한 경우, 보증과 책임), short noun phrases. The meaning and `LICENSE` are the same. The privacy page still speaks in the old tone.
+- `app/util.js`: heading Travel is gone from `RAIL.util` and `HOME`, with it the sign '@', `openMap` in `app/map.js` and four texts. Both routes are where they were, in the Map tab. `claude/accent-colors` gives the headings colours by name (`KIND`) and will meet this in `RAIL`: drop `util.home.move` there.
+- **Direction from the owner**: "각 카테고리 채널들이 유기적으로 하나의 뉴에덴이라는 지향점을 향했으면 좋겠어". Read as: one thing (a system, pilot, item, fit) leads on from whichever tab it is met in. What is missing today, from the code: an item's market page leads only to systems, not to Industry or Hauling; the combat log leads to no analysis of the opponent; an estimated fit in the analysis has no prices and no way to the gank calculator. Asked which real tool comes first (fit check proposed); not answered yet.

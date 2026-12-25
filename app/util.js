@@ -27,10 +27,10 @@
   function bandOf(km) { return km == null ? 'unk' : km <= NEAR_KM ? 'near' : km <= GRID_KM ? 'grid' : km <= AU_KM ? 'au1' : km <= 5 * AU_KM ? 'au5' : 'far'; }
   var PAGES = ['act', 'field', 'dscan', 'opi', 'pvp', 'gank', 'haul', 'wh', 'pi', 're', 'ore', 'priv', 'lic'], WH_TABS = ['st', 'list', 'sites', 'fx', 'jump'];
   // The left menu by top tab (owner, 2026-12-25): [heading, entries]. '#' is still to come, '=' a price list of the market
-  // (app/mktview.js QUICK), '@' a panel of the map, '^' a page beside the app (the guide, About).
+  // (app/mktview.js QUICK), '^' a page beside the app (the guide, About).
   var RAIL = {
     ind: [['ind.make', ['#prod', '#react', 'pi']], ['ind.mat', ['re', 'ore']], ['ind.haul', ['haul', 'gank']], ['ind.price', ['=min', '=ice', '=moon', '=fuel', '=gas', '=pi']]],
-    util: [['util.home.who', ['opi', 'dscan', 'pvp', 'act']], ['util.home.move', ['@jump', '@measure']], ['util.home.know', ['^guide', 'field', 'priv', 'lic', '^about']]]
+    util: [['util.home.who', ['opi', 'dscan', 'pvp', 'act']], ['util.home.know', ['^guide', 'field', 'priv', 'lic', '^about']]]
   };
   // the top tab a page belongs to; the first page is that of Tools
   function tabOf(p) {
@@ -664,17 +664,17 @@
     $('utilHome').addEventListener('click',function(e){
       var b=e.target.closest('[data-home]'), k=b && b.dataset.home;
       if (!k) return;
-      if (k[0]==='@') api.openMap(k.slice(1)); else { go(k, k==='field' ? '' : null); $('utilMain').scrollTop=0; }
+      go(k, k==='field' ? '' : null); $('utilMain').scrollTop=0;
     });
     $('utilNav').addEventListener('keydown',function(e){ if(e.key==='Escape') closeMenu(); });
     $('utilNav').addEventListener('click',function(e){
-      var b=e.target.closest('[data-upage],[data-wh-tab],[data-prices],[data-panel],[data-doc]'), d=b && b.dataset;
+      var b=e.target.closest('[data-upage],[data-wh-tab],[data-prices],[data-doc]'), d=b && b.dataset;
       if (!b) return;
       if (d.upage) { if ($('util').hidden) api.openTool(d.upage); else go(d.upage, d.upage === 'field' ? '' : null); return; }   // hidden: the menu stands beside a price list
       if (d.whTab) { go('wh', d.whTab); return; }
       closeMenu();
       if (d.doc) return;   // a link: the page opens beside this one
-      if (d.prices) api.openPrices(d.prices); else api.openMap(d.panel);
+      api.openPrices(d.prices);
     });
     // the moved windows stay open: their summary line is the page title here
     el.addEventListener('toggle', function (e) { if (e.target.classList && e.target.classList.contains('util-card') && !e.target.open) e.target.open = true; }, true);
@@ -714,7 +714,6 @@
       if (p[0]==='#') return '<button type="button" class="mnav-btn" disabled>'+esc(t('ind.'+k))+side(t('ind.soon'))+'</button>';
       if (p[0]==='=') return '<button type="button" class="mnav-btn" id="utab-price-'+k+'" data-prices="'+k+'"'+(api.openPrices ? '' : ' disabled')+'>'+esc(t('ind.p.'+k))+'</button>';
       if (p[0]==='^') return '<a class="mnav-btn unav-out" data-doc="'+k+'" href="'+esc(docHref(k))+'" target="_blank" rel="noopener">'+esc(t(DOCS[k]))+'<span class="ct" aria-hidden="true">↗</span></a>';
-      if (p[0]==='@') return '<button type="button" class="mnav-btn" data-panel="'+k+'"'+(api.openMap ? '' : ' disabled')+'>'+esc(t(k==='jump' ? 'card.jump' : 'card.route'))+side(t('util.onMap'))+'</button>';
       var b='<button type="button" class="mnav-btn" id="utab-'+p+'" aria-controls="upage-'+p+'" data-upage="'+p+'"'+(pageOk(p)?'':' disabled')+'>'+esc(pageName(p))+'</button>';
       // a tool's own page beside its menu item, to open on its own and bookmark (owner, 4.7.1 and 5.0.0)
       var own=pageOk(p)?ownPage(p):'', ds=p==='dscan';
@@ -892,16 +891,14 @@
   function openText(text, kind) { go('dscan'); $('dsIn').value = text; readIntel(false, kind === 'list' ? 'lc' : 'ds'); }
 
   // ---------- the first page of the tab: the tools by what somebody wants to do ----------
-  // '@' leads to a panel of the map
-  var HOME = [['who', ['opi', 'dscan', 'pvp']], ['move', ['@jump', '@measure']], ['know', ['^guide', 'field', 'priv', 'lic', '^about']]];
+  var HOME = [['who', ['opi', 'dscan', 'pvp']], ['know', ['^guide', 'field', 'priv', 'lic', '^about']]];
   function drawHome() {
     var t = api.t;
     $('utilHome').innerHTML = HOME.map(function (g) {
-      var l = g[1].filter(function (k) { return k[0] === '@' ? !!api.openMap : k[0] === '^' || pageOk(k); });
+      var l = g[1].filter(function (k) { return k[0] === '^' || pageOk(k); });
       return !l.length ? '' : '<section class="uh-g g-' + g[0] + '"><h3>' + esc(t('util.home.' + g[0])) + '</h3><div class="uh-l">' + l.map(function (k) {
         if (k[0] === '^') { k = k.slice(1); return '<a class="uh-c" data-doc="' + k + '" href="' + esc(docHref(k)) + '" target="_blank" rel="noopener"><b>' + esc(t(DOCS[k])) + ' ↗</b><span>' + esc(t('util.home.' + k)) + '</span></a>'; }
-        var id = k.replace('@', 'm.');
-        return '<button type="button" class="uh-c" data-home="' + k + '"><b>' + esc(k === '@measure' ? t('card.route') : k === '@jump' ? t('card.jump') : pageName(k)) + '</b><span>' + esc(t('util.home.' + id)) + '</span></button>';
+        return '<button type="button" class="uh-c" data-home="' + k + '"><b>' + esc(pageName(k)) + '</b><span>' + esc(t('util.home.' + k)) + '</span></button>';
       }).join('') + '</div></section>';
     }).join('');
   }
