@@ -2024,8 +2024,8 @@ Owner, 16:18 Korean time, with a picture of the owner window: "이거 왜 마지
 - Tests: `tests/accent-colors.test.js`; whole suite with Chromium 158, on this branch and merged. Looked at every page in Korean at 1440 and 390 px, light and classic, colour-blind setting, a faction colour, German and Russian. Not tried: a real EVE login (My assets, orders), Safari, a real phone, the installed app. Item pictures are blocked in the workspace.
 - Unchanged: order of the menus, words, functions. `guide.html` and `about.html` keep their four groups. Amber toggles (`.mbtn.on`) still mean "switched on".
 
-### 2026-12-25 — Claude — LP calculator reads the points held (not released yet)
-- Owner: "로열티 켰어": the scope `esi-characters.read_loyalty.v1` is switched on in CCP's developer portal. On the work branch, on top of 5.14.0; version and release wait for the owner.
+### 2026-12-25 — Claude — LP calculator reads the points held (5.14.1)
+- Owner: "로열티 켰어": the scope `esi-characters.read_loyalty.v1` is switched on in CCP's developer portal. On top of 5.14.0. Asked about a release as 5.15.0 they answered "5.14.1 0.1 단위로 해도될거같은데" (2026-12-25), outside the weekly rhythm: a patch version.
 - `app/sso.js`: the scope is in `EXTRA`, asked for only by **Load my LP** on the LP page. `tools/live-check.js` lists the route, and `/loyalty/stores/{}/offers`, which was missing.
 - `app/lpstore.js`: points per corporation of the chosen character, in memory only (`pts`). Stores with points come first in the list with the amount, the six largest also as buttons; with no store chosen before, the one with the most points opens. With two or more characters there is a choice.
   - The typed points (`lpCfg.have`, synced) stay as they are and count only without a permission. A number typed over the points of the game counts for this visit.

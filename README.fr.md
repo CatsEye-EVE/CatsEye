@@ -7,11 +7,12 @@
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.14.0 · Des couleurs pour distinguer les onglets](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.14.0)**
+**[5.14.1 · Le calculateur de PL charge vos PL](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.14.1)**
 
-- L’onglet ouvert, l’entrée de menu choisie et le bouton principal d’une page ont maintenant une couleur : Carte bleue, Marché jaune, Industrie turquoise, Outils violets.
-- Les groupes du menu de gauche sont séparés par une couleur et une ligne.
-- Bénéfice PI sépare les réglages des résultats et affiche le bénéfice du jour en vert, une perte en rouge.
+- « Charger mes PL » dans le calculateur de PL remplit vos PL pour chaque corporation. Il faut se connecter à EVE une fois de plus, même si vous l’êtes déjà.
+- Les magasins où vous avez des PL viennent en tête de liste, avec le montant. Avec plusieurs personnages, vous pouvez choisir.
+- Vos PL ne sont pas enregistrés. Vous pouvez toujours les saisir.
+- La fenêtre de connexion n’affiche plus « Aucune lecture autorisée » pour un personnage qui n’a permis que ses biens ou ses compétences.
 <!-- release:end -->
 
 Carte et planificateur d’itinéraires gratuits pour EVE Online, dans le navigateur ou en app de bureau. Un itinéraire montre tout de suite les gatecamps et les gangs en roaming sur son chemin. Les sauts de capitaux s’arrêtent là où l’on peut docker, Thera et Turnur proposent le chemin court quand il existe, et les cinq hubs commerciaux se comparent côte à côte avant un transport.

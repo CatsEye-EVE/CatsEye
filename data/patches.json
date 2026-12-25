@@ -2,6 +2,29 @@
  "v": 1,
  "patches": [
   {
+   "v": "5.14.1",
+   "date": "2026-12-25",
+   "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.14.1",
+   "title": {
+    "ko": "LP 환산기가 가진 LP를 불러옵니다",
+    "en": "The LP calculator loads the LP you have",
+    "ru": "Калькулятор LP загружает ваши LP",
+    "ja": "LP換算機が所持LPを読み込みます",
+    "de": "Der LP-Rechner lädt deine LP",
+    "es": "La calculadora de PL carga los PL que tienes",
+    "fr": "Le calculateur de PL charge vos PL"
+   },
+   "text": {
+    "ko": "· LP 환산기에서 '내 LP 불러오기'를 누르면 콥마다 가진 LP를 게임에서 읽어 채웁니다. 이미 로그인했어도 LP 권한 때문에 한 번 더 로그인해야 합니다.\n· LP가 있는 상점이 목록 맨 위에 LP와 함께 나오고, 캐릭터가 여럿이면 골라 볼 수 있습니다.\n· 읽은 LP는 저장하지 않습니다. 지금처럼 직접 적어도 됩니다.\n· 자산이나 스킬만 허용한 캐릭터가 로그인 창에 '허용한 조회 권한 없음'으로 나오던 문제를 고쳤습니다.",
+    "en": "· Press Load my LP in the LP calculator and it fills in the LP you have with each corporation. It needs one more EVE login, even if you are logged in, to allow reading them.\n· Stores you have LP for come first in the list, with the amount. With several characters you can choose one.\n· Your LP are not stored. You can still type them in.\n· The login window no longer says \"No reads allowed\" for a character that only allowed assets or skills.",
+    "ru": "· Нажмите «Загрузить мои LP» в калькуляторе LP, и он подставит ваши LP в каждой корпорации. Для этого нужно ещё раз войти в EVE и разрешить их чтение, даже если вы уже вошли.\n· Магазины, где у вас есть LP, стоят первыми в списке, рядом указано количество. Если персонажей несколько, можно выбрать.\n· Ваши LP не сохраняются. Вписать их вручную по-прежнему можно.\n· Окно входа больше не пишет «Доступ не разрешён» у персонажа, который разрешил только имущество или навыки.",
+    "ja": "· LP換算機の「自分のLPを読み込む」を押すと、コーポごとの所持LPをゲームから読み込みます。ログイン済みでも、LPの権限のためにもう一度ログインが必要です。\n· LPを持っているストアがLPの数と一緒に一覧の先頭に出ます。キャラクターが複数いれば選べます。\n· 読み込んだLPは保存しません。これまでどおり手入力もできます。\n· 資産やスキルだけを許可したキャラクターが、ログイン画面で「許可された読み取りなし」と出ていた問題を直しました。",
+    "de": "· „Meine LP laden“ im LP-Rechner trägt deine LP bei jeder Corporation ein. Dafür ist noch ein EVE-Login nötig, auch wenn du schon angemeldet bist.\n· Shops, für die du LP hast, stehen mit der Menge oben in der Liste. Bei mehreren Charakteren kannst du wählen.\n· Deine LP werden nicht gespeichert. Eintippen geht weiterhin.\n· Das Login-Fenster zeigt nicht mehr „Kein Lesezugriff erlaubt“ bei einem Charakter, der nur Assets oder Skills erlaubt hat.",
+    "es": "· Pulsa «Cargar mis PL» en la calculadora de PL y rellena los PL que tienes con cada corporación. Hace falta iniciar sesión en EVE una vez más, aunque ya la tengas abierta.\n· Las tiendas en las que tienes PL salen primero en la lista, con la cantidad. Si tienes varios personajes, puedes elegir.\n· Tus PL no se guardan. También puedes seguir escribiéndolos.\n· La ventana de inicio de sesión ya no dice «Sin lecturas permitidas» para un personaje que solo permitió activos o habilidades.",
+    "fr": "· « Charger mes PL » dans le calculateur de PL remplit vos PL pour chaque corporation. Il faut se connecter à EVE une fois de plus, même si vous l’êtes déjà.\n· Les magasins où vous avez des PL viennent en tête de liste, avec le montant. Avec plusieurs personnages, vous pouvez choisir.\n· Vos PL ne sont pas enregistrés. Vous pouvez toujours les saisir.\n· La fenêtre de connexion n’affiche plus « Aucune lecture autorisée » pour un personnage qui n’a permis que ses biens ou ses compétences."
+   }
+  },
+  {
    "v": "5.14.0",
    "date": "2026-12-25",
    "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.14.0",

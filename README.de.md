@@ -7,11 +7,12 @@
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.14.0 · Farben unterscheiden die Tabs](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.14.0)**
+**[5.14.1 · Der LP-Rechner lädt deine LP](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.14.1)**
 
-- Der offene Tab, der gewählte Menüpunkt und der wichtigste Knopf einer Seite haben jetzt eine Farbe: Karte blau, Markt gelb, Industrie türkis, Werkzeuge violett.
-- Die Gruppen im linken Menü sind durch Farbe und eine Linie getrennt.
-- PI-Gewinn trennt Einstellungen und Ergebnisse und zeigt den Tagesgewinn grün, einen Verlust rot.
+- „Meine LP laden“ im LP-Rechner trägt deine LP bei jeder Corporation ein. Dafür ist noch ein EVE-Login nötig, auch wenn du schon angemeldet bist.
+- Shops, für die du LP hast, stehen mit der Menge oben in der Liste. Bei mehreren Charakteren kannst du wählen.
+- Deine LP werden nicht gespeichert. Eintippen geht weiterhin.
+- Das Login-Fenster zeigt nicht mehr „Kein Lesezugriff erlaubt“ bei einem Charakter, der nur Assets oder Skills erlaubt hat.
 <!-- release:end -->
 
 Kostenlose Karte und Routenplaner für EVE Online, im Browser oder als Desktop-App. Eine Route zeigt gleich die Gatecamps und Roaming-Gangs auf ihr. Sprungwege für Capitals halten dort, wo man andocken kann, Thera und Turnur bieten den kürzeren Weg, wenn es einen gibt, und vor dem Transport stehen die fünf Handelshubs nebeneinander.

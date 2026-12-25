@@ -7,11 +7,12 @@
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.14.0 · Colores que distinguen las pestañas](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.14.0)**
+**[5.14.1 · La calculadora de PL carga los PL que tienes](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.14.1)**
 
-- La pestaña abierta, la entrada de menú elegida y el botón principal de cada página ahora tienen color: Mapa azul, Mercado amarillo, Industria turquesa, Herramientas morado.
-- Los grupos del menú izquierdo se separan con un color y una línea.
-- Beneficio de PI separa los ajustes de los resultados y muestra el beneficio diario en verde y la pérdida en rojo.
+- Pulsa «Cargar mis PL» en la calculadora de PL y rellena los PL que tienes con cada corporación. Hace falta iniciar sesión en EVE una vez más, aunque ya la tengas abierta.
+- Las tiendas en las que tienes PL salen primero en la lista, con la cantidad. Si tienes varios personajes, puedes elegir.
+- Tus PL no se guardan. También puedes seguir escribiéndolos.
+- La ventana de inicio de sesión ya no dice «Sin lecturas permitidas» para un personaje que solo permitió activos o habilidades.
 <!-- release:end -->
 
 Mapa y planificador de rutas gratuito para EVE Online, en el navegador o como app de escritorio. Al trazar una ruta ves los gatecamps y gangs en roaming que hay en ella. Los saltos de capitales paran donde puedes atracar, Thera y Turnur ofrecen el camino corto cuando lo hay, y antes de transportar comparas los cinco hubs comerciales lado a lado.
