@@ -2076,3 +2076,4 @@ Owner, 16:18 Korean time, with a picture of the owner window: "이거 왜 마지
 - `toResult()` in `app/util.js`: follows the result each time it grows, for 15 seconds at most, and stops when the page is touched. Wide windows are not affected.
 - `scan-share-browser.test.js` now loads the ship data late; it fails with the code of 5.15.0. Whole suite passed, 2 skipped. Looked at on the live pages with only this file replaced, 390 and 1300 px.
 - Asked whether it should go out as 5.15.1 to the site and the app, the owner answered "응 ㄱㄱ", outside the weekly rhythm.
+- Live since 2026-12-25 19:57 UTC: web, 14 files of the release, Discord message, patch notice; every run on main succeeded. On the live site in Chromium, nothing replaced: a link opened on `/d/` at 390 px (ko, de) and 1300 px, and pasted into the full app at 390 px, shows the result at once. `tools/live-check.js` passes all 23 lines. Not tried: Safari, a real phone, the installed app.
