@@ -8,12 +8,11 @@ English · [한국어](README.ko.md) · [日本語](README.ja.md) · [Русск
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.13.0 · LP calculator, and items, pilots and fits lead on](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.13.0)**
+**[5.14.0 · Colours that tell the tabs apart](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.14.0)**
 
-- The Tools tab has an LP calculator: which offer of a corporation's loyalty store leaves the most ISK per LP at today's prices.
-- An item in the market leads straight to reprocessing, compressed ore, PI, its LP stores and the hauling report.
-- Press a pilot in the combat log to analyse them. Estimated fits show their price and gank risk.
-- Jump and gate routes are no longer listed under Tools; they are in the Map tab.
+- The open tab, the chosen menu entry and the main button of a page now have a colour: Map blue, Market amber, Industry teal, Tools purple.
+- The groups of the left menu are set apart by colour and a line.
+- PI profit keeps its settings apart from the results and shows the day's profit in green, a loss in red.
 <!-- release:end -->
 
 Cat's Eye is a free EVE Online map and route planner, in your browser or as a desktop app. Plot a route and the gate camps and roaming gangs on it show up with it. Capital jumps stop where you can dock, Thera and Turnur offer the shorter way when there is one, and the five trade hubs sit side by side before you haul. Built by a capsuleer, for capsuleers.

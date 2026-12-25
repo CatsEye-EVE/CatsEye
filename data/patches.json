@@ -2,6 +2,29 @@
  "v": 1,
  "patches": [
   {
+   "v": "5.14.0",
+   "date": "2026-12-25",
+   "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.14.0",
+   "title": {
+    "ko": "탭마다 색으로 구분",
+    "en": "Colours that tell the tabs apart",
+    "ru": "Вкладки различаются по цвету",
+    "ja": "タブを色で見分けやすく",
+    "de": "Farben unterscheiden die Tabs",
+    "es": "Colores que distinguen las pestañas",
+    "fr": "Des couleurs pour distinguer les onglets"
+   },
+   "text": {
+    "ko": "· 지금 보고 있는 탭과 메뉴, 주요 버튼에 색이 들어갑니다. 지도는 파랑, 마켓은 노랑, 산업은 청록, 도구는 보라입니다.\n· 왼쪽 메뉴는 묶음마다 색과 선으로 나뉩니다.\n· PI 수익 계산은 입력 칸과 결과를 나누고, 하루 수익을 이익은 초록, 손해는 빨강으로 표시합니다.",
+    "en": "· The open tab, the chosen menu entry and the main button of a page now have a colour: Map blue, Market amber, Industry teal, Tools purple.\n· The groups of the left menu are set apart by colour and a line.\n· PI profit keeps its settings apart from the results and shows the day's profit in green, a loss in red.",
+    "ru": "· Открытая вкладка, выбранный пункт меню и главная кнопка страницы теперь выделены цветом: карта синяя, рынок жёлтый, промышленность бирюзовая, инструменты фиолетовые.\n· Группы левого меню разделены цветом и линией.\n· В доходе с ПИ настройки отделены от результатов, дневная прибыль зелёная, убыток красный.",
+    "ja": "· 開いているタブ、選んだメニュー、ページの主なボタンに色が付きました。マップは青、相場は黄、産業は青緑、ツールは紫です。\n· 左のメニューはグループごとに色と線で分かれます。\n· PI収益計算は設定と結果を分け、1日の収益を利益は緑、損失は赤で表示します。",
+    "de": "· Der offene Tab, der gewählte Menüpunkt und der wichtigste Knopf einer Seite haben jetzt eine Farbe: Karte blau, Markt gelb, Industrie türkis, Werkzeuge violett.\n· Die Gruppen im linken Menü sind durch Farbe und eine Linie getrennt.\n· PI-Gewinn trennt Einstellungen und Ergebnisse und zeigt den Tagesgewinn grün, einen Verlust rot.",
+    "es": "· La pestaña abierta, la entrada de menú elegida y el botón principal de cada página ahora tienen color: Mapa azul, Mercado amarillo, Industria turquesa, Herramientas morado.\n· Los grupos del menú izquierdo se separan con un color y una línea.\n· Beneficio de PI separa los ajustes de los resultados y muestra el beneficio diario en verde y la pérdida en rojo.",
+    "fr": "· L’onglet ouvert, l’entrée de menu choisie et le bouton principal d’une page ont maintenant une couleur : Carte bleue, Marché jaune, Industrie turquoise, Outils violets.\n· Les groupes du menu de gauche sont séparés par une couleur et une ligne.\n· Bénéfice PI sépare les réglages des résultats et affiche le bénéfice du jour en vert, une perte en rouge."
+   }
+  },
+  {
    "v": "5.13.0",
    "date": "2026-12-25",
    "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.13.0",

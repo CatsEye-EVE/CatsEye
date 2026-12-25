@@ -800,7 +800,7 @@
     var charList = [[0, t('pi.manual')]].concat(chars.map(function (c) { return [c.id, c.name]; }));
     // the character comes first; its skills are filled in and shown as one line, the five levels folded away
     // (open by hand, or while there is no character or its skills could not be read)
-    var h = '<div class="pi-who"><label class="pi-f pi-char"><span>' + esc(t('pi.char')) + '</span><select data-pi="char">' + opts(charList, cfg.char) + '</select></label>' +
+    var h = '<div class="pi-cfg"><div class="pi-who"><label class="pi-f pi-char"><span>' + esc(t('pi.char')) + '</span><select data-pi="char">' + opts(charList, cfg.char) + '</select></label>' +
       '<p class="pi-skl" id="piSkMsg" aria-live="polite"></p></div>' +
       '<details class="pi-skd" id="piSkd"' + (skOpenNow() ? ' open' : '') + '><summary>' + esc(t(cfg.char ? 'pi.skEdit' : 'pi.skLv')) + '</summary><div class="pi-set">' +
       SK.map(function (k) {
@@ -819,7 +819,7 @@
       '</div>' +
       '<div class="pi-sys"><label for="piSysIn">' + esc(t('pi.sys')) + '</label><div class="pi-sysrow"><span class="pi-chips" id="piChips"></span>' +
       '<div class="end-box"><input id="piSysIn" class="end-in" type="text" role="combobox" aria-expanded="false" aria-controls="piSug" aria-autocomplete="list" autocomplete="off" spellcheck="false" placeholder="' + esc(t('pi.sysPh')) + '">' +
-      '<ul class="suggest" id="piSug" role="listbox" hidden></ul></div></div><p class="pi-sysmsg" id="piSysMsg" aria-live="polite"></p></div>' +
+      '<ul class="suggest" id="piSug" role="listbox" hidden></ul></div></div><p class="pi-sysmsg" id="piSysMsg" aria-live="polite"></p></div></div>' +
       '<div class="seg pi-view" role="radiogroup" aria-label="' + esc(t('pi.view')) + '">' + ['table', 'board'].map(function (v) {
         return '<button type="button" role="radio" data-piview="' + v + '" aria-checked="' + (cfg.view === v) + '">' + esc(t(v === 'table' ? 'pi.viewTable' : 'pi.viewBoard')) + '</button>';
       }).join('') + '</div>' +
@@ -926,7 +926,7 @@
       var l = function (k) { return ' data-l="' + esc(t(k)) + '"'; };
       return '<tr data-piid="' + r.id + '"><td>' + name + '</td>' +
         '<td class="num' + cls(r.unit) + '"' + l('pi.cUnit') + '>' + isk(r.unit) + '</td><td class="num' + cls(r.profit) + '"' + l('pi.cHour') + '>' + isk(r.profit) + '</td>' +
-        '<td class="num' + cls(r.perDay) + '"' + l('pi.cDay') + '><b>' + isk(r.perDay) + '</b><small class="pi-units">' + esc(t('pi.perDayN', qtyTxt(r.units)) + (cfg.haul > 0 ? ' · ' + m3(r.units * VOL[r.tier]) : '')) + '</small></td><td class="num' + cls(r.margin) + '"' + l('pi.cMargin') + '>' + pct(r.margin) + '</td>' +
+        '<td class="num' + (r.perDay > 0 ? ' pi-pos' : cls(r.perDay)) + '"' + l('pi.cDay') + '><b>' + isk(r.perDay) + '</b><small class="pi-units">' + esc(t('pi.perDayN', qtyTxt(r.units)) + (cfg.haul > 0 ? ' · ' + m3(r.units * VOL[r.tier]) : '')) + '</small></td><td class="num' + cls(r.margin) + '"' + l('pi.cMargin') + '>' + pct(r.margin) + '</td>' +
         '<td class="num" data-pivol="' + r.id + '" data-units="' + r.units + '"' + l('mkt.vol30') + '>' + volCell(r.id, r.units) + '</td></tr>' + sub;
     }).join('');
     el.innerHTML = '<div class="pi-scroll"><table class="ds-t pi-t mc">' + hdr + '<tbody>' + body + '</tbody></table></div>' +

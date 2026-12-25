@@ -250,7 +250,7 @@
       sel('htEarn', 'trip.earn', EARN.map(function (k) { return [k, 'trip.earn.' + k]; })) +
       '<div data-for="trade">' + sel('htSell', 'trip.sell', [['buy', 'mkt.viaBuy'], ['sell', 'mkt.viaSell']]) + '</div>' +
       '<div data-for="contract">' + num('htReward', 'trip.reward') + num('htColl', 'trip.coll') + '</div>' +
-      '<div class="actions intel-btns"><button type="button" class="mbtn" id="htRun" data-ht="trip.run"></button></div>' +
+      '<div class="actions intel-btns"><button type="button" class="mbtn btn-do" id="htRun" data-ht="trip.run"></button></div>' +
       '<p class="note" data-ht="trip.local"></p></div>' +
       '<div><div id="htOut" class="ds-out" aria-live="polite"></div><div id="htLog"></div></div></div></div>';
   }

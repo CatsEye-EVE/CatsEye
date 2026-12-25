@@ -7,12 +7,11 @@
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.13.0 · Calculateur de PL, et liens entre objets, pilotes et fits](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.13.0)**
+**[5.14.0 · Des couleurs pour distinguer les onglets](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.14.0)**
 
-- L’onglet Outils a un calculateur de PL : quelle offre du magasin de PL d’une corporation laisse le plus d’ISK par PL aux prix du jour.
-- Un objet du marché mène directement au retraitement, au minerai compressé, à la PI, à ses magasins de PL et au rapport de transport.
-- Appuyez sur un pilote dans le journal de combat pour l’analyser. Les fits estimés affichent leur prix et le risque de gank.
-- Les itinéraires de saut et par portails ne sont plus dans Outils, mais dans l’onglet Carte.
+- L’onglet ouvert, l’entrée de menu choisie et le bouton principal d’une page ont maintenant une couleur : Carte bleue, Marché jaune, Industrie turquoise, Outils violets.
+- Les groupes du menu de gauche sont séparés par une couleur et une ligne.
+- Bénéfice PI sépare les réglages des résultats et affiche le bénéfice du jour en vert, une perte en rouge.
 <!-- release:end -->
 
 Carte et planificateur d’itinéraires gratuits pour EVE Online, dans le navigateur ou en app de bureau. Un itinéraire montre tout de suite les gatecamps et les gangs en roaming sur son chemin. Les sauts de capitaux s’arrêtent là où l’on peut docker, Thera et Turnur proposent le chemin court quand il existe, et les cinq hubs commerciaux se comparent côte à côte avant un transport.

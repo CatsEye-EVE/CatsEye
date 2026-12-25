@@ -2001,3 +2001,25 @@ Owner, 16:18 Korean time, with a picture of the owner window: "이거 왜 마지
 - `claude/accent-colors` will meet the new heading `util.home.calc` in `RAIL` and `HOME`.
 - Tests: new `lpstore.test.js` and `links-browser.test.js` (every way pressed in Chrome at 1440 and 390 px with made-up data); whole suite: 1,281 passed, 2 skipped. Looked at with live prices in Korean at 1280 and 390 px, light theme, and ru, de, fr, es, ja for width. Not tried: Safari, a real phone, the installed app.
 - Live since 2026-12-25 10:56 UTC: web, 14 files of the release, Discord message, patch notice; every run on main succeeded, the LP step of the Pages build made its file. Opened on the live site in Chromium: LP page (ko 1280, fr 390 px), an item's links, About, the guide, and both buttons of an estimated fit from an analysis of invented pilots (ko 1280, en 390 px).
+
+### 2026-12-25 — Claude — Colours that say where you are (5.14.0)
+- Owner: "대부분의 탭들이 무채색계열로 좀 밋밋한데 필요에따라 강조색상은 어느정도 들어가야한다고 보거든..? 구분을 지어준다던지 명시성과 직관성이 부족한 부분들을 개선했으면 해", "디자인적으로 불편함이없게". Branch `claude/accent-colors`. The owner had the before and after pictures and was asked about a release: "배포하기" (2026-12-25), outside the weekly rhythm. They were told 5.13.0; another session had used that number an hour before, so it is 5.14.0.
+- **What each colour means.** New screens follow this table. Colour goes on lines, small marks, short titles and what is chosen, never on a wide area, no gradients, no glow; a word or a shape always says the same thing.
+
+  | Colour | Variable | Kind (`--g`) | Top tab (`--sel`) |
+  |---|---|---|---|
+  | blue | `--data` | `.g-move` maps, routes, hauling | Map |
+  | red | `--bad-text` | `.g-who` intel and fights | none (red buttons read as "delete") |
+  | amber | `--amber` | `.g-trade` prices and trade | Market |
+  | purple | `--thera` | `.g-know` wormhole tables, reference | Tools |
+  | teal (new) | `--make` | `.g-make` making things and materials | Industry |
+
+  Green and red on a number stay profit and loss, safe and dangerous (`--good`, `--bad`); green is no colour of a group.
+- `--g` is on the group of the left menu (title, chosen entry) and on the page (edge at the top, bar beside a market title). A new heading in `RAIL` needs an entry in `KIND` (`app/util.js`); `tests/accent-colors.test.js` fails without it.
+- `--sel` marks what is chosen (tabs, map modes, hubs, segments, open cards) and the button that does the work of a page (`.btn-do`, once a page; two where there are two ways to read a list). It follows `#app[data-tab]`, set in `syncTabs()`. Somebody who picked a faction colour in the settings keeps it for all of these.
+- `--make` lies as far from `--good` and `--data` as a teal can (12 or more in OKLab in every theme); neighbouring tabs stay apart in simulated colour blindness (12 or more). Blue and purple are close for some, as before; names stand beside them.
+- A map layer that is on has its edge in the colour of its own mark (`--lc`). Planets: what goes in stands in a box, the day's profit is green or red, the values in the lists are as bright as those in the fields. Titles of pages are 16 px (were 13), of market cards 14 px (were 12).
+- On top of 5.13.0: Calculators (`util.home.calc`, the LP page) is amber like prices, as 5.13.0 had it on the first page of Tools.
+- The pictures in the guides, on About and in the READMEs still show the menus without colour: run `tools/shots/take.js` again.
+- Tests: `tests/accent-colors.test.js`; whole suite with Chromium 158, on this branch and merged. Looked at every page in Korean at 1440 and 390 px, light and classic, colour-blind setting, a faction colour, German and Russian. Not tried: a real EVE login (My assets, orders), Safari, a real phone, the installed app. Item pictures are blocked in the workspace.
+- Unchanged: order of the menus, words, functions. `guide.html` and `about.html` keep their four groups. Amber toggles (`.mbtn.on`) still mean "switched on".

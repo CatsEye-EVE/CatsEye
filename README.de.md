@@ -7,12 +7,11 @@
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.13.0 · LP-Rechner; Gegenstände, Piloten, Fits führen weiter](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.13.0)**
+**[5.14.0 · Farben unterscheiden die Tabs](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.14.0)**
 
-- Im Tab Werkzeuge gibt es einen LP-Rechner: welches Angebot im LP-Shop einer Corporation zu heutigen Preisen pro LP am meisten ISK bringt.
-- Ein Gegenstand im Markt führt direkt zu Aufbereitung, komprimiertem Erz, PI, seinen LP-Shops und dem Transportbericht.
-- Ein Klick auf einen Piloten im Kampflog öffnet die Analyse. Geschätzte Fits zeigen Preis und Gank-Risiko.
-- Sprung- und Gate-Route stehen nicht mehr unter Werkzeuge, sondern im Tab Karte.
+- Der offene Tab, der gewählte Menüpunkt und der wichtigste Knopf einer Seite haben jetzt eine Farbe: Karte blau, Markt gelb, Industrie türkis, Werkzeuge violett.
+- Die Gruppen im linken Menü sind durch Farbe und eine Linie getrennt.
+- PI-Gewinn trennt Einstellungen und Ergebnisse und zeigt den Tagesgewinn grün, einen Verlust rot.
 <!-- release:end -->
 
 Kostenlose Karte und Routenplaner für EVE Online, im Browser oder als Desktop-App. Eine Route zeigt gleich die Gatecamps und Roaming-Gangs auf ihr. Sprungwege für Capitals halten dort, wo man andocken kann, Thera und Turnur bieten den kürzeren Weg, wenn es einen gibt, und vor dem Transport stehen die fünf Handelshubs nebeneinander.
