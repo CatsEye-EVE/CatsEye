@@ -47,6 +47,17 @@ test('saved settings that make no sense are dropped', () => {
   assert.equal(S.readCfg({ co: '"><b>', hub: 'x', side: 1, kind: 7, thin: 'yes' }, hubs).co, S.FIRST);
 });
 
+test('points out of the game: only sound rows, and the stores they can be spent in, most points first', () => {
+  const by = S.points([{ corporation_id: 1000130, loyalty_points: 500 }, { corporation_id: 1000035, loyalty_points: 9000 }, { corporation_id: 1000036, loyalty_points: 0 }, { corporation_id: '1', loyalty_points: 5 }, { corporation_id: 7, loyalty_points: 1.5 }, null, { corporation_id: 1000999, loyalty_points: 77 }]);
+  assert.deepEqual(by, { 1000130: 500, 1000035: 9000, 1000999: 77 });
+  assert.deepEqual(S.points(null), {}); assert.deepEqual(S.points({ error: 'x' }), {});
+  assert.deepEqual(S.stores(by, L.co), [[1000035, 9000], [1000130, 500]], 'a corporation without a store is left out');
+  assert.deepEqual(S.stores({}, L.co), []);
+});
+test('the login may be asked for the points, and names the permission in its list', () => {
+  assert.ok(read('app/sso.js').includes("'" + S.SCOPE + "'")); assert.match(read('app/map.js'), /SSO_FEATS = \[[^\]]*'lp'\]/);
+});
+
 test('the data file: every corporation has a store and a name in seven languages', () => {
   assert.ok(L.co.length > 150 && L.g.length <= L.co.length); assert.ok(L.co.some((c) => c[0] === S.FIRST));
   for (const c of L.co) { assert.ok(L.g[c[2]] && (c[1] < 0 || L.fa[c[1]]), c[0]); assert.equal(c.slice(3).length, 7); assert.ok(c.slice(3).every((n) => typeof n === 'string' && n), c[0]); }

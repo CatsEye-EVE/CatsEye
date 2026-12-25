@@ -2023,3 +2023,16 @@ Owner, 16:18 Korean time, with a picture of the owner window: "이거 왜 마지
 - The pictures in the guides, on About and in the READMEs still show the menus without colour: run `tools/shots/take.js` again.
 - Tests: `tests/accent-colors.test.js`; whole suite with Chromium 158, on this branch and merged. Looked at every page in Korean at 1440 and 390 px, light and classic, colour-blind setting, a faction colour, German and Russian. Not tried: a real EVE login (My assets, orders), Safari, a real phone, the installed app. Item pictures are blocked in the workspace.
 - Unchanged: order of the menus, words, functions. `guide.html` and `about.html` keep their four groups. Amber toggles (`.mbtn.on`) still mean "switched on".
+
+### 2026-12-25 — Claude — LP calculator reads the points held (not released yet)
+- Owner: "로열티 켰어": the scope `esi-characters.read_loyalty.v1` is switched on in CCP's developer portal. On the work branch, on top of 5.14.0; version and release wait for the owner.
+- `app/sso.js`: the scope is in `EXTRA`, asked for only by **Load my LP** on the LP page. `tools/live-check.js` lists the route, and `/loyalty/stores/{}/offers`, which was missing.
+- `app/lpstore.js`: points per corporation of the chosen character, in memory only (`pts`). Stores with points come first in the list with the amount, the six largest also as buttons; with no store chosen before, the one with the most points opens. With two or more characters there is a choice.
+  - The typed points (`lpCfg.have`, synced) stay as they are and count only without a permission. A number typed over the points of the game counts for this visit.
+  - No character id and none of these points are saved or synced. ESI renews them once an hour; the page says so.
+- Web login: it used to come back to the first page of Tools. `wcmap:lpBack` (this tab, 30 minutes) brings it back to the LP page, and the login window stays shut there, as it covered the answer.
+- Login window: a character with only skills, assets, orders, standings or LP allowed said "No reads allowed"; that line is gone for them.
+- Texts in seven languages: page, permission list, guides (Login), privacy page, READMEs.
+- Tests: `lpstore.test.js`, `links-browser.test.js` (made-up characters: grant, two characters, failure, sign-out); whole suite passed, 2 skipped. The whole web login with a made-up EVE server in Korean at 1280 and German at 390 px, the other languages at 390 px.
+- **Not tried: a real EVE login.** Whether CCP grants the scope shows only after signing in, and the web login returns only to the live address. If the switch did not hold, EVE's page answers `invalid_scope` and the button does nothing else. The other permissions are unaffected.
+- Two older browser tests failed now and then on a busy machine, with 5.14.0 too: `four-tabs-browser` measured the ? menu while it still faded out, `banner-secs-browser` waited for a file by the virtual clock. Both corrected; the app is as it was.

@@ -41,8 +41,8 @@ function q(p) { return ESI + p + (p.includes('?') ? '&' : '?') + 'compatibility_
 // compatibility date: the static /universe ones went on 2026-11-19, and every read of them failed from then on.
 const ROUTES = ['/status', '/alliances/{}', '/corporations/{}', '/characters/{}', '/characters/affiliation', '/characters/{}/assets', '/characters/{}/contracts',
   '/characters/{}/contracts/{}/items', '/characters/{}/corporationhistory', '/characters/{}/fatigue', '/characters/{}/killmails/recent', '/characters/{}/location', '/characters/{}/online',
-  '/characters/{}/orders', '/characters/{}/ship', '/characters/{}/skills', '/characters/{}/standings', '/characters/{}/wallet', '/characters/{}/wallet/journal',
-  '/characters/{}/wallet/transactions', '/fw/leaderboards/corporations', '/fw/stats', '/fw/systems', '/incursions', '/killmails/{}/{}', '/markets/prices',
+  '/characters/{}/loyalty/points', '/characters/{}/orders', '/characters/{}/ship', '/characters/{}/skills', '/characters/{}/standings', '/characters/{}/wallet', '/characters/{}/wallet/journal',
+  '/characters/{}/wallet/transactions', '/fw/leaderboards/corporations', '/fw/stats', '/fw/systems', '/incursions', '/killmails/{}/{}', '/loyalty/stores/{}/offers', '/markets/prices',
   '/markets/{}/history', '/markets/{}/orders', '/sovereignty/campaigns', '/sovereignty/systems', '/ui/autopilot/waypoint', '/universe/ids', '/universe/names',
   '/universe/structures/{}', '/universe/system_jumps', '/universe/system_kills'];
 const SDE = 'https://sde.evetech.net/tranquility/latest/';

@@ -3382,6 +3382,14 @@ html.cw-root, .cw-body { height: auto; min-height: 100%; overflow: auto; backgro
 .lps .lps-co { grid-column: 1 / -1; }
 @container (min-width: 720px) { .lps .pi-set { grid-template-columns: 2fr 1fr 1fr 1fr; } .lps .lps-co { grid-column: auto; } }
 .lps-go { gap: 6px; }
+.lps-who { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
+.lps-who:empty { display: none; }
+.lps-who select { width: auto; max-width: 100%; padding: 4px 8px; font-size: calc(12px * var(--fz)); }
+.lps-chip { padding: 3px 9px; color: var(--muted); background: transparent; border: 1px solid var(--line2); border-radius: var(--radius); font: inherit; font-size: calc(12px * var(--fz)); cursor: pointer; }
+.lps-chip b { color: var(--text); font-variant-numeric: tabular-nums; }
+.lps-chip:hover { border-color: var(--sel); }
+.lps-chip[aria-pressed="true"] { color: var(--ink); background: var(--sel-dim); border-color: var(--sel); }
+@media (pointer: coarse) { .lps-chip { min-height: 36px; } }
 .lps-find { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 0; padding: 8px 12px; border-left: 3px solid var(--accent); background: var(--raised); }
 .lps-q { width: min(100%, 360px); height: 30px; box-sizing: border-box; padding: 4px 8px; color: var(--text); background: var(--sunk); border: 1px solid var(--line2); border-radius: var(--radius); font: inherit; }
 #lpsFind:empty { display: none; }

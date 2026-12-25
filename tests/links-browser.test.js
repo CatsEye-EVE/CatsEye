@@ -97,6 +97,24 @@ function parentPage() {
     press('ap'); await until(() => shown('#mktAp #apIn') && /^\[Rifter, /.test(q('#apIn').value), 'in the appraisal'); check(/Damage Control II/.test(q('#apIn').value) && /Hobgoblin II x3/.test(q('#apIn').value), q('#apIn').value);
     await until(() => q('#apOut .ap-t'), 'priced'); check(saved('apIn') === 'Pyerite 5', 'the typed list stays saved');
     q('.view-tab[data-view="util"]').click(); q('#utab-opi').click(); await until(() => shown('#upage-opi'), 'back'); press('gank'); await until(() => shown('#gkIn') && /^\[Rifter, /.test(q('#gkIn').value), 'in the gank calculator'); check(saved('gankFit') === '[Bestower, mine]', 'the typed fit stays saved');
+
+    step = 'points out of the game'; const typed = saved('lpCfg'); localStorage.removeItem('wcmap:lpCfg'); await open();
+    const who = [{ id: 90000001, name: 'Ann Test' }, { id: 90000002, name: 'Cid Test' }], may = {}, on = []; let read = 0, out1 = false, wanted = null, down = false; offersRead = 0;
+    const LP = { 90000001: [{ corporation_id: 1000130, loyalty_points: 2500 }, { corporation_id: 1000035, loyalty_points: 90000 }, { corporation_id: 5, loyalty_points: 9 }], 90000002: [] };
+    Object.assign(w.WCSSO, { available: () => true, chars: () => (out1 ? [] : who), current: () => (out1 ? null : who[0]), has: (s, id) => !out1 && s === 'esi-characters.read_loyalty.v1' && !!may[id], on: (f) => on.push(f), lastLogin: () => null,
+      login: async (s, d2, id) => { wanted = [s.join(), id]; may[id] = 1; }, esi: async (p) => { read++; if (down) throw Error('down'); return { body: LP[+/characters\/(\d+)\/loyalty\/points/.exec(p)[1]] }; } });
+    q('#utab-lp').click(); await until(() => q('[data-lpgrant]') && q('.lps-t'), 'the button'); check(!read && q('#lpsCo').value === '1000130' && q('[data-lp="who"]').options.length === 2, 'nothing is read before it is allowed');
+    q('[data-lpgrant]').click(); await until(() => q('.lps-chip') && q('.lps-t'), 'the points'); check(wanted.join('|') === 'esi-characters.read_loyalty.v1|90000001', 'one permission, for this character: ' + wanted);
+    check(q('#lpsCo').value === '1000035' && num(q('[data-lp="have"]').value) === 90000, 'the store with the most points is open'); check(all('.lps-chip').length === 2 && q('#lpsCo optgroup').label === T('lps.myStores') && q('#lpsCo optgroup').children.length === 2, 'the stores with points come first');
+    check(all('#lpsCo option').length === w.WC_LP.co.length, 'every store is there once');
+    q('.lps-chip[data-lpco="1000130"]').click(); await until(() => q('.lps-t') && q('#lpsCo').value === '1000130', 'another store'); check(num(q('[data-lp="have"]').value) === 2500 && q('.lps-chip[data-lpco="1000130"]').getAttribute('aria-pressed') === 'true', 'with its points');
+    put('[data-lp="have"]', '7000'); check(num(q('[data-lp="have"]').value) === 7000 && q('#lpsWho').textContent.includes(T('lps.typed', '|').split('|')[0].trim()) && !Object.keys(saved('lpCfg').have).length, 'a number typed over them counts, and is not kept');
+    read = 0; on.forEach((f) => f()); await tick(); check(!read && num(q('[data-lp="have"]').value) === 7000, 'a login elsewhere that changes nothing here');
+    q('[data-lpback]').click(); check(num(q('[data-lp="have"]').value) === 2500 && !q('[data-lpback]'), 'back to the points of the game'); fits('.lps');
+    may[90000002] = 1; down = true; put('[data-lp="who"]', '90000002'); await until(() => q('[data-lpread]'), 'a failure is said'); read = 0; on.forEach((f) => f()); await tick(); check(!read, 'not asked again and again'); check(!q('.lps-chip') && q('[data-lp="have"]').value === '', 'without the points of the other one');
+    down = false; q('[data-lpread]').click(); await until(() => q('#lpsWho').textContent.includes(T('lps.noLp', 'Cid Test')), 'a character without points'); put('[data-lp="who"]', '90000001'); await until(() => all('.lps-chip').length === 2, 'the first one again');
+    out1 = true; on.forEach((f) => f()); await until(() => !q('.lps-chip'), 'signed out'); check(q('[data-lpgrant]') && q('[data-lp="have"]').value === '' && !q('[data-lp="who"]'), 'the points go with the login'); check(!/undefined|NaN|\{\d\}|lps\./.test(q('.lps').textContent), 'broken text');
+    localStorage.setItem('wcmap:lpCfg', JSON.stringify(typed)); check(!Object.keys(localStorage).some((k) => /90000/.test(localStorage.getItem(k)) && /lp/i.test(k)), 'nothing of it stays on the device');
     check(!errors.length, errors.join(', '));
     out.textContent = 'LINKS_RESULT PASS';
   })().catch((e) => { out.textContent = 'LINKS_RESULT FAIL ' + e.message + ' ' + errors.join(', '); });

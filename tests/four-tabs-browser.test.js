@@ -91,7 +91,7 @@ function parentPage() {
     step = 'pages beside the app'; check(all('#utilNav [data-doc]').map((a) => a.getAttribute('href')).join() === 'guide.html?lang=ko,about.html?lang=ko', 'the guide and About in the menu');
     check(all('#utilHome a[data-doc]').map((a) => a.getAttribute('href')).join() === 'guide.html?lang=ko,about.html?lang=ko', 'and on the first page');
     step = 'help'; q('#help').click(); await until(() => shown('#helpGuide') && shown('#helpFaq'), 'the guide and the questions');
-    q('#helpFaq').click(); await until(() => at('util', '', 'field') && !shown('#helpMenu'), 'the questions');
+    q('#helpFaq').click(); await until(() => at('util', '', 'field') && q('#helpMenu').hidden, 'the questions');
 
     // the back button walks through the tabs
     step = 'back'; await go('mkt'); await until(() => page() === 'b:heat', 'market'); q('#mnav [data-board="ap"]').click(); await wait('mkt', '', 'b:ap');

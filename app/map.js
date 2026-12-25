@@ -6624,6 +6624,7 @@
       openAppraisal: function () { setView('mkt', { page: 'b:ap' }); },
       openTool: function (p) { setView('util', p); },
       openAgents: soloTool ? null : openAgents,
+      account: sso, accountFail: ssoFail,   // the logged-in characters, for the points on the LP page
       activity: canRefresh() && !soloTool ? activity : null,   // sector activity (app/activity.js): board and detail page
       opi: function (el) {   // pilot and corporation analysis (app/opintel.js), loaded with the first visit of its page
         // the multibox, fight-role, risk and combat-context estimates load beside it; the analysis works without them
@@ -7193,7 +7194,7 @@
   // location only while the character is online and the page is visible; each answer is kept until ESI's Expires
   var ME_LOC_MS = 10000, ME_SLOW_MS = 300000, ME_NEAR_MS = 30 * 60000;
   var JUMP_GROUP = { 547: 'cap', 485: 'cap', 1538: 'cap', 5120: 'cmd', 4594: 'lancer', 659: 'super', 30: 'super', 898: 'blops', 902: 'jf', 883: 'jf' };
-  var JDC_SKILL = 21611, SSO_FEATS = ['loc', 'ship', 'skill', 'fat', 'wp', 'km', 'ord', 'st', 'as'];
+  var JDC_SKILL = 21611, SSO_FEATS = ['loc', 'ship', 'skill', 'fat', 'wp', 'km', 'ord', 'st', 'as', 'lp'];
   var SSO_APPS = 'https://developers.eveonline.com/authorized-apps';
   var KEY_ICON = '<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="5.5" cy="10.5" r="3"/><path d="M7.6 8.4 14 2M11.5 4.5l1.8 1.8M9.8 6.2l1.4 1.4"/></svg>';
   // login failures in words a player can act on; '' when the page simply stayed
@@ -7571,7 +7572,7 @@
   function pilotText(p) {   // [state, ship, fatigue, why the row is incomplete]
     var words = [];
     if (p.state === 'bad') return [t('sso.bad')];
-    if (p.state === 'none') return [t('pl.none')];
+    if (p.state === 'none') return sso().EXTRA.some(function (s) { return sso().has(s, p.id); }) ? [] : [t('pl.none')];   // allowed something this row does not show (skills, assets, LP)
     if (p.state === 'reading') return [t('sso.reading')];
     if (p.state !== 'error' && p.state !== 'part') words.push(t('sso.' + p.state));
     if (p.ship) words.push(typeName(p.ship));
@@ -7805,7 +7806,7 @@
     setInterval(promoTier, 3600e3);   // a page left open keeps the pass fresh
     var back = A.resume();   // takes ?code&state out of the address; a reload should still find the window of one tool
     if (soloTool && !/[?&]tool=/.test(location.search)) { try { history.replaceState(history.state, '', location.pathname + '?tool=' + soloTool + location.hash); } catch (e) { /* file */ } }
-    back.then(function (c) { if (c && c.who) syncOpen(c); if (c && (c.key != null || c.mine != null)) { if (c.mine != null) adminMine = c; else adminKey = c; adminLoad().then(function () { window.WCAdmin.open(); }, function () { /* offline */ }); } if (c && !c.pass) { pop.hidden = false; btn.setAttribute('aria-expanded', 'true'); pilotsSync(); renderSso(); } },
+    back.then(function (c) { if (c && c.who) syncOpen(c); if (c && (c.key != null || c.mine != null)) { if (c.mine != null) adminMine = c; else adminKey = c; adminLoad().then(function () { window.WCAdmin.open(); }, function () { /* offline */ }); } if (c && !c.pass && !(window.WCUtil && window.WCUtil.asked())) { pop.hidden = false; btn.setAttribute('aria-expanded', 'true'); pilotsSync(); renderSso(); } },
       function (err) { meErr = ssoFail(err); pop.hidden = false; renderSso(); });
     meChanged();
   }

@@ -8,13 +8,16 @@
    - items an offer asks for, and a blueprint's materials, are bought from sell orders. Blueprints of these stores have no
      research: one run takes the full amounts. The installation fee of the job is not counted, and the page says so
    - an offer without a price on either side, or paid in analysis kredits, is counted but not ranked
-   Settings: 'lpCfg' (goes with the sync), points held per corporation with it.
+   Settings: 'lpCfg' (goes with the sync), points held per corporation with it, as typed in.
+   Points out of the game: ESI /characters/{id}/loyalty/points/ with SCOPE, asked for by the button of this page only. They stay
+   in memory, apart from the typed ones; a number typed over them counts for this visit. ESI renews them once an hour.
    window.WCLpStore in a page, module.exports in Node (the pure parts, for the tests). */
 (function (root) {
   'use strict';
   var ESI = 'https://esi.evetech.net/loyalty/stores/', DS = '/offers?compatibility_date=2026-11-19', TTL = 1800000;
   var ICON = 'https://images.evetech.net/types/', SIDES = ['buy', 'sell'], KINDS = ['', 'item', 'bp'], SORTS = ['per', 'profit', 'lp', 'vol'];
   var FIRST = 1000130;                                       // Sisters of EVE, until a corporation is chosen
+  var SCOPE = 'esi-characters.read_loyalty.v1', BACK = 'wcmap:lpBack', CHIPS = 6;   // CHIPS: stores with points of one's own that get a button
   var ROWS = 25, ASK_MAX = 100, HAVE_MAX = 1e10, THIN = 0.5; // THIN: less than half an exchange is traded in a day
   var LI = { ko: 0, en: 1, ru: 2, ja: 3, de: 4, es: 5, fr: 6 };
 
@@ -54,6 +57,16 @@
       return (x - y) * dir || a.id - b.id;
     });
   }
+  // {corporation: points} out of ESI's list
+  function points(l) {
+    var by = {};
+    (Array.isArray(l) ? l : []).forEach(function (x) { if (x && Number.isSafeInteger(x.corporation_id) && Number.isSafeInteger(x.loyalty_points) && x.loyalty_points > 0) by[x.corporation_id] = x.loyalty_points; });
+    return by;
+  }
+  // the corporations with points that have a store, most points first: [[corporation, points]]
+  function stores(by, co) {
+    return co.filter(function (c) { return by[c[0]] > 0; }).map(function (c) { return [c[0], by[c[0]]]; }).sort(function (a, b) { return b[1] - a[1] || a[0] - b[0]; });
+  }
   // units of a day against the units of one exchange
   function thin(vol, n) { return vol != null && vol < n * THIN; }
 
@@ -83,6 +96,7 @@
   var api = null, el = null, cfg = null, ready = false, job = 0, state = '', offers = null, at = 0, cache = {};
   var quotes = {}, books = {}, sums = {}, asked = {}, nAsked = 0, wait = 0, failed = 0, pricedAt = 0;
   var sort = { k: 'per', dir: -1 }, open = {}, more = ROWS, find = 0, q = '', timer = 0, held = false;
+  var pts = {}, over = {}, who = 0, lpJob = 0, lpState = '', lpErr = '', seen = '', first = false;   // pts: {character: {corporation: points}}; first: no store was ever chosen
   function A() { return root.WCAppraisal; }
   function M() { return root.WCMkt; }
   function L() { return root.WC_LP; }
@@ -98,7 +112,55 @@
   function corpName(id) { var c = corp(id); return c ? tr(c, 3) : '#' + id; }
   function hub() { return M().hub(cfg.hub); }
   function fees() { return M().fees(api.load('mktFees', null), cfg.hub); }
-  function have() { return cfg.have[cfg.co] || 0; }
+  function have() { var m = mine(); return m ? over[cfg.co] || m[cfg.co] || 0 : cfg.have[cfg.co] || 0; }
+
+  // ---------- points out of the game ----------
+  function account() { return api.account ? api.account() : null; }
+  function pilots() { var S = account(); return S ? S.chars() : []; }
+  function pilot() { var S = account(); return pilots().filter(function (c) { return c.id === who; })[0] || (S && S.current()) || null; }
+  function granted() { var S = account(), c = pilot(); return !!(c && !c.bad && S.has(SCOPE, c.id)); }
+  function mine() { var c = pilot(); return c && granted() && pts[c.id] || null; }
+  function whose() { return pilots().map(function (c) { return c.id; }).join() + ' ' + ((pilot() || {}).id || 0) + granted(); }
+  function readPoints() {
+    var S = account(), c = pilot(), id = ++lpJob;
+    lpState = ''; seen = whose();
+    if (!granted()) { whoLine(); return Promise.resolve(); }
+    lpState = 'busy'; whoLine();
+    return S.esi('/characters/' + c.id + '/loyalty/points/', { char: c.id }).then(function (r) {
+      if (id !== lpJob) return;
+      pts[c.id] = points(r.body); lpState = '';
+      arrived();
+    }).catch(function () { if (id === lpJob) { lpState = 'fail'; whoLine(); } });
+  }
+  // new points: into the form, the line below it and the table. Without a store chosen before, the one with the most points
+  function arrived() {
+    var top = ready && first && !find && mine() ? stores(mine(), L().co)[0] : null;
+    if (top) { first = false; if (top[0] !== cfg.co) { go(top[0]); return; } }
+    if (!ready) return;
+    form(); paint(); look(job);
+  }
+  function go(co) { cfg.co = co; first = false; store(); form(); load(); }
+  function grant() {
+    var S = account(), c = pilot();
+    if (!S) return;
+    lpErr = '';
+    // the web login leaves this page: app/util.js opens it again on the way back
+    try { sessionStorage.setItem(BACK, String(Date.now())); } catch (e) { /* storage off */ }
+    var done = function () { try { sessionStorage.removeItem(BACK); } catch (e) { /* storage off */ } };
+    S.login([SCOPE], false, c ? c.id : 0).then(function () { done(); readPoints(); }, function (e) { done(); lpErr = api.accountFail(e); whoLine(); });
+  }
+  // a login, a sign-out or another character: points of whoever is signed out go at once
+  function changed() {
+    var ids = pilots().map(function (c) { return c.id; });
+    Object.keys(pts).forEach(function (id) { if (ids.indexOf(+id) < 0) delete pts[id]; });
+    if (who && ids.indexOf(who) < 0) who = 0;
+    // only other characters or permissions clear what was typed over and read again (a login for another page tells this one too)
+    var now = whose(), same = now === seen;
+    if (!same) { seen = now; over = {}; }
+    if (!ready || same) return;
+    form(); paint();
+    if (granted() && !mine() && el.getClientRects().length) readPoints();
+  }
   function item(type, bp) {
     var x = '<img src="' + ICON + (+type) + '/icon?size=32" alt="" width="24" height="24" loading="lazy"><span>' + esc(A().typeName(type)) + '</span>';
     return (api.openItem ? '<button type="button" class="link icl" data-lpitem="' + (+type) + '" title="' + esc(t('ap.openItem')) + '">' + x + '</button>' : '<span class="icl">' + x + '</span>') +
@@ -188,18 +250,44 @@
   function corpOpts() {
     var by = {}, coll = function (a, b) { return a[1].localeCompare(b[1], api.lang()); }, has = find ? sellers(L(), find) : null;
     L().co.forEach(function (c) { if (!has || has.indexOf(c[0]) >= 0) (by[c[1]] = by[c[1]] || []).push([c[0], tr(c, 3)]); });
-    return Object.keys(by).map(function (f) { return [f, f >= 0 ? tr(L().fa[f], 1) : t('lps.others')]; }).sort(coll).map(function (f) {
+    // stores with points of one's own come first, and only there
+    var own = mine() ? stores(mine(), L().co).filter(function (x) { return !has || has.indexOf(x[0]) >= 0; }) : [], ids = own.map(function (x) { return x[0]; });
+    Object.keys(by).forEach(function (f) { by[f] = by[f].filter(function (c) { return ids.indexOf(c[0]) < 0; }); if (!by[f].length) delete by[f]; });
+    return (own.length ? '<optgroup label="' + esc(t('lps.myStores')) + '">' + opts(own.map(function (x) { return [x[0], corpName(x[0]) + ' · ' + A().nf(x[1], 0)]; }), cfg.co) + '</optgroup>' : '') +
+      Object.keys(by).map(function (f) { return [f, f >= 0 ? tr(L().fa[f], 1) : t('lps.others')]; }).sort(coll).map(function (f) {
       return '<optgroup label="' + esc(f[1]) + '">' + opts(by[f[0]].sort(coll), cfg.co) + '</optgroup>';
     }).join('');
   }
+  // a number being typed is not written over
+  function typing() { var n = document.activeElement; return !!(n && n.dataset && n.dataset.lp === 'have' && n.value !== n.defaultValue); }
   function form() {
     var h = have();
-    write($('lpsTop'), field(t('lps.corp'), '<select id="lpsCo" data-lp="co">' + corpOpts() + '</select>', ' lps-co') +
+    whoLine();
+    if (!typing()) write($('lpsTop'), field(t('lps.corp'), '<select id="lpsCo" data-lp="co">' + corpOpts() + '</select>', ' lps-co') +
       field(t('lps.have'), '<input type="text" inputmode="numeric" autocomplete="off" data-lp="have" placeholder="0" value="' + (h ? esc(A().nf(h, 0)) : '') + '">') +
       field(t('mkt.hub'), '<select data-lp="hub">' + opts(A().HUBS.map(function (k) { return [k, A().marketName(k)]; }), cfg.hub) + '</select>') +
       field(t('pi.sell'), '<select data-lp="side">' + opts([['buy', t('pi.sellB')], ['sell', t('pi.sellS')]], cfg.side) + '</select>'));
     write($('lpsGo'), (api.openAgents ? '<button type="button" data-lpgo="agents">' + esc(t('lps.agents')) + '</button><button type="button" data-lpgo="store">' + esc(t('lps.where')) + '</button>' : ''));
     write($('lpsFind'), find ? '<p class="lps-find"><span>' + esc(t('lps.find', few(sellers(L(), find).length))) + '</span> ' + item(find) + ' <button type="button" class="mbtn" data-lpall>' + esc(t('lps.all')) + '</button></p>' : '');
+  }
+  // whose points these are, the stores they are for, or the button that asks for them
+  function whoLine() {
+    var box = $('lpsWho'), S = account(), c = pilot(), l = pilots(), m = mine(), h = '';
+    if (!box || !S) return;
+    if (l.length > 1) h += '<select data-lp="who" aria-label="' + esc(t('lps.who')) + '">' + opts(l.map(function (x) { return [x.id, x.name]; }), c && c.id) + '</select>';
+    if (!granted()) {
+      var last = S.lastLogin ? S.lastLogin() : null, msg = lpErr;
+      if (!msg && last && c && last.want === c.id && last.got !== last.want) msg = t(root.wcDesktop && root.wcDesktop.login ? 'as.wrongD' : 'as.wrong', last.gotName, last.wantName);
+      h += '<button type="button" class="mbtn" data-lpgrant>' + esc(t('lps.load')) + '</button><span class="note">' + esc(msg || t('lps.ask')) + '</span>';
+    } else if (m) {
+      var all = ready ? stores(m, L().co) : [];
+      h += '<span class="note">' + esc(all.length ? t('lps.from', c.name) : t('lps.noLp', c.name)) + '</span>' + all.slice(0, CHIPS).map(function (x) {
+        return '<button type="button" class="lps-chip" data-lpco="' + x[0] + '" aria-pressed="' + (x[0] === cfg.co) + '">' + esc(corpName(x[0])) + ' <b>' + A().nf(x[1], 0) + '</b></button>';
+      }).join('');
+      if (over[cfg.co]) h += '<span class="note">' + esc(t('lps.typed', A().nf(m[cfg.co] || 0, 0))) + '</span><button type="button" class="link" data-lpback>' + esc(t('lps.back')) + '</button>';
+    } else if (lpState === 'fail') h += '<span class="note" role="alert">' + esc(t('lps.loadFail')) + '</span><button type="button" class="mbtn" data-lpread>' + esc(t('room.retry')) + '</button>';
+    else h += '<span class="note" role="status">' + esc(t('fee.skBusy')) + '</span>';
+    write(box, h);
   }
   // what finds the focused control again after its part of the page is written anew
   function spot(box) {
@@ -256,7 +344,7 @@
     if (top && !q && !find) {
       h += '<p class="rf-say" role="status">' + esc(t(top.per > 0 ? 'lps.best' : 'lps.loss', A().typeName(top.type), per(top.per))) + '</p>';
       h += '<div class="rf-cards">' + card(t('lps.per'), per(top.per) + ' <i>ISK</i>', esc(t(cfg.side === 'buy' ? 'pi.sellB' : 'pi.sellS')), true) + card(t('lps.profit'), whole(top.profit) + ' <i>ISK</i>', esc(whole(top.lp) + ' ' + t('lps.unit'))) +
-        card(t('lps.mine'), lp ? whole(top.profit * top.times) + ' <i>ISK</i>' : '–', esc(lp ? t('lps.times', few(top.times)) : t('lps.enter'))) + '</div>';
+        card(t('lps.mine'), lp ? whole(top.profit * top.times) + ' <i>ISK</i>' : '–', esc(lp ? t('lps.times', few(top.times)) : t(mine() ? 'lps.zero' : 'lps.enter'))) + '</div>';
     }
     h += '<div class="ap-bar"><div class="ch-seg ap-seg" role="group" aria-label="' + esc(t('ap.show')) + '">' + KINDS.map(function (k) { return '<button type="button" data-lpkind="' + k + '" aria-pressed="' + (cfg.kind === k) + '">' + esc(t(k === 'bp' ? 'lps.bpc' : k ? 'lps.items' : 'rfn.allRows')) + '</button>'; }).join('') + '</div>' +
       '<label class="check"><input type="checkbox" data-lpthin="1"' + (cfg.thin ? ' checked' : '') + '> <span>' + esc(t('lps.thin')) + '</span></label></div>';
@@ -282,6 +370,10 @@
     if (!b) return;
     if (d.lpitem) api.openItem(+d.lpitem);
     else if (d.lpgo) api.openAgents(cfg.co, d.lpgo === 'store');
+    else if (d.lpgrant != null) grant();
+    else if (d.lpread != null) readPoints();
+    else if (d.lpback != null) { delete over[cfg.co]; form(); paint(); look(job); }
+    else if (d.lpco) { if (+d.lpco !== cfg.co) { find = 0; go(+d.lpco); } }
     else if (d.lpmore) { open[d.lpmore] = !open[d.lpmore]; paint(); }
     else if (d.lpsort) { sort = { k: d.lpsort, dir: sort.k === d.lpsort ? -sort.dir : d.lpsort === 'lp' ? 1 : -1 }; paint(); look(job); }
     else if (d.lpkind != null) { cfg.kind = d.lpkind; store(); more = ROWS; paint(); look(job); }
@@ -292,14 +384,16 @@
   function onChange(e) {
     var n = e.target, d = n.dataset, v = n.value;
     if (d.lpthin) { cfg.thin = n.checked; store(); paint(); look(job); return; }
-    if (d.lp === 'co') { cfg.co = +v; store(); form(); load(); }
+    if (d.lp === 'co') go(+v);
+    else if (d.lp === 'who') { who = +v; seen = whose(); over = {}; lpErr = ''; form(); paint(); if (granted()) readPoints(); }
     else if (d.lp === 'hub') { cfg.hub = pick(v, A().HUBS, cfg.hub); store(); load(); }
     else if (d.lp === 'side') { cfg.side = pick(v, SIDES, cfg.side); store(); paint(); look(job); }
     else if (d.lp === 'have') {
       var c = A().count(v);
-      if (c && c <= HAVE_MAX) cfg.have[cfg.co] = c; else if (!c) delete cfg.have[cfg.co];
-      n.value = have() ? A().nf(have(), 0) : '';
-      store(); paint(); look(job);
+      if (mine()) { if (c && c <= HAVE_MAX && c !== mine()[cfg.co]) over[cfg.co] = c; else if (!c || c <= HAVE_MAX) delete over[cfg.co]; }
+      else { if (c && c <= HAVE_MAX) cfg.have[cfg.co] = c; else if (!c) delete cfg.have[cfg.co]; store(); }
+      n.value = n.defaultValue = have() ? A().nf(have(), 0) : '';
+      whoLine(); paint(); look(job);
     }
   }
 
@@ -307,8 +401,10 @@
   function init(a, box) {
     api = a; el = box; ready = false;
     A().use(a);
-    cfg = readCfg(api.load('lpCfg', null), A().HUBS);
-    el.innerHTML = '<div class="card util-own rf lps"><h2 class="util-h" id="lpsH"></h2><p class="note" id="lpsWhat"></p><div class="pi-set lps-top" id="lpsTop"></div><div class="actions lps-go" id="lpsGo"></div><div id="lpsFind"></div>' +
+    var kept = api.load('lpCfg', null);
+    cfg = readCfg(kept, A().HUBS); first = !(kept && kept.co);
+    if (account()) { seen = whose(); account().on(changed); }
+    el.innerHTML = '<div class="card util-own rf lps"><h2 class="util-h" id="lpsH"></h2><p class="note" id="lpsWhat"></p><div class="pi-set lps-top" id="lpsTop"></div><div class="lps-who" id="lpsWho"></div><div class="actions lps-go" id="lpsGo"></div><div id="lpsFind"></div>' +
       '<input type="search" id="lpsQ" class="lps-q" autocomplete="off" spellcheck="false"><div id="lpsOut"></div></div>';
     el.addEventListener('click', onClick);
     el.addEventListener('change', onChange);
@@ -335,8 +431,14 @@
   }
   function show() {
     if (!el) return;
-    if (ready) { texts(); if (!offers && state !== 'load' || offers && Date.now() - at > TTL) load(); else { paint(); look(job); } return; }
-    draw().then(load).catch(function () { $('lpsOut').innerHTML = '<p class="note" role="alert">' + esc(t('ap.failed')) + '</p>'; });
+    if (ready) { texts(); readPoints(); if (!offers && state !== 'load' || offers && Date.now() - at > TTL) load(); else { paint(); look(job); } return; }
+    draw().then(function () {
+      var p = readPoints();
+      if (!first || !granted()) return load();
+      // the points choose the store: a moment for them, so that no other store is read for nothing
+      state = 'load'; paint();
+      return Promise.race([p, new Promise(function (ok) { setTimeout(ok, 4000); })]).then(function () { return job ? null : load(); });
+    }).catch(function () { $('lpsOut').innerHTML = '<p class="note" role="alert">' + esc(t('ap.failed')) + '</p>'; });
   }
   // co: a corporation's store; type: an item, shown in the stores that give it
   function to(co, type) {
@@ -344,7 +446,7 @@
     if (!el) return;
     $('lpsQ').value = '';
     var was = cfg.co;
-    if (co) cfg.co = co;
+    if (co) { cfg.co = co; first = false; }
     if (!ready) return;
     if (co && !corp(co)) cfg.co = was;
     if (find) toFind();
@@ -353,7 +455,7 @@
   function setLang() { if (ready) draw().catch(function () { /* the old names stay */ }); }
   function reload() { if (el) { cfg = readCfg(api.load('lpCfg', null), A().HUBS); if (ready) { texts(); load(); } } }   // the sync wrote the settings
 
-  var pub = { gives: gives, needs: needs, counts: counts, value: value, times: times, order: order, thin: thin, index: index, sellers: sellers, readCfg: readCfg, FIRST: FIRST,
+  var pub = { gives: gives, needs: needs, counts: counts, value: value, times: times, order: order, thin: thin, points: points, stores: stores, SCOPE: SCOPE, index: index, sellers: sellers, readCfg: readCfg, FIRST: FIRST,
     init: init, show: show, to: to, setLang: setLang, reload: reload };
   if (typeof module !== 'undefined' && module.exports) module.exports = pub;
   root.WCLpStore = pub;

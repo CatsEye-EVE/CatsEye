@@ -688,7 +688,7 @@
     built = true;
     setLang();
     // back from the EVE login that the analysis asked for: the page it left from (app/opintel.js puts the box back)
-    try { if (sessionStorage.getItem('wcmap:opiBack')) { came = true; go('opi'); } else if (sessionStorage.getItem(BACK)) { came = true; go('dscan'); setTimeout(putBack, 0); } } catch (e) { /* storage off */ }
+    try { if (sessionStorage.getItem('wcmap:opiBack')) { came = true; go('opi'); } else if (sessionStorage.getItem(BACK)) { came = true; go('dscan'); setTimeout(putBack, 0); } else if (lpBack()) { came = asked = true; go('lp'); } } catch (e) { /* storage off */ }
     if (root.requestIdleCallback) root.requestIdleCallback(mountRest, { timeout: 6000 }); else setTimeout(mountRest, 2500);
   }
   // The gank, wormhole and field reference pages are filled once the map is up, or when this tab opens before that:
@@ -892,7 +892,11 @@
     if (lcRes && !root.WC_KNOWN && api.canLocal && api.canLocal()) Promise.resolve(root.WCKnown || api.loadScript('app/opknown.js')).then(function () { return root.WCKnown.load(api.loadScript); }).then(drawGo, function () { /* without them */ });
   }
   // The EVE login leaves the page: what was pasted is put back when it returns (this tab only, dropped once read)
-  var BACK = 'wcmap:dsBack', BACK_MS = 30 * 60000, came = false;   // came: this visit began with such a return
+  var BACK = 'wcmap:dsBack', BACK_MS = 30 * 60000, came = false, asked = false;   // came: this visit began with such a return; asked: to a page that shows itself what the login brought
+  function lpBack() {   // set by the LP page's own button (app/lpstore.js), read once
+    var at = +sessionStorage.getItem('wcmap:lpBack'); sessionStorage.removeItem('wcmap:lpBack');
+    return at > 0 && Date.now() - at < BACK_MS;
+  }
   function keepText() {
     var v = $('dsIn') ? $('dsIn').value : '';
     try { if (v.trim() && v.length < 200000) sessionStorage.setItem(BACK, JSON.stringify({ at: Date.now(), v: v, as: active === 'lc' ? 'lc' : 'ds', th: active === 'lc' && !!threat })); else sessionStorage.removeItem(BACK); } catch (e) { /* pasted again, then */ }
@@ -1098,7 +1102,7 @@
   function show(p) { if (built) { mountRest(); go(came ? page : p || ''); came = false; } }   // a page, the first one of Tools, or the one a login came back to
   function pageKey() { return page; }
 
-  root.WCUtil = { give: give, fitText: fitText, analyse: analyse, tiers: tiers, checkLocal: checkLocal, putBack: putBack, keepText: keepText, came: function () { return came; }, localReady: localReady, askKind: askKind, openText: openText, init: init, show: show, tabOf: tabOf, rail: rail, openMenu: openMenu, appraisal: function (host) { apTo(host); }, setLang: setLang, go: go, pageKey: pageKey, detectIntel: detectIntel, parse: parse, summarize: summarize, distKm: distKm,
+  root.WCUtil = { give: give, fitText: fitText, analyse: analyse, tiers: tiers, checkLocal: checkLocal, putBack: putBack, keepText: keepText, came: function () { return came; }, asked: function () { return asked; }, localReady: localReady, askKind: askKind, openText: openText, init: init, show: show, tabOf: tabOf, rail: rail, openMenu: openMenu, appraisal: function (host) { apTo(host); }, setLang: setLang, go: go, pageKey: pageKey, detectIntel: detectIntel, parse: parse, summarize: summarize, distKm: distKm,
     initDscan: initDscan, pairShips: pairShips, pack: pack, unpack: unpack, TOKEN_MAX: TOKEN_MAX, packScan: packScan, findLink: findLink, openLink: openLink, linkMade: linkMade, scanPayload: scanPayload, scanRows: scanRows,
     gradeName: gradeName, isNavy: isNavy, metaOf: metaOf, metaTag: metaTag, metaWrap: metaWrap, brkOf: brkOf, brkRank: brkRank };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.WCUtil;

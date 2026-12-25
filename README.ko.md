@@ -55,7 +55,7 @@
 
 - **[PI 수익 계산](https://catseye-eve.github.io/CatsEye/#utab-pi)**: 품목별 하루 수익을 계산하고 재료까지 펼쳐 봅니다. 성계를 넣으면 그 행성에서 만들 수 있는 것만 보여 줍니다.
 - **[재처리](https://catseye-eve.github.io/CatsEye/#utab-re)와 [압축 광석 구매](https://catseye-eve.github.io/CatsEye/#utab-ore)**: 그냥 팔지 재처리할지 품목마다 비교하고, 필요한 미네랄을 가장 싼 압축 광석으로 채워 줍니다. 재료 시세도 같은 탭에 있습니다.
-- **[LP 환산기](https://catseye-eve.github.io/CatsEye/#utab-lp)**: NPC 콥 LP 상점에서 무엇을 바꿔야 1 LP당 ISK가 가장 많이 남는지 지금 시세로 보여 줍니다. 드는 ISK와 아이템, 블루프린트 재료비는 뺀 값입니다.
+- **[LP 환산기](https://catseye-eve.github.io/CatsEye/#utab-lp)**: NPC 콥 LP 상점에서 무엇을 바꿔야 1 LP당 ISK가 가장 많이 남는지 지금 시세로 보여 줍니다. 드는 ISK와 아이템, 블루프린트 재료비는 뺀 값입니다. EVE로 로그인하면 가진 LP를 게임에서 읽어 올 수도 있습니다.
 - **[운송 보고서](https://catseye-eve.github.io/CatsEye/guide-ko.html#trip)**: 피팅과 화물을 넣으면 세 경로의 위험, 왕복 횟수, 점프당 수익을 비교합니다. [퍽치기 위험도 계산기](https://catseye-eve.github.io/CatsEye/#utab-gank)는 내 배가 먹잇감인지 '수익 유인 최소'부터 '맛좋은 먹잇감'까지 판단합니다.
 
 ### 웜홀

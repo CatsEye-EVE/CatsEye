@@ -44,7 +44,7 @@
   }
   var EXTRA = featureScopes(Object.keys(FEATURES)).concat(['esi-killmails.read_killmails.v1', 'esi-markets.read_character_orders.v1',
     'esi-characters.read_standings.v1', 'esi-assets.read_assets.v1', 'esi-wallet.read_character_wallet.v1',
-    'esi-universe.read_structures.v1', 'esi-contracts.read_character_contracts.v1']);
+    'esi-universe.read_structures.v1', 'esi-contracts.read_character_contracts.v1', 'esi-characters.read_loyalty.v1']);
   var KEY = 'wcmap:sso', PENDING = 'wcmap:ssoPending', PASS = 'wcmap:ssoRoom', PASS_SCOPE = 'publicData', KEY_PASS = 2, KEY_SCOPE = 'esi-wallet.read_character_wallet.v1',
     WHO_PASS = 4, MINE_PASS = 3, MINE_SCOPE = 'esi-ui.write_waypoint.v1';   // a scope no room pass has: see server/reports/worker.js
   var LAST = 'wcmap:ssoLast', LAST_MS = 30 * 60e3;   // the last login made for one character: who was meant, who came back
