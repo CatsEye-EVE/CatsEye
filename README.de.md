@@ -7,11 +7,11 @@
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.12.0 · Eigene Seiten für Aufbereitung und komprimiertes Erz](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.12.0)**
+**[5.14.0 · Farben unterscheiden die Tabs](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.14.0)**
 
-- „Aufbereitung“ im Reiter Industrie zeigt jetzt für jeden Gegenstand, ob Verkaufen oder Aufbereiten mehr bringt, samt Anlage, Steuer und deinen Skills.
-- „Als komprimiertes Erz“: Trag die benötigten Mineralien ein und sieh, welches Erz du kaufst und wie sich der Preis zum Kauf der Mineralien verhält.
-- Auf dem Handy bleibt das Banner jetzt auf jeder Seite am unteren Rand.
+- Der offene Tab, der gewählte Menüpunkt und der wichtigste Knopf einer Seite haben jetzt eine Farbe: Karte blau, Markt gelb, Industrie türkis, Werkzeuge violett.
+- Die Gruppen im linken Menü sind durch Farbe und eine Linie getrennt.
+- PI-Gewinn trennt Einstellungen und Ergebnisse und zeigt den Tagesgewinn grün, einen Verlust rot.
 <!-- release:end -->
 
 Kostenlose Karte und Routenplaner für EVE Online, im Browser oder als Desktop-App. Eine Route zeigt gleich die Gatecamps und Roaming-Gangs auf ihr. Sprungwege für Capitals halten dort, wo man andocken kann, Thera und Turnur bieten den kürzeren Weg, wenn es einen gibt, und vor dem Transport stehen die fünf Handelshubs nebeneinander.
@@ -21,7 +21,7 @@ Kostenlose Karte und Routenplaner für EVE Online, im Browser oder als Desktop-A
 | Web | Desktop-App |
 |---|---|
 | **[Karte öffnen](https://catseye-eve.github.io/CatsEye/)** | **[Neueste Version herunterladen](../../releases/latest)** |
-| Keine Installation. Die Killmail-Zahlen werden alle 3 Stunden neu berechnet. | Windows 10/11, macOS 13+ und Linux x64. Liest 90 Tage Killmails auf dem eigenen PC und startet auch offline. |
+| Keine Installation. Die Killmail-Zahlen werden etwa stündlich neu berechnet. | Windows 10/11, macOS 13+ und Linux x64. Liest 90 Tage Killmails auf dem eigenen PC und startet auch offline. |
 
 Beim ersten Webbesuch öffnet sich die Infoseite. Von dort aus kannst du die Karte öffnen. Nach der ersten Synchronisierung verwendet die Desktop-App die Killmail-Tageswerte erneut und lädt fehlende Tage nach.
 
@@ -48,8 +48,15 @@ Karte, Routen, öffentliche Preise und Rechner funktionieren ohne Anmeldung. Per
 
 ### Markt und Assets
 
-- **[Markt und Transport](https://catseye-eve.github.io/CatsEye/guide-de.html#market)**: die fünf Hubs nebeneinander, Orderbuch, Marge nach Gebühren und Gewinn pro Sprung.
+- **[Markt und Transport](https://catseye-eve.github.io/CatsEye/guide-de.html#market)**: die fünf Hubs nebeneinander, Orderbuch, Marge nach Gebühren und Gewinn pro Sprung. Die [Gegenstandsschätzung](https://catseye-eve.github.io/CatsEye/guide-de.html#ap) zeigt, was eine eingefügte Liste in jedem Hub wert ist.
 - **[Meine Assets](https://catseye-eve.github.io/CatsEye/guide-de.html#assets)**: mit Login Gesamtwert, Assets, Orders und Transaktionen an einem Ort. Transaktionen, Gebühren und Vermögen bleiben bis zu 3 Jahre auf deinem Gerät.
+
+### Industrie und Transport
+
+- **[PI-Gewinn](https://catseye-eve.github.io/CatsEye/#utab-pi)**: was jedes Produkt am Tag bringt, bis hinunter zum Rohstoff. Mit Systemen bleibt nur übrig, was deren Planeten hergeben.
+- **[Aufbereitung](https://catseye-eve.github.io/CatsEye/#utab-re) und [komprimiertes Erz](https://catseye-eve.github.io/CatsEye/#utab-ore)**: verkaufen oder aufbereiten, Posten für Posten, und das günstigste komprimierte Erz für deine Mineralien. Die Materialpreise stehen im selben Tab.
+- **[LP-Rechner](https://catseye-eve.github.io/CatsEye/#utab-lp)**: welches Angebot im LP-Shop einer Corporation zu heutigen Preisen pro LP am meisten ISK bringt; ISK, Gegenstände und Blaupausenmaterial sind abgezogen.
+- **[Transportbericht](https://catseye-eve.github.io/CatsEye/guide-de.html#trip)**: drei Routen für Fitting und Ladung mit Gefahr, Zahl der Fahrten und Gewinn pro Sprung. Der [Gank-Risikorechner](https://catseye-eve.github.io/CatsEye/#utab-gank) stuft dein Schiff von „Minimaler Anreiz“ bis „Leckere Beute“ ein.
 
 ### Wurmlöcher
 
@@ -58,16 +65,18 @@ Karte, Routen, öffentliche Preise und Rechner funktionieren ohne Anmeldung. Per
 
 ### Werkzeuge und Einstellungen
 
-- **[Industrie und Werkzeuge](https://catseye-eve.github.io/CatsEye/guide-de.html#start)**: PI-Gewinn, Aufbereitung, komprimiertes Erz, [Transportbericht](https://catseye-eve.github.io/CatsEye/guide-de.html#trip), Gank-Risikorechner und Materialpreise im Tab Industrie; Intel, häufige Fragen und Datenschutz im Tab Werkzeuge. Die [Gegenstandsschätzung](https://catseye-eve.github.io/CatsEye/guide-de.html#ap) steht im Tab Markt, die Wurmloch-Tabellen im Tab Karte. Die Gank-Prüfung stuft ein Fitting von „Minimaler Anreiz“ bis „Leckere Beute“ ein.
+- **[Werkzeuge](https://catseye-eve.github.io/CatsEye/guide-de.html#start)**: Im Tab Werkzeuge stehen Intel, Sprung- und Gate-Routen, die Anleitung, häufige Fragen, Datenschutz und Lizenz.
 - **[Nach deinem Geschmack](https://catseye-eve.github.io/CatsEye/guide-de.html#save)**: fertige Kartenprofile für Transport, PvP, Capitals, Wurmlöcher, Industrie und Handel, ein Limit von 30 oder 15 FPS bei mehreren Clients und je Meldungsart die Wahl zwischen Gerät und [Discord](https://catseye-eve.github.io/CatsEye/guide-de.html#discord).
 
-<p><img src="assets/guide/route-en.webp" width="260" alt="Route von Jita nach Amamake um Aufstands-Lowsec herum"> <img src="assets/guide/kills-en.webp" width="260" alt="Wann in einem System Kills passieren"> <img src="assets/guide/market-en.webp" width="260" alt="Die fünf Handelshubs nebeneinander"></p>
+<p><img src="assets/guide/route-de.webp" width="260" alt="Route von Jita nach Amamake um Aufstands-Lowsec herum"> <img src="assets/guide/kills-de.webp" width="260" alt="Wann in einem System Kills passieren"> <img src="assets/guide/market-de.webp" width="260" alt="Die fünf Handelshubs nebeneinander"></p>
 
-<p><img src="assets/guide/opi-en.webp" width="260" alt="Analyse eines erfundenen Piloten"> <img src="assets/guide/jump-en.webp" width="260" alt="Sprungroute mit Start und Ziel im Sprungfenster"> <img src="assets/guide/home-en.webp" width="260" alt="Werkzeuge nach Aufgabe geordnet"></p>
+<p><img src="assets/guide/opi-de.webp" width="260" alt="Analyse eines erfundenen Piloten"> <img src="assets/guide/jump-de.webp" width="260" alt="Sprungroute mit Start und Ziel im Sprungfenster"> <img src="assets/guide/home-de.webp" width="260" alt="Werkzeuge nach Aufgabe geordnet"></p>
 
-<p><img src="assets/guide/whsites-en.webp" width="400" alt="Sleeper-Seiten im Wurmloch-Nachschlagewerk"> <img src="assets/guide/gank-en.webp" width="400" alt="Der Gank-Risikorechner stuft einen Transporter als leckere Beute ein"></p>
+<p><img src="assets/guide/whsites-de.webp" width="400" alt="Sleeper-Seiten im Wurmloch-Nachschlagewerk"> <img src="assets/guide/gank-de.webp" width="400" alt="Der Gank-Risikorechner stuft einen Transporter als leckere Beute ein"></p>
 
-<p><img src="assets/guide/ap-en.webp" width="400" alt="Gegenstandsschätzung in fünf Handelszentren"> <img src="assets/guide/trip-en.webp" width="400" alt="Transportbericht mit drei Routen im Vergleich"></p>
+<p><img src="assets/guide/ap-de.webp" width="400" alt="Gegenstandsschätzung in fünf Handelszentren"> <img src="assets/guide/trip-de.webp" width="400" alt="Transportbericht mit drei Routen im Vergleich"></p>
+
+<p><img src="assets/guide/pi-de.webp" width="400" alt="Was jedes PI-Produkt am Tag bringt"> <img src="assets/guide/re-de.webp" width="400" alt="Verkaufen und Aufbereiten im Vergleich, Posten für Posten"></p>
 
 Jeder Teil wird in der [Anleitung](https://catseye-eve.github.io/CatsEye/guide-de.html) Schritt für Schritt mit Beispielen erklärt. Der **?**-Knopf oben auf der Karte öffnet sie auch.
 
@@ -120,6 +129,7 @@ Charakterdaten bleiben auf dem Gerät. Der Onlinezähler sendet standardmäßig 
 | zKillboard | Charakter-IDs aus D-Scan & Local-Intel, bis zu 60 | Nur beim Klick auf die Lancer- und Sprung-Frachter-Prüfung |
 | ESI (Fenris), zKillboard | Der in die Piloten- & Corp-Analyse eingegebene Name · IDs des Piloten, seiner Mitflieger und der in Bios genannten Charaktere, IDs der Piloten in einer Local-Liste | Beim Start der Piloten- & Corp-Analyse oder des Local-Bedrohungschecks (Anmeldung nötig). Sind Local-Liste und D-Scan eingefügt, bis zu 15 Piloten für die Zuordnung zu Schiffen |
 | Meldungsspeicher von Cat's Eye (Cloudflare) | Der Pilot und was du über ihn meldest, deine Charakter-ID, das Datum und was die öffentlichen Aufzeichnungen ergaben · eine EVE-Anmeldung, die nur deinen Namen bestätigt | Nur wenn du unter der Analyse eines Piloten bei Melden auf Senden klickst |
+| Speicher für kurze Links von Cat's Eye (Cloudflare) | Die Kurzfassung von der ersten Seite einer Analyse und die Zeit, 365 Tage lang · kein Login, nichts darüber, wer sie erstellt hat | Nur wenn du in einer Analyse Kurzen Link kopieren klickst oder einen solchen Link öffnest |
 | Abgleichspeicher von Cat's Eye (Cloudflare) | Deine Einstellungen, auf deinem Gerät verschlüsselt (der Code dazu wird nicht gesendet), die IDs der verbundenen Charaktere, Zahl der Geräte, Daten · ein EVE-Login, der nur den Namen bestätigt | Nur wenn ein Mitglied den Geräteabgleich einschaltet. Ausschalten oder alles löschen im Charaktermenü |
 | Fenris eveonline.com | Abfrage des Status der Piratenaufstände | Nur Desktop-App, beim Öffnen und Aktualisieren. Die Webversion nutzt die Kopie vom Seitenbau |
 | Öffentliches MQTT-Relay | Eine zufällige Nummer alle 30 Sekunden für den Online-Zähler, alle 3 Minuten dieselbe Nummer mit Seitensprache, Cat's-Eye-Version und Web oder App | Solange die Seite offen ist; ein Klick auf den Zähler schaltet es ab |
@@ -152,7 +162,7 @@ Nutzt du Cat's Eye im Stream oder im Video? Logos, ein Twitch-Panel, OBS-Overlay
 
 ## Banner, Fehler und Ideen
 
-**Banner.** Unter der Karte und dem Markt erscheint ein Banner mit 1200×200. Corporations und Allianzen, EVE-Websites, YouTube-Kanäle und Streams sind willkommen. Bild (PNG, JPG, WebP oder GIF) und Link oder Ingame-Kanal an evecatseye@gmail.com.
+**Banner.** Ein Banner mit 1200×200 erscheint auf jeder Seite der App und bleibt auf dem Handy am unteren Bildschirmrand. Corporations und Allianzen, EVE-Websites, YouTube-Kanäle und Streams sind willkommen. Bild (PNG, JPG, WebP oder GIF) und Link oder Ingame-Kanal an evecatseye@gmail.com.
 
 **Fehler und Ideen.** Über die Fehlermeldung unter der Mitteilung links unten auf der Karte (EVE-Login nötig) oder per Mail an evecatseye@gmail.com. Was sich in jeder Version geändert hat, steht unter [Releases](../../releases) und in den Patch Notes der App.
 

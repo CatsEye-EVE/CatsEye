@@ -334,8 +334,10 @@
       (k.bay && k.bay.length ? '<p class="opi-bay">' + k.bay.map(function (b) { return '<span title="' + esc(o.name(b[0])) + '">' + img(b[0], 22) + esc(o.name(b[0])) + (b[1] ? ' ×' + b[1] : '') + '</span>'; }).join('') + '</p>' : '');
   }
   // a click on a module writes its name under the ring
-  // or, on a purpose, shows its fit
-  function tap(e) {
+  // or, on a purpose, shows its fit. go(page, hull, rack): takes the fit to another page (the appraisal, the gank calculator)
+  function tap(e, go) {
+    var f = go && e.target.closest('[data-fit-go]');
+    if (f) { var x = JSON.parse(f.dataset.fit); go(f.dataset.fitGo, x.hull, x.rack); return true; }
     var m = e.target.closest('[data-opi-mod]'), a = e.target.closest('[data-fit-aim]');
     if (a) {
       var set = a.closest('.fit-set');
@@ -370,6 +372,10 @@
     return '<div class="fit-set"><div class="fit-aims" role="group" aria-label="' + esc(t('fit.aims')) + '">' + l.map(function (y, i) { return '<button type="button" class="fit-aim" data-fit-aim="' + i + '" aria-pressed="' + (!i) + '">' + line(y) + '</button>'; }).join('') + '</div>' +
       used + l.map(function (y, i) { return '<div data-aim="' + i + '"' + (i ? ' hidden' : '') + '>' + fitOne(y, x, o, '') + '</div>'; }).join('') + '</div>';
   }
+  function goHtml(z, o) {
+    var fit = esc(JSON.stringify({ hull: z.hull, rack: z.rack }));
+    return '<p class="fit-go">' + [['ap', 'fit.goPrice']].concat(z.built ? [] : [['gank', 'fit.goGank']]).map(function (g) { return '<button type="button" class="link" data-fit-go="' + g[0] + '" data-fit="' + fit + '">' + esc(o.t(g[1])) + '</button>'; }).join('') + '</p>';
+  }
   // one fit (y) of the result x: where it is from in one line, the ring, and the module names folded
   function fitOne(z, x, o, used) {
     var t = o.t, km = function (s) { return '<a class="zk" href="' + ZK + '/kill/' + (+z.id) + '/" target="_blank" rel="noopener">' + esc(s) + '</a>'; };
@@ -379,7 +385,7 @@
     Object.keys(z.share || {}).forEach(function (ty) { if (z.share[ty] <= 0.5) y.odd[ty] = 1; });
     var src = z.from === 'own' ? '<b>' + km(t('fit.own', o.date(z.at))) + '</b>' : all && !z.built ? '<b>' + esc(t('fit.of', all, z.n)) + '</b> · ' + km(o.date(z.at)) + '<br><span class="note">' + esc(['corp', 'ally', 'all'].filter(function (k) { return f[k]; }).map(function (k) { return t('fit.of.' + k, f[k]); }).join(' · ')) + '</span>' :
       '<b>' + esc(t('fit.' + z.from + (z.built ? 'B' : ''), z.n)) + '</b> · ' + km(o.date(z.at));
-    return '<p class="opi-fit-src">' + src + (z.tank && !z.aim ? ' <span class="opi-tag">' + esc(t('opi.tank.' + z.tank)) + '</span>' : '') + (z.sure ? ' <span class="opi-tag opi-ai">' + esc(t('fit.sure', pct(z.sure))) + '</span>' : '') + '</p>' + used + ring(y, o) +
+    return '<p class="opi-fit-src">' + src + (z.tank && !z.aim ? ' <span class="opi-tag">' + esc(t('opi.tank.' + z.tank)) + '</span>' : '') + (z.sure ? ' <span class="opi-tag opi-ai">' + esc(t('fit.sure', pct(z.sure))) + '</span>' : '') + '</p>' + used + ring(y, o) + (o.go ? goHtml(z, o) : '') +
       '<details class="tip"><summary>' + esc(t('opi.fit.names')) + '</summary>' + RACKS.filter(function (s) { return (z.rack[s] || []).length; }).map(function (s) {
         var n = {}, l = z.rack[s].filter(function (ty) { n[ty] = (n[ty] || 0) + 1; return n[ty] === 1; });
         return '<p class="opi-fit"><span class="note">' + esc(t('opi.slot.' + s)) + '</span> ' + esc(l.map(function (ty) { return o.name(ty) + (n[ty] > 1 ? ' ×' + n[ty] : ''); }).join(' · ')) + '</p>';
@@ -402,7 +408,7 @@
   function view(c) {
     var t = c.t, el = null, job = null, names = {};
     var low = function (s) { return String(s).toLowerCase(); };
-    var draw = { t: t, name: function (ty) { return names[ty] || '#' + ty; }, hull: function (ty) { return c.hull(ty); }, date: function (ms) { return dateOf(ms, c.lang()); } };
+    var draw = { go: !!c.toFit, t: t, name: function (ty) { return names[ty] || '#' + ty; }, hull: function (ty) { return c.hull(ty); }, date: function (ms) { return dateOf(ms, c.lang()); } };
     function mine() { var o = Object.create(null); (c.mine ? c.mine() : []).concat(c.load('intelMe', [])).forEach(function (n) { o[low(n)] = 1; }); return o; }
     function run(p) {
       var key = p.names.join('\n') + '|' + p.ships.map(function (s) { return s.type + 'x' + s.n + s.names.join(); }).join(), me = mine();
@@ -507,7 +513,7 @@
       mount: function (box) {
         el = box;
         el.addEventListener('click', function (e) {
-          if (tap(e)) return;
+          if (tap(e, c.toFit)) return;
           var b = e.target.closest('[data-fit-show]'), m = e.target.closest('[data-fit-me]'), a = e.target.closest('[data-fit-an]');
           var p = e.target.closest('[data-fit-pick]');
           if (b) show(+b.dataset.fitShow);

@@ -7,11 +7,11 @@
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.12.0 · Páginas propias de reprocesado y mineral comprimido](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.12.0)**
+**[5.14.0 · Colores que distinguen las pestañas](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.14.0)**
 
-- «Reprocesado», en la pestaña Industria, muestra para cada objeto si conviene venderlo o reprocesarlo, con la instalación, su impuesto y tus habilidades.
-- «Mineral comprimido»: indica los minerales que necesitas y verás qué mineral comprar y la diferencia con comprarlos directamente.
-- En el móvil, el banner queda fijo en la parte inferior de todas las pantallas.
+- La pestaña abierta, la entrada de menú elegida y el botón principal de cada página ahora tienen color: Mapa azul, Mercado amarillo, Industria turquesa, Herramientas morado.
+- Los grupos del menú izquierdo se separan con un color y una línea.
+- La ganancia de PI separa los ajustes de los resultados y muestra la ganancia diaria en verde y la pérdida en rojo.
 <!-- release:end -->
 
 Mapa y planificador de rutas gratuito para EVE Online, en el navegador o como app de escritorio. Al trazar una ruta ves los gatecamps y gangs en roaming que hay en ella. Los saltos de capitales paran donde puedes atracar, Thera y Turnur ofrecen el camino corto cuando lo hay, y antes de transportar comparas los cinco hubs comerciales lado a lado.
@@ -21,7 +21,7 @@ Mapa y planificador de rutas gratuito para EVE Online, en el navegador o como ap
 | Web | App de escritorio |
 |---|---|
 | **[Abrir el mapa](https://catseye-eve.github.io/CatsEye/)** | **[Descargar la última versión](../../releases/latest)** |
-| Nada que instalar. Las cifras de killmails se recalculan cada 3 horas. | Windows 10/11, macOS 13+ y Linux x64. Lee 90 días de killmails en tu PC y abre sin conexión. |
+| Nada que instalar. Las cifras de killmails se recalculan más o menos cada hora. | Windows 10/11, macOS 13+ y Linux x64. Lee 90 días de killmails en tu PC y abre sin conexión. |
 
 En la primera visita verás la presentación. Abre el mapa desde allí. Tras la primera sincronización, la aplicación reutiliza los totales diarios de bajas y vuelve a descargar los días que faltan.
 
@@ -48,8 +48,15 @@ El mapa, las rutas, los precios públicos y las calculadoras se pueden usar sin 
 
 ### Mercado y activos
 
-- **[Mercado y transporte](https://catseye-eve.github.io/CatsEye/guide-es.html#market)**: los cinco hubs lado a lado, libro de órdenes, margen tras comisiones y beneficio por salto.
+- **[Mercado y transporte](https://catseye-eve.github.io/CatsEye/guide-es.html#market)**: los cinco hubs lado a lado, libro de órdenes, margen tras comisiones y beneficio por salto. La [tasación de objetos](https://catseye-eve.github.io/CatsEye/guide-es.html#ap) dice cuánto vale en cada hub una lista pegada.
 - **[Mis activos](https://catseye-eve.github.io/CatsEye/guide-es.html#assets)**: con sesión iniciada, patrimonio, activos, órdenes y transacciones en un solo lugar. Operaciones, comisiones y patrimonio se quedan en tu dispositivo hasta 3 años.
+
+### Industria y transporte
+
+- **[Beneficio de PI](https://catseye-eve.github.io/CatsEye/#utab-pi)**: lo que rinde cada producto al día, hasta sus materiales. Añade sistemas y solo verás lo que dan sus planetas.
+- **[Reprocesado](https://catseye-eve.github.io/CatsEye/#utab-re) y [mineral comprimido](https://catseye-eve.github.io/CatsEye/#utab-ore)**: vender o reprocesar, objeto por objeto, y el mineral comprimido más barato para lo que necesitas. Los precios de materiales están en la misma pestaña.
+- **[Calculadora de PL](https://catseye-eve.github.io/CatsEye/#utab-lp)**: qué oferta de la tienda de PL de una corporación deja más ISK por PL a precios de hoy, ya descontados los ISK, los objetos y los materiales de los planos.
+- **[Informe de transporte](https://catseye-eve.github.io/CatsEye/guide-es.html#trip)**: tres rutas para tu ajuste y tu carga, con el peligro, el número de viajes y el beneficio por salto. La [calculadora de riesgo de gankeo](https://catseye-eve.github.io/CatsEye/#utab-gank) valora tu nave de «Incentivo mínimo» a «Presa jugosa».
 
 ### Agujeros de gusano
 
@@ -58,16 +65,18 @@ El mapa, las rutas, los precios públicos y las calculadoras se pueden usar sin 
 
 ### Herramientas y ajustes
 
-- **[Industria y herramientas](https://catseye-eve.github.io/CatsEye/guide-es.html#start)**: beneficio de PI, reprocesado, mineral comprimido, el [informe de transporte](https://catseye-eve.github.io/CatsEye/guide-es.html#trip), la calculadora de riesgo de gankeo y precios de materiales en la pestaña Industria; intel, preguntas frecuentes y privacidad en Herramientas. La [tasación de objetos](https://catseye-eve.github.io/CatsEye/guide-es.html#ap) está en Mercado y las tablas de agujeros de gusano en Mapa. La comprobación de gankeo valora un ajuste de «Incentivo mínimo» a «Presa jugosa».
+- **[Herramientas](https://catseye-eve.github.io/CatsEye/guide-es.html#start)**: la pestaña Herramientas reúne intel, rutas de salto y por portales, la guía, preguntas frecuentes, privacidad y licencia.
 - **[A tu manera](https://catseye-eve.github.io/CatsEye/guide-es.html#save)**: perfiles de mapa listos para transporte, PvP, capitales, agujeros de gusano, industria y comercio, un límite de 30 o 15 FPS si usas varios clientes, y para cada tipo de aviso, el dispositivo o [Discord](https://catseye-eve.github.io/CatsEye/guide-es.html#discord).
 
-<p><img src="assets/guide/route-en.webp" width="260" alt="Ruta de Jita a Amamake rodeando el lowsec de insurgencia"> <img src="assets/guide/kills-en.webp" width="260" alt="Cuándo hay muertes en un sistema"> <img src="assets/guide/market-en.webp" width="260" alt="Los cinco hubs comerciales lado a lado"></p>
+<p><img src="assets/guide/route-es.webp" width="260" alt="Ruta de Jita a Amamake rodeando el lowsec de insurgencia"> <img src="assets/guide/kills-es.webp" width="260" alt="Cuándo hay muertes en un sistema"> <img src="assets/guide/market-es.webp" width="260" alt="Los cinco hubs comerciales lado a lado"></p>
 
-<p><img src="assets/guide/opi-en.webp" width="260" alt="Análisis de un piloto ficticio"> <img src="assets/guide/jump-en.webp" width="260" alt="Ruta de salto con inicio y destino en el panel de salto"> <img src="assets/guide/home-en.webp" width="260" alt="Herramientas ordenadas según lo que quieres hacer"></p>
+<p><img src="assets/guide/opi-es.webp" width="260" alt="Análisis de un piloto ficticio"> <img src="assets/guide/jump-es.webp" width="260" alt="Ruta de salto con inicio y destino en el panel de salto"> <img src="assets/guide/home-es.webp" width="260" alt="Herramientas ordenadas según lo que quieres hacer"></p>
 
-<p><img src="assets/guide/whsites-en.webp" width="400" alt="Sitios de durmientes en la referencia de agujeros de gusano"> <img src="assets/guide/gank-en.webp" width="400" alt="La calculadora de riesgo de gankeo valora un transporte como presa jugosa"></p>
+<p><img src="assets/guide/whsites-es.webp" width="400" alt="Sitios de durmientes en la referencia de agujeros de gusano"> <img src="assets/guide/gank-es.webp" width="400" alt="La calculadora de riesgo de gankeo valora un transporte como presa jugosa"></p>
 
-<p><img src="assets/guide/ap-en.webp" width="400" alt="Tasación de objetos en cinco centros comerciales"> <img src="assets/guide/trip-en.webp" width="400" alt="Informe de transporte que compara tres rutas"></p>
+<p><img src="assets/guide/ap-es.webp" width="400" alt="Tasación de objetos en cinco centros comerciales"> <img src="assets/guide/trip-es.webp" width="400" alt="Informe de transporte que compara tres rutas"></p>
+
+<p><img src="assets/guide/pi-es.webp" width="400" alt="Lo que rinde cada producto de PI al día"> <img src="assets/guide/re-es.webp" width="400" alt="Vender o reprocesar, comparado objeto por objeto"></p>
 
 Cada parte se explica paso a paso, con ejemplos, en la [guía](https://catseye-eve.github.io/CatsEye/guide-es.html). El botón **?** arriba del mapa también la abre.
 
@@ -120,6 +129,7 @@ Los registros de personajes se guardan en el dispositivo. Por defecto el contado
 | zKillboard | ID de personaje de D-scan e intel de local, hasta 60 | Solo al pulsar la comprobación de lancers y cargueros de salto |
 | ESI (Fenris), zKillboard | El nombre escrito en Análisis de piloto y corp · los ID del piloto y de quienes vuelan con él o figuran en una biografía, los ID de los pilotos de una lista de local | Al usar Análisis de piloto y corp o el Análisis de amenazas del local (requiere iniciar sesión). Si has pegado una lista de local y un d-scan, hasta 15 pilotos para relacionarlos con las naves |
 | Almacén de informes de Cat's Eye (Cloudflare) | El piloto y lo que informas sobre él, el ID de tu personaje, la fecha y lo que mostraron los registros públicos · un inicio de sesión de EVE que solo confirma tu nombre | Solo al pulsar Enviar en Informar, bajo el análisis de un piloto |
+| Almacén de enlaces cortos de Cat's Eye (Cloudflare) | El resumen de la primera página de un análisis y la hora, durante 365 días · sin inicio de sesión ni datos de quién lo creó | Solo al pulsar Copiar enlace corto en un análisis o al abrir uno de esos enlaces |
 | Almacén de sincronización de Cat's Eye (Cloudflare) | Tus ajustes, cifrados en tu dispositivo (el código que los abre no se envía), los ID de los personajes unidos, cuántos dispositivos, fechas · un acceso de EVE que solo confirma tu nombre | Solo si un miembro activa la sincronización. Se desactiva o se borra todo en el menú de personaje |
 | Fenris eveonline.com | Petición del estado de las insurgencias piratas | Solo la app de escritorio, al abrir y al actualizar. La web usa la copia tomada al generar el sitio |
 | Relay MQTT público | Un número aleatorio cada 30 segundos para el contador de conectados, y cada 3 minutos el mismo número con el idioma de la página, la versión de Cat's Eye y si es web o app | Mientras la página está abierta; un clic en el contador lo desactiva |
@@ -152,7 +162,7 @@ Si un miembro activa la sincronización entre dispositivos, los ajustes, marcado
 
 ## Banners, errores e ideas
 
-**Banners.** Bajo el mapa y el mercado aparece un banner de 1200×200. Corporaciones y alianzas, webs de EVE, canales de YouTube y directos son bienvenidos. Envía la imagen (PNG, JPG, WebP o GIF) y su enlace o canal del juego a evecatseye@gmail.com.
+**Banners.** Un banner de 1200×200 aparece en todas las páginas de la app, y en el móvil queda fijo abajo. Corporaciones y alianzas, webs de EVE, canales de YouTube y directos son bienvenidos. Envía la imagen (PNG, JPG, WebP o GIF) y su enlace o canal del juego a evecatseye@gmail.com.
 
 **Errores e ideas.** Con el informe de errores bajo el aviso, abajo a la izquierda del mapa (hace falta iniciar sesión con EVE), o por correo a evecatseye@gmail.com. Los cambios de cada versión están en [Releases](../../releases) y en las notas de parche de la app.
 

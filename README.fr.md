@@ -7,11 +7,11 @@
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.12.0 · Pages dédiées au retraitement et au minerai compressé](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.12.0)**
+**[5.14.0 · Des couleurs pour distinguer les onglets](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.14.0)**
 
-- « Retraitement », dans l’onglet Industrie, indique pour chaque objet s’il vaut mieux le vendre ou le retraiter, avec l’installation, sa taxe et vos compétences.
-- « Minerai compressé » : indiquez les minéraux voulus pour voir quel minerai acheter et l’écart avec l’achat direct.
-- Sur téléphone, la bannière reste désormais en bas de tous les écrans.
+- L’onglet ouvert, l’entrée de menu choisie et le bouton principal d’une page ont maintenant une couleur : Carte bleue, Marché jaune, Industrie turquoise, Outils violets.
+- Les groupes du menu de gauche sont séparés par une couleur et une ligne.
+- Le profit PI sépare les réglages des résultats et affiche le profit du jour en vert, une perte en rouge.
 <!-- release:end -->
 
 Carte et planificateur d’itinéraires gratuits pour EVE Online, dans le navigateur ou en app de bureau. Un itinéraire montre tout de suite les gatecamps et les gangs en roaming sur son chemin. Les sauts de capitaux s’arrêtent là où l’on peut docker, Thera et Turnur proposent le chemin court quand il existe, et les cinq hubs commerciaux se comparent côte à côte avant un transport.
@@ -21,7 +21,7 @@ Carte et planificateur d’itinéraires gratuits pour EVE Online, dans le naviga
 | Web | App de bureau |
 |---|---|
 | **[Ouvrir la carte](https://catseye-eve.github.io/CatsEye/)** | **[Télécharger la dernière version](../../releases/latest)** |
-| Rien à installer. Les chiffres des killmails sont recalculés toutes les 3 heures. | Windows 10/11, macOS 13+ et Linux x64. Lit 90 jours de killmails sur votre PC et s’ouvre hors ligne. |
+| Rien à installer. Les chiffres des killmails sont recalculés environ toutes les heures. | Windows 10/11, macOS 13+ et Linux x64. Lit 90 jours de killmails sur votre PC et s’ouvre hors ligne. |
 
 À la première visite, la page de présentation vous permet d’ouvrir la carte. Après la première synchronisation, l’application réutilise les bilans journaliers de killmails et récupère les jours manquants.
 
@@ -48,8 +48,15 @@ La carte, les itinéraires, les prix publics et les calculateurs sont accessible
 
 ### Marché et biens
 
-- **[Marché et transport](https://catseye-eve.github.io/CatsEye/guide-fr.html#market)** : les cinq hubs côte à côte, carnet d’ordres, marge après frais et profit par saut.
+- **[Marché et transport](https://catseye-eve.github.io/CatsEye/guide-fr.html#market)** : les cinq hubs côte à côte, carnet d’ordres, marge après frais et profit par saut. L’[estimation d’objets](https://catseye-eve.github.io/CatsEye/guide-fr.html#ap) donne la valeur d’une liste collée dans chaque hub.
 - **[Mes biens](https://catseye-eve.github.io/CatsEye/guide-fr.html#assets)** : une fois connecté, valeur nette, biens, ordres et transactions au même endroit. Transactions, frais et valeur nette restent sur votre appareil jusqu’à 3 ans.
+
+### Industrie et transport
+
+- **[Bénéfice PI](https://catseye-eve.github.io/CatsEye/#utab-pi)** : ce que rapporte chaque produit par jour, jusqu’à ses matériaux. Ajoutez des systèmes et seul ce que leurs planètes permettent reste affiché.
+- **[Retraitement](https://catseye-eve.github.io/CatsEye/#utab-re) et [minerai compressé](https://catseye-eve.github.io/CatsEye/#utab-ore)** : vendre ou retraiter, objet par objet, et le minerai compressé le moins cher pour vos minéraux. Les prix des matériaux sont dans le même onglet.
+- **[Calculateur de PL](https://catseye-eve.github.io/CatsEye/#utab-lp)** : quelle offre du magasin de PL d’une corporation laisse le plus d’ISK par PL aux prix du jour, une fois déduits les ISK, les objets et les matériaux des plans.
+- **[Rapport de transport](https://catseye-eve.github.io/CatsEye/guide-fr.html#trip)** : trois itinéraires pour votre fit et votre cargaison, avec le danger, le nombre de voyages et le profit par saut. Le [calculateur de risque de gank](https://catseye-eve.github.io/CatsEye/#utab-gank) note votre vaisseau de « Incitation minime » à « Proie juteuse ».
 
 ### Trous de ver
 
@@ -58,16 +65,18 @@ La carte, les itinéraires, les prix publics et les calculateurs sont accessible
 
 ### Outils et réglages
 
-- **[Industrie et outils](https://catseye-eve.github.io/CatsEye/guide-fr.html#start)** : bénéfice PI, retraitement, minerai compressé, [rapport de transport](https://catseye-eve.github.io/CatsEye/guide-fr.html#trip), calculateur de risque de gank et prix des matériaux dans l’onglet Industrie ; intel, questions fréquentes et confidentialité dans l’onglet Outils. L’[estimation d’objets](https://catseye-eve.github.io/CatsEye/guide-fr.html#ap) se trouve dans l’onglet Marché et les tableaux des trous de ver dans l’onglet Carte. La vérification de gank note un fit de « Incitation minime » à « Proie juteuse ».
+- **[Outils](https://catseye-eve.github.io/CatsEye/guide-fr.html#start)** : l’onglet Outils réunit l’intel, les itinéraires de saut et par portails, le guide, les questions fréquentes, la confidentialité et la licence.
 - **[À votre façon](https://catseye-eve.github.io/CatsEye/guide-fr.html#save)** : des profils de carte prêts pour le transport, le PvP, les capitaux, les trous de ver, l’industrie et le commerce, une limite de 30 ou 15 FPS pour plusieurs clients, et pour chaque type d’alerte, l’appareil ou [Discord](https://catseye-eve.github.io/CatsEye/guide-fr.html#discord).
 
-<p><img src="assets/guide/route-en.webp" width="260" alt="Itinéraire de Jita à Amamake en évitant le lowsec d’insurrection"> <img src="assets/guide/kills-en.webp" width="260" alt="Quand les kills ont lieu dans un système"> <img src="assets/guide/market-en.webp" width="260" alt="Les cinq hubs commerciaux côte à côte"></p>
+<p><img src="assets/guide/route-fr.webp" width="260" alt="Itinéraire de Jita à Amamake en évitant le lowsec d’insurrection"> <img src="assets/guide/kills-fr.webp" width="260" alt="Quand les kills ont lieu dans un système"> <img src="assets/guide/market-fr.webp" width="260" alt="Les cinq hubs commerciaux côte à côte"></p>
 
-<p><img src="assets/guide/opi-en.webp" width="260" alt="Analyse d’un pilote fictif"> <img src="assets/guide/jump-en.webp" width="260" alt="Itinéraire de saut avec départ et arrivée dans le panneau de saut"> <img src="assets/guide/home-en.webp" width="260" alt="Outils classés selon ce que vous voulez faire"></p>
+<p><img src="assets/guide/opi-fr.webp" width="260" alt="Analyse d’un pilote fictif"> <img src="assets/guide/jump-fr.webp" width="260" alt="Itinéraire de saut avec départ et arrivée dans le panneau de saut"> <img src="assets/guide/home-fr.webp" width="260" alt="Outils classés selon ce que vous voulez faire"></p>
 
-<p><img src="assets/guide/whsites-en.webp" width="400" alt="Sites dormeurs dans la référence des trous de ver"> <img src="assets/guide/gank-en.webp" width="400" alt="Le calculateur de risque de gank note un transporteur comme proie juteuse"></p>
+<p><img src="assets/guide/whsites-fr.webp" width="400" alt="Sites dormeurs dans la référence des trous de ver"> <img src="assets/guide/gank-fr.webp" width="400" alt="Le calculateur de risque de gank note un transporteur comme proie juteuse"></p>
 
-<p><img src="assets/guide/ap-en.webp" width="400" alt="Estimation d’objets dans cinq hubs"> <img src="assets/guide/trip-en.webp" width="400" alt="Rapport de transport comparant trois routes"></p>
+<p><img src="assets/guide/ap-fr.webp" width="400" alt="Estimation d’objets dans cinq hubs"> <img src="assets/guide/trip-fr.webp" width="400" alt="Rapport de transport comparant trois routes"></p>
+
+<p><img src="assets/guide/pi-fr.webp" width="400" alt="Ce que rapporte chaque produit PI par jour"> <img src="assets/guide/re-fr.webp" width="400" alt="Vendre ou retraiter, comparé objet par objet"></p>
 
 Chaque partie est expliquée pas à pas, avec des exemples, dans le [guide](https://catseye-eve.github.io/CatsEye/guide-fr.html). Le bouton **?** en haut de la carte l’ouvre aussi.
 
@@ -120,6 +129,7 @@ Les données des personnages restent sur votre appareil. Par défaut, le compteu
 | zKillboard | Identifiants de personnage de D-scan et intel du local, jusqu’à 60 | Seulement en appuyant sur la vérification des lanciers et des transports de fret hyperspatiaux |
 | ESI (Fenris), zKillboard | Le nom saisi dans Analyse de pilote et corpo · les identifiants du pilote et de ceux qui volent avec lui ou sont nommés dans une bio, ceux des pilotes d’une liste du local | En lançant Analyse de pilote et corpo ou l’Analyse des menaces du local (connexion requise). Si une liste du local et un d-scan sont collés, jusqu’à 15 pilotes pour les rapprocher des vaisseaux |
 | Stockage des signalements de Cat's Eye (Cloudflare) | Le pilote et ce que vous signalez, l’identifiant de votre personnage, la date et ce que montraient les archives publiques · une connexion EVE qui confirme seulement votre nom | Seulement en appuyant sur Envoyer dans Signaler, sous l’analyse d’un pilote |
+| Stockage des liens courts de Cat's Eye (Cloudflare) | Le résumé de la première page d’une analyse et l’heure, pendant 365 jours · aucune connexion, rien sur l’auteur du lien | Seulement en appuyant sur Copier le lien court dans une analyse ou en ouvrant un tel lien |
 | Stockage de synchro de Cat's Eye (Cloudflare) | Vos réglages, chiffrés sur votre appareil (le code qui les ouvre n’est pas envoyé), les identifiants des personnages liés, le nombre d’appareils, les dates · une connexion EVE qui confirme seulement votre nom | Seulement si un membre active la synchro entre appareils. À désactiver ou à effacer dans le menu du personnage |
 | Fenris eveonline.com | Requête de l’état des insurrections pirates | App de bureau seulement, à l’ouverture et au rafraîchissement. La version web utilise la copie prise à la génération du site |
 | Relais MQTT public | Un nombre aléatoire toutes les 30 secondes pour le compteur de connectés, et toutes les 3 minutes le même nombre avec la langue de la page, la version de Cat's Eye et web ou app | Tant que la page est ouverte ; un clic sur le compteur le coupe |
@@ -152,7 +162,7 @@ Vous utilisez Cat's Eye en stream ou en vidéo ? Les logos, un panneau Twitch, d
 
 ## Bannières, bugs et idées
 
-**Bannières.** Une bannière 1200×200 s’affiche sous la carte et le marché. Corporations et alliances, sites EVE, chaînes YouTube et streams sont les bienvenus. Envoyez l’image (PNG, JPG, WebP ou GIF) et son lien ou canal en jeu à evecatseye@gmail.com.
+**Bannières.** Une bannière 1200×200 s’affiche sur toutes les pages de l’app et reste en bas de l’écran sur téléphone. Corporations et alliances, sites EVE, chaînes YouTube et streams sont les bienvenus. Envoyez l’image (PNG, JPG, WebP ou GIF) et son lien ou canal en jeu à evecatseye@gmail.com.
 
 **Bugs et idées.** Par le signalement de bug sous l’annonce, en bas à gauche de la carte (connexion EVE nécessaire), ou par mail à evecatseye@gmail.com. Les changements de chaque version sont dans les [Releases](../../releases) et dans les notes de patch de l’app.
 

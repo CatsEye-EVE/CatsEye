@@ -1109,7 +1109,7 @@
     // #mkt=<type id>: an item's market page, as pi.html links it
     var it = /^#mkt=(\d{1,9})$/.exec(hash);
     if (it && market) { setView('mkt', { page: 'i:' + it[1] }); return true; }
-    var utility = /^#utab-(dscan|opi|ap|gank|haul|pi|pvp|act|field|wh|re|ore|priv|lic)(?:-(st|list|sites|fx|jump))?$/.exec(hash);
+    var utility = /^#utab-(dscan|opi|ap|gank|haul|pi|pvp|act|field|wh|re|ore|lp|priv|lic)(?:-(st|list|sites|fx|jump))?$/.exec(hash);
     if (utilOn && utility && (!utility[2] || utility[1] === 'wh')) {
       if (utility[1] !== 'ap') setView('util');   // the appraisal is a page of the market
       window.WCUtil.go(utility[1], utility[2]);
@@ -3939,7 +3939,23 @@
   }
   function fitCtx() {   // also what app/opfit.js gets
     return Object.assign(opiCtx(), { mine: function () { return window.WCSSO ? window.WCSSO.chars().map(function (c) { return c.name; }) : []; },
-      analyse: function (id, name) { window.WCUtil.analyse({ kind: 'character', id: id, name: name }); } });
+      analyse: function (id, name) { window.WCUtil.analyse({ kind: 'character', id: id, name: name }); },
+      toFit: function (p, hull, rack) { window.WCUtil.fitText(hull, rack).then(function (text) { toPage(p, text); }).catch(function () { /* the item names could not be read: the button stays */ }); } });
+  }
+  // a page of another tab with something handed over: an item, a corporation, a load, a fit (WCUtil.give)
+  function toPage(p, x) {
+    window.WCUtil.give(p, x);
+    if (p === 'ap') setView('mkt', { page: 'b:ap' }); else setView('util', p);
+  }
+  // an opponent of the combat log: the log has the name only
+  function pvpFoe(btn) {
+    var name = btn.dataset.pvfoe;
+    btn.disabled = true;
+    esiPost('/universe/ids', [name]).then(function (r) {
+      var c = ((r && r.characters) || [])[0];
+      if (!c) throw new Error('no pilot');
+      window.WCUtil.analyse({ kind: 'character', id: c.id, name: c.name, from: '' });
+    }).then(function () { btn.disabled = false; }, function () { btn.disabled = false; btn.title = t('pvp.foeNone', name); btn.classList.add('none'); });
   }
   // the utilities page offers the analysis of the list once it is looked up (app/util.js)
   function intelDone() { if (utilOn) window.WCUtil.localReady(intel.res); }
@@ -5015,6 +5031,8 @@
       if (box) { e.preventDefault(); repTypedSys(box.dataset.rpSys); }
     });
     $('pvpOut').addEventListener('click', function (e) {
+      var foe = e.target.closest('[data-pvfoe]');
+      if (foe) { pvpFoe(foe); return; }
       var go = e.target.closest('[data-rp-go]'), pl = e.target.closest('[data-rp-play]'), sh = e.target.closest('[data-rp-share]');
       if (go) { repRun(go.dataset.rpGo); return; }
       var dp = e.target.closest('[data-rp-deep]');
@@ -5537,7 +5555,7 @@
           '<span class="af-meta"><span class="sec-badge" style="color:' + secColor(s.ds) + '">' + s.ds.toFixed(1) + '</span> ' +
           esc(h.d >= 0 ? t('jumps', h.d) : '–') + (h.n ? ' · L' + af.lv + ' ×' + h.n : '') +
           (af.dv === 4 ? (af.fa ? '' : ' · ' + esc(afFaName(h.c))) : h.c !== h.x[3] || af.co === 0 ? ' · ' + esc(tr(sysInfo.co[h.c])) : '') +
-          (h.lp ? ' <span class="st-tag" title="' + esc(t('af.lpTitle')) + '">LP</span>' : '') + '</span></li>';
+          (h.lp ? ' ' + lpTag(sysInfo.co[h.x[3]][CO_ID], 'st-tag', 'LP') : '') + '</span></li>';
       }).join('') + '</ol>' : '<p class="note">' + esc(t('af.none')) + '</p>') +
       (afHits.length > shown.length ? '<button type="button" class="link" data-af-more>' + esc(t('mkt.moreN', num(afHits.length - shown.length))) + '</button>' : '')) +
       qTip(t('af.note'));
@@ -5560,6 +5578,28 @@
   // results stay on the map under the Agents layer; the layer works without opening the card (4.3.3):
   // turning it on runs the saved search (or the default one) once data/sysinfo.js is in
   function afLayer() { $('agLayer').hidden = false; }
+  // the loyalty store of a corporation: a button to the LP page where there is one
+  function lpTag(co, cls, text) {
+    return utilOn ? '<button type="button" class="' + cls + ' lp-go" data-lp-co="' + (+co) + '" title="' + esc(t('af.lpGo')) + '">' + esc(text) + '</button>' : '<span class="' + cls + '" title="' + esc(t('af.lpTitle')) + '">' + esc(text) + '</span>';
+  }
+  // from the LP page: the agents of a corporation, or the stations with its store
+  function openAgents(co, store) {
+    loadSysInfo().then(function () {
+      var has = {};
+      Object.keys(sysInfo.s).forEach(function (id) {
+        sysInfo.s[id][3].forEach(function (x) { var a = x[9] || []; for (var k = 0; k < a.length; k += 4) if (sysInfo.co[a[k]][CO_ID] === co) has[a[k + 1] + ':' + a[k + 2]] = 1; });
+      });
+      if (!af) af = Object.assign({}, AF_DEFAULT, load('agentFind', {}));
+      // the division and level chosen before when the corporation has them, else its first division and highest level
+      var l = Object.keys(has).sort(function (p, q) { return p.charAt(0) - q.charAt(0) || q.slice(2) - p.slice(2); });
+      var at = store || !l.length ? [3, af.lv] : has[af.dv + ':' + af.lv] ? [af.dv, af.lv] : l[0].split(':').map(Number);
+      Object.assign(af, { dv: at[0], lv: at[1], fa: 0, co: co, sec: 'all', lp: false });
+      save('agentFind', af); afMore = 20; whOpen['af-list'] = true;
+      setView('map');
+      if (phoneSheet()) setSheet(false);
+      showCard('agents'); afShow(); renderAgents(); draw();
+    }).catch(function () { /* the page stays */ });
+  }
   function afEnsure() {
     if (!af) af = Object.assign({}, AF_DEFAULT, load('agentFind', {}));
     return loadSysInfo().then(function () { afSearch(); draw(); }, function () { /* the card says why when opened */ });
@@ -5726,6 +5766,7 @@
         var mask = sysInfo.op[x[4]][OP_MASK];
         var chips = sysInfo.sv.map(function (sv, b) {
           if (!(mask & (1 << b))) return '';
+          if (1 << b === LP_BIT && sysInfo.co[x[3]][CO_LP]) return lpTag(sysInfo.co[x[3]][CO_ID], 'svc', tr(sv.slice(1)));
           return '<span class="svc">' + esc(tr(sv.slice(1)) + (sv[0] === 5 && x[6] ? ' ' + x[6] + '%' : '')) + '</span>';
         }).join('');
         var on = !!bm.items[x[0]];
@@ -5744,7 +5785,9 @@
   // zkillboard.com/api: one request at a time, ZK_GAP apart; a 429, 403, 5xx or network error fails the queue
   // and refuses new requests for ZK_WAIT (longer per error in a row)
   // an answer is kept ZK_KEEP, so building a report again (or a second report on the same pilots) asks nothing new
-  var ZK_GAP = 1500, ZK_WAIT = [120000, 600000, 1800000], ZK_KEEP = 15 * 60000, zkq = [], zkBusy = false, zkUntil = 0, zkWhy = '', zkErrs = 0, zkLast = 0, zkTimer = 0, zkKept = {};
+  // ZK_GAP was 1500 until 5.12.2: an analysis asks about 20 times and mostly waited (owner, 2026-12-25). When refusals (429)
+  // come up more often, go back to it, here, in app/localintel.js and in app/dscan-page.js
+  var ZK_GAP = 1000, ZK_WAIT = [120000, 600000, 1800000], ZK_KEEP = 15 * 60000, zkq = [], zkBusy = false, zkUntil = 0, zkWhy = '', zkErrs = 0, zkLast = 0, zkTimer = 0, zkKept = {};
   // bg: a look-ahead nobody is waiting for (usual kills along a route): it waits while anything else is queued or a
   // fight report is being read, and goes ZK_GAP_BG apart, so it never uses up zKillboard's patience before a report
   var ZK_GAP_BG = 4000, zkbg = [];
@@ -6566,7 +6609,7 @@
   // d-scan, local intel and fight analysis move from the side panel to the Tools tab
   function initUtil() {
     if (!window.WCUtil) return;
-    utilOn = true;
+    utilOn = pvpApi.foe = true;
     if (tool === 'intel' || tool === 'pvp') { tool = 'measure'; save('tool', tool); }
     window.WCUtil.init({ t: t, lang: function () { return lang; }, nameLang: nl, num: num, load: load, save: save, loadScript: loadScript, nav: navLater,
       fwAvailable: fwOn,
@@ -6580,11 +6623,7 @@
       openPrices: function (k) { setView('mkt', { page: 'b:q:' + k }); },   // a material list of the market, in the Industry menu
       openAppraisal: function () { setView('mkt', { page: 'b:ap' }); },
       openTool: function (p) { setView('util', p); },
-      openMap: function (k) {   // a panel of the map, from the Tools tab
-        setView('map');
-        if (phoneSheet()) setSheet(false);
-        showCard(k);
-      },
+      openAgents: soloTool ? null : openAgents,
       activity: canRefresh() && !soloTool ? activity : null,   // sector activity (app/activity.js): board and detail page
       opi: function (el) {   // pilot and corporation analysis (app/opintel.js), loaded with the first visit of its page
         // the multibox, fight-role, risk and combat-context estimates load beside it; the analysis works without them
@@ -6735,6 +6774,7 @@
       sysName: function (id) { var i = byId[id]; return i != null ? nm(S[i]) : String(id); },
       regionName: function (id) { var r = regions.filter(function (x) { return x.id === id; })[0]; return r ? nm(r) : String(id); },
       sysRegion: function (id) { var i = byId[id]; return i != null ? nm(regions[S[i].r]) : ''; },
+      toPage: utilOn ? toPage : null, links: function () { return window.WC_LP ? Promise.resolve(window.WC_LP) : loadScript('data/lpstore.js').then(function () { return window.WC_LP; }); },
       restored: bmRestored, heatSrc: heatSrc(), nav: navLater, onPage: syncTabs, askLogin: asAskLogin, appraisal: utilOn && (window.WCAppraisal || $('apSource')) ? window.WCUtil.appraisal : null, notify: notify, sso: sso, stations: stations,
       goSys: function (id) { var i = byId[id]; if (i == null) return; setView('map'); centerOn(i, 6); select(i); }
     };
@@ -7821,6 +7861,7 @@
     if (window.WCPI && any('pi', 'mktFees')) window.WCPI.reload();   // PI takes its fees from the market tab
     if (window.WCAppraisal && keys.apCfg) window.WCAppraisal.reload();
     if (window.WCRefine && keys.refine) window.WCRefine.reload();
+    if (window.WCLpStore && any('lpCfg', 'mktFees')) window.WCLpStore.reload();
     if (keys.homes) renderSso();
   }
 
@@ -8644,6 +8685,8 @@
       if (ib && state.sel >= 0) { if (ib.dataset.bm === 'off') bmRemove(state.sel); else bmSet(state.sel, ib.dataset.bm); return; }
       var del = e.target.closest('[data-bm-del]');
       if (del) { bmRemove(+del.dataset.bmDel); return; }
+      var lpc = e.target.closest('[data-lp-co]');
+      if (lpc) { toPage('lp', { co: +lpc.dataset.lpCo }); return; }
       var sbm = e.target.closest('[data-st-bm]');
       if (sbm) { bmStToggle(sbm.dataset.stBm, sbm.dataset.stSys); renderInfo(); return; }
       var sdl = e.target.closest('[data-bm-st-del]');

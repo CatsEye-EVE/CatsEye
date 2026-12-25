@@ -14,22 +14,29 @@ test('every language has the same lines as English', () => {
   for (const l of LANGS) {
     assert.deepStrictEqual(Object.keys(T[l]).sort(), keys, l);
     assert.strictEqual(T[l].f.length, FEAT.length, l + ' feature names');
+    assert.strictEqual(T[l].d.length, FEAT.length, l + ' feature lines');
     for (const k of keys) assert.ok(T[l][k] && T[l][k].length, l + '.' + k);
   }
 });
 
-test('every data-t and data-f in about.html has a line', () => {
-  for (const m of html.matchAll(/data-t="([^"]+)"/g)) assert.ok(m[1] in T.en, m[1]);
-  for (const m of html.matchAll(/data-f="([^"]+)"/g)) assert.ok(FEAT.includes(m[1]), m[1]);
+// the page is read as it stands by search engines and without scripts
+test('every data-t, data-f and data-d in about.html has a line, and the page holds the English one', () => {
+  const text = (s) => s.replace(/&lt;/g, '<').replace(/&amp;/g, '&');
+  for (const m of html.matchAll(/data-t="([^"]+)"[^>]*>([^<]*)</g)) assert.strictEqual(text(m[2]), T.en[m[1]], m[1]);
+  for (const [name, list] of [['data-f', T.en.f], ['data-d', T.en.d]]) {
+    const all = [...html.matchAll(new RegExp(name + '="([^"]+)">([^<]*)<', 'g'))];
+    assert.strictEqual(all.length, FEAT.length);
+    for (const m of all) assert.strictEqual(text(m[2]), list[FEAT.indexOf(m[1])], m[1]);
+  }
 });
 
 test('the features stand in groups, each once, with a heading in every language', () => {
   const groups = [...html.matchAll(/<section class="fgroup[^]*?<\/section>/g)].map((m) => m[0]);
-  assert.strictEqual(groups.length, 4);
+  assert.strictEqual(groups.length, 5);
   groups.forEach((g, i) => assert.ok(g.includes('data-g="' + i + '">' + T.en.g[i] + '</h3>'), T.en.g[i]));
   assert.deepStrictEqual(groups.flatMap((g) => [...g.matchAll(/data-f="([^"]+)"/g)].map((m) => m[1])).sort(), [...FEAT].sort());
   for (const l of LANGS) {
-    assert.strictEqual(T[l].g.length, 4, l);
+    assert.strictEqual(T[l].g.length, 5, l);
     const readme = fs.readFileSync(path.join(root, l === 'en' ? 'README.md' : `README.${l}.md`), 'utf8');
     for (const name of T[l].g) assert.ok(readme.split(/\r?\n/).includes('### ' + name), l + ' README: ' + name);
   }
@@ -39,10 +46,14 @@ test('every picture and file the page names exists', () => {
   const files = [...html.matchAll(/(?:src|href)="((?:assets|app)\/[^"?]+)"/g)].map((m) => m[1])
     .filter((f) => !f.endsWith('cats-eye-streamer-kit.zip'));   // built by pages.yml
   for (const l of LANGS) {
-    const s = l === 'ko' ? 'ko' : 'en';
-    for (const m of html.matchAll(/data-shot="([^"]+)"/g)) files.push(`assets/guide/${m[1]}-${s}.webp`);
+    const s = l === 'ko' ? 'ko' : 'en';   // the streamer kit
+    for (const m of html.matchAll(/data-shot="([^"]+)"/g)) files.push(`assets/guide/${m[1]}-${l}.webp`);
     for (const m of html.matchAll(/data-kit="([^"]+)"/g)) files.push(`assets/brand/streamer-kit/${m[1]}-${s}.png`);
     files.push(`assets/brand/ad-inquiry/ad-map-${l}.webp`);
+  }
+  for (const l of LANGS) {
+    const readme = fs.readFileSync(path.join(root, l === 'en' ? 'README.md' : `README.${l}.md`), 'utf8');
+    files.push(...[...readme.matchAll(/(?:src="|\]\()(assets\/[^")]+)/g)].map((m) => m[1]));
   }
   assert.deepStrictEqual(files.filter((f) => !fs.existsSync(path.join(root, f))), []);
 });

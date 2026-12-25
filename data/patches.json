@@ -2,6 +2,98 @@
  "v": 1,
  "patches": [
   {
+   "v": "5.14.0",
+   "date": "2026-12-25",
+   "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.14.0",
+   "title": {
+    "ko": "탭마다 색으로 구분",
+    "en": "Colours that tell the tabs apart",
+    "ru": "Вкладки различаются по цвету",
+    "ja": "タブを色で見分けやすく",
+    "de": "Farben unterscheiden die Tabs",
+    "es": "Colores que distinguen las pestañas",
+    "fr": "Des couleurs pour distinguer les onglets"
+   },
+   "text": {
+    "ko": "· 지금 보고 있는 탭과 메뉴, 주요 버튼에 색이 들어갑니다. 지도는 파랑, 마켓은 노랑, 산업은 청록, 도구는 보라입니다.\n· 왼쪽 메뉴는 묶음마다 색과 선으로 나뉩니다.\n· PI 수익 계산은 입력 칸과 결과를 나누고, 하루 수익을 이익은 초록, 손해는 빨강으로 표시합니다.",
+    "en": "· The open tab, the chosen menu entry and the main button of a page now have a colour: Map blue, Market amber, Industry teal, Tools purple.\n· The groups of the left menu are set apart by colour and a line.\n· PI profit keeps its settings apart from the results and shows the day's profit in green, a loss in red.",
+    "ru": "· Открытая вкладка, выбранный пункт меню и главная кнопка страницы теперь выделены цветом: карта синяя, рынок жёлтый, промышленность бирюзовая, инструменты фиолетовые.\n· Группы левого меню разделены цветом и линией.\n· В доходе с ПИ настройки отделены от результатов, дневная прибыль зелёная, убыток красный.",
+    "ja": "· 開いているタブ、選んだメニュー、ページの主なボタンに色が付きました。マップは青、マーケットは黄、産業は青緑、ツールは紫です。\n· 左のメニューはグループごとに色と線で分かれます。\n· PI収益は設定と結果を分け、1日の収益を利益は緑、損失は赤で表示します。",
+    "de": "· Der offene Tab, der gewählte Menüpunkt und der wichtigste Knopf einer Seite haben jetzt eine Farbe: Karte blau, Markt gelb, Industrie türkis, Werkzeuge violett.\n· Die Gruppen im linken Menü sind durch Farbe und eine Linie getrennt.\n· PI-Gewinn trennt Einstellungen und Ergebnisse und zeigt den Tagesgewinn grün, einen Verlust rot.",
+    "es": "· La pestaña abierta, la entrada de menú elegida y el botón principal de cada página ahora tienen color: Mapa azul, Mercado amarillo, Industria turquesa, Herramientas morado.\n· Los grupos del menú izquierdo se separan con un color y una línea.\n· La ganancia de PI separa los ajustes de los resultados y muestra la ganancia diaria en verde y la pérdida en rojo.",
+    "fr": "· L’onglet ouvert, l’entrée de menu choisie et le bouton principal d’une page ont maintenant une couleur : Carte bleue, Marché jaune, Industrie turquoise, Outils violets.\n· Les groupes du menu de gauche sont séparés par une couleur et une ligne.\n· Le profit PI sépare les réglages des résultats et affiche le profit du jour en vert, une perte en rouge."
+   }
+  },
+  {
+   "v": "5.13.0",
+   "date": "2026-12-25",
+   "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.13.0",
+   "title": {
+    "ko": "LP 환산기, 품목·상대·핏에서 바로 이어지는 탭",
+    "en": "LP calculator, and items, pilots and fits lead on",
+    "ru": "Калькулятор LP и переходы от предметов, пилотов и фитов",
+    "ja": "LP換算機、品目・相手・フィットから次の画面へ",
+    "de": "LP-Rechner; Gegenstände, Piloten, Fits führen weiter",
+    "es": "Calculadora de PL y enlaces entre objetos, pilotos y fits",
+    "fr": "Calculateur de PL, et liens entre objets, pilotes et fits"
+   },
+   "text": {
+    "ko": "· 도구 탭에 LP 환산기가 생겼습니다. NPC 콥 LP 상점에서 무엇으로 바꿔야 1 LP당 ISK가 가장 많이 남는지 지금 시세로 보여 줍니다.\n· 마켓 품목 화면에서 재처리, 압축 광석, PI, LP 상점, 운송 보고서로 바로 넘어갑니다.\n· 전투 로그의 파일럿 이름을 누르면 분석이 열리고, 분석의 추정 핏은 시세와 퍽치기 위험도를 바로 볼 수 있습니다.\n· 도구 탭에 있던 점프·게이트 경로는 지도 탭에서 쓰면 됩니다.",
+    "en": "· The Tools tab has an LP calculator: which offer of a corporation's loyalty store leaves the most ISK per LP at today's prices.\n· An item in the market leads straight to reprocessing, compressed ore, PI, its LP stores and the hauling report.\n· Press a pilot in the combat log to analyse them. Estimated fits show their price and gank risk.\n· Jump and gate routes are no longer listed under Tools; they are in the Map tab.",
+    "ru": "· Во вкладке «Инструменты» появился калькулятор LP: какой обмен в магазине LP корпорации даёт больше всего ISK за LP по текущим ценам.\n· Из предмета на рынке можно сразу перейти к переработке, сжатой руде, ПИ, магазинам LP и отчёту о перевозке.\n· Нажмите на пилота в боевом логе, чтобы открыть его анализ. Для предполагаемых фитов видны цена и риск ганка.\n· Маршруты по гейтам и прыжкам убраны из инструментов, они есть на вкладке «Карта».",
+    "ja": "· ツールタブにLP換算機ができました。NPCコーポのLPストアで何に交換すると1 LPあたりのISKが一番多く残るかを今の価格で表示します。\n· マーケットの品目画面から、再処理、圧縮鉱石、PI、LPストア、輸送レポートへ直接移れます。\n· 戦闘ログのパイロット名を押すと分析が開きます。分析の推定フィットは価格とガンク危険度を見られます。\n· ツールタブにあったジャンプ・ゲートルートは、マップタブで使えます。",
+    "de": "· Im Tab Werkzeuge gibt es einen LP-Rechner: welches Angebot im LP-Shop einer Corporation zu heutigen Preisen pro LP am meisten ISK bringt.\n· Ein Gegenstand im Markt führt direkt zu Aufbereitung, komprimiertem Erz, PI, seinen LP-Shops und dem Transportbericht.\n· Ein Klick auf einen Piloten im Kampflog öffnet die Analyse. Geschätzte Fits zeigen Preis und Gank-Risiko.\n· Sprung- und Gate-Route stehen nicht mehr unter Werkzeuge, sondern im Tab Karte.",
+    "es": "· La pestaña Herramientas tiene una calculadora de PL: qué oferta de la tienda de PL de una corporación deja más ISK por PL a precios de hoy.\n· Un objeto del mercado lleva directamente al reprocesado, al mineral comprimido, a PI, a sus tiendas de PL y al informe de transporte.\n· Pulsa un piloto en el registro de combate para analizarlo. Los fits estimados muestran su precio y el riesgo de gankeo.\n· Las rutas de salto y por puertas ya no están en Herramientas, sino en la pestaña Mapa.",
+    "fr": "· L’onglet Outils a un calculateur de PL : quelle offre du magasin de PL d’une corporation laisse le plus d’ISK par PL aux prix du jour.\n· Un objet du marché mène directement au retraitement, au minerai compressé, à la PI, à ses magasins de PL et au rapport de transport.\n· Appuyez sur un pilote dans le journal de combat pour l’analyser. Les fits estimés affichent leur prix et le risque de gank.\n· Les itinéraires de saut et par portails ne sont plus dans Outils, mais dans l’onglet Carte."
+   }
+  },
+  {
+   "v": "5.12.2",
+   "date": "2026-12-25",
+   "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.12.2",
+   "title": {
+    "ko": "분석 결과 짧은 링크, 시세 이름 잘림 수정",
+    "en": "Short links for analyses, full names in Key prices",
+    "ru": "Короткие ссылки на анализ, полные названия в ценах",
+    "ja": "分析の短いリンク、相場の品名の表示を修正",
+    "de": "Kurze Links für Analysen, ganze Namen bei den Leitpreisen",
+    "es": "Enlaces cortos de análisis y nombres completos en precios",
+    "fr": "Liens courts des analyses, noms complets dans les prix"
+   },
+   "text": {
+    "ko": "· 파일럿·콥·얼라 분석 결과에 짧은 링크 복사가 생겼습니다. 받은 사람은 로그인 없이 첫 장의 요약을 봅니다. 링크는 1년 동안 열립니다.\n· 시장 개요의 주요 시세에서 품목 이름이 한 글자로 잘리던 문제를 고쳤습니다.\n· 파일럿·콥·얼라 분석이 빨라졌습니다. 보통 30초 넘게 걸리던 분석이 20~30초 정도면 끝납니다.",
+    "en": "· Analyses of pilots, corporations and alliances have a Copy short link button. Whoever opens the link sees the summary on the first page without a login. It works for a year.\n· Key prices in the market overview no longer cut item names down to one letter.\n· Analyses are faster: what mostly took over 30 seconds is done in 20 to 30.",
+    "ru": "· В анализе пилотов, корпораций и альянсов появилась кнопка «Короткая ссылка». По ней сводка с первой страницы открывается без входа. Ссылка действует год.\n· В ключевых ценах обзора рынка названия предметов больше не обрезаются до одной буквы.\n· Анализ стал быстрее: вместо 30 с лишним секунд обычно 20–30.",
+    "ja": "· パイロット・コーポ・アライアンスの分析結果に「短いリンクをコピー」ができました。受け取った人はログインなしで最初のページの概要を見られます。リンクは1年間使えます。\n· マーケット概要の主要相場で、品名が1文字に切れていた問題を直しました。\n· 分析が速くなりました。30秒以上かかることが多かった分析が、20〜30秒ほどで終わります。",
+    "de": "· Analysen von Piloten, Corporations und Allianzen haben jetzt den Knopf „Kurzen Link kopieren“. Wer den Link öffnet, sieht die Kurzfassung der ersten Seite ohne Anmeldung. Er gilt ein Jahr.\n· Die Leitpreise in der Marktübersicht kürzen Itemnamen nicht mehr auf einen Buchstaben.\n· Analysen sind schneller: statt meist über 30 Sekunden dauern sie 20 bis 30.",
+    "es": "· Los análisis de pilotos, corporaciones y alianzas tienen el botón «Copiar enlace corto». Quien abre el enlace ve el resumen de la primera página sin iniciar sesión. Funciona durante un año.\n· Los precios clave del resumen del mercado ya no cortan los nombres de los objetos a una sola letra.\n· Los análisis son más rápidos: de más de 30 segundos por lo general a entre 20 y 30.",
+    "fr": "· Les analyses de pilotes, corporations et alliances ont un bouton « Copier le lien court ». La personne qui ouvre le lien voit le résumé de la première page sans connexion. Il fonctionne pendant un an.\n· Les prix clés de l’aperçu du marché ne coupent plus les noms d’objets à une seule lettre.\n· Les analyses sont plus rapides : 20 à 30 secondes au lieu de plus de 30 le plus souvent."
+   }
+  },
+  {
+   "v": "5.12.1",
+   "date": "2026-12-25",
+   "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.12.1",
+   "title": {
+    "ko": "개인정보 안내와 라이선스 추가",
+    "en": "Privacy and licence pages",
+    "ru": "Страницы о конфиденциальности и лицензии",
+    "ja": "プライバシーとライセンスのページを追加",
+    "de": "Seiten zu Datenschutz und Lizenz",
+    "es": "Páginas de privacidad y licencia",
+    "fr": "Pages de confidentialité et de licence"
+   },
+   "text": {
+    "ko": "· 도구 탭의 참고에 개인정보 안내와 라이선스가 생겼습니다. 무엇을 저장하고 어디로 보내는지, 끄거나 지우는 방법을 볼 수 있습니다.\n· 퍽치기 위험도 계산기를 산업 탭의 운송으로 옮겼고, 운송이 재료 시세 위에 나옵니다. 예전 링크는 그대로 열립니다.",
+    "en": "· Reference in the Tools tab now has a privacy page and the licence: what is saved, what is sent and where, and how to switch it off or delete it.\n· The gank risk calculator moved to Hauling in the Industry tab, and Hauling now stands above the material prices. Old links still work.",
+    "ru": "· В разделе «Справка» вкладки «Инструменты» появились страница о конфиденциальности и лицензия: что сохраняется, что и куда отправляется, как это отключить или удалить.\n· Калькулятор риска ганка переехал в раздел «Перевозки» вкладки «Промышленность», а сам раздел теперь стоит выше цен материалов. Старые ссылки работают.",
+    "ja": "· ツールタブの「参考」に、プライバシーとライセンスのページができました。何を保存し、どこへ送るか、オフにする方法や削除する方法を確認できます。\n· ガンク危険度計算機を産業タブの「輸送」に移し、「輸送」を素材の相場の上に置きました。以前のリンクもそのまま開きます。",
+    "de": "· Unter „Nachschlagen“ im Tab Werkzeuge gibt es jetzt eine Seite zum Datenschutz und die Lizenz: was gespeichert und wohin gesendet wird und wie du es abschaltest oder löschst.\n· Der Gank-Risikorechner steht jetzt unter „Transport“ im Tab Industrie, und „Transport“ steht über den Materialpreisen. Alte Links funktionieren weiter.",
+    "es": "· En «Consulta», dentro de la pestaña Herramientas, hay ahora una página de privacidad y la licencia: qué se guarda, qué se envía y adónde, y cómo desactivarlo o borrarlo.\n· La calculadora de riesgo de gankeo pasa a «Transporte», en la pestaña Industria, y «Transporte» queda por encima de los precios de materiales. Los enlaces antiguos siguen funcionando.",
+    "fr": "· Dans l’onglet Outils, « Référence » contient désormais une page de confidentialité et la licence : ce qui est enregistré, ce qui est envoyé et où, et comment le désactiver ou le supprimer.\n· Le calculateur de risque de gank passe dans « Transport », dans l’onglet Industrie, et « Transport » se trouve maintenant au-dessus des prix des matériaux. Les anciens liens fonctionnent toujours."
+   }
+  },
+  {
    "v": "5.12.0",
    "date": "2026-12-25",
    "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.12.0",

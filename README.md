@@ -8,11 +8,11 @@ English · [한국어](README.ko.md) · [日本語](README.ja.md) · [Русск
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.12.0 · Pages for reprocessing and compressed ore](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.12.0)**
+**[5.14.0 · Colours that tell the tabs apart](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.14.0)**
 
-- Reprocess in the Industry tab now shows, item by item, whether selling or reprocessing pays more, with your facility, its tax and your skills.
-- Buy as compressed ore: enter the minerals you need, and see which ore to buy and how the cost compares with buying the minerals.
-- On phones the banner now stays at the bottom of every screen.
+- The open tab, the chosen menu entry and the main button of a page now have a colour: Map blue, Market amber, Industry teal, Tools purple.
+- The groups of the left menu are set apart by colour and a line.
+- PI profit keeps its settings apart from the results and shows the day's profit in green, a loss in red.
 <!-- release:end -->
 
 Cat's Eye is a free EVE Online map and route planner, in your browser or as a desktop app. Plot a route and the gate camps and roaming gangs on it show up with it. Capital jumps stop where you can dock, Thera and Turnur offer the shorter way when there is one, and the five trade hubs sit side by side before you haul. Built by a capsuleer, for capsuleers.
@@ -22,7 +22,7 @@ Cat's Eye is a free EVE Online map and route planner, in your browser or as a de
 | Web | Desktop app |
 |---|---|
 | **[Open the map](https://catseye-eve.github.io/CatsEye/)** | **[Download the latest version](../../releases/latest)** |
-| Nothing to install. Killmail numbers are rebuilt every 3 hours. | Windows 10/11, macOS 13+ and Linux x64. Reads 90 days of killmails on your PC and opens offline. |
+| Nothing to install. Killmail numbers are rebuilt about every hour. | Windows 10/11, macOS 13+ and Linux x64. Reads 90 days of killmails on your PC and opens offline. |
 
 Your first visit to the website opens About. Choose Open the map to get started. After the first sync, the desktop app reuses daily killmail totals and retries missing days.
 
@@ -49,8 +49,15 @@ Use the map, routes, public prices and calculators without logging in. Personal 
 
 ### Market and assets
 
-- **[Trade and haul](https://catseye-eve.github.io/CatsEye/guide-en.html#market)**: the five hubs side by side, order books, margins after fees and profit per jump.
+- **[Trade and haul](https://catseye-eve.github.io/CatsEye/guide-en.html#market)**: the five hubs side by side, order books, margins after fees and profit per jump. [Item appraisal](https://catseye-eve.github.io/CatsEye/guide-en.html#ap) tells what a pasted list is worth in each hub.
 - **[See your assets](https://catseye-eve.github.io/CatsEye/guide-en.html#assets)**: with login, net worth, assets, orders and transactions in one place. Trades, fees and net worth stay on your device for up to 3 years.
+
+### Industry and hauling
+
+- **[Work out PI profit](https://catseye-eve.github.io/CatsEye/#utab-pi)**: what each product earns a day, down to its materials. Add systems and it lists only what their planets can make.
+- **[Reprocess](https://catseye-eve.github.io/CatsEye/#utab-re) or [buy as compressed ore](https://catseye-eve.github.io/CatsEye/#utab-ore)**: sell or reprocess, item by item, and the cheapest compressed ore for the minerals you need. Material prices are in the same tab.
+- **[LP calculator](https://catseye-eve.github.io/CatsEye/#utab-lp)**: which offer of a corporation's loyalty store leaves the most ISK per LP at today's prices, with the ISK, items and blueprint materials taken off.
+- **[Plan a haul](https://catseye-eve.github.io/CatsEye/guide-en.html#trip)**: three routes for your fit and cargo, with the danger, the number of trips and the profit per jump. The [gank risk calculator](https://catseye-eve.github.io/CatsEye/#utab-gank) rates your ship from Minimal incentive to Juicy prey.
 
 ### Wormholes
 
@@ -59,7 +66,7 @@ Use the map, routes, public prices and calculators without logging in. Personal 
 
 ### Tools and settings
 
-- **[Industry and tools](https://catseye-eve.github.io/CatsEye/guide-en.html#start)**: PI profit, reprocessing, compressed ore, the [hauling report](https://catseye-eve.github.io/CatsEye/guide-en.html#trip), the gank risk calculator and material prices on the Industry tab; intel, frequently asked questions and the privacy page on the Tools tab. [Item appraisal](https://catseye-eve.github.io/CatsEye/guide-en.html#ap) is on the Market tab and the wormhole tables are on the Map tab. The gank check rates a fit from Minimal incentive to Juicy prey.
+- **[Tools in one place](https://catseye-eve.github.io/CatsEye/guide-en.html#start)**: the Tools tab holds intel, jump and gate routes, the guide, common questions, privacy and the licence.
 - **[Set it up your way](https://catseye-eve.github.io/CatsEye/guide-en.html#save)**: ready-made map layouts for hauling, PvP, capitals, wormholes, industry and trading, a 30 or 15 FPS limit for multiboxing, and a choice of device or [Discord](https://catseye-eve.github.io/CatsEye/guide-en.html#discord) for each kind of alert.
 
 <p><img src="assets/guide/route-en.webp" width="260" alt="Route from Jita to Amamake around insurgency lowsec"> <img src="assets/guide/kills-en.webp" width="260" alt="When kills happen in a system"> <img src="assets/guide/market-en.webp" width="260" alt="The five trade hubs side by side"></p>
@@ -69,6 +76,8 @@ Use the map, routes, public prices and calculators without logging in. Personal 
 <p><img src="assets/guide/whsites-en.webp" width="400" alt="Sleeper sites in the wormhole reference"> <img src="assets/guide/gank-en.webp" width="400" alt="Gank risk calculator rating a hauler as Juicy prey"></p>
 
 <p><img src="assets/guide/ap-en.webp" width="400" alt="Item appraisal in five trade hubs"> <img src="assets/guide/trip-en.webp" width="400" alt="Hauling report comparing three routes"></p>
+
+<p><img src="assets/guide/pi-en.webp" width="400" alt="What each PI product earns a day"> <img src="assets/guide/re-en.webp" width="400" alt="Selling compared with reprocessing, item by item"></p>
 
 Every part is explained step by step, with real examples, in the [guide](https://catseye-eve.github.io/CatsEye/guide-en.html). The **?** button at the top of the map opens it too.
 
@@ -121,6 +130,7 @@ Character records stay on your device. By default the online counter sends a tem
 | zKillboard | Character IDs from D-scan & local intel, up to 60 | Only when you press the Lancer and jump freighter check |
 | ESI (Fenris), zKillboard | The name typed into Pilot & corp analysis · IDs of the analyzed pilot and the characters flying along or named in a bio, IDs of the pilots in a local list | When you run Pilot & corp analysis or the local threat check (login needed). With both a local list and a d-scan pasted, up to 15 pilots to match them with ships |
 | Cat's Eye report store (Cloudflare) | The pilot and what you report about them, your character ID, the date and what the public records showed · an EVE login that only confirms your name | Only when you press Send in Report, under a pilot's analysis |
+| Cat's Eye store for short links (Cloudflare) | The summary on the first page of an analysis and the time, kept for 365 days · no login, nothing about who made it | Only when you press Copy short link on an analysis or open such a link |
 | Cat's Eye sync store (Cloudflare) | Your settings, locked on your device (the code that opens them is not sent), the IDs of the characters you joined, how many devices, dates · an EVE login that only confirms your name | Only when a member switches on Sync between devices. Switch it off or delete everything in the character menu |
 | Fenris eveonline.com | Request for the pirate insurgency status | Desktop app only, on open and on refresh. The web version uses the copy taken at site build |
 | Public MQTT relay | One random number every 30 seconds for the online counter, and every 3 minutes the same number with the page language, the Cat's Eye version and web or app | While the page is open; click the counter to switch it off |
@@ -153,7 +163,7 @@ Using Cat's Eye on stream or in a video? The logos, a Twitch panel, OBS overlays
 
 ## Banners, bugs and ideas
 
-**Banners.** A 1200×200 banner shows under the map and the market. Corporations and alliances, EVE websites, YouTube channels and streams are all welcome. Send the picture (PNG, JPG, WebP or GIF) and its link or in-game channel to evecatseye@gmail.com.
+**Banners.** A 1200×200 banner shows on every page of the app, and stays at the bottom of the screen on phones. Corporations and alliances, EVE websites, YouTube channels and streams are all welcome. Send the picture (PNG, JPG, WebP or GIF) and its link or in-game channel to evecatseye@gmail.com.
 
 **Bugs and ideas.** Use Report a bug under the notice in the lower left of the map (EVE login needed), or mail evecatseye@gmail.com. What changed in each version is on the [Releases](../../releases) page and under Patch notes in the app.
 

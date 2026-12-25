@@ -30,6 +30,7 @@ test('every language has every sentence', () => {
 test('the figures of the privacy page are those of the code', () => {
   const sync = read('server/sync/worker.js'), draw = read('app/draw.js'), sso = read('app/sso.js');
   assert.match(sync, /KEEP = \{ lapse: 90, idle: 365 \}/);
+  assert.match(read('server/reports/worker.js'), /keep: 365 \}/, 'short links');
   assert.match(draw, /ONLINE_MS = 30000/); assert.match(draw, /STATS_MS = 180000/);
   assert.match(draw, /BROKERS = \['wss:\/\/broker\.emqx\.io[^']*', 'wss:\/\/broker\.hivemq\.com[^']*'\]/);
   assert.match(read('app/ledger.js'), /KEEP_DAYS = 1096/);

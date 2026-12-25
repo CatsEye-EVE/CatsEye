@@ -13,7 +13,7 @@ test('all guide builds explain permissions and include the new workflows and exa
     assert.match(sub,/DEMO/);
     for (const phrase of ['EVE SSO','Bastion','EHP/s','−','+','⚙','☰','DEMO']) assert.ok(doc.includes(phrase),lang+' '+phrase);
     for (const img of ['phone','compact','assetmap','assetlist','screen']) {
-      const file = 'assets/guide/'+img+'-'+(lang==='ko'?'ko':'en')+'.webp';
+      const file = 'assets/guide/'+img+'-'+lang+'.webp';
       assert.ok(doc.includes(file) && fs.existsSync(path.resolve(__dirname,'..',file)),file);
     }
   }

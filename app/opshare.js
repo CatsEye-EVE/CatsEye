@@ -8,6 +8,9 @@
    - Anybody can change what a link holds. unpack() takes numbers as numbers, words from the lists below by their place in
      them, and names as short plain text; the page escapes them as it does names from ESI. It throws when there is no result
      in it.
+   - Three links hold this: the long one in the text for Discord (pack), six characters whose text waits on the server
+     (save and load; owner, 2026-12-25: "엄청 짧게 10자 이내로 안돼? 내용은 리디렉션 하라고해 들어와서 읽으라고"), and, when
+     the server does not answer, a short one that needs none (short and open).
    - The lists only grow at their end: a word's place in them is what is in the links people have shared. */
 (function (root) {
   'use strict';
@@ -129,5 +132,71 @@
     }).filter(function (y) { return y.id; }) };
     return r;
   }
-  root.WCOpShare = { pack: pack, unpack: unpack, lists: { mark: MARK, role: ROLE, cap: CAP, trait: TRAIT, sizes: SIZES, prey: PREY } };
+  // ---------- the short link (owner, 2026-12-25: "그냥 일반 링크로도 짧게 못만드나?") ----------
+  /* About 45 characters for a pilot without alts, 75 with three, 32 for a corporation or alliance: what the text for Discord
+     says, no names. The reader's app asks for those and for the all-time totals (fill() of app/opintel.js). As the short
+     d-scan links of app/util.js: 'b' + base64url of unsigned base-128 varints, chances in thousandths:
+       SHORT, kind + 4 * tier + 16 when there is a risk level, id, minutes since FIRST, level or score, band or tier;
+       pilot: next ship, chance, hours + 1, chance, region (place()), chance, marks (one bit each), main (0 nobody, 1 the
+         pilot, from 2 the alts), alts left out, n, then [id, level + 4 * (chance to come along + 1), ship];
+       group: doctrines, likely FCs, regulars, pilots, fleet size (median, largest), busiest hours + 1, their share;
+     and a check sum, for links get cut. */
+  var SHORT = 2, SHORT_ALTS = 3;
+  function place(k) { return k < 0 ? -2 * k - 1 : k > 1e7 ? 2 * (k - 1e7) : 0; }
+  function placeOf(n) { return n % 2 ? -(n + 1) / 2 : 1e7 + n / 2; }
+  function check(b) { return b.reduce(function (n, x) { return (n * 31 + x) % 127; }, SHORT); }
+  function short(r, o) {
+    var out = [], one = r.kind === 'character', put = function (n) { n = Math.max(0, Math.round(+n || 0)); while (n >= 128) { out.push(n % 128 + 128); n = Math.floor(n / 128); } out.push(n); };
+    var k = r.risk ? [r.risk.level, r.risk.band] : r.skill ? [r.skill.score, r.skill.tier] : [0, 0], m = function (x) { return Math.round((+x || 0) * 1e3); };
+    [SHORT, KIND.indexOf(r.kind) + 4 * Math.max(0, TIER.indexOf(o.tier)) + (r.risk ? 16 : 0), r.id, Math.round(r.at / MIN) - FIRST, k[0], k[1]].forEach(put);
+    if (one) {
+      var N = (r.duet && r.duet.next) || {}, A = altsOf(r, SHORT_ALTS), all = (r.mbx && r.mbx.alts) || [];
+      var next = function (x, f) { var y = x && x.top.length ? f(x.top[0].key) : 0; put(y); put(y ? m(x.chance) : 0); };
+      next(N.hull, Number); next(N.block, function (y) { return +y + 1; }); next(N.region, function (y) { return place(region(y)); });
+      put(places(MARK, r.marks).reduce(function (n, i) { return n + Math.pow(2, i); }, 0));
+      put(!o.main ? 0 : o.main === r.id ? 1 : A.map(function (x) { return x.id; }).indexOf(o.main) + 2); put(all.length - A.length); put(A.length);
+      A.forEach(function (x) { var H = ((x.comes && x.comes.hulls) || (x.fly && x.fly.hulls) || [])[0]; put(x.id); put(Math.max(0, LEVEL.indexOf(x.level)) + (x.comes ? 4 * (m(x.comes.p) + 1) : 0)); put(H ? H[0] : 0); });
+    } else {
+      var g = r.grp || {}, f = r.found || {}, H = r.hours;
+      [f.docs || (g.docs || []).length, f.fcs || (g.fcs || []).length, g.steady, g.pilots, g.med, g.max, H ? H.peak + 1 : 0, H ? m(H.share) : 0].forEach(put);
+    }
+    out.push(check(out));
+    return 'b' + btoa(String.fromCharCode.apply(null, out)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  }
+  // -> what unpack() gives, with the id for a name (brief: names and totals are still to be asked for)
+  function open(tok) {
+    if (!/^b[\w-]{8,300}$/.test(tok)) throw new Error('token');
+    var b = atob(tok.slice(1).replace(/-/g, '+').replace(/_/g, '/')).split('').map(function (c) { return c.charCodeAt(0); }), sum = b.pop(), at = 0;
+    var num = function () { for (var n = 0, f = 1, i = 0; i < 7; i++, f *= 128) { if (at >= b.length) break; var c = b[at++]; n += c % 128 * f; if (c < 128) return n; } throw new Error('number'); };
+    if (num() !== SHORT || check(b) !== sum) throw new Error('no result');
+    var h = num(), id = num(), a = [VERSION, h % 4, num() + FIRST, id, String(id), -1, 0, 0, 0, 0, 0, 0, Math.floor(h / 4) % 4, [], [num(), num()], h >= 16 ? 1 : 0], list = [], i, n;
+    if (h % 4) { for (i = 0; i < 8; i++) list.push(num()); a = a.concat(['', 0, 0, list[6] ? [list[6] - 1, list[7] * 10] : 0, list.slice(0, 6)]); }
+    else {
+      var next = function (f) { var y = num(), c = num(); return y ? [c * 10, f(y)] : 0; }, N = [next(Number), next(function (y) { return y - 1; }), next(placeOf)], bits = num(), marks = [];
+      for (i = 0; i < MARK.length; i++) if (Math.floor(bits / Math.pow(2, i)) % 2) marks.push(i);
+      var main = num(), gone = num();
+      for (i = 0, n = Math.min(num(), SHORT_ALTS); i < n; i++) { var who = num(), l = num(), ship = num(), c = Math.floor(l / 4); list.push([who, '', l % 4, [], c ? [0, 0, (c - 1) * 10] : 0, ship ? [ship, 0] : []]); }
+      a = a.concat([[], null, marks, [], 0, [], 0, [], 0, 0, -1, 0, N, 0, 0, [0, 0], 0, main === 1 ? id : main ? (list[main - 2] || [0])[0] : 0, gone, list]);
+    }
+    if (at !== b.length) throw new Error('size');
+    var r = unpack(a); r.brief = true;
+    return r;
+  }
+  // ---------- six characters, the text on the server (server/reports/worker.js, link()) ----------
+  var STORE = 'https://catseye-reports.evecatseye.workers.dev', CODE = /^[ac-ikm-yA-HJ-NP-Z2-9]{6}$/, codes = {};
+  function ask(path, o) {
+    return Promise.resolve().then(function () { return ((root.WCNet && root.WCNet.fetch) || root.fetch)(STORE + path, o, 6000); }).then(function (r) {
+      if (!r.ok) { var e = new Error('HTTP ' + r.status); e.status = r.status; throw e; }
+      return r.json();
+    });
+  }
+  function save(tok) {   // the same result asked for twice keeps its code
+    if (codes[tok]) return Promise.resolve(codes[tok]);
+    return ask('/l', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ t: tok }) }).then(function (j) {
+      if (!CODE.test(j.c)) throw new Error('code');
+      return (codes[tok] = j.c);
+    });
+  }
+  function load(code) { return ask('/l/' + code).then(function (j) { return String(j.t || ''); }); }
+  root.WCOpShare = { save: save, load: load, CODE: CODE, store: STORE, pack: pack, unpack: unpack, short: short, open: open, lists: { mark: MARK, role: ROLE, cap: CAP, trait: TRAIT, sizes: SIZES, prey: PREY } };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -5,6 +5,7 @@ const test = require('node:test');
 const assert = require('node:assert');
 const vm = require('vm');
 const { read, webFiles } = require('./helpers');
+const { sqlite, setup } = require('./reports-setup');
 const TX = require('../app/i18n.js'), util = require('../app/util.js');
 
 const LANGS = ['ko', 'en', 'ru', 'ja', 'de', 'es', 'fr'], tick = (ms) => new Promise((ok) => setTimeout(ok, ms || 0));
@@ -25,17 +26,18 @@ const fleets = [1, 2, 3, 4].map(fleet);
 
 function app(o) {
   o = o || {};
-  const ctx = { console, setTimeout, clearTimeout, URL, Intl, document: { activeElement: null } }, on = {}, asked = [], logins = [], msg = { textContent: '' }, input = { value: '' }, copied = [];
+  const ctx = { console, setTimeout, clearTimeout, URL, Intl, atob, btoa, document: { activeElement: null } }, on = {}, asked = [], logins = [], msg = { textContent: '' }, input = { value: '' }, copied = [];
   ctx.globalThis = ctx.self = ctx.window = ctx; vm.createContext(ctx);
   ['app/oprisk.js', 'app/opmbx.js', 'app/opcombat.js', 'app/opinsight.js', 'app/opgroup.js', 'app/opintel.js'].forEach((f) => vm.runInContext(read(f), ctx));
   ctx.WC_SHIPS = box.WC_SHIPS; ctx.WCUtil = util; ctx.navigator = { clipboard: { writeText: (s) => { copied.push(s); return Promise.resolve(); } } };
   if (o.session) ctx.sessionStorage = { getItem: (k) => o.session[k] || null, setItem: (k, v) => { o.session[k] = v; }, removeItem: (k) => { delete o.session[k]; } };
+  if (o.net) ctx.fetch = o.net;   // the server with the short links
   const el = { innerHTML: '', querySelector: (s) => (s === '#opiShotMsg' ? msg : s === '#opiQ' ? input : null), querySelectorAll: () => [], addEventListener: (k, f) => { (on[k] = on[k] || []).push(f); } }, store = {};
   const c = { t: say(o.lang || 'en'), num: String, lang: () => o.lang || 'en', isk: (v) => (v / 1e9).toPrecision(3) + 'B', ago: () => 'now', when: String, sysLink: (id) => 'S' + id, regionName: (id) => 'Region ' + id,
     sso: { current: () => o.who === undefined ? WHO : o.who, member: () => o.tier || false, available: () => true, login: () => { logins.push(1); return Promise.resolve(); } }, load: (k, d) => (k in store ? JSON.parse(store[k]) : d), save: (k, v) => { store[k] = JSON.stringify(v); },
     loadShips: () => Promise.resolve(), loadScript: (f) => { asked.push(f); if (/\/op(share|known)\.js|data\/combat\.js/.test(f)) vm.runInContext(read(f), ctx); if (/known\.js/.test(f)) ctx.WC_KNOWN = { v: 1, to: '2026-12-23', tours: 5, fc: [], media: {}, at: {} }; return Promise.resolve(); },
     esiPost: (_p, ids) => Promise.resolve(ids.map((id) => ({ id, name: NAMES[id] || 'Pilot ' + id }))), portrait: () => Promise.resolve(null),
-    zk: (u) => { asked.push(u); return Promise.resolve(/\/stats\//.test(u) ? { info: { name: NAMES[/ID\/(\d+)/.exec(u)[1]], memberCount: 40, ticker: /allianceID/.test(u) ? 'T_T' : undefined, corporationID: 98000001, allianceID: US, secStatus: -4.4, birthday: '2014-03-11T18:20:00Z' }, shipsDestroyed: 1234, shipsLost: 56, iskDestroyed: 9.87654e11, iskLost: 1.23e10 } :
+    zk: (u) => { asked.push(u); return o.down ? Promise.reject(new Error('down')) : Promise.resolve(/\/stats\//.test(u) ? { info: { name: NAMES[/ID\/(\d+)/.exec(u)[1]], memberCount: 40, ticker: /allianceID/.test(u) ? 'T_T' : undefined, corporationID: 98000001, allianceID: US, secStatus: -4.4, birthday: '2014-03-11T18:20:00Z' }, shipsDestroyed: 1234, shipsLost: 56, iskDestroyed: 9.87654e11, iskLost: 1.23e10 } :
       /allianceID\/\d+\/$/.test(u) ? fleets : /losses\/characterID\/2100000001\/$/.test(u) ? lost : /characterID\/210000000\d\/$/.test(u) && !/losses/.test(u) ? kills : []); } };
   ctx.WCOpIntel.mount(el, c);
   const press = (sel, d) => on.click.forEach((f) => f({ target: { closest: (s) => (s === sel ? { dataset: d || {} } : null) } }));
@@ -104,6 +106,64 @@ test('with many alts the message still fits into one Discord message', async () 
   const p = await sent(pilot, {}), ctx = p.ctx, r = ctx.WCOpShare.unpack(await util.unpack(p.tok)), hex = (k) => require('crypto').createHash('md5').update('n' + k).digest('hex');
   r.mbx.alts = Array.from({ length: 20 }, (_, i) => { const id = 2100000100 + i * 7919; r.names[id] = hex(i) + ' ' + hex(i + 50).slice(0, 4); return { id, level: 'high', marks: ['dps'], comes: { fights: 100 + i, came: 60 + i, p: 0.61 - i / 100, hulls: [[11987 + i, 0.5], [22456 + i, 0.3]] } }; });
   const s = await p.O.shareMessage(r); assert.ok(s.length <= 2000, s.length); assert.ok(ctx.WCOpShare.unpack(await util.unpack(token(s))).mbx.alts.length < 20);
+});
+
+// owner, 2026-12-25: "그냥 일반 링크로도 짧게 못만드나?"
+async function brief(what, o) { const p = app(o); await p.O.open(what); p.press('[data-opi-short]'); await until(() => p.msg.textContent); assert.strictEqual(p.copied.length, 1, p.msg.textContent); return Object.assign(p, { url: p.copied[0], tok: /#op=(b[\w-]+)$/.exec(p.copied[0])[1] }); }
+
+test('the short link is a plain address; whoever opens it sees risk, next sortie and alts without a login', async () => {
+  const p = await brief(pilot, { tier: OBS });
+  assert.match(p.url, /^https:\/\/catseye-eve\.github\.io\/d\/#op=b[\w-]+$/); assert.ok(p.url.length <= 120, p.url.length); assert.match(p.msg.textContent, /^Link copied\./);
+  assert.deepStrictEqual(util.findLink(p.url), { kind: 'op', token: p.tok });
+  const q = app({ who: null }), before = q.asked.length; await q.O.shared(p.tok); await until(() => /Second One/.test(q.el.innerHTML));
+  const h = q.el.innerHTML, from = p.el.innerHTML, risk = (x) => /<b>(\d+)<small>\/10/.exec(x)[1], tile = (x) => /opi-tn">Likely ship<[^]*?<\/b>|opi-tile[^]*?<\/b>/.exec(x)[0].replace(/<[^>]+>/g, '');
+  assert.strictEqual(risk(h), risk(from)); assert.strictEqual(tile(h), tile(from)); assert.match(h, /Made \*Up\*/, 'the name is asked for'); assert.match(h, /Test Alliance/);
+  assert.strictEqual(/<div class="opi-duels">[^]*?<\/header>/.exec(h)[0], /<div class="opi-duels">[^]*?<\/header>/.exec(from)[0], 'the all-time totals as well');
+  assert.match(h, /data-opi-shfull/); assert.match(h, /Needs an EVE login/); assert.match(h, /gem-mark" title="Obsidian"/); assert.ok(!/undefined|NaN|\[object|with 0 of|>0%</.test(text(h)), text(h));
+  assert.deepStrictEqual(q.asked.slice(before), ['app/opshare.js', `https://zkillboard.com/api/stats/characterID/${ME}/kills/`], 'one question, which the whole analysis asks as well');
+  const paste = app({}); paste.input.value = 'see ' + p.url; paste.press('#opiGo'); await until(() => /data-opi-shfull/.test(paste.el.innerHTML)); assert.match(paste.el.innerHTML, /data-opi-shfull/, 'pasted into the box');
+  for (const l of LANGS) { const x = app({ lang: l }); await x.O.shared(p.tok); assert.ok(x.el.innerHTML.includes(TX['opi.sh.go'][LANGS.indexOf(l)]) && !/opi\.sh\.|undefined|NaN/.test(x.el.innerHTML), l); }
+});
+
+test('a short link of an alliance counts doctrines and FCs and names none', async () => {
+  const p = await brief(alliance, { tier: OBS }), q = app({}); assert.ok(p.url.length <= 80, p.url.length);
+  const r = JSON.stringify(p.ctx.WCOpShare.open(p.tok)); assert.ok(!r.includes(String(DOC)) && !r.includes(String(MONITOR)) && !FLEET.some((c) => r.includes(String(c))), r);
+  await q.O.shared(p.tok); await until(() => /Test Alliance/.test(q.el.innerHTML)); const h = q.el.innerHTML;
+  assert.match(text(h), /1 found/); assert.match(h, /tier-name tier-ruby">from Ruby</); assert.ok(!/Pilot 5\d\d\d/.test(h)); assert.match(h, /T_T/);
+});
+
+test('a cut or changed short link is refused; without an answer from zKillboard the page shows no zeros', async () => {
+  const p = await brief(pilot, {}), q = app({}), bad = TX['share.bad'][1].slice(0, 23); let through = 0;
+  for (const junk of ['b', 'bAAAAAAAAAAAA', 'b' + 'A'.repeat(400), 'b' + '_'.repeat(60), 'b<img>______', p.tok.slice(0, -3), p.tok.slice(0, 20), p.tok + 'AAAA']) { await q.O.shared(junk); assert.ok(q.el.innerHTML.includes(bad), junk); }
+  for (let i = 1; i < p.tok.length; i++) for (const c of 'AQgw8_') { const t = p.tok.slice(0, i) + c + p.tok.slice(i + 1); if (t === p.tok) continue; await q.O.shared(t); if (!q.el.innerHTML.includes(bad)) { through++; assert.ok(!/undefined|NaN|Infinity|\[object/.test(text(q.el.innerHTML)), t); } }
+  assert.ok(through < p.tok.length * 6 * 0.05, through + ' of ' + p.tok.length * 6 + ' changed links opened');
+  const off = app({ down: true }); await off.O.shared(p.tok); await until(() => /Made \*Up\*/.test(off.el.innerHTML));
+  assert.match(off.el.innerHTML, /<small>\/10/); assert.ok(!/opi-duels/.test(off.el.innerHTML)); assert.match(off.el.innerHTML, /Made \*Up\*/, 'the name comes from ESI');
+});
+
+// owner, 2026-12-25: "엄청 짧게 10자 이내로 안돼? 내용은 리디렉션 하라고해 들어와서 읽으라고". The Worker's own code answers here
+async function server() {
+  const x = await setup(), hits = []; x.now = Date.UTC(2026, 11, 24, 12);
+  const net = (u, q) => { hits.push([(q && q.method) || 'GET', new URL(u).pathname]); return x.P.handle(new Request(u, q), x.env, x.now, x.get); };
+  return { x, net, hits };
+}
+test('six characters behind the address open the same first page; pressed twice they stay the same', { skip: !sqlite }, async () => {
+  const s = await server(), p = await sent(pilot, { tier: OBS, net: s.net }), long = app({}); await long.O.shared(await util.unpack(p.tok)); assert.strictEqual(s.hits.length, 0, 'the text for Discord asks nobody');
+  const press = async () => { p.msg.textContent = ''; p.press('[data-opi-short]'); await until(() => p.msg.textContent); return p.copied[p.copied.length - 1]; }, url = await press();
+  assert.match(url, /^https:\/\/catseye-eve\.github\.io\/d\/#[A-Za-z2-9]{6}$/); assert.strictEqual(url.length, 39); assert.strictEqual(await press(), url); assert.deepStrictEqual(s.hits, [['POST', '/l']]);
+  const code = url.slice(-6); assert.deepStrictEqual(util.findLink('see ' + url + ' now'), { kind: 'op', token: code }); assert.strictEqual(util.findLink(url + 'x'), null); assert.strictEqual(util.findLink('https://example.com/#' + code), null);
+  const q = app({ net: s.net, who: null }), n = q.asked.length; await q.O.shared(code);
+  assert.strictEqual(head(q.el.innerHTML), head(long.el.innerHTML)); assert.strictEqual(page1(q.el.innerHTML), page1(long.el.innerHTML)); assert.match(q.el.innerHTML, /Needs an EVE login/); assert.ok(!q.asked.slice(n).some((u) => /zkillboard/.test(u)), 'no question to zKillboard');
+  const paste = app({ net: s.net }); paste.input.value = url; paste.press('#opiGo'); await until(() => /data-opi-shfull/.test(paste.el.innerHTML)); assert.match(paste.el.innerHTML, /data-opi-shfull/, 'pasted into the box');
+  const row = s.x.env.DB.db.prepare('SELECT * FROM links').all(); assert.strictEqual(row.length, 1); assert.deepStrictEqual(Object.keys(row[0]).sort(), ['at', 'code', 'token'], 'nothing about who made it');
+});
+
+test('without the server the button copies the link that needs none; a code nobody knows and a silent server are told apart', { skip: !sqlite }, async () => {
+  for (const net of [undefined, () => Promise.reject(new Error('down')), () => Promise.resolve(new Response('{"error":"path"}', { status: 404 })), () => Promise.resolve(new Response('{"c":"<b>"}'))]) assert.match((await brief(pilot, { net })).url, /\/d\/#op=b[\w-]{40,}$/);
+  const s = await server(), t = (k) => TX[k][1], see = async (net, code) => { const q = app({ net }); await q.O.shared(code); return q.el.innerHTML; };
+  assert.ok((await see(s.net, 'aaaaaa')).includes(t('opi.sh.gone'))); assert.ok((await see(() => Promise.reject(new Error('down')), 'aaaaaa')).includes(t('opi.sh.off'))); assert.ok((await see(() => Promise.resolve(new Response('{"t":"zAAAA"}')), 'aaaaaa')).includes(t('share.bad').slice(0, 23)));
+  // what was opened meanwhile stays
+  let go; const slow = app({ net: () => new Promise((ok) => { go = ok; }) }), job = slow.O.shared('aaaaaa'); await until(() => go); assert.ok(slow.el.innerHTML.includes(t('opi.sh.load'))); await slow.O.open(pilot); const h = slow.el.innerHTML; go(new Response('{}', { status: 404 })); await job; assert.strictEqual(slow.el.innerHTML, h);
 });
 
 test('every word a result can hold is in the lists of the link', () => {

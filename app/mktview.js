@@ -27,6 +27,7 @@
     { key: 'plex', types: [44992, 40520, 45635, 40519], label: 'mkt.b.plex' }   // PLEX, skill injectors, extractor
   ];
 
+  var PI_GROUP = 1332, P0_GROUP = 1333;   // Planetary Materials, and what is only mined
   // The top market groups in the order players look for them, by group id (owner, 2026-12-25); one that is not here yet comes last.
   var FIRST = [4, 9, 11, 157, 955, 24, 475, 2, 150, 19, 477, 2202, 2203, 1320, 1922, 1954, 1396, 3628, 1659];
 
@@ -483,6 +484,8 @@
     else if (el.dataset.act === 'star') { e.stopPropagation(); toggleWatch(+el.dataset.k); el.classList.toggle('on', isWatched(+el.dataset.k)); el.textContent = isWatched(+el.dataset.k) ? '★' : '☆'; if (st.page && st.page.board === 'watch') renderPage(); }
     else if (el.dataset.act === 'watch') { toggleWatch(st.page.item); el.textContent = t(isWatched(st.page.item) ? 'mkt.watchDel' : 'mkt.watchAdd'); el.classList.toggle('on', isWatched(st.page.item)); }
     else if (el.dataset.act === 'copy') { copyName(el); }
+    else if (el.dataset.act === 'page') { api.toPage(el.dataset.page, { type: item.id }); }
+    else if (el.dataset.act === 'haulrep') { api.toPage('haul', { a: itemHub().system, b: Mkt.hub(el.dataset.to).system, text: I.n[item.k] + '\t' + el.dataset.q, ship: haulCfg.ship, sell: haulCfg.sell }); }
     else if (el.dataset.act === 'mineGrant') {
       var pilot = mineSso();
       if (pilot) pilot.A.login([ORD_SCOPE], false, pilot.c.id).catch(function () { el.textContent = t('sso.eDeny') + ' · ' + t('mine.grant'); });
@@ -2715,7 +2718,7 @@
       '<div class="mhead mitem">' + icon(k, 64) + '<div class="mhead-txt"><h2 class="mtitle">' + esc(name) + '</h2><div class="msub">' +
       esc([en !== name ? en : '', groupPath(r[1]), r[2] ? (r[2] < 1 ? String(+r[2].toPrecision(2)) : nf(r[2], r[2] % 1 ? 2 : 0)) + ' m³' : ''].filter(Boolean).join(' · ')) + '</div>' + atSlot('item') +
       '<div class="mactions"><button type="button" class="mbtn' + (on ? ' on' : '') + '" data-act="watch">' + esc(t(on ? 'mkt.watchDel' : 'mkt.watchAdd')) + '</button>' +
-      '<button type="button" class="mbtn" data-act="copy">' + esc(t('copy')) + '</button></div>' + mineForm() + '</div></div>' +
+      '<button type="button" class="mbtn" data-act="copy">' + esc(t('copy')) + '</button></div><div class="mlinks" id="mlinks"></div>' + mineForm() + '</div></div>' +
       '<div class="mscroll"><table class="mtable mhubs-t mc"><thead><tr><th class="cname">' + esc(t('mkt.hub')) + '</th>' +
       '<th class="cnum">' + esc(t('mkt.sell')) + '</th><th class="cnum">' + esc(t('mkt.buy')) + '</th><th class="cnum">' + esc(t('mkt.margin')) + '</th>' +
       '<th class="cnum">' + esc(t('mkt.avg7')) + '</th><th class="cnum">' + esc(t('mkt.vol30')) + '</th><th class="cnum">' + esc(t('mkt.sellVol')) + '</th><th class="cnum">' + esc(t('cf.title')) + '</th></tr></thead>' +
@@ -2729,8 +2732,28 @@
       '<div class="mtabs" role="tablist"><button type="button" role="tab" data-tab="orders" aria-selected="' + (item.tab === 'orders') + '">' + esc(t('mkt.tabOrders')) + '</button>' +
       '<button type="button" role="tab" data-tab="history" aria-selected="' + (item.tab === 'history') + '">' + esc(t('mkt.tabHistory')) + '</button></div>' +
       '<div id="mtabbody" class="mtabbody"></div>' + srcNote();
-    renderHubRows(); renderHaulCtl(); renderTrade(); renderTab();
+    renderHubRows(); renderHaulCtl(); renderTrade(); renderTab(); renderLinks(k, tok);
     item.hubs.forEach(function (h) { itemBook(h, tok, 0); itemHist(h, tok, 0); });
+  }
+  // ---------- where an item leads: the pages of the other tabs that have something on it (data/lpstore.js) ----------
+  function under(g, id) { for (; g >= 0; g = I.g[g][1]) if (I.g[g][0] === id) return true; return false; }
+  // corporations whose loyalty store gives the item; a store's list holds each id less the one before it
+  function lpCount(L, type) {
+    var has = L.g.map(function (l) { var x = 0; return l.some(function (d) { x += d; return x === type; }); });
+    return L.co.filter(function (c) { return has[c[2]]; }).length;
+  }
+  function renderLinks(k, tok) {
+    if (!api.toPage || !api.links) return;
+    api.links().then(function (L) {
+      var box = $('mlinks'), type = I.t[k][0], g = I.t[k][1], l = [];
+      if (tok !== st.token || !box) return;
+      if (L.re.indexOf(I.g[g][0]) >= 0) l.push(['re', t('link.re')]);
+      if (L.ore.indexOf(type) >= 0) l.push(['ore', t('link.ore')]);
+      if (under(g, PI_GROUP) && !under(g, P0_GROUP)) l.push(['pi', t('link.pi')]);
+      var n = lpCount(L, type);
+      if (n) l.push(['lp', t('link.lp', n === 1 ? 1 : nf(n, 0))]);
+      box.innerHTML = !l.length ? '' : '<span class="mlinks-h">' + esc(t('link.h')) + '</span>' + l.map(function (x) { return '<button type="button" class="link" data-act="page" data-page="' + x[0] + '">' + esc(x[1]) + '</button>'; }).join('');
+    }).catch(function () { /* the item stands without them */ });
   }
   // a failure is kept only where nothing loaded before it, and asks again (later)
   function itemBook(h, tok, n) {
@@ -2857,7 +2880,8 @@
     if (!hr.q) return '<td class="cnum">' + jumps + '</td><td class="cnum"><span class="mdim">' + esc(t('haul.none')) + '</span></td>';
     var used = vol > 0 ? hr.q * vol / ship.cargo * 100 : null, full = used == null ? null : used < 1 ? '<1' : Math.min(100, Math.round(used));
     return '<td class="cnum">' + jumps + '</td><td class="cnum"><b class="' + (hr.profit > 0 ? 'gain' : 'loss') + '">' + esc(isk(hr.profit / rt.jumps)) + '</b>' +
-      '<div class="msub2">' + esc(t('haul.load', nf(hr.q, 0), isk(hr.profit), full == null ? '–' : full)) + '</div></td>';
+      '<div class="msub2">' + esc(t('haul.load', nf(hr.q, 0), isk(hr.profit), full == null ? '–' : full)) + '</div>' +
+      (api.toPage ? '<button type="button" class="link" data-act="haulrep" data-to="' + h.key + '" data-q="' + hr.q + '">' + esc(t('util.haul')) + '</button>' : '') + '</td>';
   }
   function priceCell(v, best, label) {
     if (v == null) return '<span class="mdim">' + esc(t('mkt.noOrders')) + '</span>';

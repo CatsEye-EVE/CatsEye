@@ -749,7 +749,10 @@
   // the page came into view: the data files load the first time only
   function show() { if (built && !shown) { shown = true; render(); } }
 
-  root.WCGank = { mount: mount, setLang: setLang, show: show, evaluate: evaluate, volume: volume, typeName: typeName, calc: calc, ehp: ehp, volleysToKill: volleysToKill, shipGuns: shipGuns, shipsNeeded: shipsNeeded, withRepairs: withRepairs,
+  // a fit from another page; not saved, so the typed one comes back with the next visit
+  function put(text) { if (!built) return; $('gkIn').value = text; $('gkCargo').value = ''; shown = true; render(); }
+
+  root.WCGank = { mount: mount, put: put, setLang: setLang, show: show, evaluate: evaluate, volume: volume, typeName: typeName, calc: calc, ehp: ehp, volleysToKill: volleysToKill, shipGuns: shipGuns, shipsNeeded: shipsNeeded, withRepairs: withRepairs,
     verdict: verdict, tone: tone, alignOf: alignOf, modesOf: modesOf, VERDICTS: VERDICTS, STEPS: STEPS, luck: luck, pumped: pumped, BOOST: BOOST, secLoss: secLoss, secCost: secCost, span: span, TAGS: TAGS, rigTest: rigTest, concordSecs: concordSecs, EARLY: EARLY, parseFit: parseFit, parseIsk: parseIsk, worth: worth, assess: assess, gankerOf: gankerOf, PRESETS: PRESETS, SECS: SECS };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.WCGank;
 })(typeof window !== 'undefined' ? window : globalThis);

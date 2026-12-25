@@ -934,7 +934,7 @@
   //   of one player that a page of mixed kills rarely shows. The pilot's losses also show more fitted cynos.
   // Why 12: with 7, one of 10 busy pilots (251 of 2,500) had a companion who is only out with them further down,
   // read only when an owner sign moved it up. Those at places 8 to 12 carry an owner sign as often as those above (65% and 63%), from 13 on only 40%
-  var MBX_PAGES = 12, ALT_PAGES = 6, MBX_MIN = 3, MBX_LOSS = 2, MBX_SEEN = 32, BIO_MORE = 28, KIN_NAMES = 600, KIN_MORE = 8, HIST_PAGES = 3, HIST_DAYS = 100, HOURS_MIN = 10, DAY_MS = 86400000, POD = 670;
+  var MBX_PAGES = 12, ALT_PAGES = 6, MBX_MIN = 3, MBX_LOSS = 2, MBX_SEEN = 32, MBX_SOON = 24, BIO_MORE = 28, KIN_NAMES = 600, KIN_MORE = 8, HIST_PAGES = 3, HIST_DAYS = 100, HOURS_MIN = 10, DAY_MS = 86400000, POD = 670;
   function history(c, id, kms) {
     var list = kms.slice(), seen = {};
     list.forEach(function (k) { seen[k.killmail_id] = 1; });
@@ -969,9 +969,21 @@
   function companions(c, r, first, kms, group) {
     var newest = Array.isArray(first) ? first : [], M = root.WCMbx;
     if (r.kind !== 'character' || !M) return Promise.resolve({ all: newest, losses: [] });
-    var page = function (u) { return Promise.resolve(c.zk(u)).then(function (list) { return Array.isArray(list) ? list : []; }, function () { return []; }); };
+    var got = {}, page = function (u) { return got[u] || (got[u] = Promise.resolve(c.zk(u)).then(function (list) { return Array.isArray(list) ? list : []; }, function () { return []; })); };
+    var lossUrl = function (id) { return ZK + '/api/losses/characterID/' + id + '/'; }, pageUrl = function (id) { return ZK + '/api/characterID/' + id + '/'; };
+    // Names, dates and portraits of the companions took 4 to 6 seconds in which zKillboard was asked nothing (2026-12-25, four
+    // pilots: 38 seconds in all). A busy pilot's older pages take as long, and most companions are on the newest page already:
+    // theirs are asked for beside those pages. facts(): each character once
+    var known = {}, facts = function (ids) {
+      var fresh = ids.filter(function (id, i) { return !known[id] && ids.indexOf(id) === i; }), p = fresh.length ? owners(c, fresh) : null;
+      fresh.forEach(function (id) { known[id] = p.then(function (o) { return o && o[id]; }); });
+      return Promise.all(ids.map(function (id) { return known[id]; })).then(function (l) { var o = {}; l.forEach(function (x, i) { if (x) o[ids[i]] = x; }); return o; });
+    };
+    var support = group && function (ty) { return M.supportHull(group(ty)); };
+    if (newest.length >= PAGE) facts([r.id].concat(onDays(newest, r.id, support).slice(0, MBX_SOON).map(function (x) { return x.id; })));
     return history(c, r.id, Array.isArray(kms) && kms.length > newest.length ? kms : newest).then(function (mine) {
-      var often = onDays(mine, r.id, group && function (ty) { return M.supportHull(group(ty)); }), look = often.slice(0, MBX_SEEN).map(function (x) { return x.id; }), far;
+      var often = onDays(mine, r.id, support), look = often.slice(0, MBX_SEEN).map(function (x) { return x.id; }), far;
+      page(lossUrl(r.id));   // read in any case, so it is asked for while ESI answers
       // A main who flies with hundreds has alts far down that list (place 40 and more, one of them on two days of the last
       // weeks): the names of up to KIN_NAMES companions come in one request, and those like the pilot's are looked at as well
       var more = often.slice(MBX_SEEN, KIN_NAMES).map(function (x) { return x.id; }), only = more.filter(function (id) { return !r.names[id]; });
@@ -980,8 +992,7 @@
         look = look.concat(kin);
         far = farSaid(c, more.slice(0, BIO_MORE).filter(function (id) { return kin.indexOf(id) < 0; }));   // read while zKillboard is asked one by one
         only.forEach(function (id) { if (kin.indexOf(id) < 0) delete r.names[id]; });   // a report keeps only the names it shows
-        return owners(c, [r.id].concat(look)); }).then(function (own) {
-        own = own || {};
+        return facts([r.id].concat(look)); }).then(function (own) {
         var sign = function (id) { return M.signsOf(own[r.id], own[id], r.name, r.names[id]) + (r.id > M.NEW_ID && Math.abs(id - r.id) <= 50 ? 2 : 0); };
         // No sign with the pilot but one with a companion: an alt of the pilot's alt goes right after those; of some other
         // player's set the closest member is read in turn (it may be the pilot's main) and the rest only when nobody is left
@@ -994,8 +1005,8 @@
         r.mbxPages = ids.length + lossOf.length;
         // asked in this order, for zKillboard may stop answering: dying together is the surest sign, so the closest
         // companions' losses come before the pages of the others (one refused loss page hid an alt of 84 days)
-        var lost = lossOf.map(function (id) { return page(ZK + '/api/losses/characterID/' + id + '/'); });
-        return Promise.all(ids.map(function (id) { return page(ZK + '/api/characterID/' + id + '/'); }).concat(lost))
+        var lost = lossOf.map(function (id) { return page(lossUrl(id)); });
+        return Promise.all(ids.map(function (id) { return page(pageUrl(id)); }).concat(lost))
           .then(function (lists) {
             full[r.id] = since(mine);
             ids.forEach(function (id, i) { if (lists[i].length) full[id] = since(lists[i]); });
@@ -1585,7 +1596,7 @@
       '<div class="opi-who"><div class="opi-name">' + zkA(r.kind, r.id, r.name) + (r.ticker ? ' <span class="note">' + esc((r.kind === 'alliance' ? '<' : '[') + r.ticker + (r.kind === 'alliance' ? '>' : ']')) + '</span>' : '') + headMarks(r) + '</div>' +
       '<div class="opi-sub">' + sub.join(' · ') + '</div>' +
       (r.to ? '<div class="opi-sub">' + esc(T('opi.last', T('opi.lastOn', ago(r.to), ymd(r.to)))) + ' · ' + sysHtml(r.lastSys) + (r.fights && r.fights.all >= 0.1 ? ' · ' + esc(T('opi.bigAll', pct(r.fights.all))) : '') + '</div>' : '') + altHead(r) + '</div>' +
-      gradeHtml(r) + gemHtml(r) + '<div class="opi-duels">' + duel(T('opi.du.ships'), r.totals.kd, r.totals.kl, fmtN) + duel(T('opi.du.isk'), r.totals.iskD, r.totals.iskL, isk) + '</div></header>';
+      gradeHtml(r) + gemHtml(r) + (r.brief ? '' : '<div class="opi-duels">' + duel(T('opi.du.ships'), r.totals.kd, r.totals.kl, fmtN) + duel(T('opi.du.isk'), r.totals.iskD, r.totals.iskL, isk) + '</div>') + '</header>';
   }
   // owner: the names of the likely alts at the top, not only in their section below (as there: the likely ones first)
   var ALT_HEAD = 6, ALT_LIST = 14;
@@ -1930,7 +1941,7 @@
     h += '<p class="note">' + p.evidence.map(function (km, i) { return kmLink(km, String(i + 1)); }).join(' ') + '</p>';
     return sec('cap', h, false, [T('opi.capNote')]);
   }
-  function fitDraw(ships) { return { t: T, name: itemName, hull: function (ty) { return shipName(ships, ty); }, date: ymd }; }
+  function fitDraw(ships) { return { go: !!S.c.toFit, t: T, name: itemName, hull: function (ty) { return shipName(ships, ty); }, date: ymd }; }
   // a loss drawn as the game's fitting window (app/opfit.js). A dashed module is not on the pilot's usual fit of that
   // hull (over half of its losses).
   function ringHtml(x, ships) {
@@ -2211,7 +2222,7 @@
     return !list.length ? '' : '<div class="fac-sub">' + esc(T('opi.come.apart')) + '</div><ul class="opi-come-r opi-come-a">' + list.map(function (x) {
       var H = ((x.fly && x.fly.hulls) || []).slice(0, 2);
       return '<li>' + face(x.id) + '<span>' + zkA('character', x.id, nameOf(r, x.id)) + altNeon(r, x) + (H.length ? '<span class="note">' + H.map(function (h) { return '<span>' + icon(h[0], 18) + esc(shipName(ships, h[0])) + '</span>'; }).join('') + '</span>' : '') + '</span>' +
-        '<div class="opi-come-p"><b>' + pct(x.comes.p) + '</b><span class="note">' + esc(T('opi.come.p')) + '</span><span class="note">' + esc(T('opi.come.n', fmtN(x.comes.fights), fmtN(x.comes.came))) + '</span></div></li>';
+        '<div class="opi-come-p"><b>' + pct(x.comes.p) + '</b><span class="note">' + esc(T('opi.come.p')) + '</span>' + (x.comes.fights ? '<span class="note">' + esc(T('opi.come.n', fmtN(x.comes.fights), fmtN(x.comes.came))) + '</span>' : '') + '</div></li>';
     }).join('') + '</ul>';
   }
   function comesHtml(r, ships) {
@@ -2223,9 +2234,9 @@
     return '<div class="fac-sub">' + esc(T('opi.come.t')) + '</div><ul class="opi-come">' + list.slice(0, 4).map(function (x) {
       var H = comeHulls(r, x, ships);
       return '<li>' + face(x.id) + '<div><div class="opi-come-n">' + zkA('character', x.id, nameOf(r, x.id)) + altNeon(r, x) + '</div>' +
-        (H.length ? '<div class="opi-come-s">' + icon(H[0][0], 24) + '<b>' + esc(shipName(ships, H[0][0])) + '</b> <em>' + pct(H[0][1]) + '</em>' + (H.length > 1 ? '<span class="note"> · ' + esc(T('opi.in.alt', H.slice(1).map(function (h) { return shipName(ships, h[0]); }).join(', '))) + '</span>' : '') + '</div>' :
+        (H.length ? '<div class="opi-come-s">' + icon(H[0][0], 24) + '<b>' + esc(shipName(ships, H[0][0])) + '</b>' + (H[0][1] ? ' <em>' + pct(H[0][1]) + '</em>' : '') + (H.length > 1 ? '<span class="note"> · ' + esc(T('opi.in.alt', H.slice(1).map(function (h) { return shipName(ships, h[0]); }).join(', '))) + '</span>' : '') + '</div>' :
           placeOn() ? '<div class="opi-come-s note">' + esc(T('opi.pl.big')) + '</div>' : '') +
-        '</div><div class="opi-come-p"><b>' + pct(x.comes.p) + '</b><span class="note">' + esc(T('opi.come.p')) + '</span><span class="note">' + esc(T('opi.come.n', fmtN(x.comes.fights), fmtN(x.comes.came))) + '</span></div></li>';
+        '</div><div class="opi-come-p"><b>' + pct(x.comes.p) + '</b><span class="note">' + esc(T('opi.come.p')) + '</span>' + (x.comes.fights ? '<span class="note">' + esc(T('opi.come.n', fmtN(x.comes.fights), fmtN(x.comes.came))) + '</span>' : '') + '</div></li>';
     }).join('') + '</ul>' + (!rest.length ? '' : '<div class="opi-come-h">' + esc(T('opi.altMore', fmtN(rest.length))) + '</div><ul class="opi-come-r">' + rest.map(function (x) {
       var H = comeHulls(r, x, ships)[0];
       return '<li title="' + esc(T('opi.come.p') + ' ' + pct(x.comes.p) + ' · ' + T('opi.come.n', fmtN(x.comes.fights), fmtN(x.comes.came))) + '">' + face(x.id) + '<span>' + zkA('character', x.id, nameOf(r, x.id)) + (x.id === M ? neon(['main'], false) : '') +
@@ -2420,7 +2431,7 @@
     return '<nav class="opi-nav" aria-label="' + esc(T('opi.sl.nav')) + '"><div class="opi-pages"><button type="button" class="mbtn" data-opi-to="-1"' + (at ? '' : ' disabled') + '>‹ ' + esc(T('opi.sl.prev')) + '</button>' +
       titles.map(function (x, i) { return '<button type="button" class="mbtn opi-page" data-opi-at="' + i + '"' + (i === at ? ' aria-current="page"' : '') + ' title="' + x + '" aria-label="' + (i + 1) + ': ' + x + '">' + (i + 1) + '</button>'; }).join('') +
       '<button type="button" class="mbtn" data-opi-to="1"' + (at < slides.length - 1 ? '' : ' disabled') + '>' + esc(T('opi.sl.next')) + ' ›</button></div>' +
-      '<div class="opi-shots">' + '<button type="button" class="mbtn" data-opi-link>' + esc(T('opi.sh.copy')) + '</button>' + (root.wcDesktop ? '' : '<button type="button" class="mbtn" data-opi-web>' + esc(T('opi.sl.web')) + '</button>') +
+      '<div class="opi-shots">' + '<button type="button" class="mbtn" data-opi-link>' + esc(T('opi.sh.copy')) + '</button><button type="button" class="mbtn" data-opi-short>' + esc(T('opi.sh.short')) + '</button>' + (root.wcDesktop ? '' : '<button type="button" class="mbtn" data-opi-web>' + esc(T('opi.sl.web')) + '</button>') +
       '<button type="button" class="mbtn" data-opi-shot="copy">' + esc(T('opi.sl.copy')) + '</button>' + (root.wcDesktop ? '' : '<button type="button" class="mbtn" data-opi-shot="save">' + esc(T('opi.sl.save', slides.filter(function (h) { return !onlyCovers(h); }).length)) + '</button>') +
       '<span class="note" id="opiShotMsg" role="status"></span></div></nav>';
   }
@@ -2535,35 +2546,68 @@
     return l.join('\n') + '\n[' + T('opi.sh.open') + '](<' + url + '>)';
   }
   // the text to paste; with very many alts the last ones stay out, so that it fits into one message
-  function shareMessage(r) {
+  function shareMessage(r) { return shareFull(r).then(function (x) { return x.text; }); }
+  function shareFull(r) {
     return loadShare(S.c).then(function (X) {
       var turn = function (i) {
         return root.WCUtil.pack(X.pack(r, { tier: readerTier(r), alts: SHARED_ALTS[i], main: mainId(r), come: COME_MIN })).then(function (tok) {
           var s = shareText(r, SHARE + tok);
-          return s.length > MESSAGE && i + 1 < SHARED_ALTS.length ? turn(i + 1) : s;
+          return s.length > MESSAGE && i + 1 < SHARED_ALTS.length ? turn(i + 1) : { text: s, token: tok };
         });
       };
       return turn(0);
     });
   }
-  function shareGo() {
+  // The plain link: six characters behind the page's address, the text waits on the server. Without an answer from there the
+  // link holds the numbers itself and is about 115 characters long (short() of app/opshare.js)
+  function shortLink(r) {
+    return shareFull(r).then(function (x) {
+      var X = root.WCOpShare;
+      return X.save(x.token).then(function (code) { return SHARE.replace('op=', '') + code; }, function () { return SHARE + X.short(r, { tier: readerTier(r), main: mainId(r) }); });
+    });
+  }
+  function shareGo(brief) {
     var r = S.rep, nav = root.navigator && root.navigator.clipboard, say = function (k) { var m = S.el.querySelector('#opiShotMsg'); if (m) m.textContent = T(k); };
     if (!r) return Promise.resolve();
     if (r.part) { say('opi.sh.wait'); return Promise.resolve(); }
-    var job = shareMessage(r), plain = function () { return job.then(function (s) { return nav.writeText(s); }); }, put;
+    var job = brief ? shortLink(r) : shareMessage(r), plain = function () { return job.then(function (s) { return nav.writeText(s); }); }, put;
     // Safari only lets a page copy while the click is being handled, so it gets a promise of the text
     try { put = root.ClipboardItem && nav.write ? nav.write([new root.ClipboardItem({ 'text/plain': job.then(function (s) { return new Blob([s], { type: 'text/plain' }); }) })]).catch(plain) : plain(); } catch (e) { put = plain(); }
-    return put.then(function () { say('opi.sh.done'); }, function () { say('opi.sh.fail'); });
+    return put.then(function () { say(brief ? 'opi.sh.shortDone' : 'opi.sh.done'); }, function () { say('opi.sh.fail'); });
   }
-  // a: what the token of a link held, null when it could not be read
+  // The names a short link leaves out and the all-time totals: one question to zKillboard, which the whole analysis asks as
+  // well and then finds answered, and one to ESI
+  function fill(r) {
+    var c = S.c, get = function (p) { return Promise.resolve(p).catch(function () { return null; }); };
+    return get(c.zk && c.zk(ZK + '/api/stats/' + KINDS[r.kind] + '/' + r.id + '/kills/')).then(function (st) {
+      if (st && st.info) {
+        var x = analyze(r.kind, r.id, st, [], Date.now(), shipTable());
+        ['name', 'ticker', 'corp', 'ally', 'sec', 'born', 'members', 'corps', 'totals', 'week'].forEach(function (k) { if (x[k]) r[k] = x[k]; });
+        r.brief = false;
+      }
+      return get(named(c, r, [r.id, r.corp, r.ally].concat(((r.mbx && r.mbx.alts) || []).map(function (y) { return y.id; }))));
+    }).then(function () { if (r.names[r.id] && r.name === String(r.id)) r.name = r.names[r.id]; });
+  }
+  // a: what the token of a link held, the token itself when it is a short one or six characters of the server, null when it
+  // could not be read
   function shared(a) {
     if (!S.el) return Promise.resolve();
     var bad = function () { S.share = null; S.err = T('share.bad'); draw(); };
     if (!a) { bad(); return Promise.resolve(); }
     return loadShare(S.c).then(function (X) {
-      var r = X.unpack(a);
+      if (typeof a === 'string' && X.CODE.test(a)) {
+        S.share = S.rep = null; S.err = T('opi.sh.load'); draw();
+        var here = function () { return !S.busy && !S.rep && !S.share; };   // nothing else was opened meanwhile
+        return X.load(a).then(function (tok) { return root.WCUtil.unpack(tok).catch(function () { return null; }).then(function (p) { return here() ? shared(p) : null; }); },
+          function (e) { if (here()) { S.err = T(e.status === 404 ? 'opi.sh.gone' : 'opi.sh.off'); draw(); } });
+      }
+      var brief = typeof a === 'string', r = brief ? X.open(a) : X.unpack(a);
       S.share = r; S.token = a; S.rep = null; S.err = ''; S.pick = null; S.q = r.name; S.from = '';
-      return Promise.all([S.c.loadShips && S.c.loadShips(), root.WCKnown && root.WCKnown.load(S.c.loadScript)]).catch(function () { /* numbers for names */ }).then(draw);
+      return Promise.all([S.c.loadShips && S.c.loadShips(), root.WCKnown && root.WCKnown.load(S.c.loadScript)]).catch(function () { /* numbers for names */ }).then(function () {
+        if (!brief) return draw();
+        var shown = function () { if (S.share === r) { S.q = r.name; draw(); } }, job = fill(r).then(shown);
+        return Promise.race([job, new Promise(function (ok) { setTimeout(ok, 1500); }).then(shown)]);   // the numbers do not wait for a slow answer
+      });
     }).catch(bad);
   }
   function sharedHtml(r) {
@@ -2741,7 +2785,7 @@
   function submit() {
     var a = asked(S.el.querySelector('#opiQ').value), U = root.WCUtil, lk = U && U.findLink && U.findLink(S.el.querySelector('#opiQ').value);
     S.from = '';
-    if (lk && lk.kind === 'op') return U.unpack(lk.token).then(shared, function () { return shared(null); });   // a link to a summary, pasted here
+    if (lk && lk.kind === 'op') return lk.token[0] === 'b' || lk.token.length === 6 ? shared(lk.token) : U.unpack(lk.token).then(shared, function () { return shared(null); });   // a link to a summary, pasted here
     if (a.kind !== 'one' && S.c.toIntel) { S.c.toIntel(S.el.querySelector('#opiQ').value, a.kind); S.q = ''; S.err = ''; draw(); return Promise.resolve(null); }
     var c = S.c, q = clean(S.el.querySelector('#opiQ').value), g = gate(c, Date.now());
     S.q = q; S.err = ''; S.pick = null;
@@ -2804,6 +2848,7 @@
         else if (S.share) open({ kind: S.share.kind, id: S.share.id, name: S.share.name });
       }
       else if (e.target.closest('[data-opi-link]')) shareGo();
+      else if (e.target.closest('[data-opi-short]')) shareGo(true);
       else if (e.target.closest('#opiBack')) { S.from = ''; draw(); c.back(); }
       else if (e.target.closest('[data-opi-at]')) slideTo(+e.target.closest('[data-opi-at]').dataset.opiAt);
       else if (e.target.closest('[data-opi-to]')) slideTo(S.slide + +e.target.closest('[data-opi-to]').dataset.opiTo);
@@ -2817,7 +2862,7 @@
       else if (e.target.closest('[data-opi-shot]')) shotGo(e.target.closest('[data-opi-shot]').dataset.opiShot);
       else if (e.target.closest('[data-opi-refit]')) { S.flyBad = {}; draw(); }
       else if (root.WCTell && root.WCTell.click(e)) return;
-      else if (root.WCFit && root.WCFit.tap(e)) return;
+      else if (root.WCFit && root.WCFit.tap(e, c.toFit)) return;
       else { var p = e.target.closest('[data-opi-pick]'); if (p && S.pick) run(S.pick[+p.dataset.opiPick]); }
     });
     el.addEventListener('keydown', function (e) {

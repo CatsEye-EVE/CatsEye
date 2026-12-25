@@ -83,17 +83,13 @@ function parentPage() {
     await go('mkt'); await until(() => at('mkt', '', 'b:heat'), 'the market itself, not the list of Industry'); check(shown('#mnav') || phone, 'its menu');
 
     // tools: the first page, then every entry
-    await go('util'); check(at('util', '', '') && all('#utilHome [data-home]').filter((b) => b.getClientRects().length).length === 8, 'the first page');
+    await go('util'); check(at('util', '', '') && all('#utilHome [data-home]').filter((b) => b.getClientRects().length).length === 7, 'the first page');
     for (const k of ['opi', 'dscan', 'pvp', 'act', 'field', 'priv', 'lic']) {
       step = 'tools ' + k; check(!q('#utab-' + k).disabled, 'disabled'); q('#utab-' + k).click();
       await until(() => at('util', '', k) && shown('#upage-' + k) && q('#upage-' + k).textContent.trim().length > 5, 'the page'); check(on() === 'utab-' + k, 'the menu says ' + on());
     }
     step = 'pages beside the app'; check(all('#utilNav [data-doc]').map((a) => a.getAttribute('href')).join() === 'guide.html?lang=ko,about.html?lang=ko', 'the guide and About in the menu');
     check(all('#utilHome a[data-doc]').map((a) => a.getAttribute('href')).join() === 'guide.html?lang=ko,about.html?lang=ko', 'and on the first page');
-    for (const [k, card] of [['jump', '#jumpCard'], ['measure', '#measureCard']]) {
-      step = 'panel ' + k; await go('util'); q('#utilNav [data-panel="' + k + '"]').click();
-      await until(() => at('map', 'map') && shown(card), 'the panel of the map');
-    }
     step = 'help'; q('#help').click(); await until(() => shown('#helpGuide') && shown('#helpFaq'), 'the guide and the questions');
     q('#helpFaq').click(); await until(() => at('util', '', 'field') && !shown('#helpMenu'), 'the questions');
 

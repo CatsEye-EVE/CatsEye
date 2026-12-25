@@ -90,7 +90,7 @@ test('a report is kept once, says nothing about how it was sorted, and stops at 
   assert.deepEqual((await later(22)).j, { kept: [0], left: 0 }, 'after midnight it is still the same day'); assert.deepEqual((await later(23)).j, { kept: [1], left: 9 }, 'the day turns at downtime');
   for (const bad of [{ who: 98000001, items: [alt(B)] }, { who: A, items: [alt(A)] }, { who: A, items: [] }, { who: A, items: [{ kind: 'ceo' }] }, { who: '1', items: [alt(B)] }, { who: A, items: Array(16).fill(alt(B)) }, { who: A, items: ['fc', 'lc', 'dic', 'haul', 'jf', 'mine'].map((kind) => ({ kind })) }, [], 'no json', 'null']) assert.equal((await x.call('/report', t, bad)).status, 400, JSON.stringify(bad));
   assert.equal((await x.call('/report', t, 'x'.repeat(20000))).status, 413);
-  x.env.OPEN = '0'; assert.equal((await x.call('/report', t, { who: A, items: [alt(B)] })).j.error, 'closed'); assert.deepEqual((await x.call('/status')).j, { open: false, day: 10, kinds: x.P.KINDS, roles: 5 });
+  x.env.OPEN = '0'; assert.equal((await x.call('/report', t, { who: A, items: [alt(B)] })).j.error, 'closed'); assert.deepEqual((await x.call('/status')).j, { open: false, day: 10, kinds: x.P.KINDS, roles: 5, links: 1 });
   const cols = x.env.DB.db.prepare("SELECT name FROM pragma_table_info('entries')").all().map((c) => c.name); assert.ok(!cols.some((c) => /name|token|addr|ip/.test(c)), cols.join());
 });
 
@@ -127,4 +127,25 @@ test('entries of a reporter who is not trusted stay out of the learning, whoever
 test('the file can be pasted as it is, and names the same owner and app as the app does', () => {
   const w = read('server/reports/worker.js'), s = read('app/sso.js');
   assert.ok(!/^\s*import\s/m.test(w)); assert.ok(s.includes("CLIENT_ID = '" + /CLIENT = '(\w+)'/.exec(w)[1] + "'")); assert.ok(s.includes('to: { id: ' + /OWNER = (\d+)/.exec(w)[1])); assert.ok(s.includes("MINE_SCOPE = '" + /MINE = '([\w.-]+)'/.exec(w)[1] + "'"));
+});
+
+test('short links: six characters for a packed first page, without a login, a trace of who asked or a way in for anything else', { skip: !sqlite }, async () => {
+  const x = await setup(), T = 'z' + 'aB3-_'.repeat(100), DAY = 864e5, seen = new Set();
+  const say = async (path, o, now = NOW, ip = '203.0.113.7') => { const r = await x.P.handle(new Request('https://store.example' + path, o && { method: 'POST', headers: { 'CF-Connecting-IP': ip }, body: JSON.stringify(o) }), x.env, now, x.get); return { status: r.status, j: r.status === 302 ? r.headers.get('Location') : await r.json() }; };
+  const a = await say('/l', { t: T }); assert.equal(a.status, 200); assert.match(a.j.c, x.P.CODE); assert.equal(x.asked.length, 0, 'no login is looked at');
+  assert.deepEqual(await say('/l/' + a.j.c), { status: 200, j: { t: T } }); assert.deepEqual(await say('/' + a.j.c), { status: 302, j: 'https://catseye-eve.github.io/d/#' + a.j.c });
+  assert.deepEqual(x.env.DB.db.prepare('SELECT * FROM links').all().map((r) => ({ ...r })), [{ code: a.j.c, token: T, at: NOW }]);
+  for (const t of [undefined, 7, '', 'zAAAA', 'x' + T, 'b' + T, T + '<', T + '\n', 'z' + 'A'.repeat(x.P.LIMIT.token)]) assert.deepEqual(await say('/l', { t }), { status: 400, j: { error: 'form' } }, String(t).slice(0, 9));
+  assert.deepEqual(await say('/l/aaaaaa'), { status: 404, j: { error: 'link' } }); for (const c of ['aaaaa', 'aaaaaaa', "a'--aa", 'aaaaa0', '']) assert.deepEqual(await say('/l/' + c), { status: 404, j: { error: 'path' } }, c);
+  assert.equal((await say('/report', { who: A, items: [] })).status, 401, 'a report still needs its login'); assert.equal((await say('/owner/list', {})).status, 401);
+  // the alphabet: nothing that looks alike, nothing a long link begins with
+  assert.equal(new Set(x.P.SIGNS).size, x.P.SIGNS.length); assert.ok(!/[0O1lIbjz]/.test(x.P.SIGNS)); for (let i = 0; i < 2000; i++) { const c = x.P.newCode(); assert.match(c, x.P.CODE); seen.add(c); } assert.ok(seen.size > 1990);
+  const S = require('../app/opshare.js') && globalThis.WCOpShare; assert.equal(String(S.CODE), String(x.P.CODE)); assert.equal(S.store, require('../app/optell.js').store);
+  for (const f of ['app/util.js']) assert.ok(read(f).includes(String(x.P.CODE).slice(2, -2)), f);
+  // limits: one address, then everybody; a new day opens again, after a year a link is gone
+  for (let i = 1; i < x.P.LIMIT.linksOne; i++) assert.equal((await say('/l', { t: T })).status, 200); assert.deepEqual(await say('/l', { t: T }), { status: 429, j: { error: 'day' } }); assert.equal((await say('/l', { t: T }, NOW, '203.0.113.8')).status, 200);
+  const put = x.env.DB.db.prepare('INSERT INTO links VALUES (?, ?, ?)'); for (let i = 0; i < x.P.LIMIT.links; i++) put.run('n' + i, T, NOW);
+  assert.deepEqual(await say('/l', { t: T }, NOW, '203.0.113.9'), { status: 429, j: { error: 'all' } }); assert.equal((await say('/l', { t: T }, NOW + DAY)).status, 200);
+  assert.equal((await say('/l/' + a.j.c, null, NOW + 365 * DAY)).status, 200); assert.equal((await say('/l/' + a.j.c, null, NOW + 366 * DAY)).status, 404);
+  await say('/l', { t: T }, NOW + 400 * DAY); assert.equal(x.env.DB.db.prepare('SELECT COUNT(*) AS n FROM links').get().n, 1, 'deleted, not only hidden');
 });

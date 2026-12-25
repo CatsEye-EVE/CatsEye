@@ -543,6 +543,15 @@
     if (P[k].ready) { forms(); if (k === 're') reTexts(); else write($('orTop'), hubSel()); paint(k); } else draw(k).catch(function () { P[k].querySelector('.ds-out').innerHTML = '<p class="note" role="alert">' + esc(t('ap.failed')) + '</p>'; });
     loadSkills();
   }
+  // an item from another page: one lot of it to weigh, or the mineral to ask for. Not saved, so a typed list comes back later
+  function put(k, type) {
+    A().items().then(A().materials).then(function (d) {
+      D = d;
+      if (k === 're') { $('reIn').value = A().typeName(type) + '\t' + (D.m[type] ? D.m[type][0] : 1); runRe(true); return; }
+      if (!wants(type) && MINERALS.indexOf(type) < 0) need.push({ type: type, n: 1000 });
+      draw('ore').then(function () { var n = P.ore.querySelector('[data-rfneed="' + type + '"]'); if (n) { n.focus(); n.select(); } });
+    }).catch(function () { /* the page says so itself */ });
+  }
   function setLang() { ['re', 'ore'].forEach(function (k) { if (P[k] && P[k].ready) draw(k).catch(function () { /* the old names stay */ }); }); }
   function reload() {   // the sync wrote the settings
     if (!api) return;
@@ -551,7 +560,7 @@
   }
 
   var pub = { SKILLS: SKILLS, ORES: ORES, PLACES: PLACES, oreYield: oreYield, scrapYield: scrapYield, gasYield: gasYield, yields: yields, oreRange: oreRange, compare: compare, gives: gives, lotTax: lotTax,
-    readCfg: readCfg, readNeed: readNeed, skillLevels: skillLevels, init: init, show: show, setLang: setLang, reload: reload };
+    readCfg: readCfg, readNeed: readNeed, skillLevels: skillLevels, init: init, show: show, put: put, setLang: setLang, reload: reload };
   if (typeof module !== 'undefined' && module.exports) module.exports = pub;
   root.WCRefine = pub;
 }(typeof window !== 'undefined' ? window : globalThis));

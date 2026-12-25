@@ -170,7 +170,7 @@ html:not([data-accent]) .app[data-tab="ind"] { --sel: var(--make); }
 html:not([data-accent]) .app[data-tab="util"] { --sel: var(--thera); }
 .g-move, .view-tab[data-view="map"] { --g: var(--data); }
 .g-who { --g: var(--bad-text); }
-.g-trade, .view-tab[data-view="mkt"], .mkt { --g: var(--amber); }
+.g-trade, .g-calc, .view-tab[data-view="mkt"], .mkt { --g: var(--amber); }
 .g-know, .view-tab[data-view="util"] { --g: var(--thera); }
 .g-make, .view-tab[data-view="ind"] { --g: var(--make); }
 html[data-cvd] { --good: #5b9bd5; }
@@ -616,6 +616,8 @@ select { width: 100%; min-width: 0; padding: 4px 6px; border-radius: var(--radiu
 .hop-acts .link { color: var(--muted); }
 .hop.pinned > .hop-main > .link { color: var(--amber); }
 .st-tag { display: inline-block; padding: 0 4px; border: 1px solid var(--line2); color: var(--text); font-size: calc(11px * var(--fz)); line-height: 15px; white-space: nowrap; }
+button.lp-go { background: none; font: inherit; font-size: calc(11px * var(--fz)); line-height: 15px; cursor: pointer; color: var(--link); border-color: color-mix(in srgb, var(--link) 50%, transparent); }
+button.lp-go:hover { background: color-mix(in srgb, var(--link) 14%, transparent); }
 .st-tag.none { border-color: color-mix(in srgb, var(--amber) 60%, transparent); color: var(--amber); }
 .st-tag.mine { border-color: color-mix(in srgb, var(--accent) 60%, transparent); color: var(--accent); }
 .route-tools { display: flex; gap: 6px; flex-wrap: wrap; }
@@ -1042,6 +1044,9 @@ a.brand-ver[href]:hover { color: var(--accent); border-color: var(--line2); }
 .mtitle { margin: 0; font-size: calc(20px * var(--fz)); font-weight: 700; color: var(--ink); letter-spacing: 0.01em; }
 .msub { color: var(--muted); font-size: calc(12px * var(--fz)); }
 .mactions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 2px; }
+.mlinks { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 14px; margin-top: 8px; font-size: calc(12.5px * var(--fz)); }
+.mlinks:empty { display: none; }
+.mlinks-h { color: var(--muted); }
 .mbtn { border: 1px solid var(--line2); background: var(--raised); padding: 3px 10px; font-size: calc(12px * var(--fz)); color: var(--text); border-radius: var(--radius); }
 a.mbtn { display: inline-flex; align-items: center; } /* on phones the button is taller than its text */
 a.mbtn[hidden] { display: none; }
@@ -1109,9 +1114,15 @@ button.btn-do:hover:not(:disabled), #opiGo:hover:not(:disabled) { border-color: 
 .ov-card .hm-lg { min-width: 32px; }
 .ov-t .iname { display: flex; max-width: 100%; }
 .ov-t + .ov-t { margin-top: 6px; }
-/* narrow cards: names on up to two lines, so "Compressed …" items stay apart (UI review 3.14.0) */
-@container (max-width: 420px) { .ov-t td.cname { white-space: normal; } .ov-t .iname > span { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; line-height: 1.25; overflow-wrap: anywhere; } }
-@container (max-width: 420px) { .ov-t .ov-sp { display: none; } .ov-t th.cnum { width: 64px; } .ov-t th.cnum:nth-child(2) { width: 84px; } }
+/* names on up to two lines, so "Compressed …" items stay apart (UI review 3.14.0) and none is cut to a letter (owner,
+   2026-12-25: 429 px of room had been one step too wide for the narrow layout, and the name kept 3 px). The key prices have
+   a column more than the others, so their line gives way first, then the space around the numbers */
+.ov-t td.cname, .ov-t .iname > span { white-space: normal; }
+.ov-t .iname > span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; line-height: 1.25; overflow-wrap: anywhere; }
+@container (max-width: 540px) { .ov-t th.cnum { width: 64px; } .ov-t th.cnum:nth-child(2) { width: 84px; } .ov-key .ov-sp { display: none; } }
+.ov-mv .ov-t th.cnum:last-child, .ov-iv .ov-t th.cnum:last-child { width: 80px; }
+@container (max-width: 420px) { .ov-t .ov-sp { display: none; } .ov-t .iname > span { -webkit-line-clamp: 3; line-clamp: 3; } }
+@container (max-width: 380px) { .ov-key .mtable.ov-t th, .ov-key .mtable.ov-t td { padding: 4px 3px; } .ov-key .ov-t th.cnum { width: 55px; } .ov-key .ov-t th.cnum:nth-child(2) { width: 62px; } .ov-key .iname > :not(span) { display: none; } .ov-key .iname > span { font-size: 12px; } }
 .mtable { width: 100%; border-collapse: collapse; font-size: calc(13px * var(--fz)); font-variant-numeric: tabular-nums; }
 .mtable th { position: sticky; top: 0; z-index: 1; background: var(--bg); padding: 6px 8px; border-bottom: 1px solid var(--line2); color: var(--muted); font-size: calc(12px * var(--fz)); font-weight: 600; letter-spacing: calc(0.06em * var(--track)); text-transform: var(--caps); white-space: nowrap; }
 .mtable td { padding: 5px 8px; border-bottom: 1px solid var(--line-soft); white-space: nowrap; }
@@ -3289,8 +3300,8 @@ html.cw-root, .cw-body { height: auto; min-height: 100%; overflow: auto; backgro
 /* reprocessing and compressed ore (app/refine.js): the answer first, on its own line, with the ways compared under it */
 .rf-set { min-width: 0; }
 .rf-common { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
-.rf-wrap .icl { white-space: normal; overflow: visible; }
-.rf-wrap .icl > span { white-space: normal; overflow-wrap: anywhere; }
+.rf-wrap .icl, .lps .icl { white-space: normal; overflow: visible; }
+.rf-wrap .icl > span, .lps .icl > span { white-space: normal; overflow-wrap: anywhere; }
 .rf-wrap > .ds-out { scroll-margin-top: 8px; }
 .rf-wrap > .ds-out:empty { display: none; }
 .rf-fold > summary { width: auto; }
@@ -3366,6 +3377,27 @@ html.cw-root, .cw-body { height: auto; min-height: 100%; overflow: auto; backgro
   .rf-t.mc .rf-sub > td { padding: 0; }
 }
 @media (pointer: coarse) { .rf-min input { height: 40px; } .rf-fold > summary { padding-block: 8px; } .rf-out li { min-height: 36px; } }
+/* the LP calculator (app/lpstore.js) with the reprocessing page's answer, cards and list */
+.lps .pi-set { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: end; }
+.lps .lps-co { grid-column: 1 / -1; }
+@container (min-width: 720px) { .lps .pi-set { grid-template-columns: 2fr 1fr 1fr 1fr; } .lps .lps-co { grid-column: auto; } }
+.lps-go { gap: 6px; }
+.lps-find { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 0; padding: 8px 12px; border-left: 3px solid var(--accent); background: var(--raised); }
+.lps-q { width: min(100%, 360px); height: 30px; box-sizing: border-box; padding: 4px 8px; color: var(--text); background: var(--sunk); border: 1px solid var(--line2); border-radius: var(--radius); font: inherit; }
+#lpsFind:empty { display: none; }
+@container (min-width: 720px) { .util-page[data-page="lp"] { max-width: 1120px; } }
+#lpsOut { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+#lpsOut > * { margin: 0; min-width: 0; }
+#lpsOut > .link, #lpsOut > .mbtn { align-self: flex-start; }
+.lps-t .lps-per b { color: var(--good); font-size: calc(14px * var(--fz)); }
+.lps-t .lps-per.down b { color: var(--bad-text); }
+.lps-t td.cnum small { color: var(--muted); font-weight: 400; }
+.lps .rf-out { max-width: 620px; }
+.lps .rf-out .lps-sub { padding-top: 10px; }
+.lps .rf-out .lps-sum { border-bottom: 0; }
+.lps .rf-out .lps-sum .rf-isk { color: var(--ink); font-weight: 700; }
+.lps .rf-out li > span:first-child:not(.icl) { text-align: left; }
+@media (pointer: coarse) { .lps-q { height: 40px; font-size: 16px; } }
 /* one tool in a window of its own (?tool=pvp, app/map.js) */
 .solo-bar { display: flex; align-items: center; gap: 12px; }
 .solo-bar[hidden] { display: none; }

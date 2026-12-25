@@ -1042,7 +1042,9 @@
     if (cfg.sys.length && sysState !== 'wait' && !avail()) loadPlaces();
     if (!prices && priceState !== 'wait') loadPrices();
     if (cfg.char && skillChar !== cfg.char) loadSkills();
+    if (wanted) { var id = wanted; wanted = 0; cfg.view = 'table'; form(); goTo(id); }
   }
+  var wanted = 0;   // a product another page asked for, shown once the page stands
   function setLang() {
     if (!box || !built) return;
     box.querySelector('#piH').textContent = api.t('util.pi');
@@ -1055,7 +1057,7 @@
     fromFor: fromFor, planetHours: planetHours, unitsPerDay: unitsPerDay,
     skillLevels: skillLevels, allTypes: allTypes, readCfg: readCfg, VOL: VOL, tree: tree, totals: totals, treeQty: treeQty,
     steps: steps, planetCount: planetCount, addPlanets: addPlanets, canMake: canMake, makeable: makeable, PTYPE: PTYPE, feeMode: feeMode, feesFor: feesFor, chainOf: chainOf, links: links, trace: trace, rankOf: rankOf,
-    init: init, show: show, setLang: setLang,
+    init: init, show: show, setLang: setLang, put: function (type) { wanted = type; },
     reload: function () { if (!api) return; cfg = readCfg(api.load('pi', null)); if (built) { form(); loadPlaces(); } }   // the sync wrote them
   };
   if (typeof module === 'object' && module.exports) module.exports = WCPI;

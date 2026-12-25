@@ -33,7 +33,7 @@
   // layout while pictures load; test/guide.test.js checks it against the files
   var PIC_SIZE = { kills: [380, 589], route: [380, 700], system: [380, 589], phone: [315, 700], compact: [315, 700] }, PIC_DEF = [1280, 720];
   function pic(key, lang, alt) {
-    var src = 'assets/guide/' + key + '-' + (lang === 'ko' ? 'ko' : 'en') + '.webp', wh = PIC_SIZE[key] || PIC_DEF;
+    var src = 'assets/guide/' + key + '-' + lang + '.webp', wh = PIC_SIZE[key] || PIC_DEF;
     return '<a class="g-pic" href="' + src + '" target="_blank" rel="noopener"><img src="' + src + '" alt="' + alt + '" width="' + wh[0] + '" height="' + wh[1] + '" loading="lazy" decoding="async"></a>';
   }
   // jump to the address's section; once more after the page has loaded unless the reader has scrolled meanwhile
