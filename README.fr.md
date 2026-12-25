@@ -7,12 +7,9 @@
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.15.0 · Classement des PL et liens courts pour les résultats de D-scan et de local](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.15.0)**
+**[5.15.1 · Sur mobile, les liens partagés s’ouvrent sur le résultat](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.15.1)**
 
-- « Partager par lien court », au-dessus d’un résultat de D-scan ou de local, copie un lien court vers ce que vous voyez. Qui l’ouvre voit le même résultat sans connexion. Le lien reste valable un an et ne contient pas les noms donnés aux vaisseaux.
-- Le calculateur de PL a un classement des PL : les missions de quelle corporation rapportent le plus en PL, selon le niveau d’agent et la sécurité.
-- Le calculateur de PL ne conseille plus que ce qui se vend régulièrement, et les ordres bien au-dessus des ventes récentes ne comptent plus comme prix.
-- Le calculateur de risque de gank et le rapport de transport sont désormais dans Outils > Calculateurs. Le rapport s’appelle Calculateur de transport.
+- Sur mobile, un lien partagé de D-scan ou de local s’ouvre désormais sur le résultat et non sur la zone de texte. Plus besoin de faire défiler la page.
 <!-- release:end -->
 
 Carte et planificateur d’itinéraires gratuits pour EVE Online, dans le navigateur ou en app de bureau. Un itinéraire montre tout de suite les gatecamps et les gangs en roaming sur son chemin. Les sauts de capitaux s’arrêtent là où l’on peut docker, Thera et Turnur proposent le chemin court quand il existe, et les cinq hubs commerciaux se comparent côte à côte avant un transport.

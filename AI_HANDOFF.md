@@ -2071,8 +2071,8 @@ Owner, 16:18 Korean time, with a picture of the owner window: "이거 왜 마지
 - Live since 2026-12-25 19:06 UTC (5.15.0): web, 14 files of the release, Discord message, patch notice; tests, web and desktop runs on main succeeded. On the live site in Chromium: a made-up scan shared from the page at 1440 px and opened at 390 px shows the same result; LP ranking with today's prices; `tools/live-check.js` passes all 23 lines. Two made-up links stay in the store for a year.
 - The daily live data check, hours late at GitHub, started 32 seconds after the push and found no `data/lprank.json` on the site yet: it failed once and opened [issue 3](https://github.com/CatsEye-EVE/CatsEye/issues/3). The next passing run closes it.
 
-### 2026-12-25 — Claude — Shared result in view on phones (on the work branch, not released)
+### 2026-12-25 — Claude — Shared result in view on phones (5.15.1)
 - Found on the live site right after 5.15.0: whoever opens a link on a phone stays at the text box and has to scroll down to the result. The page went down once, 60 ms after opening, before the ship data had arrived and anything was drawn; here every file arrives at once, so no test saw it.
 - `toResult()` in `app/util.js`: follows the result each time it grows, for 15 seconds at most, and stops when the page is touched. Wide windows are not affected.
 - `scan-share-browser.test.js` now loads the ship data late; it fails with the code of 5.15.0. Whole suite passed, 2 skipped. Looked at on the live pages with only this file replaced, 390 and 1300 px.
-- Needs a version step (5.15.1) and a patch note when the owner wants it out.
+- Asked whether it should go out as 5.15.1 to the site and the app, the owner answered "응 ㄱㄱ", outside the weekly rhythm.

@@ -7,12 +7,9 @@
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.15.0 · LP-Rangliste und kurze Links für D-Scan- und Lokal-Ergebnisse](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.15.0)**
+**[5.15.1 · Geteilte Links zeigen auf dem Handy gleich das Ergebnis](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.15.1)**
 
-- „Als kurzen Link teilen“ über einem D-Scan- oder Lokal-Ergebnis kopiert einen kurzen Link auf das, was du siehst. Wer ihn öffnet, sieht dasselbe Ergebnis ohne Anmeldung. Der Link gilt ein Jahr und enthält keine Eigennamen von Schiffen.
-- Der LP-Rechner hat eine LP-Rangliste: wessen Missionen in LP am meisten einbringen, nach Agentenstufe und Sicherheit.
-- Der LP-Rechner empfiehlt nur noch, was sich regelmäßig verkauft. Verkaufsangebote weit über den letzten Handelspreisen zählen nicht mehr als Preis.
-- Gank-Risikorechner und Transportbericht stehen jetzt unter Werkzeuge > Rechner. Der Bericht heißt nun Transportrechner.
+- Auf dem Handy öffnet sich ein geteilter D-Scan- oder Lokal-Link jetzt gleich beim Ergebnis statt beim Textfeld. Herunterscrollen ist nicht mehr nötig.
 <!-- release:end -->
 
 Kostenlose Karte und Routenplaner für EVE Online, im Browser oder als Desktop-App. Eine Route zeigt gleich die Gatecamps und Roaming-Gangs auf ihr. Sprungwege für Capitals halten dort, wo man andocken kann, Thera und Turnur bieten den kürzeren Weg, wenn es einen gibt, und vor dem Transport stehen die fünf Handelshubs nebeneinander.

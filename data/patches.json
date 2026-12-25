@@ -2,6 +2,29 @@
  "v": 1,
  "patches": [
   {
+   "v": "5.15.1",
+   "date": "2026-12-25",
+   "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.15.1",
+   "title": {
+    "ko": "폰에서 공유 링크를 열면 결과부터 보입니다",
+    "en": "Shared links open at the result on phones",
+    "ru": "На телефоне ссылка сразу открывает результат",
+    "ja": "スマホで共有リンクを開くと結果がすぐ見えます",
+    "de": "Geteilte Links zeigen auf dem Handy gleich das Ergebnis",
+    "es": "En el móvil, los enlaces compartidos se abren en el resultado",
+    "fr": "Sur mobile, les liens partagés s’ouvrent sur le résultat"
+   },
+   "text": {
+    "ko": "· 폰에서 디스캔·로컬 공유 링크를 열면 입력 칸이 아니라 결과가 바로 보입니다. 직접 내릴 필요가 없습니다.",
+    "en": "· On a phone, a shared D-scan or local link now opens at the result instead of the text box. No more scrolling down to find it.",
+    "ru": "· На телефоне ссылка на д-скан или локал теперь открывается сразу на результате, а не на поле ввода. Прокручивать вниз больше не нужно.",
+    "ja": "· スマホでDスキャンやローカルの共有リンクを開くと、入力欄ではなく結果がすぐ表示されます。下へスクロールする必要はありません。",
+    "de": "· Auf dem Handy öffnet sich ein geteilter D-Scan- oder Lokal-Link jetzt gleich beim Ergebnis statt beim Textfeld. Herunterscrollen ist nicht mehr nötig.",
+    "es": "· En el móvil, un enlace compartido de D-scan o local se abre ahora en el resultado y no en el cuadro de texto. Ya no hace falta bajar para verlo.",
+    "fr": "· Sur mobile, un lien partagé de D-scan ou de local s’ouvre désormais sur le résultat et non sur la zone de texte. Plus besoin de faire défiler la page."
+   }
+  },
+  {
    "v": "5.15.0",
    "date": "2026-12-25",
    "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.15.0",

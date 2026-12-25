@@ -8,12 +8,9 @@ English · [한국어](README.ko.md) · [日本語](README.ja.md) · [Русск
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.15.0 · LP ranking, and short links for D-scan and local results](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.15.0)**
+**[5.15.1 · Shared links open at the result on phones](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.15.1)**
 
-- Press Share as a short link above a D-scan or local result to copy a short link to what you see. Whoever opens it sees the same result without a login. Links work for a year and leave out the names given to ships.
-- The LP calculator has an LP ranking: whose missions pay best in LP, by agent level and security.
-- LP advice now covers only items that sell steadily, and sell orders far above recent trades no longer count as the price.
-- The gank risk calculator and the hauling report are now under Tools > Calculators. The report is called Hauling calculator.
+- On a phone, a shared D-scan or local link now opens at the result instead of the text box. No more scrolling down to find it.
 <!-- release:end -->
 
 Cat's Eye is a free EVE Online map and route planner, in your browser or as a desktop app. Plot a route and the gate camps and roaming gangs on it show up with it. Capital jumps stop where you can dock, Thera and Turnur offer the shorter way when there is one, and the five trade hubs sit side by side before you haul. Built by a capsuleer, for capsuleers.
