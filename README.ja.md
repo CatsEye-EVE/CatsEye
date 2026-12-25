@@ -58,7 +58,7 @@ Cat's Eye は EVE Online の無料マップ兼ルートプランナーです。�
 
 ### ツールと設定
 
-- **[産業とツール](https://catseye-eve.github.io/CatsEye/guide-ja.html#start)**: 産業タブにPI収益計算、再処理、圧縮鉱石での購入、素材の相場、[輸送レポート](https://catseye-eve.github.io/CatsEye/guide-ja.html#trip)、ツールタブに情報収集、ガンク危険度計算機、よくある質問があります。[アイテム査定](https://catseye-eve.github.io/CatsEye/guide-ja.html#ap)は相場タブ、ワームホール表はマップタブにあります。ガンク計算機は「利益動機は最小」から「おいしい獲物」まで判定します。
+- **[産業とツール](https://catseye-eve.github.io/CatsEye/guide-ja.html#start)**: 産業タブにPI収益計算、再処理、圧縮鉱石での購入、[輸送レポート](https://catseye-eve.github.io/CatsEye/guide-ja.html#trip)、ガンク危険度計算機、素材の相場、ツールタブに情報収集、よくある質問、プライバシーがあります。[アイテム査定](https://catseye-eve.github.io/CatsEye/guide-ja.html#ap)は相場タブ、ワームホール表はマップタブにあります。ガンク計算機は「利益動機は最小」から「おいしい獲物」まで判定します。
 - **[自分に合わせて設定](https://catseye-eve.github.io/CatsEye/guide-ja.html#save)**: 輸送、PvP、キャピタル、ワームホール、産業、取引向けのマップ構成をまとめて選べます。複数クライアントの起動中はマップを30または15 FPSに制限できます。通知は種類ごとに端末と[Discord](https://catseye-eve.github.io/CatsEye/guide-ja.html#discord)のどちらで受けるかを選びます。
 
 <p><img src="assets/guide/route-en.webp" width="260" alt="反乱ローセクを避けたジタからアマメイクへのルート"> <img src="assets/guide/kills-en.webp" width="260" alt="システムでキルが起きる時間帯"> <img src="assets/guide/market-en.webp" width="260" alt="5つのハブの相場比較"></p>

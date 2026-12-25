@@ -1,6 +1,7 @@
 /* The tool pages of the Tools and Industry tabs, and the wormhole tables of the Map tab: combined D-scan/local intel, fight
    analysis, the gank check (app/gank.js), the hauling report (app/haul-report.js), PI (app/pi.js), reprocessing and compressed
-   ore (app/refine.js), the appraisal of the Market tab (app/appraisal.js) and the wormhole reference (app/whref.js). One section draws them all;
+   ore (app/refine.js), the appraisal of the Market tab (app/appraisal.js), the wormhole reference (app/whref.js), and the
+   privacy and licence pages (app/legal.js). One section draws them all;
    the menu at its left shows the part that belongs to the top tab (app/map.js syncTabs).
    The two windows keep their own code in app/map.js; init() moves their cards into the tab.
    D-scan: the lines copied from the game's directional scanner (type id, name, type, distance, tab separated);
@@ -24,12 +25,12 @@
   // distance bands, nearest first; ships without a distance last
   var AU_KM = 149597871, NEAR_KM = 500, BANDS = ['near', 'grid', 'au1', 'au5', 'far', 'unk'];
   function bandOf(km) { return km == null ? 'unk' : km <= NEAR_KM ? 'near' : km <= GRID_KM ? 'grid' : km <= AU_KM ? 'au1' : km <= 5 * AU_KM ? 'au5' : 'far'; }
-  var PAGES = ['act', 'field', 'dscan', 'opi', 'pvp', 'gank', 'haul', 'wh', 'pi', 're', 'ore'], WH_TABS = ['st', 'list', 'sites', 'fx', 'jump'];
+  var PAGES = ['act', 'field', 'dscan', 'opi', 'pvp', 'gank', 'haul', 'wh', 'pi', 're', 'ore', 'priv', 'lic'], WH_TABS = ['st', 'list', 'sites', 'fx', 'jump'];
   // The left menu by top tab (owner, 2026-12-25): [heading, entries]. '#' is still to come, '=' a price list of the market
-  // (app/mktview.js QUICK), '@' a panel of the map.
+  // (app/mktview.js QUICK), '@' a panel of the map, '^' a page beside the app (the guide, About).
   var RAIL = {
-    ind: [['ind.make', ['#prod', '#react', 'pi']], ['ind.mat', ['re', 'ore']], ['ind.price', ['=min', '=ice', '=moon', '=fuel', '=gas', '=pi']], ['ind.haul', ['haul']]],
-    util: [['util.home.who', ['opi', 'dscan', 'pvp', 'act']], ['util.home.move', ['gank', '@jump', '@measure']], ['util.home.know', ['field']]]
+    ind: [['ind.make', ['#prod', '#react', 'pi']], ['ind.mat', ['re', 'ore']], ['ind.haul', ['haul', 'gank']], ['ind.price', ['=min', '=ice', '=moon', '=fuel', '=gas', '=pi']]],
+    util: [['util.home.who', ['opi', 'dscan', 'pvp', 'act']], ['util.home.move', ['@jump', '@measure']], ['util.home.know', ['^guide', 'field', 'priv', 'lic', '^about']]]
   };
   // The colour of a group by its heading (.g-* in map.css): make things, trade and prices, travel, intel and fights, reference.
   var KIND = { 'ind.make': 'make', 'ind.mat': 'make', 'ind.price': 'trade', 'ind.haul': 'move', 'util.home.who': 'who', 'util.home.move': 'move', 'util.home.know': 'know' };
@@ -652,7 +653,7 @@
     el.innerHTML = '<aside class="util-rail"><button type="button" id="utilMenuToggle" aria-controls="utilNav" aria-expanded="false"></button><nav class="util-nav" id="utilNav"></nav></aside><div class="util-body"><div id="utilSearch" role="search"></div><div class="util-main" id="utilMain">' +
       '<section class="util-page" data-page="home"><div id="utilHome"></div><div id="actHome" hidden></div></section>' +
       '<section class="util-page" data-page="dscan">' + dscanCard() + '</section><section class="util-page" data-page="opi">' + opiCard() + '</section>' +
-      '<section class="util-page" data-page="ap"></section><section class="util-page" data-page="re"></section><section class="util-page" data-page="ore"></section><section class="util-page" data-page="pvp"></section><section class="util-page" data-page="pi"></section><section class="util-page" data-page="gank"></section><section class="util-page" data-page="haul"></section><section class="util-page" data-page="wh"></section><section class="util-page" data-page="act"></section><section class="util-page" data-page="field"></section></div></div>';
+      '<section class="util-page" data-page="ap"></section><section class="util-page" data-page="re"></section><section class="util-page" data-page="ore"></section><section class="util-page" data-page="pvp"></section><section class="util-page" data-page="pi"></section><section class="util-page" data-page="gank"></section><section class="util-page" data-page="haul"></section><section class="util-page" data-page="wh"></section><section class="util-page" data-page="act"></section><section class="util-page" data-page="field"></section><section class="util-page" data-page="priv"></section><section class="util-page" data-page="lic"></section></div></div>';
     api.cards.forEach(function (c) {
       var box = c.page === 'intel' ? $('dsLocal') : el.querySelector('.util-page[data-page="' + c.page + '"]');
       if (box && c.el) { box.appendChild(c.el); c.el.open = true; c.el.classList.add('util-card'); }
@@ -672,11 +673,12 @@
     });
     $('utilNav').addEventListener('keydown',function(e){ if(e.key==='Escape') closeMenu(); });
     $('utilNav').addEventListener('click',function(e){
-      var b=e.target.closest('[data-upage],[data-wh-tab],[data-prices],[data-panel]'), d=b && b.dataset;
+      var b=e.target.closest('[data-upage],[data-wh-tab],[data-prices],[data-panel],[data-doc]'), d=b && b.dataset;
       if (!b) return;
       if (d.upage) { if ($('util').hidden) api.openTool(d.upage); else go(d.upage, d.upage === 'field' ? '' : null); return; }   // hidden: the menu stands beside a price list
       if (d.whTab) { go('wh', d.whTab); return; }
       closeMenu();
+      if (d.doc) return;   // a link: the page opens beside this one
       if (d.prices) api.openPrices(d.prices); else api.openMap(d.panel);
     });
     // the moved windows stay open: their summary line is the page title here
@@ -706,6 +708,9 @@
   // the address of the D-scan page (catseye-eve.github.io/d/) when this copy links to it; '' on that page itself
   function dsPage() { return !solo && api.dsPage ? api.dsPage() : ''; }
   function ownPage(p) { return p === 'dscan' ? dsPage() : p === 'opi' ? dsPage() && dsPage() + '#opi' : api.toolPage ? api.toolPage(p) : ''; }
+  // pages of their own beside the app: the name of each, and its address in the language of the page
+  var DOCS = { guide: 'help.guide', about: 'aboutLink' };
+  function docHref(k) { return api.docPage(k); }
   function navMarkup() {
     var t=api.t, nav=$('utilNav');
     var side=function(text) { return '<span class="ct">'+esc(text)+'</span>'; };
@@ -713,6 +718,7 @@
       var k=p.slice(1);
       if (p[0]==='#') return '<button type="button" class="mnav-btn" disabled>'+esc(t('ind.'+k))+side(t('ind.soon'))+'</button>';
       if (p[0]==='=') return '<button type="button" class="mnav-btn" id="utab-price-'+k+'" data-prices="'+k+'"'+(api.openPrices ? '' : ' disabled')+'>'+esc(t('ind.p.'+k))+'</button>';
+      if (p[0]==='^') return '<a class="mnav-btn unav-out" data-doc="'+k+'" href="'+esc(docHref(k))+'" target="_blank" rel="noopener">'+esc(t(DOCS[k]))+'<span class="ct" aria-hidden="true">↗</span></a>';
       if (p[0]==='@') return '<button type="button" class="mnav-btn" data-panel="'+k+'"'+(api.openMap ? '' : ' disabled')+'>'+esc(t(k==='jump' ? 'card.jump' : 'card.route'))+side(t('util.onMap'))+'</button>';
       var b='<button type="button" class="mnav-btn" id="utab-'+p+'" aria-controls="upage-'+p+'" data-upage="'+p+'"'+(pageOk(p)?'':' disabled')+'>'+esc(pageName(p))+'</button>';
       // a tool's own page beside its menu item, to open on its own and bookmark (owner, 4.7.1 and 5.0.0)
@@ -760,7 +766,7 @@
   // Pages tags the template's script URL with the same content hash as other scripts.
   // Keep one in-flight load per tool and start price/skill reads only for an open page.
   var LAZY = { pi: { src: 'piSource', mod: 'WCPI', err: 'pi.loadError' }, ap: { src: 'apSource', mod: 'WCAppraisal', err: 'ap.failed', init: mountAp, show: showAp }, haul: { src: 'haulSource', mod: 'WCHaulReport', err: 'trip.loadError' }, re: refine('re'), ore: refine('ore'),
-    field: { src: 'fieldSource', mod: 'WCFieldRef', err: 'util.faqError', init: mountFaq, show: showFaq } };
+    priv: legal('priv'), lic: legal('lic'), field: { src: 'fieldSource', mod: 'WCFieldRef', err: 'util.faqError', init: mountFaq, show: showFaq } };
   // the questions: the search box sits above the page; faqAt is the question a link asked for
   var faqAt = null;
   function mountFaq(box) {
@@ -776,6 +782,10 @@
   // reprocessing and compressed ore (app/refine.js) count with the names, prices and arithmetic of the appraisal
   function refine(k) {
     return { src: 'refineSource', mod: 'WCRefine', err: 'ap.failed', first: { src: 'apSource', mod: 'WCAppraisal' }, init: function (box) { root.WCRefine.init(k, api, box); }, show: function () { root.WCRefine.show(k); } };
+  }
+  // what is sent and kept, and the licence (app/legal.js)
+  function legal(k) {
+    return { src: 'legalSource', mod: 'WCLegal', err: 'util.docError', init: function (box) { root.WCLegal.init(k, api, box); }, show: function () { root.WCLegal.show(k); } };
   }
   function scriptOf(x) { return api.loadScript($(x.src).content.querySelector('script').getAttribute('src')); }
   function showLazy(p) {
@@ -888,12 +898,13 @@
 
   // ---------- the first page of the tab: the tools by what somebody wants to do ----------
   // '@' leads to a panel of the map
-  var HOME = [['who', ['opi', 'dscan', 'pvp']], ['move', ['gank', '@jump', '@measure']], ['know', ['field']]];
+  var HOME = [['who', ['opi', 'dscan', 'pvp']], ['move', ['@jump', '@measure']], ['know', ['^guide', 'field', 'priv', 'lic', '^about']]];
   function drawHome() {
     var t = api.t;
     $('utilHome').innerHTML = HOME.map(function (g) {
-      var l = g[1].filter(function (k) { return k[0] === '@' ? !!api.openMap : pageOk(k); });
+      var l = g[1].filter(function (k) { return k[0] === '@' ? !!api.openMap : k[0] === '^' || pageOk(k); });
       return !l.length ? '' : '<section class="uh-g g-' + g[0] + '"><h3>' + esc(t('util.home.' + g[0])) + '</h3><div class="uh-l">' + l.map(function (k) {
+        if (k[0] === '^') { k = k.slice(1); return '<a class="uh-c" data-doc="' + k + '" href="' + esc(docHref(k)) + '" target="_blank" rel="noopener"><b>' + esc(t(DOCS[k])) + ' ↗</b><span>' + esc(t('util.home.' + k)) + '</span></a>'; }
         var id = k.replace('@', 'm.');
         return '<button type="button" class="uh-c" data-home="' + k + '"><b>' + esc(k === '@measure' ? t('card.route') : k === '@jump' ? t('card.jump') : pageName(k)) + '</b><span>' + esc(t('util.home.' + id)) + '</span></button>';
       }).join('') + '</div></section>';
@@ -941,6 +952,7 @@
     if (p === 'pi') return !!(root.WCPI || (api.loadScript && $('piSource')));
     if (p === 'gank') return !!root.WCGank;
     if (p === 'wh') return !!root.WCWhRef;
+    if (p === 'priv' || p === 'lic') return !!(root.WCLegal || (api.loadScript && $('legalSource')));
     if (p === 'field') return !!(root.WCFieldRef || (api.loadScript && $('fieldSource')));
     var c = api.cards.filter(function (x) { return x.page === p; })[0];
     return !!(c && c.el && !c.el.hidden);
@@ -985,6 +997,7 @@
     if (root.WCGank) root.WCGank.setLang();
     if (root.WCWhRef) root.WCWhRef.setLang();
     if (root.WCFieldRef) root.WCFieldRef.setLang();
+    if (root.WCLegal) root.WCLegal.setLang();
     go(page);
   }
   // opt: {t, lang: () => code, num, load, save, loadScript, nav, onPage: (page) => void, cards: [{page, el}],

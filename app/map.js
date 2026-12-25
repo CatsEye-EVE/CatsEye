@@ -1109,7 +1109,7 @@
     // #mkt=<type id>: an item's market page, as pi.html links it
     var it = /^#mkt=(\d{1,9})$/.exec(hash);
     if (it && market) { setView('mkt', { page: 'i:' + it[1] }); return true; }
-    var utility = /^#utab-(dscan|opi|ap|gank|haul|pi|pvp|act|field|wh|re|ore)(?:-(st|list|sites|fx|jump))?$/.exec(hash);
+    var utility = /^#utab-(dscan|opi|ap|gank|haul|pi|pvp|act|field|wh|re|ore|priv|lic)(?:-(st|list|sites|fx|jump))?$/.exec(hash);
     if (utilOn && utility && (!utility[2] || utility[1] === 'wh')) {
       if (utility[1] !== 'ap') setView('util');   // the appraisal is a page of the market
       window.WCUtil.go(utility[1], utility[2]);
@@ -6395,18 +6395,23 @@
     var parts = ((window.WCLive && window.WCLive.REPO) || 'CatsEye-EVE/CatsEye').split('/');
     return 'https://' + parts[0].toLowerCase() + '.github.io/' + parts[1] + '/';
   }
+  // the guide and the About page in the language of the page: beside it on the web, on the public site from the app
+  function docPage(k) {
+    var local = !isDesktop && !onClaude && /^(https?|file):$/.test(location.protocol), base = local ? '' : webBase();
+    if (k === 'about') return base + 'about.html' + (lang === 'en' ? '' : '?lang=' + lang);
+    var site = !local || /\.github\.io$/.test(location.hostname);   // the public site has a page per language
+    return base + (site ? 'guide-' + lang + '.html' : 'guide.html?lang=' + lang);
+  }
   function renderHelp() {
     var a = $('help');
     if (!a) return;
-    var local = !isDesktop && !onClaude && /^(https?|file):$/.test(location.protocol);
-    var site = !local || /\.github\.io$/.test(location.hostname);   // the public site has a page per language
-    a.href = (local ? '' : webBase()) + (site ? 'guide-' + lang + '.html' : 'guide.html?lang=' + lang);
+    a.href = docPage('guide');
     a.title = t('help');
     $('helpGuide').href = a.href;
     // footer links (also what search engines follow from the map to the guide and the about page)
     var g = $('guideLink'), ab = $('aboutLink');
     if (g) g.href = a.href;
-    if (ab) ab.href = (local ? '' : webBase()) + 'about.html' + (lang === 'en' ? '' : '?lang=' + lang);
+    if (ab) ab.href = docPage('about');
   }
   function setNameLang(l) {
     nameLang = LANGS.indexOf(l) >= 0 ? l : '';
@@ -6606,6 +6611,7 @@
         var d = dsPage();
         return d ? d + '#' + (kind === 'ds' ? '' : kind + '=') + tok : pageBase() + '#' + kind + '=' + tok;
       },
+      docPage: docPage,
       toolPage: function (p) { return soloTool ? '' : toolPage(p); },
       openItem: function (type) {   // an item's market page
         setView('mkt', { page: 'i:' + type });
