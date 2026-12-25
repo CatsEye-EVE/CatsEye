@@ -1938,8 +1938,8 @@ Owner, 16:18 Korean time, with a picture of the owner window: "이거 왜 마지
 - One fix on the way: the levels read from a character are no longer saved with the settings of the two pages. With the sync on, two devices logged in with different characters would have written over each other's levels again and again.
 - Not tried: a real EVE login, the reprocessing window of the game beside the figures, the installed app by hand, Safari, a real phone.
 
-### 2026-12-25 — Claude — Menu of Industry and Tools, a privacy page and a licence page (branch `claude/haul-reference`, not released)
-- On `9b5f314` (5.12.0). No version and no patch entry yet: main and a release wait for the owner's word (a minor step).
+### 2026-12-25 — Claude — Menu of Industry and Tools, a privacy page and a licence page (5.12.1)
+- Branch `claude/haul-reference` on `9b5f314` (5.12.0). Released on the owner's "5.12.1로 배포" (2026-12-25), who had the pictures and was asked about a release; the number is theirs, outside the weekly rhythm.
 - Owner: "퍽치기위험도계산기는 산업에 운송 쪽으로 가자 재료시세보다 운송이 위쪽에 나오게해주고 참고 쪽에 가이드랑 우리 라이센스? 혹은 개인정보 이용방침? ...", then "너가판단해봐". Chosen: guide, questions, privacy, licence, About under Reference; no sitemap page.
 - `RAIL` in `app/util.js`: Hauling (`haul`, `gank`) stands above the material prices, `gank` left Travel. `#utab-gank` and `gank.html` work as before and light the Industry tab. `^` in `RAIL` and `HOME` is a page beside the app (`DOCS`, address from `docPage()` in `app/map.js`, which the ? menu and the footer use too).
 - New `app/legal.js` (`WCLegal`, pages `priv` and `lic`, `#utab-priv`, `#utab-lic`, loaded with the first visit), seven languages in the file itself. Every sentence of the privacy page was checked against the code; the head of the file says where. **Change that page together with what the app sends or keeps, and set `CHECKED`.** `tests/legal.test.js` holds the figures (90, 365, 30 s, 3 min, three years) against the code and fails when page code names a host it does not know.

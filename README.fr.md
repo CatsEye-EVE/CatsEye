@@ -7,11 +7,10 @@
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.12.0 · Pages dédiées au retraitement et au minerai compressé](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.12.0)**
+**[5.12.1 · Pages de confidentialité et de licence](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.12.1)**
 
-- « Retraitement », dans l’onglet Industrie, indique pour chaque objet s’il vaut mieux le vendre ou le retraiter, avec l’installation, sa taxe et vos compétences.
-- « Minerai compressé » : indiquez les minéraux voulus pour voir quel minerai acheter et l’écart avec l’achat direct.
-- Sur téléphone, la bannière reste désormais en bas de tous les écrans.
+- Dans l’onglet Outils, « Référence » contient désormais une page de confidentialité et la licence : ce qui est enregistré, ce qui est envoyé et où, et comment le désactiver ou le supprimer.
+- Le calculateur de risque de gank passe dans « Transport », dans l’onglet Industrie, et « Transport » se trouve maintenant au-dessus des prix des matériaux. Les anciens liens fonctionnent toujours.
 <!-- release:end -->
 
 Carte et planificateur d’itinéraires gratuits pour EVE Online, dans le navigateur ou en app de bureau. Un itinéraire montre tout de suite les gatecamps et les gangs en roaming sur son chemin. Les sauts de capitaux s’arrêtent là où l’on peut docker, Thera et Turnur proposent le chemin court quand il existe, et les cinq hubs commerciaux se comparent côte à côte avant un transport.

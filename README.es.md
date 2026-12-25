@@ -7,11 +7,10 @@
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.12.0 · Páginas propias de reprocesado y mineral comprimido](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.12.0)**
+**[5.12.1 · Páginas de privacidad y licencia](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.12.1)**
 
-- «Reprocesado», en la pestaña Industria, muestra para cada objeto si conviene venderlo o reprocesarlo, con la instalación, su impuesto y tus habilidades.
-- «Mineral comprimido»: indica los minerales que necesitas y verás qué mineral comprar y la diferencia con comprarlos directamente.
-- En el móvil, el banner queda fijo en la parte inferior de todas las pantallas.
+- En «Consulta», dentro de la pestaña Herramientas, hay ahora una página de privacidad y la licencia: qué se guarda, qué se envía y adónde, y cómo desactivarlo o borrarlo.
+- La calculadora de riesgo de gankeo pasa a «Transporte», en la pestaña Industria, y «Transporte» queda por encima de los precios de materiales. Los enlaces antiguos siguen funcionando.
 <!-- release:end -->
 
 Mapa y planificador de rutas gratuito para EVE Online, en el navegador o como app de escritorio. Al trazar una ruta ves los gatecamps y gangs en roaming que hay en ella. Los saltos de capitales paran donde puedes atracar, Thera y Turnur ofrecen el camino corto cuando lo hay, y antes de transportar comparas los cinco hubs comerciales lado a lado.

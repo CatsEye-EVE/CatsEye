@@ -7,11 +7,10 @@
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.12.0 · Eigene Seiten für Aufbereitung und komprimiertes Erz](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.12.0)**
+**[5.12.1 · Seiten zu Datenschutz und Lizenz](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.12.1)**
 
-- „Aufbereitung“ im Reiter Industrie zeigt jetzt für jeden Gegenstand, ob Verkaufen oder Aufbereiten mehr bringt, samt Anlage, Steuer und deinen Skills.
-- „Als komprimiertes Erz“: Trag die benötigten Mineralien ein und sieh, welches Erz du kaufst und wie sich der Preis zum Kauf der Mineralien verhält.
-- Auf dem Handy bleibt das Banner jetzt auf jeder Seite am unteren Rand.
+- Unter „Nachschlagen“ im Tab Werkzeuge gibt es jetzt eine Seite zum Datenschutz und die Lizenz: was gespeichert und wohin gesendet wird und wie du es abschaltest oder löschst.
+- Der Gank-Risikorechner steht jetzt unter „Transport“ im Tab Industrie, und „Transport“ steht über den Materialpreisen. Alte Links funktionieren weiter.
 <!-- release:end -->
 
 Kostenlose Karte und Routenplaner für EVE Online, im Browser oder als Desktop-App. Eine Route zeigt gleich die Gatecamps und Roaming-Gangs auf ihr. Sprungwege für Capitals halten dort, wo man andocken kann, Thera und Turnur bieten den kürzeren Weg, wenn es einen gibt, und vor dem Transport stehen die fünf Handelshubs nebeneinander.
