@@ -1152,14 +1152,24 @@
       active = 'ds'; status('ds.read');
       if (both) { localNames = x.names; localFrom = x.u; $('dsLocal').hidden = false; api.runLocal(x.names, x.u); }
     }
-    // on a phone the result is under the box, and whoever got a link came for the result
-    if ($('dsIn').getBoundingClientRect().bottom < $('dsShare').parentElement.getBoundingClientRect().top) setTimeout(function () { if (job === generation) $('dsShare').parentElement.scrollIntoView({ block: 'start' }); }, 60);
+    toResult();
     if (!x.rows.length || (x.kind === 'lc' && !both)) return;
     renderScan();
     loadShips().then(function () { if (job === generation) nameObjects(x.rows, job); }, function () {});
     if (!both) { scanKept(x.t); return; }
     kept.names = x.names; kept.rows = x.rows; kept.nt = x.kind === 'lc' ? x.t : x.u; kept.rt = shared.t; kept.link = true;
     pairNow();
+  }
+  // On a phone the result is under the box, and whoever got a link came for the result. It is drawn piece by piece as ship data,
+  // names and corporations arrive, and only then is there room to scroll: every time it grows, until somebody touches the page
+  function toResult() {
+    var box = $('dsShare').parentElement, job = generation, ev = ['pointerdown', 'touchstart', 'wheel', 'keydown'], seen;
+    if (typeof ResizeObserver !== 'function' || $('dsIn').getBoundingClientRect().bottom >= box.getBoundingClientRect().top) return;
+    function stop() { seen.disconnect(); clearTimeout(end); ev.forEach(function (k) { removeEventListener(k, stop, true); }); }
+    var end = setTimeout(stop, 15000);
+    seen = new ResizeObserver(function () { if (job !== generation) stop(); else box.scrollIntoView({ block: 'start' }); });
+    seen.observe(box);
+    ev.forEach(function (k) { addEventListener(k, stop, true); });
   }
   // six characters: the server says whether they hold a scan, a local list or the summary of an analysis
   function openCode(c) {

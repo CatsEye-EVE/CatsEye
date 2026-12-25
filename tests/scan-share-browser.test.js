@@ -26,6 +26,8 @@ function shim() {
     return u.startsWith('http') && !u.startsWith(location.origin) ? Promise.reject(new TypeError('closed')) : go(u, o);
   };
   Object.defineProperty(navigator, 'clipboard', { value: { writeText: (s) => { if (parent.shut) return Promise.reject(new Error('shut')); window.copied = s; return Promise.resolve(); } } });
+  // ship data over a slow line: on the live site the result was drawn after the page had tried to go down to it (5.15.0)
+  const put = Node.prototype.appendChild; Node.prototype.appendChild = function (e) { if (e.tagName === 'SCRIPT' && /data\/ships\.js/.test(e.src)) { setTimeout(() => put.call(this, e), 700); return e; } return put.call(this, e); };
   localStorage.setItem('wcmap:lang', JSON.stringify('de')); localStorage.setItem('wcmap:zkGap', '0');
 }
 function runner() {
@@ -48,7 +50,8 @@ function runner() {
     check(a.q('#dsShare').getBoundingClientRect().bottom <= a.q('#dsOut').getBoundingClientRect().top && a.t('#dsLink') === a.T('share.go'), 'the button stands above the result');
     const one = await send(a), sum = a.t('#dsOut'); check(SIX.test(one) && a.t('#dsLinkMsg') === a.T('share.short') + ' ' + one && a.q('#dsLinkMsg a').href === one, 'copied and shown: ' + one + ' ' + a.t('#dsLinkMsg')); check(await send(a) === one, 'the same address the second time');
     const b = await open(390, one.slice(one.indexOf('#'))); await until(() => b.t('#dsOut .ds-from'), 'the scan at the other end'); check(b.t('#dsOut').endsWith(sum), 'the same result: ' + b.t('#dsOut') + ' <> ' + sum); fits(b, 'the scan');
-    await until(() => b.w().scrollY > 0, 'the result in view'); check(b.q('#dsShare').getBoundingClientRect().top < 200, 'the result is what a phone shows first'); check(!b.t('#dsLocal'), 'no list');
+    await until(() => b.w().scrollY > 0, 'the result in view'); await until(() => Math.abs(b.q('#dsShare').parentElement.getBoundingClientRect().top) < 2 || b.w().innerHeight + b.w().scrollY >= b.q('html').scrollHeight - 2, 'the result as what a phone shows first');
+    b.w().dispatchEvent(new b.f.contentWindow.Event('touchstart')); b.w().scrollTo(0, 0); b.q('#dsOut').insertAdjacentHTML('beforeend', '<p id="more">more</p>'); await wait(300); check(b.w().scrollY === 0, 'whoever scrolls stays where they are'); b.q('#more').remove(); check(!b.t('#dsLocal'), 'no list');
     b.w().asked.length = 0; check((await send(b)).endsWith(one.slice(one.indexOf('/d/'))) && !b.w().asked.length, 'sent on as it came'); b.q('[data-dsv="dist"]').click(); await until(() => b.q('#dsOut .ds-bands'), 'by distance'); const other = await send(b); check(SIX.test(other) && other !== one, 'sorted another way it is another link');
     b.q('#dsClear').click(); check(!b.t('#dsShare') && !b.t('#dsOut'), 'nothing left');
 
