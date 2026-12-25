@@ -2,6 +2,29 @@
  "v": 1,
  "patches": [
   {
+   "v": "5.13.0",
+   "date": "2026-12-25",
+   "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.13.0",
+   "title": {
+    "ko": "LP 환산기, 품목·상대·핏에서 바로 이어지는 탭",
+    "en": "LP calculator, and items, pilots and fits lead on",
+    "ru": "Калькулятор LP и переходы от предметов, пилотов и фитов",
+    "ja": "LP換算機、品目・相手・フィットから次の画面へ",
+    "de": "LP-Rechner; Gegenstände, Piloten, Fits führen weiter",
+    "es": "Calculadora de PL y enlaces entre objetos, pilotos y fits",
+    "fr": "Calculateur de PL, et liens entre objets, pilotes et fits"
+   },
+   "text": {
+    "ko": "· 도구 탭에 LP 환산기가 생겼습니다. NPC 콥 LP 상점에서 무엇으로 바꿔야 1 LP당 ISK가 가장 많이 남는지 지금 시세로 보여 줍니다.\n· 마켓 품목 화면에서 재처리, 압축 광석, PI, LP 상점, 운송 보고서로 바로 넘어갑니다.\n· 전투 로그의 파일럿 이름을 누르면 분석이 열리고, 분석의 추정 핏은 시세와 퍽치기 위험도를 바로 볼 수 있습니다.\n· 도구 탭에 있던 점프·게이트 경로는 지도 탭에서 쓰면 됩니다.",
+    "en": "· The Tools tab has an LP calculator: which offer of a corporation's loyalty store leaves the most ISK per LP at today's prices.\n· An item in the market leads straight to reprocessing, compressed ore, PI, its LP stores and the hauling report.\n· Press a pilot in the combat log to analyse them. Estimated fits show their price and gank risk.\n· Jump and gate routes are no longer listed under Tools; they are in the Map tab.",
+    "ru": "· Во вкладке «Инструменты» появился калькулятор LP: какой обмен в магазине LP корпорации даёт больше всего ISK за LP по текущим ценам.\n· Из предмета на рынке можно сразу перейти к переработке, сжатой руде, ПИ, магазинам LP и отчёту о перевозке.\n· Нажмите на пилота в боевом логе, чтобы открыть его анализ. Для предполагаемых фитов видны цена и риск ганка.\n· Маршруты по гейтам и прыжкам убраны из инструментов, они есть на вкладке «Карта».",
+    "ja": "· ツールタブにLP換算機ができました。NPCコーポのLPストアで何に交換すると1 LPあたりのISKが一番多く残るかを今の価格で表示します。\n· マーケットの品目画面から、再処理、圧縮鉱石、PI、LPストア、輸送レポートへ直接移れます。\n· 戦闘ログのパイロット名を押すと分析が開きます。分析の推定フィットは価格とガンク危険度を見られます。\n· ツールタブにあったジャンプ・ゲートルートは、マップタブで使えます。",
+    "de": "· Im Tab Werkzeuge gibt es einen LP-Rechner: welches Angebot im LP-Shop einer Corporation zu heutigen Preisen pro LP am meisten ISK bringt.\n· Ein Gegenstand im Markt führt direkt zu Aufbereitung, komprimiertem Erz, PI, seinen LP-Shops und dem Transportbericht.\n· Ein Klick auf einen Piloten im Kampflog öffnet die Analyse. Geschätzte Fits zeigen Preis und Gank-Risiko.\n· Sprung- und Gate-Route stehen nicht mehr unter Werkzeuge, sondern im Tab Karte.",
+    "es": "· La pestaña Herramientas tiene una calculadora de PL: qué oferta de la tienda de PL de una corporación deja más ISK por PL a precios de hoy.\n· Un objeto del mercado lleva directamente al reprocesado, al mineral comprimido, a PI, a sus tiendas de PL y al informe de transporte.\n· Pulsa un piloto en el registro de combate para analizarlo. Los fits estimados muestran su precio y el riesgo de gankeo.\n· Las rutas de salto y por puertas ya no están en Herramientas, sino en la pestaña Mapa.",
+    "fr": "· L’onglet Outils a un calculateur de PL : quelle offre du magasin de PL d’une corporation laisse le plus d’ISK par PL aux prix du jour.\n· Un objet du marché mène directement au retraitement, au minerai compressé, à la PI, à ses magasins de PL et au rapport de transport.\n· Appuyez sur un pilote dans le journal de combat pour l’analyser. Les fits estimés affichent leur prix et le risque de gank.\n· Les itinéraires de saut et par portails ne sont plus dans Outils, mais dans l’onglet Carte."
+   }
+  },
+  {
    "v": "5.12.2",
    "date": "2026-12-25",
    "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.12.2",

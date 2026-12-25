@@ -144,6 +144,10 @@ module.exports = {
     hash: '#utab-ore', keep: () => ({ oreNeed: [[34, 5000000], [35, 1200000], [36, 400000], [37, 90000], [38, 20000], [39, 6000], [40, 2500]] }),
     async run(page) { await map(page, 3000); await page.click('#orRun'); await nap(page, 6000); await to(page, '#orMins', 10); }
   },
+  lp: {
+    hash: '#utab-lp', keep: () => ({ lpCfg: { co: 1000130, have: { 1000130: 250000 } } }),
+    async run(page) { await map(page, 3000); await page.waitForSelector('.lps-t tbody tr'); await nap(page, 9000); }
+  },
   trip: {
     hash: '#utab-haul', keep: () => ({ haulTrip: { a: JITA, b: AMARR, ship: 'dst', fit: BUSTARD, sell: 'sell' } }),
     async run(page) {

@@ -7,11 +7,12 @@
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.12.2 · Enlaces cortos de análisis y nombres completos en precios](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.12.2)**
+**[5.13.0 · Calculadora de PL y enlaces entre objetos, pilotos y fits](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.13.0)**
 
-- Los análisis de pilotos, corporaciones y alianzas tienen el botón «Copiar enlace corto». Quien abre el enlace ve el resumen de la primera página sin iniciar sesión. Funciona durante un año.
-- Los precios clave del resumen del mercado ya no cortan los nombres de los objetos a una sola letra.
-- Los análisis son más rápidos: de más de 30 segundos por lo general a entre 20 y 30.
+- La pestaña Herramientas tiene una calculadora de PL: qué oferta de la tienda de PL de una corporación deja más ISK por PL a precios de hoy.
+- Un objeto del mercado lleva directamente al reprocesado, al mineral comprimido, a PI, a sus tiendas de PL y al informe de transporte.
+- Pulsa un piloto en el registro de combate para analizarlo. Los fits estimados muestran su precio y el riesgo de gankeo.
+- Las rutas de salto y por puertas ya no están en Herramientas, sino en la pestaña Mapa.
 <!-- release:end -->
 
 Mapa y planificador de rutas gratuito para EVE Online, en el navegador o como app de escritorio. Al trazar una ruta ves los gatecamps y gangs en roaming que hay en ella. Los saltos de capitales paran donde puedes atracar, Thera y Turnur ofrecen el camino corto cuando lo hay, y antes de transportar comparas los cinco hubs comerciales lado a lado.

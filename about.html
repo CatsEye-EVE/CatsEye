@@ -78,7 +78,7 @@
   .feats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
   .fgroups { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 26px 14px; }
   .fgroup { grid-column: 1 / -1; }
-  .fgroup.f-wh .feats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .fgroup.f-wh .feats { grid-template-columns: repeat(2, minmax(0, 1fr)); } .fgroup.f-market .feats { grid-template-columns: repeat(5, minmax(0, 1fr)); }
   /* a colour for each group, on its heading and along its cards */
   .fgroup { --g: var(--data); } .fgroup.f-intel { --g: var(--bad); } .fgroup.f-market { --g: var(--amber); } .fgroup.f-ind { --g: var(--make); } .fgroup.f-wh { --g: var(--thera); }
   .fgroup h3 { margin: 0 0 12px; padding: 8px 14px; font-size: 20px; line-height: 1.3; color: color-mix(in srgb, var(--g) 72%, var(--ink)); border-left: 4px solid var(--g); background: color-mix(in srgb, var(--g) 12%, var(--bg)); }
@@ -93,7 +93,7 @@
   .pic:has([data-shot="agents"]), .pic:has([data-shot="intel"]) { --at: 100% 20%; } .pic:has([data-shot="act"]) { --z: 1.7; --at: 64% 14%; }
   .pic:has([data-shot="dscan"]) { --at: 60% 20%; } .pic:has([data-shot="opi"]) { --at: 55% 60%; } .pic:has([data-shot="combat"]) { --z: 1.6; --at: 74% 75%; }
   .pic:has([data-shot="pi"]), .pic:has([data-shot="re"]) { --at: 70% 94%; } .pic:has([data-shot="trip"]) { --at: 100% 0; } .pic:has([data-shot="gank"]) { --z: 1.8; --at: 100% 20%; }
-  .pic:has([data-shot="chain"]) { --at: 90% 40%; } .pic:has([data-shot="assetlist"]) { --at: 70% 90%; }
+  .pic:has([data-shot="chain"]) { --at: 90% 40%; } .pic:has([data-shot="assetlist"]) { --at: 70% 90%; } .pic:has([data-shot="lp"]) { --at: 45% 60%; }
   .feat span { display: block; padding: 10px 12px 12px; }
   .feat b { display: block; font-weight: 600; font-size: 15px; line-height: 1.35; overflow-wrap: anywhere; hyphens: auto; }
   .feat small { display: block; margin-top: 4px; font-size: 13px; line-height: 1.5; color: var(--muted); }
@@ -114,7 +114,7 @@
   @media (max-width: 900px) {
     .hero { grid-template-columns: minmax(0, 1fr); padding: 32px 0; gap: 24px; }
     .hero h1 { font-size: 30px; }
-    .feats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .feats, .fgroup.f-market .feats { grid-template-columns: repeat(2, minmax(0, 1fr)); } .f-market .feat:first-child { grid-column: 1 / -1; }
     .fgroups { grid-template-columns: minmax(0, 1fr); }
     .two, .three { grid-template-columns: minmax(0, 1fr); }
     .f-names { columns: 1; }
@@ -183,6 +183,7 @@
     <a class="feat" href="guide.html#haul" data-guide="haul"><i class="pic"><img data-shot="haul" alt="" loading="lazy"></i><span><b data-f="haul">Profit per jump</b><small data-d="haul">What a trip between two hubs earns, per jump, for your ship.</small></span></a>
     <a class="feat" href="guide.html#ap" data-guide="ap"><i class="pic"><img data-shot="ap" alt="" loading="lazy"></i><span><b data-f="ap">Item appraisal</b><small data-d="ap">Paste a list and see what it is worth in all five hubs.</small></span></a>
     <a class="feat" href="guide.html#assets" data-guide="assets"><i class="pic"><img data-shot="assetlist" alt="" loading="lazy"></i><span><b data-f="assets">Your assets and wallet</b><small data-d="assets">Net worth, where everything is, orders and transactions of all your characters.</small></span></a>
+    <a class="feat" href="./#utab-lp"><i class="pic"><img data-shot="lp" alt="" loading="lazy"></i><span><b data-f="lp">LP calculator</b><small data-d="lp">Which offer of a loyalty store leaves the most ISK per LP at today's prices.</small></span></a>
   </div></section>
   <section class="fgroup f-ind" aria-labelledby="fg3"><h3 id="fg3" data-g="3">Industry and hauling</h3><div class="feats">
     <a class="feat" href="./#utab-pi"><i class="pic"><img data-shot="pi" alt="" loading="lazy"></i><span><b data-f="pi">PI profit</b><small data-d="pi">What each product earns a day, or only what the planets of your systems can make.</small></span></a>

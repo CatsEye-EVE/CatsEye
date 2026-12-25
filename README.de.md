@@ -7,11 +7,12 @@
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.12.2 · Kurze Links für Analysen, ganze Namen bei den Leitpreisen](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.12.2)**
+**[5.13.0 · LP-Rechner; Gegenstände, Piloten, Fits führen weiter](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.13.0)**
 
-- Analysen von Piloten, Corporations und Allianzen haben jetzt den Knopf „Kurzen Link kopieren“. Wer den Link öffnet, sieht die Kurzfassung der ersten Seite ohne Anmeldung. Er gilt ein Jahr.
-- Die Leitpreise in der Marktübersicht kürzen Itemnamen nicht mehr auf einen Buchstaben.
-- Analysen sind schneller: statt meist über 30 Sekunden dauern sie 20 bis 30.
+- Im Tab Werkzeuge gibt es einen LP-Rechner: welches Angebot im LP-Shop einer Corporation zu heutigen Preisen pro LP am meisten ISK bringt.
+- Ein Gegenstand im Markt führt direkt zu Aufbereitung, komprimiertem Erz, PI, seinen LP-Shops und dem Transportbericht.
+- Ein Klick auf einen Piloten im Kampflog öffnet die Analyse. Geschätzte Fits zeigen Preis und Gank-Risiko.
+- Sprung- und Gate-Route stehen nicht mehr unter Werkzeuge, sondern im Tab Karte.
 <!-- release:end -->
 
 Kostenlose Karte und Routenplaner für EVE Online, im Browser oder als Desktop-App. Eine Route zeigt gleich die Gatecamps und Roaming-Gangs auf ihr. Sprungwege für Capitals halten dort, wo man andocken kann, Thera und Turnur bieten den kürzeren Weg, wenn es einen gibt, und vor dem Transport stehen die fünf Handelshubs nebeneinander.
