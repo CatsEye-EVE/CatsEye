@@ -2,6 +2,29 @@
  "v": 1,
  "patches": [
   {
+   "v": "5.15.0",
+   "date": "2026-12-25",
+   "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.15.0",
+   "title": {
+    "ko": "LP 랭킹과 디스캔·로컬 결과 짧은 링크",
+    "en": "LP ranking, and short links for D-scan and local results",
+    "ru": "Рейтинг LP и короткие ссылки на результаты д-скана и локала",
+    "ja": "LPランキングと、Dスキャン・ローカル結果の短いリンク",
+    "de": "LP-Rangliste und kurze Links für D-Scan- und Lokal-Ergebnisse",
+    "es": "Clasificación de PL y enlaces cortos para resultados de D-scan y local",
+    "fr": "Classement des PL et liens courts pour les résultats de D-scan et de local"
+   },
+   "text": {
+    "ko": "· 디스캔·로컬 인텔 결과 위의 '짧은 링크로 공유'를 누르면 지금 보는 결과가 짧은 링크로 복사됩니다. 받은 사람은 로그인 없이 같은 결과를 봅니다. 링크는 1년 동안 열리고, 함선에 붙인 이름은 담기지 않습니다.\n· LP 환산기에 'LP 랭킹'이 생겼습니다. 어느 콥 미션의 LP가 가장 돈이 되는지 에이전트 레벨과 보안 등급별로 비교합니다.\n· LP 계산은 꾸준히 팔리는 품목만 추천하고, 최근 거래가보다 터무니없이 비싼 주문은 시세로 쓰지 않습니다.\n· 퍽치기 위험도 계산기와 운송 보고서를 도구 > 계산기로 모았습니다. 운송 보고서의 새 이름은 운송 계산기입니다.",
+    "en": "· Press Share as a short link above a D-scan or local result to copy a short link to what you see. Whoever opens it sees the same result without a login. Links work for a year and leave out the names given to ships.\n· The LP calculator has an LP ranking: whose missions pay best in LP, by agent level and security.\n· LP advice now covers only items that sell steadily, and sell orders far above recent trades no longer count as the price.\n· The gank risk calculator and the hauling report are now under Tools > Calculators. The report is called Hauling calculator.",
+    "ru": "· Нажмите «Короткая ссылка на результат» над результатом д-скана или локала, чтобы скопировать короткую ссылку на то, что вы видите. Получатель увидит тот же результат без входа. Ссылка работает год, названия, данные кораблям, в неё не входят.\n· В калькуляторе LP появился рейтинг LP: чьи миссии выгоднее по LP, с выбором уровня агента и безопасности.\n· Калькулятор LP советует только то, что стабильно продаётся, а ордера намного дороже недавних сделок больше не считаются ценой.\n· Калькулятор риска ганка и отчёт о перевозке теперь в разделе «Инструменты > Калькуляторы». Отчёт называется «Калькулятор перевозки».",
+    "ja": "· Dスキャンやローカルの結果の上にある「短いリンクで共有」を押すと、表示中の結果への短いリンクをコピーします。受け取った人はログインなしで同じ結果を見られます。リンクは1年間有効で、艦船に付けた名前は含みません。\n· LP換算機に「LPランキング」が加わりました。どのコーポのミッションのLPがいちばん得かを、エージェントのレベルとセキュリティ別に比べます。\n· LPの計算は安定して売れる品目だけを勧め、最近の取引より極端に高い注文は価格として使いません。\n· ガンク危険度計算機と輸送レポートを、ツール > 計算機にまとめました。輸送レポートの新しい名前は輸送計算機です。",
+    "de": "· „Als kurzen Link teilen“ über einem D-Scan- oder Lokal-Ergebnis kopiert einen kurzen Link auf das, was du siehst. Wer ihn öffnet, sieht dasselbe Ergebnis ohne Anmeldung. Der Link gilt ein Jahr und enthält keine Eigennamen von Schiffen.\n· Der LP-Rechner hat eine LP-Rangliste: wessen Missionen in LP am meisten einbringen, nach Agentenstufe und Sicherheit.\n· Der LP-Rechner empfiehlt nur noch, was sich regelmäßig verkauft. Verkaufsangebote weit über den letzten Handelspreisen zählen nicht mehr als Preis.\n· Gank-Risikorechner und Transportbericht stehen jetzt unter Werkzeuge > Rechner. Der Bericht heißt nun Transportrechner.",
+    "es": "· Pulsa «Compartir con enlace corto» sobre un resultado de D-scan o local y se copia un enlace corto a lo que ves. Quien lo abra verá el mismo resultado sin iniciar sesión. El enlace dura un año y no incluye los nombres puestos a las naves.\n· La calculadora de PL tiene una clasificación de PL: las misiones de qué corporación rinden más en PL, por nivel de agente y seguridad.\n· La calculadora de PL solo recomienda lo que se vende con regularidad, y las órdenes muy por encima de las ventas recientes ya no cuentan como precio.\n· La calculadora de riesgo de gankeo y el informe de transporte están ahora en Herramientas > Calculadoras. El informe se llama Calculadora de transporte.",
+    "fr": "· « Partager par lien court », au-dessus d’un résultat de D-scan ou de local, copie un lien court vers ce que vous voyez. Qui l’ouvre voit le même résultat sans connexion. Le lien reste valable un an et ne contient pas les noms donnés aux vaisseaux.\n· Le calculateur de PL a un classement des PL : les missions de quelle corporation rapportent le plus en PL, selon le niveau d’agent et la sécurité.\n· Le calculateur de PL ne conseille plus que ce qui se vend régulièrement, et les ordres bien au-dessus des ventes récentes ne comptent plus comme prix.\n· Le calculateur de risque de gank et le rapport de transport sont désormais dans Outils > Calculateurs. Le rapport s’appelle Calculateur de transport."
+   }
+  },
+  {
    "v": "5.14.1",
    "date": "2026-12-25",
    "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.14.1",

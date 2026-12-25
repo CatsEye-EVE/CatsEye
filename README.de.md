@@ -7,12 +7,12 @@
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.14.1 · Der LP-Rechner lädt deine LP](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.14.1)**
+**[5.15.0 · LP-Rangliste und kurze Links für D-Scan- und Lokal-Ergebnisse](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.15.0)**
 
-- „Meine LP laden“ im LP-Rechner trägt deine LP bei jeder Corporation ein. Dafür ist noch ein EVE-Login nötig, auch wenn du schon angemeldet bist.
-- Shops, für die du LP hast, stehen mit der Menge oben in der Liste. Bei mehreren Charakteren kannst du wählen.
-- Deine LP werden nicht gespeichert. Eintippen geht weiterhin.
-- Das Login-Fenster zeigt nicht mehr „Kein Lesezugriff erlaubt“ bei einem Charakter, der nur Assets oder Skills erlaubt hat.
+- „Als kurzen Link teilen“ über einem D-Scan- oder Lokal-Ergebnis kopiert einen kurzen Link auf das, was du siehst. Wer ihn öffnet, sieht dasselbe Ergebnis ohne Anmeldung. Der Link gilt ein Jahr und enthält keine Eigennamen von Schiffen.
+- Der LP-Rechner hat eine LP-Rangliste: wessen Missionen in LP am meisten einbringen, nach Agentenstufe und Sicherheit.
+- Der LP-Rechner empfiehlt nur noch, was sich regelmäßig verkauft. Verkaufsangebote weit über den letzten Handelspreisen zählen nicht mehr als Preis.
+- Gank-Risikorechner und Transportbericht stehen jetzt unter Werkzeuge > Rechner. Der Bericht heißt nun Transportrechner.
 <!-- release:end -->
 
 Kostenlose Karte und Routenplaner für EVE Online, im Browser oder als Desktop-App. Eine Route zeigt gleich die Gatecamps und Roaming-Gangs auf ihr. Sprungwege für Capitals halten dort, wo man andocken kann, Thera und Turnur bieten den kürzeren Weg, wenn es einen gibt, und vor dem Transport stehen die fünf Handelshubs nebeneinander.

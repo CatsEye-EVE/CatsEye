@@ -7,12 +7,12 @@
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.14.1 · Le calculateur de PL charge vos PL](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.14.1)**
+**[5.15.0 · Classement des PL et liens courts pour les résultats de D-scan et de local](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.15.0)**
 
-- « Charger mes PL » dans le calculateur de PL remplit vos PL pour chaque corporation. Il faut se connecter à EVE une fois de plus, même si vous l’êtes déjà.
-- Les magasins où vous avez des PL viennent en tête de liste, avec le montant. Avec plusieurs personnages, vous pouvez choisir.
-- Vos PL ne sont pas enregistrés. Vous pouvez toujours les saisir.
-- La fenêtre de connexion n’affiche plus « Aucune lecture autorisée » pour un personnage qui n’a permis que ses biens ou ses compétences.
+- « Partager par lien court », au-dessus d’un résultat de D-scan ou de local, copie un lien court vers ce que vous voyez. Qui l’ouvre voit le même résultat sans connexion. Le lien reste valable un an et ne contient pas les noms donnés aux vaisseaux.
+- Le calculateur de PL a un classement des PL : les missions de quelle corporation rapportent le plus en PL, selon le niveau d’agent et la sécurité.
+- Le calculateur de PL ne conseille plus que ce qui se vend régulièrement, et les ordres bien au-dessus des ventes récentes ne comptent plus comme prix.
+- Le calculateur de risque de gank et le rapport de transport sont désormais dans Outils > Calculateurs. Le rapport s’appelle Calculateur de transport.
 <!-- release:end -->
 
 Carte et planificateur d’itinéraires gratuits pour EVE Online, dans le navigateur ou en app de bureau. Un itinéraire montre tout de suite les gatecamps et les gangs en roaming sur son chemin. Les sauts de capitaux s’arrêtent là où l’on peut docker, Thera et Turnur proposent le chemin court quand il existe, et les cinq hubs commerciaux se comparent côte à côte avant un transport.

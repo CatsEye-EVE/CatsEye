@@ -7,12 +7,12 @@
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.14.1 · La calculadora de PL carga los PL que tienes](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.14.1)**
+**[5.15.0 · Clasificación de PL y enlaces cortos para resultados de D-scan y local](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.15.0)**
 
-- Pulsa «Cargar mis PL» en la calculadora de PL y rellena los PL que tienes con cada corporación. Hace falta iniciar sesión en EVE una vez más, aunque ya la tengas abierta.
-- Las tiendas en las que tienes PL salen primero en la lista, con la cantidad. Si tienes varios personajes, puedes elegir.
-- Tus PL no se guardan. También puedes seguir escribiéndolos.
-- La ventana de inicio de sesión ya no dice «Sin lecturas permitidas» para un personaje que solo permitió activos o habilidades.
+- Pulsa «Compartir con enlace corto» sobre un resultado de D-scan o local y se copia un enlace corto a lo que ves. Quien lo abra verá el mismo resultado sin iniciar sesión. El enlace dura un año y no incluye los nombres puestos a las naves.
+- La calculadora de PL tiene una clasificación de PL: las misiones de qué corporación rinden más en PL, por nivel de agente y seguridad.
+- La calculadora de PL solo recomienda lo que se vende con regularidad, y las órdenes muy por encima de las ventas recientes ya no cuentan como precio.
+- La calculadora de riesgo de gankeo y el informe de transporte están ahora en Herramientas > Calculadoras. El informe se llama Calculadora de transporte.
 <!-- release:end -->
 
 Mapa y planificador de rutas gratuito para EVE Online, en el navegador o como app de escritorio. Al trazar una ruta ves los gatecamps y gangs en roaming que hay en ella. Los saltos de capitales paran donde puedes atracar, Thera y Turnur ofrecen el camino corto cuando lo hay, y antes de transportar comparas los cinco hubs comerciales lado a lado.

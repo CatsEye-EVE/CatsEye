@@ -2038,9 +2038,9 @@ Owner, 16:18 Korean time, with a picture of the owner window: "이거 왜 마지
 - Two older browser tests failed now and then on a busy machine, with 5.14.0 too: `four-tabs-browser` measured the ? menu while it still faded out, `banner-secs-browser` waited for a file by the virtual clock. Both corrected; the app is as it was.
 - Live since 2026-12-25 13:14 UTC: web and 14 files of the release; every run on main succeeded. Opened on the live site in Chromium with a made-up login (ko 1280, en 390 px): the scope is asked for, the login returns to the LP page, points, stores and prices are there. A real login is still to be tried by the owner.
 
-### 2026-12-25 — Claude — LP ranking, trusted prices, calculators together in Tools
+### 2026-12-25 — Claude — LP ranking, trusted prices, calculators together in Tools (5.15.0)
 - Owner: "LP계산기 저거 LP 어떤거 미션도는게 수익이 좋은지 판단ㄴ할수있게 LP랭킹을 만들어주면ㄴ어떨까", "퍽치기 위험도 계산기도 LP계산기 밑에 계산기 탭으로 보내줘", "운송보고서도 운송계산기 라는 이름으로 마찬가지로 도구로 가자", and "LP스토어는 신뢰도가 핵심이야 물량이 없는거나 바이/셀 오더 가격이 막 터무니없이 이상한걸 지표로삼으면안돼".
-- **Not released**: no version step and no patch note yet. It goes out with the next release, which needs both.
+- Released as 5.15.0 with the short links below. The owner was offered 5.15.0, or 5.14.2 for a small step, and answered with the wish for short links and "같이 배포해야할듯해" (2026-12-25), outside the weekly rhythm.
 - **LP ranking** (`app/lprank.js`, loaded with its first visit; second view of the LP page, `lpCfg.view`, `lpCfg.rank`): the same amount of LP is spent at every store on what leaves the most. Filters: LP, agent level, division, security, hub, side, blueprints. Rows with the same result are one row.
 - **What counts as proof** (rules at the top of `app/lprank.js`, `TRUST` in `app/lpstore.js`), for the ranking and for the store page's advice alike:
   - sold on 20 of the last 28 days and 3 times a day; a price counts at no more than the median of those days' averages, on both sides. Measured on 2026-12-25 in Jita: sell quotes of items with 3 to 10 trades a day stand up to 68 times above it;
@@ -2057,7 +2057,7 @@ Owner, 16:18 Korean time, with a picture of the owner window: "이거 왜 마지
 - Pictures in the guides, on About and in the READMEs still show the old menus: `tools/shots/take.js`.
 - Candidates given to the owner, nothing built: manufacturing profit (`#prod` is reserved in Industry), hub-wide station trading margins, mining ISK per hour, skill injector profit.
 
-### 2026-12-25 — Claude — D-scan and local results as a short link
+### 2026-12-25 — Claude — D-scan and local results as a short link (5.15.0)
 - Owner, with a picture of the D-Scan & Local Intel page: "디스캔인텔 로컬인텔 이거 이대로 보여주고싶은데 공유기능이 없어 그대로 짧은링크로 공유할수있게 해서 같이 배포해야할듯해". It goes out together with the LP ranking above.
 - The old **Copy link** button stood under the text box and made a long link; the owner had not seen it. Now **Share as a short link** (`share.go`) stands above the result, on the page and on `/d/`: one link like `catseye-eve.github.io/d/#Ab3xYz` for what is on the screen: scan, local list or both, sorted the way it was.
 - `app/util.js`: `linkData` (what goes in) and `linkRead` (what comes out; older links still open). Names given to ships never leave the device; only "a ship of this type carries the name of pilot 3 of the list" goes along, so that the guess who flies what is the same. Scan and list of one link belong together however old they are (`kept.link`).
