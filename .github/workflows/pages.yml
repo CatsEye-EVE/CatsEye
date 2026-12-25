@@ -307,8 +307,8 @@ jobs:
                   p = p.replace(a, b, 1)
               (site / f'guide-{l}.html').write_text(csp(tagged(p)), encoding='utf-8')
           # about page: same tags as the map, its own share card
-          adesc = ('Cat\'s Eye, the free EVE Online map: routes with live gate camps, capital jump routes, live kills, '
-                   'the Jita market and profit per jump, on the web or as a desktop app. Kits for streamers and banner ads.')
+          adesc = ('Cat\'s Eye, the free EVE Online map and toolbox: routes with live gate camps, capital jumps, five trade hubs, '
+                   'PI profit, compressed ore, d-scan and pilot analysis. Web, desktop and phone. Kits for streamers and banner ads.')
           atags = ('<meta property="og:title" content="Cat\'s Eye: See New Eden Differently">\n'
                    f'<meta name="description" content="{adesc}">\n'
                    f'<meta property="og:description" content="{adesc}">\n'

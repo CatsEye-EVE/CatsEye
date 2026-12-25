@@ -1948,3 +1948,17 @@ Owner, 16:18 Korean time, with a picture of the owner window: "이거 왜 마지
 - The guides and READMEs name the new places; `help.guide` in Korean is now 사용 가이드, as in the menu.
 - Tests: whole suite, browser tests with Chromium 158. Looked at in Korean at 1440 and 390 px, the other languages for width and missing texts. Not tried: the installed app, Safari, a real phone.
 - `claude/accent-colors` (another session) works on the colours of the tabs and the menu; this branch sets none.
+
+### 2026-12-25 — Claude — About page, READMEs and every guide picture brought up to 5.12.1
+- Branch `claude/keen-newton-vqoahc` on `main` (5.12.1). No version bump: only About, the guides, READMEs, pictures, tests and tools (`tools/check-release.js` leaves these out). On main it goes to the site with the next Pages run.
+- Owner: "우리 캣츠아이 공홈 소개글 너무구버전이라 한번 언어별로 업뎃 쫙 해야할듯 / 사진포함해서 한번에 올릴수있게 도와줘".
+- About (`about.html`, `app/about.js`), seven languages: new introduction along the four tabs, a line under each of the 22 features (`d`, in the order of `FEAT`), Industry and hauling as a fifth group (PI, reprocessing, hauling report, gank risk), boxes for the phone, for logging in and privacy, and for ISK donors. PI and reprocessing have no guide section yet, so their cards open the tool itself.
+- `about.html` holds the English lines as well, for search engines and pages without scripts; `tests/about.test.js` now compares them with `T.en`.
+- Cards show an enlarged part of the picture: `--z` and `--at` in the styles of `about.html`. A picture whose layout changes may need another `--at`.
+- Pictures: `tools/shots/` takes all of them again, `node tools/shots/take.js` (33 pictures in seven languages, about 10 minutes with `--jobs 8`; `--only market,pi --langs ko,en` for a few). It opens the app from this folder with the live kill feed and prices; pilots, characters, assets and game logs are invented (`people.js`). Names of alliances and corporations on the map are real, as before.
+- Guides, About, the READMEs and the pages under `tools/` now show pictures in the reader's language (they were Korean or English for everybody).
+- "Every 3 hours" for the killmail numbers became "about every hour" (the Pages schedule) in the guides, About and READMEs. Three texts in `app/i18n.js` still say 3 hours; they need an app version, so they are left for the next release.
+- `claude/accent-colors` changes the colours of the tabs. When it is released, run the picture script again.
+- Not redone: `assets/demo-jump*.webp`, `demo-market*.webp`, `replay-*.webp` and `assets/screenshot.jpg` (no page uses them), and the brand pictures.
+- Seen on the way, not changed: in Market overview at 1280 px the names under Key prices are cut to one letter.
+- Tests: whole suite, 1,262 passed and 2 skipped. About looked at in Chromium at 1280 and 390 px, all seven languages between them, in the three themes. Not tried: Safari, a real phone, the Pages build itself.

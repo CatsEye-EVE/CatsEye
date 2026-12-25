@@ -211,7 +211,7 @@ function feature(base,l,t,g) {
  if(sections.some(s=>!s)) throw Error('Missing guide section '+slug+' '+l);
  const s=sections[0], raw=s.steps||s.list||[], selected=indices.map(n=>raw[n]).filter(Boolean);
  if(selected.length!==indices.length) throw Error('Missing guide detail '+slug+' '+l);
- const shot=key?'assets/guide/'+key+'-'+(l==='ko'?'ko':'en')+'.webp':'';
+ const shot=key?'assets/guide/'+key+'-'+l+'.webp':'';
  let body='<div'+(shot?' class="hero"':'')+'><div><p>'+esc(lead)+'</p>'+ctas(base,l,ids[0],t[6])+'</div>'+(shot?'<img src="'+esc(base+shot)+'" alt="'+esc(h)+'" decoding="async">':'')+'</div>';
  if(selected.length) body+='<h2>'+esc(u[3])+'</h2><'+(s.steps?'ol':'ul')+'>'+selected.map(x=>'<li>'+x+'</li>').join('')+'</'+(s.steps?'ol':'ul')+'>';
  if(slug==='thera-turnur') {

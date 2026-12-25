@@ -20,7 +20,7 @@ Cat's Eye は EVE Online の無料マップ兼ルートプランナーです。�
 | Web版 | デスクトップアプリ |
 |---|---|
 | **[マップを開く](https://catseye-eve.github.io/CatsEye/)** | **[最新版をダウンロード](../../releases/latest)** |
-| インストール不要。キルメールの集計は3時間ごとに作り直します。 | Windows 10/11、macOS 13以降、Linux x64。90日分のキルメールを PC で読み込み、オフラインでも開けます。 |
+| インストール不要。キルメールの集計は約1時間ごとに更新されます。 | Windows 10/11、macOS 13以降、Linux x64。90日分のキルメールを PC で読み込み、オフラインでも開けます。 |
 
 ウェブ版の初回は紹介ページが開きます。地図を開いて始めましょう。 デスクトップ版は初回の同期後、日ごとのキルメール集計を再利用し、抜けている日を再取得します。
 
@@ -47,8 +47,14 @@ Cat's Eye は EVE Online の無料マップ兼ルートプランナーです。�
 
 ### 相場と資産
 
-- **[相場と運送](https://catseye-eve.github.io/CatsEye/guide-ja.html#market)**: 5つのハブの相場を並べて比較。板、手数料を引いたマージン、ジャンプあたり利益も計算します。
+- **[相場と運送](https://catseye-eve.github.io/CatsEye/guide-ja.html#market)**: 5つのハブの相場を並べて比較。板、手数料を引いたマージン、ジャンプあたり利益も計算します。 [アイテム査定](https://catseye-eve.github.io/CatsEye/guide-ja.html#ap)は貼り付けたリストをハブごとの価格で査定します。
 - **[自分の資産](https://catseye-eve.github.io/CatsEye/guide-ja.html#assets)**: ログインすると、総資産、資産一覧、注文、取引履歴をまとめて見られます。取引・手数料・総資産の記録はこの端末に最大3年残ります。
+
+### 産業と輸送
+
+- **[PI収益計算](https://catseye-eve.github.io/CatsEye/#utab-pi)**: 品目ごとの1日の収益を材料まで開いて計算します。星系を入れると、そこの惑星で作れるものだけを表示します。
+- **[再処理](https://catseye-eve.github.io/CatsEye/#utab-re)と[圧縮鉱石で購入](https://catseye-eve.github.io/CatsEye/#utab-ore)**: そのまま売るか再処理するかを品目ごとに比べ、必要な鉱物を一番安い圧縮鉱石で揃えます。素材の相場も同じタブにあります。
+- **[輸送レポート](https://catseye-eve.github.io/CatsEye/guide-ja.html#trip)**: フィットと積荷から、3つのルートの危険度、往復回数、ジャンプあたり利益を比べます。[ガンク危険度計算機](https://catseye-eve.github.io/CatsEye/#utab-gank)は自分の艦が狙われるかを「利益動機は最小」から「おいしい獲物」まで判定します。
 
 ### ワームホール
 
@@ -57,16 +63,18 @@ Cat's Eye は EVE Online の無料マップ兼ルートプランナーです。�
 
 ### ツールと設定
 
-- **[産業とツール](https://catseye-eve.github.io/CatsEye/guide-ja.html#start)**: 産業タブにPI収益計算、再処理、圧縮鉱石での購入、[輸送レポート](https://catseye-eve.github.io/CatsEye/guide-ja.html#trip)、ガンク危険度計算機、素材の相場、ツールタブに情報収集、よくある質問、プライバシーがあります。[アイテム査定](https://catseye-eve.github.io/CatsEye/guide-ja.html#ap)は相場タブ、ワームホール表はマップタブにあります。ガンク計算機は「利益動機は最小」から「おいしい獲物」まで判定します。
+- **[ツール](https://catseye-eve.github.io/CatsEye/guide-ja.html#start)**: ツールタブに情報収集、ジャンプ・ゲートルート、ガイド、よくある質問、プライバシー、ライセンスがまとまっています。
 - **[自分に合わせて設定](https://catseye-eve.github.io/CatsEye/guide-ja.html#save)**: 輸送、PvP、キャピタル、ワームホール、産業、取引向けのマップ構成をまとめて選べます。複数クライアントの起動中はマップを30または15 FPSに制限できます。通知は種類ごとに端末と[Discord](https://catseye-eve.github.io/CatsEye/guide-ja.html#discord)のどちらで受けるかを選びます。
 
-<p><img src="assets/guide/route-en.webp" width="260" alt="反乱ローセクを避けたジタからアマメイクへのルート"> <img src="assets/guide/kills-en.webp" width="260" alt="システムでキルが起きる時間帯"> <img src="assets/guide/market-en.webp" width="260" alt="5つのハブの相場比較"></p>
+<p><img src="assets/guide/route-ja.webp" width="260" alt="反乱ローセクを避けたジタからアマメイクへのルート"> <img src="assets/guide/kills-ja.webp" width="260" alt="システムでキルが起きる時間帯"> <img src="assets/guide/market-ja.webp" width="260" alt="5つのハブの相場比較"></p>
 
-<p><img src="assets/guide/opi-en.webp" width="260" alt="架空のパイロットの分析"> <img src="assets/guide/jump-en.webp" width="260" alt="ジャンプパネルに出発と到着を入れたジャンプルート"> <img src="assets/guide/home-en.webp" width="260" alt="やりたいことごとに並ぶツール"></p>
+<p><img src="assets/guide/opi-ja.webp" width="260" alt="架空のパイロットの分析"> <img src="assets/guide/jump-ja.webp" width="260" alt="ジャンプパネルに出発と到着を入れたジャンプルート"> <img src="assets/guide/home-ja.webp" width="260" alt="やりたいことごとに並ぶツール"></p>
 
-<p><img src="assets/guide/whsites-en.webp" width="400" alt="ワームホール参考表のスリーパーサイト"> <img src="assets/guide/gank-en.webp" width="400" alt="輸送艦を「おいしい獲物」と判定したガンク危険度計算機"></p>
+<p><img src="assets/guide/whsites-ja.webp" width="400" alt="ワームホール参考表のスリーパーサイト"> <img src="assets/guide/gank-ja.webp" width="400" alt="輸送艦を「おいしい獲物」と判定したガンク危険度計算機"></p>
 
-<p><img src="assets/guide/ap-en.webp" width="400" alt="5大ハブでのアイテム査定"> <img src="assets/guide/trip-en.webp" width="400" alt="3つのルートを比べる輸送レポート"></p>
+<p><img src="assets/guide/ap-ja.webp" width="400" alt="5大ハブでのアイテム査定"> <img src="assets/guide/trip-ja.webp" width="400" alt="3つのルートを比べる輸送レポート"></p>
+
+<p><img src="assets/guide/pi-ja.webp" width="400" alt="PI品目ごとの1日の収益"> <img src="assets/guide/re-ja.webp" width="400" alt="そのまま売る場合と再処理の比較"></p>
 
 各機能は実例つきで[ガイド](https://catseye-eve.github.io/CatsEye/guide-ja.html)で順に説明しています。マップ上部の **?** ボタンからも開けます。
 
@@ -150,7 +158,7 @@ Web版での新しいログインはタブを閉じると終わります。デ�
 
 ## バナー広告・不具合報告
 
-**バナー広告**: マップとマーケット画面の下に 1200×200 のバナーが表示されます。コーポやアライアンスの募集、EVE 関連のサイト、YouTube チャンネル、配信も歓迎です。画像(PNG、JPG、WebP、GIF)とリンク先かゲーム内チャンネル名を evecatseye@gmail.com まで送ってください。
+**バナー広告**: アプリのすべての画面に 1200×200 のバナーが表示され、スマホでは画面の下に固定されます。コーポやアライアンスの募集、EVE 関連のサイト、YouTube チャンネル、配信も歓迎です。画像(PNG、JPG、WebP、GIF)とリンク先かゲーム内チャンネル名を evecatseye@gmail.com まで送ってください。
 
 **不具合・要望**: マップ左下のお知らせの下にある不具合報告から送れます(EVE ログインが必要)。メールでも受け付けます。バージョンごとの変更点は [Releases](../../releases) とアプリのパッチノートで確認できます。
 

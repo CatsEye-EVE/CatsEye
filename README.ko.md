@@ -20,7 +20,7 @@
 | 웹 버전 | 데스크톱 앱 |
 |---|---|
 | **[지도 열기](https://catseye-eve.github.io/CatsEye/)** | **[최신 버전 받기](../../releases/latest)** |
-| 설치 없이 바로 씁니다. 킬메일 통계는 3시간마다 갱신됩니다. | 윈도우 10/11, macOS 13 이상, 리눅스(x64)를 지원합니다. 최근 90일 킬메일을 PC에서 직접 받아 오고, 인터넷이 끊겨도 실행됩니다. |
+| 설치 없이 바로 씁니다. 킬메일 통계는 약 1시간마다 갱신됩니다. | 윈도우 10/11, macOS 13 이상, 리눅스(x64)를 지원합니다. 최근 90일 킬메일을 PC에서 직접 받아 오고, 인터넷이 끊겨도 실행됩니다. |
 
 웹에 처음 방문하면 소개 페이지가 열립니다. 지도 열기를 눌러 시작하세요. 데스크톱 앱은 첫 동기화 이후 날짜별 킬메일 집계를 재사용하고 누락된 날짜를 다시 불러옵니다.
 
@@ -47,8 +47,14 @@
 
 ### 시세와 자산
 
-- **[시세·운송](https://catseye-eve.github.io/CatsEye/guide-ko.html#market)**: 5대 허브 시세를 나란히 비교합니다. 호가창, 수수료를 뺀 마진, 점프당 수익까지 계산해 줍니다.
+- **[시세·운송](https://catseye-eve.github.io/CatsEye/guide-ko.html#market)**: 5대 허브 시세를 나란히 비교합니다. 호가창, 수수료를 뺀 마진, 점프당 수익까지 계산해 줍니다. [아이템 감정](https://catseye-eve.github.io/CatsEye/guide-ko.html#ap)은 붙여 넣은 목록이 허브마다 얼마인지 알려 줍니다.
 - **[내 자산](https://catseye-eve.github.io/CatsEye/guide-ko.html#assets)**: 로그인하면 총 자산, 자산 목록, 오더, 거래 내역을 한곳에서 봅니다. 거래·수수료·총 자산 기록은 이 기기에 최대 3년 남습니다.
+
+### 산업과 운송
+
+- **[PI 수익 계산](https://catseye-eve.github.io/CatsEye/#utab-pi)**: 품목별 하루 수익을 계산하고 재료까지 펼쳐 봅니다. 성계를 넣으면 그 행성에서 만들 수 있는 것만 보여 줍니다.
+- **[재처리](https://catseye-eve.github.io/CatsEye/#utab-re)와 [압축 광석 구매](https://catseye-eve.github.io/CatsEye/#utab-ore)**: 그냥 팔지 재처리할지 품목마다 비교하고, 필요한 미네랄을 가장 싼 압축 광석으로 채워 줍니다. 재료 시세도 같은 탭에 있습니다.
+- **[운송 보고서](https://catseye-eve.github.io/CatsEye/guide-ko.html#trip)**: 피팅과 화물을 넣으면 세 경로의 위험, 왕복 횟수, 점프당 수익을 비교합니다. [퍽치기 위험도 계산기](https://catseye-eve.github.io/CatsEye/#utab-gank)는 내 배가 먹잇감인지 '수익 유인 최소'부터 '맛좋은 먹잇감'까지 판단합니다.
 
 ### 웜홀
 
@@ -57,7 +63,7 @@
 
 ### 도구와 설정
 
-- **[산업·도구](https://catseye-eve.github.io/CatsEye/guide-ko.html#start)**: 산업 탭에 PI 수익 계산, 재처리, 압축 광석 구매, [운송 보고서](https://catseye-eve.github.io/CatsEye/guide-ko.html#trip), 퍽치기 위험도 계산기, 재료 시세가, 도구 탭에 인텔, 자주 묻는 질문, 개인정보 안내가 있습니다. [아이템 감정](https://catseye-eve.github.io/CatsEye/guide-ko.html#ap)은 마켓, 웜홀 참고표는 지도 탭에 있습니다. 퍽치기 계산기는 '수익 유인 최소'부터 '맛좋은 먹잇감'까지 판단합니다.
+- **[도구 모음](https://catseye-eve.github.io/CatsEye/guide-ko.html#start)**: 도구 탭에 인텔, 점프·게이트 경로, 사용 가이드, 자주 묻는 질문, 개인정보 안내, 라이선스가 모여 있습니다.
 - **[내 방식대로 설정](https://catseye-eve.github.io/CatsEye/guide-ko.html#save)**: 운송, PvP, 캐피탈, 웜홀, 산업, 거래용 지도 구성을 한 번에 고르고, 여러 클라이언트를 띄울 때는 지도를 30 또는 15 FPS로 제한합니다. 알림은 종류마다 기기와 [디스코드](https://catseye-eve.github.io/CatsEye/guide-ko.html#discord) 중 받을 곳을 고릅니다.
 
 <p><img src="assets/guide/route-ko.webp" width="260" alt="반란 로섹을 피해 지타에서 아마마케로 가는 경로"> <img src="assets/guide/kills-ko.webp" width="260" alt="항성계별 킬이 나는 시간대"> <img src="assets/guide/market-ko.webp" width="260" alt="5대 허브 시세 비교"></p>
@@ -67,6 +73,8 @@
 <p><img src="assets/guide/whsites-ko.webp" width="400" alt="웜홀 참고표의 슬리퍼 사이트"> <img src="assets/guide/gank-ko.webp" width="400" alt="운송선을 맛좋은 먹잇감으로 판단한 퍽치기 위험도 계산기"></p>
 
 <p><img src="assets/guide/ap-ko.webp" width="400" alt="5대 허브 기준 아이템 감정"> <img src="assets/guide/trip-ko.webp" width="400" alt="세 경로를 비교하는 운송 보고서"></p>
+
+<p><img src="assets/guide/pi-ko.webp" width="400" alt="PI 품목별 하루 수익"> <img src="assets/guide/re-ko.webp" width="400" alt="그냥 팔기와 재처리를 품목마다 비교한 화면"></p>
 
 기능마다 실제 예시를 들어 [가이드](https://catseye-eve.github.io/CatsEye/guide-ko.html)에 차근차근 정리해 두었습니다. 지도 위쪽 **?** 버튼으로도 열 수 있습니다.
 
@@ -150,7 +158,7 @@
 
 ## 배너 광고·버그 제보
 
-**배너 광고**: 지도와 시세 화면 아래에 1200×200 배너가 들어갑니다. 콥·얼라 모집, 이브 관련 사이트, 유튜브 채널, 방송 모두 받습니다. 이미지(PNG, JPG, WebP, GIF)와 연결할 링크나 게임 채널 이름을 evecatseye@gmail.com 으로 보내 주세요.
+**배너 광고**: 앱의 모든 화면에 1200×200 배너가 들어가고, 휴대폰에서는 화면 맨 아래에 계속 보입니다. 콥·얼라 모집, 이브 관련 사이트, 유튜브 채널, 방송 모두 받습니다. 이미지(PNG, JPG, WebP, GIF)와 연결할 링크나 게임 채널 이름을 evecatseye@gmail.com 으로 보내 주세요.
 
 **버그·건의**: 지도 왼쪽 아래 공지 밑의 "버그 리포트 · 의견 보내기"로 보내 주세요(EVE 로그인 필요). 메일로 보내셔도 됩니다. 버전별 변경 내용은 [릴리스](../../releases)와 앱의 패치노트 기록에서 볼 수 있습니다.
 
