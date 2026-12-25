@@ -2579,7 +2579,13 @@ html[data-theme="light"] { --as-c1: #257de0; --as-c2: #f47230; --as-c3: #00b894;
 .util-page > .util-own, .util-page > .card { border-top: 2px solid var(--g, var(--line)); }
 .ds-from { margin: 0; padding: 4px 8px; border-left: 2px solid var(--accent); background: color-mix(in srgb, var(--accent) 10%, transparent); color: var(--text); font-size: calc(12.5px * var(--fz)); }
 #dsLinkMsg:empty, #intelLinkMsg:empty { display: none; }
-#dsLinkMsg { margin: 4px 0 0; }
+/* above every result: the one place that hands it on */
+.ds-share { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-bottom: 10px; padding: 8px 10px; border: 1px solid var(--line); background: var(--sunk); }
+.ds-share[hidden] { display: none; }
+.ds-share > button { flex: none; }
+.ds-share > .note { flex: 1 1 200px; min-width: 0; margin: 0; }
+.ds-share > #dsLinkMsg { flex-basis: 100%; color: var(--text); overflow-wrap: anywhere; }
+.ds-share a { color: var(--accent); }
 #intelLinkMsg { flex-basis: 100%; }
 .ds-sum { margin: 0; font-weight: 600; color: var(--text); }
 .ds-watch { display: flex; flex-wrap: wrap; gap: 6px; }

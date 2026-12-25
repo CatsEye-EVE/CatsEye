@@ -131,7 +131,7 @@ Character records stay on your device. By default the online counter sends a tem
 | zKillboard | Character IDs from D-scan & local intel, up to 60 | Only when you press the Lancer and jump freighter check |
 | ESI (Fenris), zKillboard | The name typed into Pilot & corp analysis · IDs of the analyzed pilot and the characters flying along or named in a bio, IDs of the pilots in a local list | When you run Pilot & corp analysis or the local threat check (login needed). With both a local list and a d-scan pasted, up to 15 pilots to match them with ships |
 | Cat's Eye report store (Cloudflare) | The pilot and what you report about them, your character ID, the date and what the public records showed · an EVE login that only confirms your name | Only when you press Send in Report, under a pilot's analysis |
-| Cat's Eye store for short links (Cloudflare) | The summary on the first page of an analysis and the time, kept for 365 days · no login, nothing about who made it | Only when you press Copy short link on an analysis or open such a link |
+| Cat's Eye store for short links (Cloudflare) | The summary on the first page of an analysis, or the ship and object types, numbers and distance bands of a d-scan and the names on a local list, and the time, kept for 365 days · no login, nothing about who made it | Only when you press Copy short link or Share as a short link, or open such a link |
 | Cat's Eye sync store (Cloudflare) | Your settings, locked on your device (the code that opens them is not sent), the IDs of the characters you joined, how many devices, dates · an EVE login that only confirms your name | Only when a member switches on Sync between devices. Switch it off or delete everything in the character menu |
 | Fenris eveonline.com | Request for the pirate insurgency status | Desktop app only, on open and on refresh. The web version uses the copy taken at site build |
 | Public MQTT relay | One random number every 30 seconds for the online counter, and every 3 minutes the same number with the page language, the Cat's Eye version and web or app | While the page is open; click the counter to switch it off |
@@ -146,7 +146,7 @@ Character records stay on your device. By default the online counter sends a tem
 | ESI (Fenris) | Names typed into Tracking, to look up their ID | Only when you press Track |
 | Your Discord webhook | Alert text: title, system and a link | Only after you paste your own webhook URL, while the page or app is open |
 | Web3Forms (api.web3forms.com), mailed to evecatseye@gmail.com | Your report, its type, character name and ID, Cat's Eye version, page language, web or app, browser | Only when you press Send under Report a bug |
-| Nowhere | Game logs opened in Combat log analysis, d-scan pastes, the daily net worth totals and the last list of My assets (the list is erased when you sign out), the trade and fee ledger and backup files of My records, Nexum files opened in Route | Read and kept on your device only |
+| Nowhere | Game logs opened in Combat log analysis, the text of d-scan pastes, the daily net worth totals and the last list of My assets (the list is erased when you sign out), the trade and fee ledger and backup files of My records, Nexum files opened in Route | Read and kept on your device only |
 | Fenris (login.eveonline.com, esi.evetech.net) | Login, then the character data you allowed: see [Login](https://catseye-eve.github.io/CatsEye/guide-en.html#login) | Only after you log in |
 
 </details>

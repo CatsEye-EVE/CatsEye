@@ -84,16 +84,16 @@ test('junk short links are refused', async () => {
   await assert.rejects(util.unpack('b' + endless));
 });
 
-test('the d-scan Copy link button makes short links; local lists keep their JSON links', () => {
+test('without the server a scan alone still becomes a link in a few bytes', () => {   // six characters: scan-share.test.js
   const src = read('app/util.js');
-  assert.match(src, /payload\.k === 'ds' \? Promise\.resolve\(packScan\(payload\)\) : pack\(payload\)/);
+  assert.match(src, /api\.linkFor\(p\.k, p\.k === 'ds' && !p\.n \? packScan\(p\) : tok\)/);
   assert.match(src, /\/\^\[zjb\]\[A-Za-z0-9_-\]\+\$\//, 'unpack accepts b tokens');
 });
 
 test('object names come from ESI /universe/names once the link is open, only where ESI is allowed', () => {
   const src = read('app/util.js'), map = read('app/map.js');
   assert.match(src, /if \(!ids\.length \|\| !api\.typeNames \|\| !api\.canLocal\(\)\) return;/);
-  assert.match(src, /loadShips\(\)\.then\(function \(\) \{ if \(job === generation\) nameObjects\(rows, job\); \}/);
+  assert.match(src, /loadShips\(\)\.then\(function \(\) \{ if \(job === generation\) nameObjects\(x\.rows, job\); \}/);
   assert.match(map, /typeNames: function \(ids\) \{[\s\S]{0,120}esiPost\('\/universe\/names', ids\)/);
   assert.match(map, /x\.category === 'inventory_type'/);
 });

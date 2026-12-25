@@ -183,20 +183,41 @@
     return r;
   }
   // ---------- six characters, the text on the server (server/reports/worker.js, link()) ----------
-  var STORE = 'https://catseye-reports.evecatseye.workers.dev', CODE = /^[ac-ikm-yA-HJ-NP-Z2-9]{6}$/, codes = {};
+  var STORE = 'https://catseye-reports.evecatseye.workers.dev', CODE = /^[ac-ikm-yA-HJ-NP-Z2-9]{6}$/, codes = {}, PAGE = 'https://catseye-eve.github.io/d/#';
   function ask(path, o) {
     return Promise.resolve().then(function () { return ((root.WCNet && root.WCNet.fetch) || root.fetch)(STORE + path, o, 6000); }).then(function (r) {
       if (!r.ok) { var e = new Error('HTTP ' + r.status); e.status = r.status; throw e; }
       return r.json();
     });
   }
-  function save(tok) {   // the same result asked for twice keeps its code
-    if (codes[tok]) return Promise.resolve(codes[tok]);
+  // The server takes 2,400 characters at once: about 200 names of a local list. A longer text goes in parts, and a list of
+  // their codes stands for it: {k: 'pt', c: [codes]}
+  var ROOM = 2400, PARTS = 9;
+  function put(tok) {
     return ask('/l', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ t: tok }) }).then(function (j) {
       if (!CODE.test(j.c)) throw new Error('code');
-      return (codes[tok] = j.c);
+      return j.c;
     });
   }
-  function load(code) { return ask('/l/' + code).then(function (j) { return String(j.t || ''); }); }
-  root.WCOpShare = { save: save, load: load, CODE: CODE, store: STORE, pack: pack, unpack: unpack, short: short, open: open, lists: { mark: MARK, role: ROLE, cap: CAP, trait: TRAIT, sizes: SIZES, prey: PREY } };
+  function save(tok) {   // the same result asked for twice keeps its code
+    if (codes[tok]) return Promise.resolve(codes[tok]);
+    var n = Math.ceil(tok.length / (ROOM - 1)), each = Math.ceil(tok.length / n), list = [], i, job;
+    if (tok.length <= ROOM) job = put(tok);
+    else if (n > PARTS) return Promise.reject(new Error('size'));
+    else for (i = 0; i < n; i++) list.push(put('z' + tok.slice(i * each, (i + 1) * each)));
+    return (job || Promise.all(list).then(function (c) { return put('j' + btoa(JSON.stringify({ k: 'pt', c: c })).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')); })).then(function (c) { return (codes[tok] = c); });
+  }
+  function partsOf(t) {
+    var p = null;
+    try { p = t[0] === 'j' && JSON.parse(atob(t.slice(1).replace(/-/g, '+').replace(/_/g, '/'))); } catch (e) { /* a text of its own */ }
+    return p && p.k === 'pt' && Array.isArray(p.c) && p.c.length > 1 && p.c.length <= PARTS && p.c.every(function (c) { return CODE.test(c); }) ? p.c : null;
+  }
+  function get(code) { return ask('/l/' + code).then(function (j) { return String(j.t || ''); }); }
+  function load(code) {
+    return get(code).then(function (t) {
+      var c = partsOf(t);
+      return c ? Promise.all(c.map(get)).then(function (l) { return l.map(function (x) { return x.slice(1); }).join(''); }) : t;
+    });
+  }
+  root.WCOpShare = { PAGE: PAGE, save: save, load: load, CODE: CODE, store: STORE, pack: pack, unpack: unpack, short: short, open: open, lists: { mark: MARK, role: ROLE, cap: CAP, trait: TRAIT, sizes: SIZES, prey: PREY } };
 })(typeof window !== 'undefined' ? window : globalThis);

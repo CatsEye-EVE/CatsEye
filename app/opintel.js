@@ -2563,17 +2563,15 @@
   function shortLink(r) {
     return shareFull(r).then(function (x) {
       var X = root.WCOpShare;
-      return X.save(x.token).then(function (code) { return SHARE.replace('op=', '') + code; }, function () { return SHARE + X.short(r, { tier: readerTier(r), main: mainId(r) }); });
+      return X.save(x.token).then(function (code) { return X.PAGE + code; }, function () { return SHARE + X.short(r, { tier: readerTier(r), main: mainId(r) }); });
     });
   }
   function shareGo(brief) {
-    var r = S.rep, nav = root.navigator && root.navigator.clipboard, say = function (k) { var m = S.el.querySelector('#opiShotMsg'); if (m) m.textContent = T(k); };
+    var r = S.rep, say = function (k) { var m = S.el.querySelector('#opiShotMsg'); if (m) m.textContent = T(k); };
     if (!r) return Promise.resolve();
     if (r.part) { say('opi.sh.wait'); return Promise.resolve(); }
-    var job = brief ? shortLink(r) : shareMessage(r), plain = function () { return job.then(function (s) { return nav.writeText(s); }); }, put;
-    // Safari only lets a page copy while the click is being handled, so it gets a promise of the text
-    try { put = root.ClipboardItem && nav.write ? nav.write([new root.ClipboardItem({ 'text/plain': job.then(function (s) { return new Blob([s], { type: 'text/plain' }); }) })]).catch(plain) : plain(); } catch (e) { put = plain(); }
-    return put.then(function () { say(brief ? 'opi.sh.shortDone' : 'opi.sh.done'); }, function () { say('opi.sh.fail'); });
+    var job = brief ? shortLink(r) : shareMessage(r);
+    return root.WCUtil.copyLater(job, root).then(function () { say(brief ? 'opi.sh.shortDone' : 'opi.sh.done'); }, function () { say('opi.sh.fail'); });
   }
   // The names a short link leaves out and the all-time totals: one question to zKillboard, which the whole analysis asks as
   // well and then finds answered, and one to ESI
@@ -2598,7 +2596,7 @@
       if (typeof a === 'string' && X.CODE.test(a)) {
         S.share = S.rep = null; S.err = T('opi.sh.load'); draw();
         var here = function () { return !S.busy && !S.rep && !S.share; };   // nothing else was opened meanwhile
-        return X.load(a).then(function (tok) { return root.WCUtil.unpack(tok).catch(function () { return null; }).then(function (p) { return here() ? shared(p) : null; }); },
+        return X.load(a).then(function (tok) { return root.WCUtil.unpack(tok).catch(function () { return null; }).then(function (p) { return !here() ? null : p && (p.k === 'ds' || p.k === 'lc') ? (S.err = S.q = '', draw(), root.WCUtil.openShared(p, a)) : shared(p); }); },   // a scan or a local list has its own page
           function (e) { if (here()) { S.err = T(e.status === 404 ? 'opi.sh.gone' : 'opi.sh.off'); draw(); } });
       }
       var brief = typeof a === 'string', r = brief ? X.open(a) : X.unpack(a);

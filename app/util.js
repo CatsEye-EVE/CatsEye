@@ -21,7 +21,7 @@
     ['forceauxiliary', [1538]], ['supercarrier', [659]], ['titan', [30]], ['freighter', [513, 902]], ['industrial', [28, 1202, 380]], ['industrialcommand', [941, 883, 4902]],
     ['miningbarge', [463, 543]]].forEach(function (x) { x[1].forEach(function (g) { BRK[g] = x[0]; }); });
   function rank(g) { return RANK[BRK[g]] || 0; }
-  function view() { return api.load('dsView', 'dist') === 'hull' ? 'hull' : 'dist'; }
+  function view() { return (shared && shared.view) || (api.load('dsView', 'dist') === 'hull' ? 'hull' : 'dist'); }   // a link opens as it was sent
   // distance bands, nearest first; ships without a distance last
   var AU_KM = 149597871, NEAR_KM = 500, BANDS = ['near', 'grid', 'au1', 'au5', 'far', 'unk'];
   function bandOf(km) { return km == null ? 'unk' : km <= NEAR_KM ? 'near' : km <= GRID_KM ? 'grid' : km <= AU_KM ? 'au1' : km <= 5 * AU_KM ? 'au5' : 'far'; }
@@ -322,6 +322,43 @@
     });
     return rows;
   }
+  /* A result as it stands on the screen (owner, 2026-12-25: "이대로 보여주고싶은데 ... 그대로 짧은링크로 공유할수있게"), behind six
+     characters of the server (app/opshare.js save()) or, without its answer, in the address itself. k: what is shown, 'ds' or
+     'lc'. When a scan and a local list are being matched, the other one goes along.
+       t, u: seconds, when the shown one and the other were read; w: ships by 'dist' or 'hull'; n: the names of the local list;
+       s, o: the scan as scanPayload() has it; m: [[type, number of a name in n, ...]], the ships named after somebody on local.
+     No other ship name leaves the page. x: {kind, rows, names, t, u, view}, times in ms */
+  function linkData(x, shipOf) {
+    var p = { k: x.kind, v: x.kind === 'ds' ? 2 : 1, t: Math.round(x.t / 1000) }, rows = x.rows || [], names = x.names || [], by = {}, s;
+    if (names.length) p.n = names;
+    if (rows.length) { s = scanPayload(rows, shipOf); p.s = s.s; p.o = s.o; p.w = x.view === 'hull' ? 'hull' : 'dist'; }
+    if (!names.length || !rows.length) return p;
+    p.u = Math.round(x.u / 1000);
+    s = names.map(function (n) { return n.toLowerCase(); });
+    rows.forEach(function (r) {
+      if (!r.name || r.name === r.typeName || !shipOf(r.type)) return;
+      var y = r.name.toLowerCase();
+      s.forEach(function (n, i) { if (n.length >= 3 && y.indexOf(n) >= 0) (by[r.type] = by[r.type] || {})[i] = 1; });
+    });
+    p.m = Object.keys(by).map(function (k) { return [+k].concat(Object.keys(by[k]).map(Number)); });
+    return p;
+  }
+  // and back; throws when there is nothing to show. Links from before hold one of the two and no w
+  function linkRead(p) {
+    var when = function (v) { v = +v * 1000; return isFinite(v) && v > 0 && v <= 8640000000000000 ? v : Date.now(); };
+    if (!p || (p.k !== 'ds' && p.k !== 'lc')) throw new Error('kind');
+    var names = [], rows = scanRows({ k: 'ds', s: p.s, o: p.o });
+    if (p.n != null) {
+      if (!Array.isArray(p.n) || p.n.length > 2000 || !p.n.every(function (n) { return typeof n === 'string' && legacyName(n); })) throw new Error('names');
+      names = Array.from(new Set(p.n));
+    }
+    if (!(p.k === 'ds' ? rows : names).length) throw new Error('empty');
+    (Array.isArray(p.m) ? p.m : []).forEach(function (x) {
+      var who = Array.isArray(x) ? x.slice(1).map(function (i) { return typeof i === 'number' && p.n && p.n[i]; }).filter(Boolean) : [];
+      for (var i = 0; who.length && i < rows.length; i++) if (rows[i].type === x[0] && !rows[i].name) { rows[i].name = who.join('|'); break; }
+    });
+    return { kind: p.k, rows: rows, names: names, t: when(p.t), u: when(p.u || p.t), view: p.w === 'hull' || p.w === 'dist' ? p.w : '' };
+  }
   // Names of the objects in a short link: ESI's /universe/names, which answers in English only (the localized
   // /universe/types route is gone at ESI_DATE). Kept for the session; until then "Object #id".
   var objNames = {};
@@ -475,18 +512,18 @@
           g.types.map(function (x) { return '<tr class="ds-ty"><td>' + shipImg(x.type, 20) + esc(typeName(x.type, x.name)) + '</td><td class="num">' + x.n + '</td><td class="num">' + (x.grid || '') + '</td></tr>'; }).join('') + '</tbody>';
       }).join('') + '</table>';
   }
-  function scanNow() { return lastText.trim() ? parse(lastText, byName) : shared ? shared.rows : []; }
+  function scanNow() { return shared ? shared.rows : lastText.trim() ? parse(lastText, byName) : []; }
   function renderScan() {
     var out = $('dsOut');
-    if (!out || active !== 'ds') return;
+    if (!out || (active !== 'ds' && !(shared && shared.both))) return;
     var t = api.t, job = generation;
-    $('dsLink').disabled = true;
+    if (active === 'ds') shareOn(false);
     if (!lastText.trim() && !shared) { out.innerHTML = ''; return; }
     loadShips().then(function () {
       if (job !== generation) return;
-      var rows = scanNow(), from = !lastText.trim() && shared ? '<p class="ds-from">' + esc(t('share.from', api.when(shared.t), api.ago(shared.t))) + '</p>' : '';
+      var rows = scanNow(), from = shared ? '<p class="ds-from">' + esc(t('share.from', api.when(shared.t), api.ago(shared.t))) + '</p>' : '';
       if (!rows.length) { out.innerHTML = from + '<p class="note">' + esc(t('ds.none')) + '</p>'; return; }
-      $('dsLink').disabled = false;
+      shareOn(true);
       var r = summarize(rows, shipOf), h = from + '<p class="ds-sum">' + esc(t('ds.sum', r.ships, r.grid, r.total - r.ships)) + '</p>';
       var w = ['cap', 'bubble', 'cyno', 'cov'].filter(function (k) { return r.watch[k]; });
       if (w.length) h += '<div class="ds-watch">' + w.map(function (k) { return '<span class="ds-w ds-' + k + '">' + esc(t('ds.w.' + k, r.watch[k])) + '</span>'; }).join('') + '</div>';
@@ -504,7 +541,9 @@
     }, function () { if (job === generation) out.innerHTML = '<p class="note">' + esc(t('ds.fail')) + '</p>'; });
   }
 
-  var generation = 0, active = '', localNames = [], localFrom = 0, statusKey = '', statusCount = 0, openedLink = '';
+  var generation = 0, active = '', localNames = [], localFrom = 0, statusKey = '', statusCount = 0, openedLink = '', readAt = 0, code = null;   // code: {c, view} of a link of six characters that is on the screen
+  // the button above a result; there is nothing to share before there is one
+  function shareOn(on) { $('dsShare').hidden = !on; $('dsLink').disabled = !on; }
   function status(key, count) {
     statusKey = key; statusCount = count;
     $('dsStatus').textContent = key ? api.t(key, count) : '';
@@ -512,20 +551,20 @@
   function resetIntel() {
     generation++;
     clearTimeout(timer);
-    if (active === 'lc') api.clearLocal();
+    if (active === 'lc' || (shared && shared.both)) api.clearLocal();
     lastText = active = openedLink = '';
-    shared = null; localNames = []; localFrom = 0;
+    shared = code = null; localNames = []; localFrom = 0;
     $('dsLocal').hidden = true;
-    $('dsOut').innerHTML = $('dsLinkMsg').textContent = '';
-    $('dsLink').disabled = true;
+    $('dsOut').innerHTML = '';
+    shareSay(''); shareOn(false);
     localReady(null);
     if ($('dsPair')) $('dsPair').hidden = true;
     status('');
   }
   // The last local list and the last d-scan are kept side by side (owner, 2026-12-22: with one other pilot on local and
   // a ship on the scan, that pilot is taken to be in it). Whoever is in which ship, and its fit: app/opfit.js.
-  var PAIR_MS = 20 * 60000, HINT_MAX = 40, kept = { names: null, nt: 0, rows: null, rt: 0 }, pairView = null, pairJob = 0;
-  function keep(what, v, from) { kept[what] = v && v.length && (!from || Date.now() - from < PAIR_MS) ? v : null; kept[what === 'names' ? 'nt' : 'rt'] = from || Date.now(); pairNow(); }
+  var PAIR_MS = 20 * 60000, HINT_MAX = 40, kept = { names: null, nt: 0, rows: null, rt: 0, link: false }, pairView = null, pairJob = 0;
+  function keep(what, v, from) { kept.link = false; kept[what] = v && v.length && (!from || Date.now() - from < PAIR_MS) ? v : null; kept[what === 'names' ? 'nt' : 'rt'] = from || Date.now(); pairNow(); }
   // the ships of a scan by type, without pods and shuttles: {type, n, names: [the names players gave them]}
   function pairShips(rows, of) {
     var by = {}, out = [];
@@ -540,8 +579,10 @@
   function pairNow() {
     var el = $('dsPair'), now = Date.now(), job = ++pairJob, t = api.t;
     if (!el || !api.fit || !api.canLocal()) return;
-    if (kept.names && now - kept.nt > PAIR_MS) kept.names = null;
-    if (kept.rows && now - kept.rt > PAIR_MS) kept.rows = null;
+    if (!kept.link) {   // the two of a link belong together, however old it is
+      if (kept.names && now - kept.nt > PAIR_MS) kept.names = null;
+      if (kept.rows && now - kept.rt > PAIR_MS) kept.rows = null;
+    }
     el.hidden = false;
     if (!kept.names || !kept.rows) {
       el.hidden = !(kept.rows || (kept.names && kept.names.length <= HINT_MAX));
@@ -560,7 +601,7 @@
     if (!manual && !$('dsAuto').checked) { status('intel.suggestLocal', names.length); return; }
     active = 'lc'; localNames = names; localFrom = from;
     $('dsLocal').hidden = false;
-    $('dsLink').disabled = false;
+    shareOn(true);
     status('intel.detected', names.length);
     api.runLocal(names, from);
     keep('names', names, from);
@@ -579,7 +620,7 @@
     if (l && !(solo && l.kind === 'ap') && !/[\r\n]/.test(text.trim()) && text.trim().length < l.token.length + 400 && (paste || mode)) {
       openLink(l.kind, l.token); return;
     }
-    lastText = text;
+    lastText = text; readAt = Date.now();
     // Manual buttons are one-shot actions, never a persistent lookup mode.
     if (mode === 'ds') { active = 'ds'; status('ds.read'); renderScan(); scanKept(); return; }
     if (mode === 'lc') {
@@ -602,6 +643,40 @@
       }, function () { if (job === generation) status('ds.fail'); });
     }, 120);
   }
+  // ---------- the result on the screen as a link ----------
+  function loadShare() { return Promise.resolve(root.WCOpShare || api.loadScript('app/opshare.js')).then(function () { return root.WCOpShare; }); }
+  function shareSay(text, url) {
+    var m = $('dsLinkMsg');
+    m.textContent = text;
+    if (url) { var a = document.createElement('a'); a.href = a.textContent = url; a.target = '_blank'; a.rel = 'noopener'; m.append(' ', a); }
+  }
+  // Safari only lets a page copy while the click is being handled, so it gets a promise of the text. w: the window
+  function copyLater(job, w) {
+    var nav = w.navigator && w.navigator.clipboard, plain = function () { return job.then(function (s) { return nav.writeText(s); }); };
+    try { return w.ClipboardItem && nav.write ? nav.write([new w.ClipboardItem({ 'text/plain': job.then(function (s) { return new Blob([s], { type: 'text/plain' }); }) })]).catch(plain) : plain(); } catch (e) { return plain(); }
+  }
+  function onScreen() {
+    var both = shared ? shared.both : kept.names && kept.rows && !$('dsPair').hidden, scan = active === 'ds';
+    var st = shared ? shared.t : scan ? readAt : kept.rt, lt = localFrom || (scan ? kept.nt : readAt);
+    return { kind: active, rows: scan || both ? (shared || scan ? scanNow() : kept.rows) : [], names: !scan ? localNames : both ? (shared ? localNames : kept.names) : [], t: scan ? st : lt, u: scan ? lt : st, view: view() };
+  }
+  function shareNow() {
+    var job = generation, t = api.t, x = active ? onScreen() : null, far = false, p, link;
+    if (!x || !(active === 'ds' ? x.rows : x.names).length) return Promise.resolve();
+    p = linkData(x, shipOf);
+    // what a link of six characters opened is sent on as that link, unless its ships are sorted another way now
+    link = code && code.view === x.view ? loadShare().then(function (X) { return X.PAGE + code.c; }) : pack(p).then(function (tok) {
+      return loadShare().then(function (X) { return X.save(tok).then(function (c) { return X.PAGE + c; }); }).catch(function () {   // no answer, or the day's links are used up
+        far = true;
+        return api.linkFor(p.k, p.k === 'ds' && !p.n ? packScan(p) : tok);
+      });
+    });
+    $('dsLink').disabled = true; shareSay(t('share.make'));
+    var url = '', done = function (say) { if (job !== generation) return; $('dsLink').disabled = false; say(); };
+    return copyLater(link.then(function (u) { return (url = u); }), root).then(function () {
+      done(function () { if (far) shareSay(t('share.far') + ' ' + (url.length > 1900 ? t('share.long', api.num(url.length)) : t('share.done'))); else shareSay(t('share.short'), url); });
+    }, function () { done(function () { shareSay(t('opi.sh.fail'), url); }); });
+  }
   function bindIntel() {
     var inp = $('dsIn'), paste = null;
     $('dsAuto').checked = api.load('intelAuto', true) !== false;
@@ -619,20 +694,8 @@
     $('dsClear').addEventListener('click', function () { inp.value = ''; kept.names = kept.rows = null; pairJob++; if (pairView) pairView.clear(); resetIntel(); inp.focus(); });
     $('dsAsScan').addEventListener('click', function () { readIntel(false, 'ds'); });
     $('dsAsLocal').addEventListener('click', function () { readIntel(false, 'lc'); });
-    $('dsLink').addEventListener('click', function () {
-      var btn = this, job = generation;
-      var payload = active === 'lc' ? { k: 'lc', v: 1, n: localNames, t: Math.round((localFrom || Date.now()) / 1000) } : null;
-      if (active === 'ds') {
-        var rows = scanNow();
-        if (!rows.length) return;
-        payload = scanPayload(rows, shipOf);
-        if (shared) payload.t = Math.round(shared.t / 1000);
-      }
-      if (payload) (payload.k === 'ds' ? Promise.resolve(packScan(payload)) : pack(payload)).then(function (tok) {
-        if (job === generation) linkMade(btn, $('dsLinkMsg'), api.linkFor ? api.linkFor(payload.k, tok) : api.shareBase() + '#' + payload.k + '=' + tok);
-      });
-    });
-    $('dsOut').addEventListener('click', function (e) { var b = e.target.closest('[data-dsv]'); if (b) { api.save('dsView', b.dataset.dsv); renderScan(); } });
+    $('dsLink').addEventListener('click', shareNow);
+    $('dsOut').addEventListener('click', function (e) { var b = e.target.closest('[data-dsv]'); if (b) { if (shared) shared.view = ''; api.save('dsView', b.dataset.dsv); renderScan(); } });
   }
 
   function dscanCard() {
@@ -641,8 +704,8 @@
       '<label class="check"><input id="dsAuto" type="checkbox"><span id="dsAutoLabel"></span></label>' +
       '<p class="note" id="dsPrivacy"></p><p id="dsStatus" role="status"></p>' +
       '<div class="actions intel-btns"><button type="button" class="btn-do" id="dsAsScan"></button><button type="button" class="btn-do" id="dsAsLocal"></button>' +
-      '<button type="button" id="dsClear"></button><button type="button" id="dsLink"></button></div><p class="note" id="dsLinkMsg" aria-live="polite"></p></div>' +
-      '<div><div id="dsGo" class="ds-go" hidden></div><div class="opl" id="oplBox" hidden></div><div id="dsPair" class="ds-pair" hidden></div><div id="dsOut" class="ds-out"></div><div id="dsLocal" hidden></div></div></div>' +
+      '<button type="button" id="dsClear"></button></div></div>' +
+      '<div><div id="dsShare" class="ds-share" hidden><button type="button" class="btn-do" id="dsLink"></button><span class="note" id="dsLinkTip"></span><p class="note" id="dsLinkMsg" aria-live="polite"></p></div><div id="dsGo" class="ds-go" hidden></div><div class="opl" id="oplBox" hidden></div><div id="dsPair" class="ds-pair" hidden></div><div id="dsOut" class="ds-out"></div><div id="dsLocal" hidden></div></div></div>' +
       '</div>';
   }
   // the analysis of a pilot, corporation or alliance (app/opintel.js), its own page since 5.1.0: at the foot of the d-scan
@@ -1008,8 +1071,8 @@
     status(statusKey, statusCount);
     $('dsIn').setAttribute('aria-label', t('util.dscan'));
     $('dsClear').textContent = t('intel.clear');
-    $('dsLink').textContent = t('linkCopy');
-    $('dsLink').title = t('share.tip');
+    $('dsLink').textContent = t('share.go');
+    $('dsLinkTip').textContent = t('share.note');
     renderScan();
     if (root.WCOpIntel && opiJob) root.WCOpIntel.setLang();
     if (threat) threat.render();
@@ -1065,6 +1128,7 @@
       go('ap');
       return Promise.resolve();
     }
+    if (kind === 'op' && token.length === 6 && page !== 'opi') return openCode(token);
     if (kind === 'op') {   // the summary of an analysis (app/opshare.js); one that cannot be read is said on its page
       go('opi');
       return showOpi().then(function () { return token[0] === 'b' || token.length === 6 ? token : unpack(token).catch(function () { return null; }); }).then(function (a) { return root.WCOpIntel.shared(a); }).catch(function () { /* the page says so */ });
@@ -1075,26 +1139,46 @@
     go('dscan');
     return unpack(token).then(function (p) {
       if (job !== generation) return;
-      var from = +p.t * 1000;
-      if (!isFinite(from) || from <= 0 || from > 8640000000000000) from = Date.now();
-      if (kind === 'ds') {
-        var rows = scanRows(p);
-        if (!rows.length) throw new Error('empty');
-        active = 'ds'; shared = { rows: rows, t: from };
-        status('ds.read');
-        renderScan(); scanKept(from);
-        loadShips().then(function () { if (job === generation) nameObjects(rows, job); }, function () {});
-      } else {
-        if (p.k !== 'lc' || !Array.isArray(p.n) || !p.n.length || p.n.length > 2000 ||
-            !p.n.every(function (n) { return typeof n === 'string' && legacyName(n); })) throw new Error('names');
-        var names = Array.from(new Set(p.n));
-        $('dsIn').value = lastText = names.join('\n');
-        showLocal(names, from);
-      }
+      showShared(p);
       openedLink = '#' + kind + '=' + token;
     }).catch(function () { if (job === generation) status('share.bad'); });
   }
-  // the link is on the clipboard (or shown to copy by hand); long ones get a word about chat limits
+  // what a link holds, as whoever sent it saw it; a scan and a local list that came together are both listed
+  function showShared(p) {
+    var x = linkRead(p), job = generation, both = !!(x.rows.length && x.names.length) && api.canLocal();
+    if (x.rows.length) shared = { rows: x.rows, t: x.kind === 'ds' ? x.t : x.u, view: x.view, both: both };
+    if (x.kind === 'lc') { $('dsIn').value = lastText = x.names.join('\n'); showLocal(x.names, x.t, true); }
+    else {
+      active = 'ds'; status('ds.read');
+      if (both) { localNames = x.names; localFrom = x.u; $('dsLocal').hidden = false; api.runLocal(x.names, x.u); }
+    }
+    // on a phone the result is under the box, and whoever got a link came for the result
+    if ($('dsIn').getBoundingClientRect().bottom < $('dsShare').parentElement.getBoundingClientRect().top) setTimeout(function () { if (job === generation) $('dsShare').parentElement.scrollIntoView({ block: 'start' }); }, 60);
+    if (!x.rows.length || (x.kind === 'lc' && !both)) return;
+    renderScan();
+    loadShips().then(function () { if (job === generation) nameObjects(x.rows, job); }, function () {});
+    if (!both) { scanKept(x.t); return; }
+    kept.names = x.names; kept.rows = x.rows; kept.nt = x.kind === 'lc' ? x.t : x.u; kept.rt = shared.t; kept.link = true;
+    pairNow();
+  }
+  // six characters: the server says whether they hold a scan, a local list or the summary of an analysis
+  function openCode(c) {
+    resetIntel();
+    var job = generation;
+    $('dsIn').value = '';
+    go('dscan'); status('opi.sh.load');
+    return loadShare().then(function (X) { return X.load(c); }).then(function (tok) { return unpack(tok).catch(function () { return null; }); }).then(function (p) {
+      if (job === generation) return openShared(p, c);
+    }, function (e) { if (job === generation) status(e.status === 404 ? 'opi.sh.gone' : 'opi.sh.off'); });
+  }
+  function openShared(p, c) {   // app/opintel.js hands over what is no analysis
+    if (!p || (p.k !== 'ds' && p.k !== 'lc')) { status(''); go('opi'); return showOpi().then(function () { return root.WCOpIntel.shared(p); }).catch(function () { /* the page says so */ }); }
+    resetIntel(); $('dsIn').value = ''; go('dscan');
+    try { showShared(p); code = { c: c, view: view() }; openedLink = '/d/#' + c; } catch (e) { status('share.bad'); }
+    return Promise.resolve();
+  }
+  // the link is on the clipboard (or shown to copy by hand); long ones get a word about chat limits. For the editor of the map
+  // that stands in when this page cannot start (intelLink in app/map.js)
   function linkMade(btn, msg, url) {
     api.copyLink(btn, url);
     if (msg) msg.textContent = url.length > 1900 ? api.t('share.long', api.num(url.length)) : api.t('share.done');
@@ -1103,7 +1187,7 @@
   function pageKey() { return page; }
 
   root.WCUtil = { give: give, fitText: fitText, analyse: analyse, tiers: tiers, checkLocal: checkLocal, putBack: putBack, keepText: keepText, came: function () { return came; }, asked: function () { return asked; }, localReady: localReady, askKind: askKind, openText: openText, init: init, show: show, tabOf: tabOf, rail: rail, openMenu: openMenu, appraisal: function (host) { apTo(host); }, setLang: setLang, go: go, pageKey: pageKey, detectIntel: detectIntel, parse: parse, summarize: summarize, distKm: distKm,
-    initDscan: initDscan, pairShips: pairShips, pack: pack, unpack: unpack, TOKEN_MAX: TOKEN_MAX, packScan: packScan, findLink: findLink, openLink: openLink, linkMade: linkMade, scanPayload: scanPayload, scanRows: scanRows,
+    initDscan: initDscan, pairShips: pairShips, pack: pack, unpack: unpack, TOKEN_MAX: TOKEN_MAX, packScan: packScan, findLink: findLink, openLink: openLink, linkMade: linkMade, openShared: openShared, copyLater: copyLater, linkData: linkData, linkRead: linkRead, scanPayload: scanPayload, scanRows: scanRows,
     gradeName: gradeName, isNavy: isNavy, metaOf: metaOf, metaTag: metaTag, metaWrap: metaWrap, brkOf: brkOf, brkRank: brkRank };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.WCUtil;
 })(typeof window !== 'undefined' ? window : globalThis);

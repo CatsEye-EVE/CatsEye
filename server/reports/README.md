@@ -24,18 +24,23 @@ owner by a login of the owner's character. Then the address goes into `STORE` in
   from one reporter, 1,000 entries a day in all, so the free plan's daily limits are far away.
 - **Try it here**: `node --test tests/reports-store.test.js`, or `npx wrangler dev` in this folder.
 
-## Short links of an analysis
+## Short links
 
 `Copy short link` sends the packed first page of a result (`app/opshare.js`, the text a long link carries in its address) to
 `POST /l` and gets six characters. `https://catseye-eve.github.io/d/#` + those opens it: the page asks `GET /l/<code>`. A
 version of this file without short links answers 404, and so does no answer at all: then the app copies a link of about 115
 characters that needs no server.
 
+`Share as a short link` above a d-scan or a local list (`shareNow()` of `app/util.js`, since 5.15.0) uses the same two
+addresses with the text of `linkData()`: ship types, numbers and distance bands, the names on the local list. A text over
+2,400 characters (about 200 names) goes in up to nine parts, and a last code stands for them (`save()` of `app/opshare.js`),
+so this file did not have to change. Each part counts as a link.
+
 - 1,000 new links a day in all, 40 from one address (counted in memory, never stored), deleted after 365 days (`LIMIT`).
 - No login: a link shows no more than the long one, and the page takes what comes out of it as text and numbers only.
 - **A short domain of our own**: put it in front of this Worker (Settings, Domains & Routes, Custom domain).
-  `https://<domain>/<code>` already leads to the page; the app then only needs the new address in `shortLink()` of
-  `app/opintel.js` and in `findLink()` of `app/util.js`.
+  `https://<domain>/<code>` already leads to the page; the app then only needs the new address in `PAGE` of
+  `app/opshare.js` and in `findLink()` of `app/util.js`.
 
 ## What is kept
 

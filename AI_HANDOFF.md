@@ -2056,3 +2056,15 @@ Owner, 16:18 Korean time, with a picture of the owner window: "이거 왜 마지
 - Not tried: a real EVE login, Safari, a real phone, the installed app, the site build on GitHub itself.
 - Pictures in the guides, on About and in the READMEs still show the old menus: `tools/shots/take.js`.
 - Candidates given to the owner, nothing built: manufacturing profit (`#prod` is reserved in Industry), hub-wide station trading margins, mining ISK per hour, skill injector profit.
+
+### 2026-12-25 — Claude — D-scan and local results as a short link
+- Owner, with a picture of the D-Scan & Local Intel page: "디스캔인텔 로컬인텔 이거 이대로 보여주고싶은데 공유기능이 없어 그대로 짧은링크로 공유할수있게 해서 같이 배포해야할듯해". It goes out together with the LP ranking above.
+- The old **Copy link** button stood under the text box and made a long link; the owner had not seen it. Now **Share as a short link** (`share.go`) stands above the result, on the page and on `/d/`: one link like `catseye-eve.github.io/d/#Ab3xYz` for what is on the screen: scan, local list or both, sorted the way it was.
+- `app/util.js`: `linkData` (what goes in) and `linkRead` (what comes out; older links still open). Names given to ships never leave the device; only "a ship of this type carries the name of pilot 3 of the list" goes along, so that the guess who flies what is the same. Scan and list of one link belong together however old they are (`kept.link`).
+- `app/opshare.js`: same store as for analyses (`server/reports`, table `links`), **no new Worker needed**. It takes 2,400 characters a text: a longer one goes in up to nine parts plus a list of them (`k: 'pt'`). Every part counts against the limits of the store: 40 texts a day per address, 1,000 in all.
+- Store silent or limit reached: the long link as before, and the page says so (`share.far`). `linkMade` stays for that and for the editor in `app/map.js`.
+- Codes open anywhere: `/d/`, pasted into the box of either page. `/d/` on a phone goes straight to the result.
+- Affiliations and kill records are looked up again when the link is opened, so they can be newer than on the sender's screen. The sender's own characters, left out on their screen, can appear in the reader's guess: marking them in the link would tell whose they are.
+- Privacy page, guides, READMEs and `server/reports/README.md` said that a d-scan link goes to no server; corrected in seven languages.
+- Tests: new `scan-share.test.js` (against the Worker's code) and `scan-share-browser.test.js` (both ends in Chrome, store silent, clipboard closed); `short-scan-link.test.js` adapted. Whole suite passed, 2 skipped. Seven languages at 360 to 1440 px. In headless Chrome with a virtual clock, waits that depend on unpacking a link need real time as well: `/tick` in the new browser test.
+- Not tried: Safari, a real phone, the installed app.
