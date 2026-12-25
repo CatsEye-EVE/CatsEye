@@ -11,7 +11,7 @@
 
 - L’onglet ouvert, l’entrée de menu choisie et le bouton principal d’une page ont maintenant une couleur : Carte bleue, Marché jaune, Industrie turquoise, Outils violets.
 - Les groupes du menu de gauche sont séparés par une couleur et une ligne.
-- Le profit PI sépare les réglages des résultats et affiche le profit du jour en vert, une perte en rouge.
+- Bénéfice PI sépare les réglages des résultats et affiche le bénéfice du jour en vert, une perte en rouge.
 <!-- release:end -->
 
 Carte et planificateur d’itinéraires gratuits pour EVE Online, dans le navigateur ou en app de bureau. Un itinéraire montre tout de suite les gatecamps et les gangs en roaming sur son chemin. Les sauts de capitaux s’arrêtent là où l’on peut docker, Thera et Turnur proposent le chemin court quand il existe, et les cinq hubs commerciaux se comparent côte à côte avant un transport.

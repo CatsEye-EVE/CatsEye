@@ -11,7 +11,7 @@
 
 - La pestaña abierta, la entrada de menú elegida y el botón principal de cada página ahora tienen color: Mapa azul, Mercado amarillo, Industria turquesa, Herramientas morado.
 - Los grupos del menú izquierdo se separan con un color y una línea.
-- La ganancia de PI separa los ajustes de los resultados y muestra la ganancia diaria en verde y la pérdida en rojo.
+- Beneficio de PI separa los ajustes de los resultados y muestra el beneficio diario en verde y la pérdida en rojo.
 <!-- release:end -->
 
 Mapa y planificador de rutas gratuito para EVE Online, en el navegador o como app de escritorio. Al trazar una ruta ves los gatecamps y gangs en roaming que hay en ella. Los saltos de capitales paran donde puedes atracar, Thera y Turnur ofrecen el camino corto cuando lo hay, y antes de transportar comparas los cinco hubs comerciales lado a lado.
