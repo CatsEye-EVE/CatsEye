@@ -7043,13 +7043,15 @@
       snap: function (px, py) { var i = pick(px, py); return i >= 0 ? { x: S[i].x, y: S[i].y } : { x: (px - view.ox) / view.k, y: (py - view.oy) / view.k }; },
       stage: $('stage'), canvas: canvas, toolbarHost: document.querySelector('.zoom'),
       canNet: !onClaude && !!window.WebSocket && !!(window.crypto && window.crypto.subtle),
-      stat: function () { return lang + ' ' + (window.WC_VERSION || '0.0.0') + ' ' + (isDesktop ? 'app' : 'web'); },
+      stat: statLine,
       show: function () { if (curView !== 'map') setView('map'); }, webUrl: webBase()
     });
     drawReady = true;
     initOnline();
+    if (window.WCDaily && !onClaude) window.WCDaily.start({ load: load, save: save, stat: statLine, online: function () { return onlineN; }, fresh: FRESH });
   }
-  // online counter chip; wcmap:noCount turns it off and nothing is sent
+  function statLine() { return lang + ' ' + (window.WC_VERSION || '0.0.0') + ' ' + (isDesktop ? 'app' : 'web'); }
+  // online counter chip; wcmap:noCount turns it off, the daily number (app/daily.js) with it, and nothing is sent
   var onlineN = null, onlineEst = false, onlineOff = false;
   function onOnline(n, est) { onlineN = n; onlineEst = !!est; renderOnline(); renderOnlinePop(); }
   function onlineText(key) { return t(onlineEst ? key + 'Est' : key, num(onlineN)); }

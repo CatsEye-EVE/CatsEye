@@ -118,7 +118,7 @@ Una sesión nueva en la web dura hasta que cierras la pestaña. La app de escrit
 
 ## Privacidad
 
-Los registros de personajes se guardan en el dispositivo. Por defecto el contador envía un ID temporal, idioma, versión y tipo de cliente a un servidor MQTT público. Pulsa el contador para desactivarlo.
+Los registros de personajes se guardan en el dispositivo. Por defecto el contador envía un ID temporal, idioma, versión y tipo de cliente a un servidor MQTT público y, una vez al día, la aplicación avisa sin ningún ID al almacén de Cat's Eye de que se ha usado. Pulsa el contador para desactivarlo.
 
 <details>
 <summary>Todo lo que se envía y adónde</summary>
@@ -134,6 +134,7 @@ Los registros de personajes se guardan en el dispositivo. Por defecto el contado
 | Almacén de sincronización de Cat's Eye (Cloudflare) | Tus ajustes, cifrados en tu dispositivo (el código que los abre no se envía), los ID de los personajes unidos, cuántos dispositivos, fechas · un acceso de EVE que solo confirma tu nombre | Solo si un miembro activa la sincronización. Se desactiva o se borra todo en el menú de personaje |
 | Fenris eveonline.com | Petición del estado de las insurgencias piratas | Solo la app de escritorio, al abrir y al actualizar. La web usa la copia tomada al generar el sitio |
 | Relay MQTT público | Un número aleatorio cada 30 segundos para el contador de conectados, y cada 3 minutos el mismo número con el idioma de la página, la versión de Cat's Eye y si es web o app | Mientras la página está abierta; un clic en el contador lo desactiva |
+| Almacén del número de usuarios de Cat's Eye (Cloudflare) | Idioma de la página, versión, web o app, si es la primera vez en la semana, en el mes o en total, y el número de conectados que se ve · sin ID, solo se guardan sumas por día | Una vez al día, cuando la página ha estado en pantalla más de 20 segundos; se desactiva con el contador |
 | Relay MQTT público | Tus dibujos, cifrados | Solo mientras estás en una sala compartida |
 | Relay MQTT público | Tu cadena, cifrada: sistemas, enlaces, firmas y los nombres que pusiste · nombres, ID, posiciones y naves de pilotos conectados | Solo con Compartir en sala activo en una sala compartida |
 | Servidor de imágenes de CCP (images.evetech.net) | Peticiones de imágenes de naves y logotipos de alianzas y corporaciones | Cuando D-scan e intel de local muestra resultados |

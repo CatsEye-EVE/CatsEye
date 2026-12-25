@@ -118,7 +118,7 @@ Une nouvelle connexion sur le site dure jusqu’à la fermeture de l’onglet. L
 
 ## Confidentialité
 
-Les données des personnages restent sur votre appareil. Par défaut, le compteur transmet un identifiant temporaire, la langue, la version et le type de client à un relais MQTT public. Cliquez sur le compteur pour le désactiver.
+Les données des personnages restent sur votre appareil. Par défaut, le compteur transmet un identifiant temporaire, la langue, la version et le type de client à un relais MQTT public et, une fois par jour, l’application signale sans identifiant au stockage de Cat's Eye qu’elle a été utilisée. Cliquez sur le compteur pour le désactiver.
 
 <details>
 <summary>Tout ce qui est envoyé, et où</summary>
@@ -134,6 +134,7 @@ Les données des personnages restent sur votre appareil. Par défaut, le compteu
 | Stockage de synchro de Cat's Eye (Cloudflare) | Vos réglages, chiffrés sur votre appareil (le code qui les ouvre n’est pas envoyé), les identifiants des personnages liés, le nombre d’appareils, les dates · une connexion EVE qui confirme seulement votre nom | Seulement si un membre active la synchro entre appareils. À désactiver ou à effacer dans le menu du personnage |
 | Fenris eveonline.com | Requête de l’état des insurrections pirates | App de bureau seulement, à l’ouverture et au rafraîchissement. La version web utilise la copie prise à la génération du site |
 | Relais MQTT public | Un nombre aléatoire toutes les 30 secondes pour le compteur de connectés, et toutes les 3 minutes le même nombre avec la langue de la page, la version de Cat's Eye et web ou app | Tant que la page est ouverte ; un clic sur le compteur le coupe |
+| Stockage du nombre d’utilisateurs de Cat's Eye (Cloudflare) | Langue de la page, version, web ou app, si c’est la première fois cette semaine, ce mois-ci ou depuis toujours, le nombre de connectés affiché · aucun identifiant, seules les sommes par jour sont gardées | Une fois par jour, quand la page est restée à l’écran plus de 20 secondes ; désactivé avec le compteur |
 | Relais MQTT public | Vos dessins, chiffrés | Seulement dans un salon partagé |
 | Relais MQTT public | Votre chaîne, chiffrée : systèmes, liaisons, signatures et noms donnés · noms, identifiants, positions et vaisseaux des pilotes en ligne | Seulement avec Partager au salon actif dans un salon partagé |
 | Serveur d’images de CCP (images.evetech.net) | Demandes d’images de vaisseaux et de logos d’alliance et de corporation | Quand D-scan et intel du local affiche des résultats |

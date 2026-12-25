@@ -15,7 +15,12 @@
    The second thing here: the short links of an analysis (link()). The page hands over the packed first page of a result, the
    same text a long link carries in its address (app/opshare.js), and gets six characters for it. Nobody signs in for that,
    and nothing about who asked is kept: the address counts in memory only, for the limit of one day. Whoever has the six
-   characters can read the text; it is no more than what the long link shows. After LIMIT.keep days a link is deleted. */
+   characters can read the text; it is no more than what the long link shows. After LIMIT.keep days a link is deleted.
+
+   The third: how many use the app each day (come()). A device says once a day "one more" (app/daily.js) with web or app, the
+   page language, the version, whether it is its first time ever, this month or this week, and the number the online counter
+   shows. Only sums for each day are kept; nothing says which device it was, so nobody can be followed from day to day. The
+   address counts in memory only, for the limit of one day. The owner alone reads the sums (app/admin-days.js). */
 
 const OWNER = 2115848793;                                  // Enso Mighty (public: app/sso.js PLAN)
 const CLIENT = 'ba0bf39e7e7245c2a1ebd19695489560';         // the app's public client id (app/sso.js)
@@ -166,7 +171,11 @@ const TABLES = [
   'CREATE INDEX IF NOT EXISTS entries_state ON entries (state, id)',
   'CREATE TABLE IF NOT EXISTS people (id INTEGER PRIMARY KEY, trust INTEGER NOT NULL, flags TEXT NOT NULL)',
   'CREATE TABLE IF NOT EXISTS links (code TEXT PRIMARY KEY, token TEXT NOT NULL, at INTEGER NOT NULL)',
-  'CREATE INDEX IF NOT EXISTS links_at ON links (at)'
+  'CREATE INDEX IF NOT EXISTS links_at ON links (at)',
+  'CREATE TABLE IF NOT EXISTS days (day INTEGER, app TEXT, lang TEXT, ver TEXT, first INTEGER, n INTEGER NOT NULL, PRIMARY KEY (day, app, lang, ver, first)) WITHOUT ROWID',
+  'CREATE TABLE IF NOT EXISTS hours (day INTEGER, hour INTEGER, seen INTEGER, n INTEGER NOT NULL, PRIMARY KEY (day, hour, seen)) WITHOUT ROWID',
+  'CREATE TABLE IF NOT EXISTS stops (day INTEGER PRIMARY KEY, n INTEGER NOT NULL)',
+  'CREATE TABLE IF NOT EXISTS keys (k TEXT PRIMARY KEY, at INTEGER NOT NULL)'
 ];
 const made = new WeakSet();
 async function tables(db) { if (!made.has(db)) { await db.batch(TABLES.map((q) => db.prepare(q))); made.add(db); } }
@@ -270,6 +279,62 @@ async function linked(db, c, now) {
   return { t: r.token };
 }
 
+// ---------- how many use the app each day ----------
+/* The day is the owner's: it turns at midnight in Korea. one: from one address (or one home network of IPv6), so somebody
+   who sends the same thing again and again adds no more than that; a dormitory or a phone network behind one address may lose a
+   few. all: a day in all. rows: kinds of visitors a day, past which the version is no longer told apart. seen: the
+   highest number of the online counter that is believed. key: days without a look after which a device logs in again */
+const USE = { one: 20, all: 20000, rows: 300, seen: 5000, key: 90, keys: 10, span: 400 }, KST = 9 * 3600000;
+const LANGS = ['ko', 'en', 'ru', 'ja', 'de', 'es', 'fr'], ROBOT = /(?<!cu)bot\b|crawl|spider|headless|lighthouse|preview/i;
+const BUILDS = 8075;                                       // Microsoft's network: GitHub starts the app there to test each build
+const homeDay = (now) => Math.floor((now + KST) / DAY);
+const near = (ip) => (ip.includes(':') ? ip.split('::')[0].split(':').concat('0', '0', '0', '0').slice(0, 4).join(':') : ip);
+let came = { day: 0, n: new Map() };
+async function come(db, b, req, now) {
+  const f = b.f, seen = b.n;
+  if (!['web', 'app'].includes(b.a) || !LANGS.includes(b.l) || !/^\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(b.v) || !Number.isInteger(f) || f < 0 || f > 7) throw new Refuse(400, 'form');
+  if (ROBOT.test(req.headers.get('User-Agent') || '') || (req.cf && req.cf.asn === BUILDS)) return { ok: 1 };
+  const day = homeDay(now), ip = near(req.headers.get('CF-Connecting-IP') || ''); if (came.day !== day) came = { day, n: new Map() };
+  const n = (came.n.get(ip) || 0) + 1; came.n.set(ip, n);
+  if (n > USE.one) {   // noted once for each address, so a flood writes nothing
+    if (n === USE.one + 1) await db.prepare('INSERT INTO stops (day, n) VALUES (?, 1) ON CONFLICT (day) DO UPDATE SET n = n + 1').bind(day).run();
+    throw new Refuse(429, 'day');
+  }
+  const had = await db.prepare('SELECT COALESCE(SUM(n), 0) AS n, COUNT(*) AS kinds FROM days WHERE day = ?').bind(day).first();
+  if (had.n >= USE.all) throw new Refuse(429, 'all');
+  const put = [db.prepare('INSERT INTO days (day, app, lang, ver, first, n) VALUES (?, ?, ?, ?, ?, 1) ON CONFLICT (day, app, lang, ver, first) DO UPDATE SET n = n + 1').bind(day, b.a, b.l, had.kinds < USE.rows ? b.v : '', f)];
+  if (Number.isInteger(seen) && seen > 0 && seen <= USE.seen) put.push(db.prepare('INSERT INTO hours (day, hour, seen, n) VALUES (?, ?, ?, 1) ON CONFLICT (day, hour, seen) DO UPDATE SET n = n + 1').bind(day, Math.floor((now + KST) % DAY / 3600000), seen));
+  await db.batch(put); return { ok: 1 };
+}
+/* A key for the owner's device, so that a look at the sums needs no login each time. It opens the sums and nothing else;
+   only its hash is kept here */
+const hash = async (k) => Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(k))), (x) => x.toString(16).padStart(2, '0')).join('');
+async function newKey(db, now) {
+  const k = Array.from(crypto.getRandomValues(new Uint8Array(32)), (x) => x.toString(16).padStart(2, '0')).join('');
+  await db.batch([db.prepare('DELETE FROM keys WHERE at < ?').bind(now - USE.key * DAY), db.prepare('INSERT INTO keys (k, at) VALUES (?, ?)').bind(await hash(k), now),
+    db.prepare('DELETE FROM keys WHERE k NOT IN (SELECT k FROM keys ORDER BY at DESC, k LIMIT ' + USE.keys + ')')]);
+  return k;
+}
+async function hasKey(db, k, now) {
+  const h = typeof k === 'string' && /^[0-9a-f]{64}$/.test(k) ? await hash(k) : '', r = h && await db.prepare('SELECT at FROM keys WHERE k = ?').bind(h).first();
+  if (!r || r.at < now - USE.key * DAY) throw new Refuse(401, 'key');
+  if (r.at < now - DAY) await db.prepare('UPDATE keys SET at = ? WHERE k = ?').bind(now, h).run();
+}
+/* The sums of the last b.days days; daily goes back two months at least, for this week and month and those before. first is
+   1 (first time this week) + 2 (this month) + 4 (ever), so the first times of a week add up to its visitors. hours: the middle
+   one of all numbers the counters showed in that hour, which one visitor who makes a number up does not move */
+async function sums(db, b, now) {
+  const today = homeDay(now), from = today - Math.max(1, Math.min(USE.span, Math.floor(+b.days) || 30)) + 1, q = async (s, ...v) => (await db.prepare(s).bind(...v).all()).results;
+  const part = (k) => `SELECT '${k}' AS k, ${k} AS v, SUM(n) AS n FROM days WHERE day >= ?1 GROUP BY ${k}`;
+  const [daily, parts, hours, stops, since] = await Promise.all([
+    q('SELECT day, SUM(n) AS n, SUM(IIF(first & 1, n, 0)) AS week, SUM(IIF(first & 2, n, 0)) AS month, SUM(IIF(first & 4, n, 0)) AS fresh FROM days WHERE day >= ? GROUP BY day ORDER BY day', Math.min(from, today - 62)),
+    q([part('app'), part('lang'), part('ver')].join(' UNION ALL '), from),
+    q(`SELECT day, hour, MIN(seen) AS mid, total FROM (SELECT day, hour, seen, SUM(n) OVER (PARTITION BY day, hour ORDER BY seen) AS upto, SUM(n) OVER (PARTITION BY day, hour) AS total FROM hours WHERE day >= ?)
+      WHERE upto * 2 >= total GROUP BY day, hour ORDER BY day, hour`, from),
+    q('SELECT day, n FROM stops WHERE day >= ? ORDER BY day', from), q('SELECT MIN(day) AS day FROM days')]);
+  return { today, from, since: since[0].day, daily, parts, hours, stops };
+}
+
 // ---------- the door ----------
 // Any page may ask: who somebody is comes from the token alone, never from a cookie, so there is nothing another site could use
 const HEAD = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'Authorization, Content-Type', 'Access-Control-Allow-Methods': 'GET, POST, OPTIONS', 'Access-Control-Max-Age': '86400', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' };
@@ -279,17 +344,20 @@ async function handle(req, env, now, get) {
   if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: HEAD });
   try {
     const open = String(env.OPEN || '1') !== '0';   // the variable OPEN = 0 closes the form everywhere without a release
-    if (path === '/status') return say(200, { open, day: LIMIT.day, kinds: KINDS, roles: LIMIT.roles, links: 1 });   // the form offers what this version takes
+    if (path === '/status') return say(200, { open, day: LIMIT.day, kinds: KINDS, roles: LIMIT.roles, links: 1, days: 1 });   // the form offers what this version takes
     if (req.method === 'GET' && path.startsWith('/l/') && CODE.test(path.slice(3))) { await tables(env.DB); return say(200, await linked(env.DB, path.slice(3), now)); }
     // the code alone, for a short domain of our own in front of this Worker: on to the page that reads it
     if (req.method === 'GET' && CODE.test(path.slice(1))) return new Response(null, { status: 302, headers: { Location: PAGE + path.slice(1) } });
     if (req.method !== 'POST') throw new Refuse(404, 'path');
     if (+req.headers.get('Content-Length') > LIMIT.body) throw new Refuse(413, 'form');
-    const me = path === '/l' ? null : await pilot(req, now, get), text = await req.text(); let b;
+    const me = ['/l', '/day', '/days'].includes(path) ? null : await pilot(req, now, get), text = await req.text(); let b;
     if (text.length > LIMIT.body) throw new Refuse(413, 'form');
     try { b = JSON.parse(text || '{}'); } catch (e) { throw new Refuse(400, 'form'); }
     if (!b || typeof b !== 'object') throw new Refuse(400, 'form');
     if (path === '/l') { await tables(env.DB); return say(200, await link(env.DB, b, req.headers.get('CF-Connecting-IP') || '', now)); }
+    if (path === '/day') { if (String(env.DAYS || '1') === '0') throw new Refuse(403, 'closed'); await tables(env.DB); return say(200, await come(env.DB, b, req, now)); }
+    if (path === '/days') { await tables(env.DB); await hasKey(env.DB, b.k, now); return say(200, await sums(env.DB, b, now)); }
+    if (path === '/owner/days') { if (!me.owner) throw new Refuse(403, 'owner'); await tables(env.DB); return say(200, Object.assign(await sums(env.DB, b, now), { k: await newKey(env.DB, now) })); }
     if (path === '/report') { if (!open) throw new Refuse(403, 'closed'); await tables(env.DB); return say(200, await report(env.DB, me, b, now, get)); }
     if (path.startsWith('/owner/')) { if (!me.owner) throw new Refuse(403, 'owner'); await tables(env.DB); return say(200, await owner(env.DB, path.slice(7), b, now)); }
     throw new Refuse(404, 'path');
@@ -302,5 +370,5 @@ const worker = {
   fetch: (req, env) => handle(req, env, Date.now(), (u) => fetch(u, { cf: { cacheTtl: 3600 } }))
 };
 // for the tests. Not listed among what the Worker offers, so that Cloudflare sees fetch and nothing else
-Object.defineProperty(worker, 'parts', { value: { handle, sort, clean, trust, counts, MUTED, LIMIT, CLASH, KINDS, BLIND, ROLE, OWNER, MINE, PLAIN, CLIENT, dayOf, CODE, SIGNS, newCode, reset() { keys = { at: 0, list: [] }; fame = { at: 0, set: new Set() }; from = { day: 0, n: new Map() }; } } });
+Object.defineProperty(worker, 'parts', { value: { handle, sort, clean, trust, counts, MUTED, LIMIT, CLASH, KINDS, BLIND, ROLE, OWNER, MINE, PLAIN, CLIENT, dayOf, CODE, SIGNS, newCode, USE, homeDay, near, reset() { keys = { at: 0, list: [] }; fame = { at: 0, set: new Set() }; from = { day: 0, n: new Map() }; came = { day: 0, n: new Map() }; } } });
 export default worker;

@@ -118,7 +118,7 @@ Eine neue Anmeldung auf der Website gilt, bis du den Tab schließt. Die Desktop-
 
 ## Datenschutz
 
-Charakterdaten bleiben auf dem Gerät. Der Onlinezähler sendet standardmäßig eine temporäre ID, Sprache, Version und Clienttyp an einen öffentlichen MQTT-Relay. Zum Abschalten auf den Zähler klicken.
+Charakterdaten bleiben auf dem Gerät. Der Onlinezähler sendet standardmäßig eine temporäre ID, Sprache, Version und Clienttyp an einen öffentlichen MQTT-Relay. Einmal am Tag meldet die App ohne ID an den Speicher von Cat's Eye, dass sie genutzt wurde. Zum Abschalten auf den Zähler klicken.
 
 <details>
 <summary>Alles, was wohin geht</summary>
@@ -134,6 +134,7 @@ Charakterdaten bleiben auf dem Gerät. Der Onlinezähler sendet standardmäßig 
 | Abgleichspeicher von Cat's Eye (Cloudflare) | Deine Einstellungen, auf deinem Gerät verschlüsselt (der Code dazu wird nicht gesendet), die IDs der verbundenen Charaktere, Zahl der Geräte, Daten · ein EVE-Login, der nur den Namen bestätigt | Nur wenn ein Mitglied den Geräteabgleich einschaltet. Ausschalten oder alles löschen im Charaktermenü |
 | Fenris eveonline.com | Abfrage des Status der Piratenaufstände | Nur Desktop-App, beim Öffnen und Aktualisieren. Die Webversion nutzt die Kopie vom Seitenbau |
 | Öffentliches MQTT-Relay | Eine zufällige Nummer alle 30 Sekunden für den Online-Zähler, alle 3 Minuten dieselbe Nummer mit Seitensprache, Cat's-Eye-Version und Web oder App | Solange die Seite offen ist; ein Klick auf den Zähler schaltet es ab |
+| Speicher für Nutzerzahlen von Cat's Eye (Cloudflare) | Seitensprache, Version, Web oder App, ob es das erste Mal in dieser Woche, in diesem Monat oder überhaupt ist, die gezeigte Online-Zahl · keine ID, gespeichert werden nur Tagessummen | Einmal am Tag, wenn die Seite länger als 20 Sekunden auf dem Bildschirm war; mit dem Zähler abgeschaltet |
 | Öffentliches MQTT-Relay | Die eigenen Zeichnungen, verschlüsselt | Nur in einem geteilten Raum |
 | Öffentliches MQTT-Relay | Die eigene Kette, verschlüsselt: Systeme, Verbindungen, Signaturen und vergebene Namen · Namen, IDs, Standorte und Schiffe aktiver Piloten | Nur wenn in einem geteilten Raum „Im Raum teilen“ an ist |
 | Bildserver von CCP (images.evetech.net) | Abruf von Schiffsbildern und Logos von Allianzen und Corporations | Wenn D-Scan & Local-Intel Ergebnisse zeigt |

@@ -1,4 +1,4 @@
-# The store for player reports and short links
+# The store for player reports, short links and the users of each day
 
 `worker.js` keeps what players report in the pilot analysis (alts, and 21 roles from FC to miner): a
 Cloudflare Worker with a D1 database, on the free plan. The page's side is `app/optell.js`, the owner's list
@@ -10,7 +10,7 @@ Cloudflare Worker with a D1 database, on the free plan. The page's side is `app/
 2. Workers & Pages, Create application, Start with Hello World!, name `catseye-reports`, Deploy.
 3. In that Worker: Bindings, Add binding, D1 database, variable name `DB`, database `catseye-reports`.
 4. Edit code: replace everything with the content of `worker.js`, Deploy.
-5. Open the Worker's address with `/status` behind it. It answers `{"open":true,"day":10,"kinds":[...],"roles":5,"links":1}`.
+5. Open the Worker's address with `/status` behind it. It answers `{"open":true,"day":10,"kinds":[...],"roles":5,"links":1,"days":1}`.
 
 The tables make themselves with the first report. There is no secret to set: a reporter is known by a login of EVE, the
 owner by a login of the owner's character. Then the address goes into `STORE` in `app/optell.js` and into `connect-src` of
@@ -37,7 +37,29 @@ characters that needs no server.
   `https://<domain>/<code>` already leads to the page; the app then only needs the new address in `shortLink()` of
   `app/opintel.js` and in `findLink()` of `app/util.js`.
 
+## Users per day
+
+A device says once a day "one more" (`app/daily.js`, `POST /day`): web or app, page language, version, whether it is the first
+time this week, this month or ever, and the number the online counter shows. It remembers on its own side that it was counted,
+so no id is needed and none is sent. The owner reads the sums in the tab Usage of the owner window (`app/admin-days.js`).
+
+- **What counts as one**: a browser profile or an installed app that had the page on the screen for 20 seconds. One person with a
+  phone and a PC is two. Devices with the online counter switched off are missing.
+- **Days** turn at midnight in Korea, the owner's time.
+- **Made-up traffic**: 20 a day from one address (a home network of IPv6 is one), counted in memory only; 20,000 in all; no
+  robots, and not the test starts of the app on GitHub (Microsoft's network). Nobody can be told apart, so somebody with many
+  addresses could still add some. The tab says how many addresses were stopped. The online number of an hour is the middle one of
+  all that were reported, so one made-up number moves nothing.
+- **Reading**: the first look needs a login of the owner's character (`POST /owner/days`) and hands out a key for `POST /days`,
+  which opens the sums only. Unused for 90 days it is gone; ten at most. To take all keys back: `DELETE FROM keys` in the D1 console.
+- **Switch it off**: a variable `DAYS` with the value `0`.
+- **Room in the free plan**: a visitor costs one request, about 100 rows read and two written. 100,000 requests and rows written and
+  5 million rows read a day are free, so some tens of thousands of visitors a day fit (the account's other stores share that).
+
 ## What is kept
+
+For the users of a day: sums by day, language, version, web or app and first times, and the online numbers by hour. Nothing
+about a device, no address; they are not deleted.
 
 For a short link: the code, the packed text and the time, nothing about who made it.
 

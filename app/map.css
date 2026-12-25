@@ -3875,12 +3875,35 @@ html[data-theme="light"] .ch-lab .lb-eol1 { color: #7c3aed; } html[data-theme="l
 .adm-bars li { display: grid; grid-template-columns: 90px 1fr 48px; gap: 8px; align-items: center; }
 .adm-bars i { display: block; height: 8px; background: var(--data); }
 .adm-bars b { text-align: right; font-variant-numeric: tabular-nums; color: var(--ink); }
+.add-h { font-size: calc(14px * var(--fz)) !important; }
+#admDays, #admNow { display: grid; gap: 10px; min-width: 0; } #admNow { padding-top: 10px; border-top: 1px solid var(--line); }
+.add-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.add-tile { display: grid; gap: 2px; padding: 8px 10px; border: 1px solid var(--line); background: var(--raised); min-width: 0; }
+.add-tile span, .add-tile small { color: var(--muted); font-size: calc(12px * var(--fz)); } .add-tile small { min-height: 1.3em; }
+.add-tile b { font-size: calc(20px * var(--fz)); line-height: 1.2; color: var(--ink); font-variant-numeric: tabular-nums; }
+.add-per .on { border-color: var(--accent); color: var(--ink); box-shadow: inset 0 -2px 0 var(--accent); }
+.add-per [data-add="again"] { margin-left: auto; }
+.add-chart { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 8px; }
+.add-y { display: flex; flex-direction: column; justify-content: space-between; height: calc(140px + 1.2em); margin: -0.6em 0; text-align: right; font-size: calc(11px * var(--fz)); line-height: 1.2; color: var(--muted); font-variant-numeric: tabular-nums; }
+.add-plot { display: flex; height: 140px; border-bottom: 1px solid var(--line2); background: linear-gradient(var(--line-soft), var(--line-soft)) 0 0 / 100% 1px no-repeat, linear-gradient(var(--line-soft), var(--line-soft)) 0 50% / 100% 1px no-repeat; }
+.add-plot button { flex: 1 1 0; min-width: 0; min-height: 0; height: 100%; padding: 0 1px; border: 0; border-radius: 0; background: transparent; display: flex; align-items: flex-end; justify-content: center; }
+.add-plot button:hover, .add-plot button.on { background: var(--accent-dim); }
+.add-plot button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.add-plot i { display: block; width: 100%; max-width: 24px; background: var(--data); border-radius: 3px 3px 0 0; opacity: .75; } .add-plot button.on i, .add-plot button:hover i { opacity: 1; }
+.add-plot .part i { background: repeating-linear-gradient(135deg, var(--data) 0 3px, transparent 3px 5px); }
+.add-x { grid-column: 2; position: relative; height: calc(18px * var(--fz)); font-size: calc(11px * var(--fz)); color: var(--muted); } .add-x span { position: absolute; top: 3px; transform: translateX(-50%); white-space: nowrap; } .add-x .l { transform: none; margin-left: -4px; } .add-x .r { left: auto !important; right: 0; transform: none; }
+.add-say { color: var(--text); min-height: 1.5em; } .add-say b { color: var(--ink); }
+.add-more > summary { cursor: pointer; color: var(--muted); } .add-more[open] > summary { margin-bottom: 6px; }
+.add-scroll { max-height: 300px; overflow: auto; border: 1px solid var(--line); }
+.add-table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; } .add-table th, .add-table td { padding: 4px 8px; text-align: right; border-bottom: 1px solid var(--line-soft); font-weight: 400; } .add-table th:first-child { text-align: left; } .add-table thead th { position: sticky; top: 0; background: var(--card-head); color: var(--muted); }
+.add-parts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px 20px; align-items: start; } .add-parts .adm-bars { margin-top: 6px; } .add-parts .adm-bars li { grid-template-columns: 64px 1fr 40px; }
 @media (max-width: 640px) {
   .adm { padding: 0; align-items: stretch; }
   .adm-win { max-height: none; height: 100%; border: 0; }
   .adm-list li { flex-direction: column; }
   .adm-row-acts { max-width: none; justify-content: flex-start; }
   .adm-dates { grid-template-columns: 1fr; }
+  .add-tiles { grid-template-columns: 1fr 1fr; } .add-parts { grid-template-columns: 1fr; } .add-parts .adm-bars li { grid-template-columns: 90px 1fr 48px; }
   .sy .adm-list li { flex-direction: row; }
 }
 /* the window of the sync (app/syncwin.js), in the frame of the owner window */

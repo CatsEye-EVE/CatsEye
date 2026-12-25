@@ -68,7 +68,7 @@
       fTier: '등급', fWho: '캐릭터·콥·얼라이언스 이름 또는 티커', find: '찾기', finding: '찾는 중입니다.', findNone: '"{0}"에 맞는 캐릭터, 콥, 얼라이언스가 없습니다.', findPick: '등록할 대상 선택',
       kCharacter: '캐릭터', kCorporation: '콥', kAlliance: '얼라이언스', eWho: '이름을 찾은 뒤 대상을 골라 주세요.', eTwice: '{0}은(는) 이미 같은 등급으로 목록에 있습니다. 그 줄에서 기간을 바꾸세요.',
       quick: '기간 선택', month: '{0}개월', ever: '기한 없음', extend: '1개월 연장', frOn: '이용 중', frEver: '기한 없음', frLeft: '{0}일 남음',
-      sHead: '중복을 뺀 접속 세션 {0}개', sCounter: '접속자 수 표시: {0}', sWait: '중계 서버에 붙는 중입니다.',
+      sHead: '중복을 뺀 접속 세션 {0}개', sCounter: '접속자 수 표시: {0}', sWait: '중계 서버에 붙는 중입니다.', sNow: '지금 접속 중',
       sUp: '연결됨', sDown: '재연결 중',
       sNote: '3.4.0 이상에서 집계에 참여한 세션의 최근 250초간 보고입니다. 3분마다 무작위 번호, 언어, 버전, 웹/앱 구분을 받습니다. 서버를 옮긴 세션은 양쪽에 보여도 합계에는 한 번만 들어갑니다.',
       sApp: '웹 / 앱', sLang: '화면 언어', sVer: '버전', web: '웹', app: '앱'
@@ -128,7 +128,7 @@
       fTier: 'Tier', fWho: 'Name or ticker of a character, corporation or alliance', find: 'Find', finding: 'Searching.', findNone: 'No character, corporation or alliance matches "{0}".', findPick: 'Pick who gets it',
       kCharacter: 'Character', kCorporation: 'Corporation', kAlliance: 'Alliance', eWho: 'Find a name and pick one first.', eTwice: '{0} is on the list in that tier already. Change the dates of that row.',
       quick: 'Set the period', month: '{0} mo.', ever: 'No end', extend: 'Add 1 month', frOn: 'Active', frEver: 'No end', frLeft: '{0} days left',
-      sHead: '{0} distinct sessions', sCounter: 'Online counter: {0}', sWait: 'Connecting to the relay.',
+      sHead: '{0} distinct sessions', sCounter: 'Online counter: {0}', sWait: 'Connecting to the relay.', sNow: 'Online now',
       sUp: 'Connected', sDown: 'Reconnecting',
       sNote: 'Reports from participating sessions on 3.4.0 or later in the last 250 seconds. Random ID, language, version and web or app arrive every 3 minutes. Sessions switching relays count only once in the total.',
       sApp: 'Web / app', sLang: 'Page language', sVer: 'Version', web: 'Web', app: 'App'
@@ -665,14 +665,18 @@
     body.innerHTML = (oldKey ? '<p class="note bad adm-oldkey">' + esc(L().oldKey) + '</p>' : '') + h;
     body.querySelectorAll('button, input, textarea, select').forEach(function (el) { if (busy && !el.closest('.adm-keep')) el.disabled = true; });
     paintMsg();
-    if (tab === 'tell' && ready()) tellTab(body.querySelector('#admTell'));
+    if (tab === 'tell' && ready()) tellTab(body.querySelector('#admTell'), 'WCAdminReports', 'app/admin-reports.js');
+    if (tab === 'stats' && ready()) tellTab(body.querySelector('#admDays'), 'WCAdminDays', 'app/admin-days.js');
   }
-  // what players reported (app/admin-reports.js, loaded with the first look)
-  function tellTab(el) {
-    if (root.WCAdminReports) root.WCAdminReports.mount(el, api);
-    else if (api.loadScript) api.loadScript('app/admin-reports.js').then(function () { if (el.isConnected) root.WCAdminReports.mount(el, api); }, function (e) { msg = f(L().loadFail, e.message); msgBad = true; paintMsg(); });
+  // what players reported (app/admin-reports.js) and the users of each day (app/admin-days.js), loaded with the first look
+  function tellTab(el, name, src) {
+    if (root[name]) root[name].mount(el, api);
+    else if (api.loadScript) api.loadScript(src).then(function () { if (el.isConnected) root[name].mount(el, api); }, function (e) { msg = f(L().loadFail, e.message); msgBad = true; paintMsg(); });
   }
-  function start() { return api.reports && api.reports.who() ? 'tell' : api.key && api.key() ? 'free' : 'notice'; }   // back from a login made for one of the tabs
+  function start() {   // back from a login made for one of the tabs
+    var back = ''; try { back = sessionStorage.getItem('wcmap:admBack'); sessionStorage.removeItem('wcmap:admBack'); } catch (e) { /* storage off */ }
+    return api.reports && api.reports.who() ? (back === 'stats' ? 'stats' : 'tell') : api.key && api.key() ? 'free' : 'notice';
+  }
   function setupForm(T) {
     var steps = T.setupSteps.map(function (x) { return '<li>' + esc(f(x, owner(), api.repo.split('/')[1])) + '</li>'; }).join('');
     return '<ol class="adm-help">' + steps + '</ol><p><a href="' + esc(tokenUrl(owner())) + '" target="_blank" rel="noopener noreferrer">' + esc(T.tokenLink) + '</a></p>' +
@@ -931,9 +935,10 @@
       return '<li><span>' + esc(k === 'web' || k === 'app' ? L()[k] : k) + '</span><i style="width:' + Math.round(obj[k] / max * 100) + '%"></i><b>' + obj[k] + '</b></li>';
     }).join('') + '</ul>';
   }
-  function statsHtml() {
+  function statsHtml() { return '<div id="admDays"></div><div id="admNow">' + nowHtml() + '</div>'; }
+  function nowHtml() {
     var T = L(), n = api.online ? api.online() : null;
-    var h = '<p class="note">' + esc(T.sNote) + '</p>';
+    var h = '<h3 class="add-h">' + esc(T.sNow) + '</h3><p class="note">' + esc(T.sNote) + '</p>';
     if (n != null) h += '<p>' + esc(f(T.sCounter, n)) + '</p>';
     if (stats && stats.relays) stats.relays.forEach(function (r) {
       h += '<p>' + esc(r.name) + ' · ' + esc(r.live ? T.sUp : T.sDown) + ' · ' + r.count + '</p>';
@@ -952,7 +957,7 @@
   }
   function startStats() {
     if (stopStats || !api.draw || !api.draw.watchStats) return;
-    stopStats = api.draw.watchStats(function (s) { stats = s; if (tab === 'stats') paint(); });
+    stopStats = api.draw.watchStats(function (s) { stats = s; var el = tab === 'stats' && box && box.querySelector('#admNow'); if (el) el.innerHTML = nowHtml(); });   // the part above keeps its place
   }
   function endStats() { if (stopStats) { stopStats(); stopStats = null; stats = null; } }
   function pwError(pw, pw2) {
@@ -993,7 +998,7 @@
       // a token sealed before this check is held to it too; only a clear answer refuses it
       return narrow(tok).catch(function (x) { if (x.message === T.wideCheck) return true; throw x; }).then(function () {
         keep(tok);
-        busy = false; msg = ''; tab = start();
+        busy = false; msg = ''; tab = start(); if (tab === 'stats') startStats();
         load();
       }, function (x) { busy = false; msg = x.message; msgBad = true; paint(); });
     }, function () { busy = false; msg = T.pwBad; msgBad = true; paint(); });
@@ -1183,7 +1188,7 @@
     pick = null; form = null; typed = {};
   }
   function init(a) {
-    api = a;
+    api = a; api.langs = LANG_NAME;
     token = null;
     wipe();   // a plain token older versions kept on this device or in this tab
   }

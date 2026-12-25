@@ -119,7 +119,7 @@ A new login on the website lasts until you close the tab. The desktop app keeps 
 
 ## Privacy
 
-Character records stay on your device. By default the online counter sends a temporary ID, language, version and web/app type to a public MQTT relay. Click the counter to opt out.
+Character records stay on your device. By default the online counter sends a temporary ID, language, version and web/app type to a public MQTT relay, and once a day the app tells Cat's Eye's own store, without any ID, that one more device used it. Click the counter to opt out.
 
 <details>
 <summary>Everything that is sent, and where</summary>
@@ -135,6 +135,7 @@ Character records stay on your device. By default the online counter sends a tem
 | Cat's Eye sync store (Cloudflare) | Your settings, locked on your device (the code that opens them is not sent), the IDs of the characters you joined, how many devices, dates · an EVE login that only confirms your name | Only when a member switches on Sync between devices. Switch it off or delete everything in the character menu |
 | Fenris eveonline.com | Request for the pirate insurgency status | Desktop app only, on open and on refresh. The web version uses the copy taken at site build |
 | Public MQTT relay | One random number every 30 seconds for the online counter, and every 3 minutes the same number with the page language, the Cat's Eye version and web or app | While the page is open; click the counter to switch it off |
+| Cat's Eye store for user numbers (Cloudflare) | Page language, version, web or app, whether it is the first time this week, this month or ever, and the online number shown · no ID, only sums for each day are kept | Once a day, when the page has been on the screen for more than 20 seconds; clicking the counter off stops this too |
 | Public MQTT relay | Your drawings, encrypted | Only while you are in a shared room |
 | Public MQTT relay | Your chain, encrypted: systems, links, signatures and the names you gave · online pilots’ names, IDs, locations and ships | Only while Share in room is on in a shared room |
 | CCP image server (images.evetech.net) | Requests for ship pictures and alliance and corporation logos | When D-scan & local intel shows results |
