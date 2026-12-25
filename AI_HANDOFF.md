@@ -1937,3 +1937,14 @@ Owner, 16:18 Korean time, with a picture of the owner window: "이거 왜 마지
 - `claude/phone-banner` (c1f2a82) and `claude/reprocess-ore` (178682b) on 5.11.0. The owner chose to ship the banner with the next release ("다음 배포에 묶기") and released it on "5.12.0 배포하기" (2026-12-25), outside the weekly rhythm on their word.
 - One fix on the way: the levels read from a character are no longer saved with the settings of the two pages. With the sync on, two devices logged in with different characters would have written over each other's levels again and again.
 - Not tried: a real EVE login, the reprocessing window of the game beside the figures, the installed app by hand, Safari, a real phone.
+
+### 2026-12-25 — Claude — Menu of Industry and Tools, a privacy page and a licence page (branch `claude/haul-reference`, not released)
+- On `9b5f314` (5.12.0). No version and no patch entry yet: main and a release wait for the owner's word (a minor step).
+- Owner: "퍽치기위험도계산기는 산업에 운송 쪽으로 가자 재료시세보다 운송이 위쪽에 나오게해주고 참고 쪽에 가이드랑 우리 라이센스? 혹은 개인정보 이용방침? ...", then "너가판단해봐". Chosen: guide, questions, privacy, licence, About under Reference; no sitemap page.
+- `RAIL` in `app/util.js`: Hauling (`haul`, `gank`) stands above the material prices, `gank` left Travel. `#utab-gank` and `gank.html` work as before and light the Industry tab. `^` in `RAIL` and `HOME` is a page beside the app (`DOCS`, address from `docPage()` in `app/map.js`, which the ? menu and the footer use too).
+- New `app/legal.js` (`WCLegal`, pages `priv` and `lic`, `#utab-priv`, `#utab-lic`, loaded with the first visit), seven languages in the file itself. Every sentence of the privacy page was checked against the code; the head of the file says where. **Change that page together with what the app sends or keeps, and set `CHECKED`.** `tests/legal.test.js` holds the figures (90, 365, 30 s, 3 min, three years) against the code and fails when page code names a host it does not know.
+- The licence page shows `LICENSE` word for word (the test compares), the EVE notice of `map.html`, the data sources of the READMEs and the fonts and programs whose licence is in the repository.
+- For the owner to decide, said on the page as it is now: reports about pilots have no date on which they are deleted; whoever wants an entry deleted, or to be off the list of members or known pilots, is asked to write to the mail address.
+- The guides and READMEs name the new places; `help.guide` in Korean is now 사용 가이드, as in the menu.
+- Tests: whole suite, browser tests with Chromium 158. Looked at in Korean at 1440 and 390 px, the other languages for width and missing texts. Not tried: the installed app, Safari, a real phone.
+- `claude/accent-colors` (another session) works on the colours of the tabs and the menu; this branch sets none.
