@@ -5141,12 +5141,13 @@
   }
   function toolSync() { if (tabMode()) applyTool(); else syncNav(); }
   function navH() { var n = $('sideTools'); return n.offsetParent ? n.offsetHeight : 0; }
+  function adH() { return $('promo').offsetHeight; }   // phones: the banner strip at the bottom edge of the screen (map.css)
   function cardInView(d) {
     var box = $('side').getBoundingClientRect(), r = d.getBoundingClientRect(), top = box.top + navH();
     var bottom = box.bottom;
     if (document.documentElement.classList.contains('m-page')) {
       top = Math.max(top, navH());
-      bottom = Math.min(bottom, innerHeight);
+      bottom = Math.min(bottom, innerHeight - adH());
     }
     return Math.min(r.bottom, bottom) - Math.max(r.top, top) >= Math.min(48, r.height);
   }
@@ -6752,7 +6753,7 @@
       retitle();
     } else soloTool = '';
   }
-  // the banners sit at the bottom of the screen on the map and on narrow screens; on wide screens the market, chain and
+  // the banners sit at the bottom of the screen on the map and, always in view, on narrow screens; on wide screens the market, chain and
   // tool pages carry them under their left column (the sections' grid area "ad" in map.css), so the page keeps its height
   // the element is kept here, so a banner that a section rebuild took out of the page comes back on the next call
   var promoEl = null;
@@ -8527,12 +8528,12 @@
     root.classList.toggle('m-page', on);
     if (!on) return;
     root.style.setProperty('--bar-h', document.querySelector('.bar').offsetHeight + 'px');
-    root.style.setProperty('--peek', ($('sheetToggle').offsetHeight + 8) + 'px');
+    root.style.setProperty('--peek', (curView === 'map' ? $('sheetToggle').offsetHeight + 8 : 0) + 'px');
   }
   // scrolls the page just enough to show the first `span` px of el, the bar going first and then the map
   function pageReveal(el, span) {
     if (!document.documentElement.classList.contains('m-page')) return;
-    var r = el.getBoundingClientRect(), need = Math.min(r.top + Math.min(span, r.height + 12) - innerHeight, r.top - innerHeight * 0.45);
+    var r = el.getBoundingClientRect(), need = Math.min(r.top + Math.min(span, r.height + 12) - innerHeight + adH(), r.top - innerHeight * 0.45);
     if (need > 0) window.scrollBy({ top: need, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
   }
   function bindUi() {

@@ -2,6 +2,29 @@
  "v": 1,
  "patches": [
   {
+   "v": "5.12.0",
+   "date": "2026-12-25",
+   "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.12.0",
+   "title": {
+    "ko": "재처리·압축 광석 전용 화면",
+    "en": "Pages for reprocessing and compressed ore",
+    "ru": "Отдельные страницы переработки и сжатой руды",
+    "ja": "再処理と圧縮鉱石の専用画面",
+    "de": "Eigene Seiten für Aufbereitung und komprimiertes Erz",
+    "es": "Páginas propias de reprocesado y mineral comprimido",
+    "fr": "Pages dédiées au retraitement et au minerai compressé"
+   },
+   "text": {
+    "ko": "· 산업 탭의 재처리가 품목마다 그냥 팔기와 재처리 중 어느 쪽이 더 남는지 보여 줍니다. 시설, 세금, 내 스킬까지 계산합니다.\n· 압축 광석 구매는 필요한 미네랄 수량만 적으면 살 광석과, 미네랄을 바로 살 때와의 차액이 나옵니다.\n· 폰에서 하단 배너가 모든 화면 맨 아래에 고정됩니다.",
+    "en": "· Reprocess in the Industry tab now shows, item by item, whether selling or reprocessing pays more, with your facility, its tax and your skills.\n· Buy as compressed ore: enter the minerals you need, and see which ore to buy and how the cost compares with buying the minerals.\n· On phones the banner now stays at the bottom of every screen.",
+    "ru": "· «Переработка» во вкладке «Промышленность» показывает по каждому предмету, что выгоднее: продать или переработать, с учётом сооружения, налога и ваших навыков.\n· «Сжатая руда»: укажите нужные минералы и увидите, какую руду купить и какова разница с покупкой самих минералов.\n· На телефоне баннер теперь закреплён внизу каждого экрана.",
+    "ja": "· 産業タブの「再処理」が、品目ごとにそのまま売るのと再処理のどちらが得かを表示します。施設、税、自分のスキルも計算に入ります。\n· 「圧縮鉱石で購入」は、必要なミネラルの数を入れるだけで、買う鉱石と、ミネラルを直接買う場合との差額が出ます。\n· スマートフォンでは、バナーがどの画面でも一番下に固定されます。",
+    "de": "· „Aufbereitung“ im Reiter Industrie zeigt jetzt für jeden Gegenstand, ob Verkaufen oder Aufbereiten mehr bringt, samt Anlage, Steuer und deinen Skills.\n· „Als komprimiertes Erz“: Trag die benötigten Mineralien ein und sieh, welches Erz du kaufst und wie sich der Preis zum Kauf der Mineralien verhält.\n· Auf dem Handy bleibt das Banner jetzt auf jeder Seite am unteren Rand.",
+    "es": "· «Reprocesado», en la pestaña Industria, muestra para cada objeto si conviene venderlo o reprocesarlo, con la instalación, su impuesto y tus habilidades.\n· «Mineral comprimido»: indica los minerales que necesitas y verás qué mineral comprar y la diferencia con comprarlos directamente.\n· En el móvil, el banner queda fijo en la parte inferior de todas las pantallas.",
+    "fr": "· « Retraitement », dans l’onglet Industrie, indique pour chaque objet s’il vaut mieux le vendre ou le retraiter, avec l’installation, sa taxe et vos compétences.\n· « Minerai compressé » : indiquez les minéraux voulus pour voir quel minerai acheter et l’écart avec l’achat direct.\n· Sur téléphone, la bannière reste désormais en bas de tous les écrans."
+   }
+  },
+  {
    "v": "5.11.0",
    "date": "2026-12-25",
    "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.11.0",

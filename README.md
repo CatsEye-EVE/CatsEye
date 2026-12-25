@@ -8,11 +8,11 @@ English · [한국어](README.ko.md) · [日本語](README.ja.md) · [Русск
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.11.0 · New tabs: Map, Market, Industry, Tools](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.11.0)**
+**[5.12.0 · Pages for reprocessing and compressed ore](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.12.0)**
 
-- The top tabs are now Map, Market, Industry and Tools. The chain and the wormhole tables are inside Map.
-- Industry holds PI, reprocessing, compressed ore, material prices and the hauling report. Appraisal and My assets are in the left menu of Market.
-- Market shows all its categories from the start. Old links and bookmarks still work.
+- Reprocess in the Industry tab now shows, item by item, whether selling or reprocessing pays more, with your facility, its tax and your skills.
+- Buy as compressed ore: enter the minerals you need, and see which ore to buy and how the cost compares with buying the minerals.
+- On phones the banner now stays at the bottom of every screen.
 <!-- release:end -->
 
 Cat's Eye is a free EVE Online map and route planner, in your browser or as a desktop app. Plot a route and the gate camps and roaming gangs on it show up with it. Capital jumps stop where you can dock, Thera and Turnur offer the shorter way when there is one, and the five trade hubs sit side by side before you haul. Built by a capsuleer, for capsuleers.

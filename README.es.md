@@ -7,11 +7,11 @@
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.11.0 · Nuevas pestañas: Mapa, Mercado, Industria, Herramientas](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.11.0)**
+**[5.12.0 · Páginas propias de reprocesado y mineral comprimido](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.12.0)**
 
-- Las pestañas de arriba ahora son Mapa, Mercado, Industria y Herramientas. La cadena y las tablas de agujeros de gusano están dentro de Mapa.
-- Industria reúne PI, reprocesado, mineral comprimido, precios de materiales y el informe de transporte. La tasación y Mis activos están en el menú izquierdo de Mercado.
-- Mercado muestra todas las categorías desde el principio. Los enlaces y marcadores antiguos siguen funcionando.
+- «Reprocesado», en la pestaña Industria, muestra para cada objeto si conviene venderlo o reprocesarlo, con la instalación, su impuesto y tus habilidades.
+- «Mineral comprimido»: indica los minerales que necesitas y verás qué mineral comprar y la diferencia con comprarlos directamente.
+- En el móvil, el banner queda fijo en la parte inferior de todas las pantallas.
 <!-- release:end -->
 
 Mapa y planificador de rutas gratuito para EVE Online, en el navegador o como app de escritorio. Al trazar una ruta ves los gatecamps y gangs en roaming que hay en ella. Los saltos de capitales paran donde puedes atracar, Thera y Turnur ofrecen el camino corto cuando lo hay, y antes de transportar comparas los cinco hubs comerciales lado a lado.

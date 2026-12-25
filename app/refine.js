@@ -175,7 +175,7 @@
     s.esi('/characters/' + id + '/skills/', { char: id }).then(function (r) {
       if (who() !== id) return;
       skGot = skillLevels(r.body); skState = 'ok'; cfg.sk = Object.assign({}, skGot);
-      store(); forms(); changed();
+      forms(); changed();   // not saved: with the sync on, devices with different characters would overwrite each other for ever
     }, function () { if (who() === id) { skState = 'bad'; forms(); } });
   }
 

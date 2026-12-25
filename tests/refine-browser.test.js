@@ -45,6 +45,7 @@ function parentPage() {
     await until(() => shown('#reIn') && q('#reRun').textContent, 'its page');
     check(!shown('#apIn') && !q('#upage-re .ap-sum') && q('#utilNav [aria-current="page"]').id === 'utab-re', 'a page of its own, without the appraisal');
     await until(() => skills === 1 && q('#upage-re .pi-sko'), 'the skills of the character logged in');
+    check(!localStorage.getItem('wcmap:refine'), 'levels read from a character are not saved, so synced devices do not overwrite each other');
     q('#reRun').click(); check(q('#reSay').textContent === T('ap.empty'), 'nothing pasted');
     put('#reIn', 'Compressed Veldspar 1000\nRifter 2\nTritanium 5\nVeldspar 7\n' + EVIL, 'input'); q('#reRun').click();
     await until(() => q('#reOut .rf-say') && q('#reOut').textContent.includes(w.WCText['ap.checked'][at].split('{0}').sort((a, b) => b.length - a.length)[0]), 'the order books');

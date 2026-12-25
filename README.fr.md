@@ -7,11 +7,11 @@
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.11.0 · Nouveaux onglets : Carte, Marché, Industrie, Outils](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.11.0)**
+**[5.12.0 · Pages dédiées au retraitement et au minerai compressé](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.12.0)**
 
-- Les onglets du haut sont maintenant Carte, Marché, Industrie et Outils. La chaîne et les tables de trous de ver sont dans Carte.
-- Industrie regroupe PI, retraitement, minerai compressé, prix des matériaux et rapport de transport. L’estimation et Mes biens sont dans le menu de gauche du Marché.
-- Le Marché affiche toutes les catégories dès le départ. Les anciens liens et favoris fonctionnent toujours.
+- « Retraitement », dans l’onglet Industrie, indique pour chaque objet s’il vaut mieux le vendre ou le retraiter, avec l’installation, sa taxe et vos compétences.
+- « Minerai compressé » : indiquez les minéraux voulus pour voir quel minerai acheter et l’écart avec l’achat direct.
+- Sur téléphone, la bannière reste désormais en bas de tous les écrans.
 <!-- release:end -->
 
 Carte et planificateur d’itinéraires gratuits pour EVE Online, dans le navigateur ou en app de bureau. Un itinéraire montre tout de suite les gatecamps et les gangs en roaming sur son chemin. Les sauts de capitaux s’arrêtent là où l’on peut docker, Thera et Turnur proposent le chemin court quand il existe, et les cinq hubs commerciaux se comparent côte à côte avant un transport.

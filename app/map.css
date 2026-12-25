@@ -293,7 +293,7 @@ html[data-start="map"] .stage {
 }
 @media (max-width: 860px) {
   html[data-start] .bar { height: var(--s-y, 171px); }
-  html[data-start="map"] .stage { left: var(--s-x, 0px); top: var(--s-y, 171px); width: var(--s-w, 100vw); height: var(--s-h, calc(100svh - 223px)); }
+  html[data-start="map"] .stage { left: var(--s-x, 0px); top: var(--s-y, 171px); width: var(--s-w, 100vw); height: var(--s-h, calc(100svh - 223px - var(--ad-m, 0px))); }
 }
 /* the line of the sector activity below the bar: for a first visit its place is part of what is kept free (a kept picture knows its own) */
 @media (min-width: 861px) { html[data-start="map"] .app.act-on > .bar { height: var(--s-y, calc(53px + 28px * var(--fz))); } html[data-start="map"] .app.act-on > .stage { top: var(--s-y, calc(53px + 28px * var(--fz))); height: var(--s-h, calc(100svh - 53px - 28px * var(--fz))); } }
@@ -741,7 +741,7 @@ select { width: 100%; min-width: 0; padding: 4px 6px; border-radius: var(--radiu
 .fresh-pop dt { color: var(--muted); font-size: calc(12px * var(--fz)); margin-top: 7px; }
 .fresh-pop dd { margin: 1px 0 0; }
 .fresh-pop dd.fr-how { margin-top: 2px; color: var(--dim); font-size: calc(11.5px * var(--fz)); line-height: 1.4; }
-@media (max-width: 860px) { .fresh-pop { position: fixed; left: 8px; right: 8px; top: auto; bottom: 8px; width: auto; } }
+@media (max-width: 860px) { .fresh-pop { position: fixed; left: 8px; right: 8px; top: auto; bottom: calc(8px + var(--ad-h, 0px)); width: auto; max-height: calc(100vh - 70px - var(--ad-h, 0px)); } }
 .fresh::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; flex: none; }
 .fresh.live, .fresh.recent, .fresh.old { color: var(--text); }
 .fresh.live::before { background: var(--good); }
@@ -894,8 +894,16 @@ details.coal > summary:hover .coal-name { color: var(--accent); }
 
 @media (max-width: 860px) {
   .app { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto auto; grid-template-areas: "bar" "stage" "side" "ad"; }
-  .promo { border-left: 0; padding: 6px max(8px, env(safe-area-inset-right, 0px)) max(6px, env(safe-area-inset-bottom, 0px)) max(8px, env(safe-area-inset-left, 0px)); }
-  .app:has(.promo:not([hidden])) .side { padding-bottom: 12px; }
+  /* one place for the banner on every view: the bottom edge of the screen. It is outside the page there, so it neither scrolls away nor
+     waits below the map (owner, 2026-12-25). html.ad-on: there is a banner (app/promo.js; app/theme.js for the start). --ad-h is the
+     height of the strip, home bar included; what stands at the bottom edge (page, sheets, popups, messages) keeps clear of it.
+     --ad-m sizes the map: in a browser the home bar's inset comes and goes with the address bar, and the map must not follow it. */
+  html.ad-on { --ad-w: min(100vw - 16px, 600px); --ad-m: calc(var(--ad-w) / 6 + 13px); --ad-h: calc(var(--ad-w) / 6 + 7px + max(6px, env(safe-area-inset-bottom, 0px))); scroll-padding-bottom: var(--ad-h); }
+  .app { padding-bottom: var(--ad-h, 0px); }
+  .promo { position: fixed; left: 0; right: 0; bottom: 0; z-index: 35; height: var(--ad-h, auto); border-left: 0; padding: 6px max(8px, env(safe-area-inset-right, 0px)) max(6px, env(safe-area-inset-bottom, 0px)) max(8px, env(safe-area-inset-left, 0px)); }
+  .promo-in { width: min(100%, var(--ad-w, 600px)); }
+  html.ad-on .side { padding-bottom: 12px; }
+  html.ad-on .side.collapsed { padding-bottom: 0; }
   .bar { gap: 6px; }
   .brand-sub { display: none; }
   .search { flex: 1 1 120px; max-width: none; }
@@ -924,9 +932,13 @@ details.coal > summary:hover .coal-name { color: var(--accent); }
   /* map view: fixed map height, the panel below scrolls with the page (pageMode in map.js) */
   html.m-page, html.m-page body { height: auto; }
   html.m-page body { overflow-y: auto; }
-  html.m-page .app { height: auto; min-height: 100%; grid-template-rows: auto max(240px, calc(100svh - var(--bar-h, 190px) - var(--peek, 100px))) auto auto; }
+  html.m-page .app { height: auto; min-height: 100%; grid-template-rows: auto max(240px, calc(100svh - var(--bar-h, 190px) - var(--peek, 100px) - var(--ad-m, 0px))) auto auto; }
   html.m-page .side { max-height: none; overflow: visible; }
 }
+/* a phone on its side: a smaller banner leaves room for the page */
+@media (max-width: 860px) and (max-height: 480px) { html.ad-on { --ad-w: min(100vw - 16px, 300px); } }
+/* as an installed app the home bar's inset never changes */
+@media (max-width: 860px) and (display-mode: standalone) { html.ad-on { --ad-m: var(--ad-h); } }
 @media (prefers-reduced-motion: reduce) { details.card > summary::after { transition: none; } }
 
 /* ---------- version chip and the map / market tabs ---------- */
@@ -1242,7 +1254,7 @@ a.mbtn[hidden] { display: none; }
   .mkt { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr); grid-template-areas: "top" "nav" "main"; }
   .mkt-top { padding: 8px 12px; }
   .mkt-hubs { width: 100%; overflow-x: auto; scrollbar-width: none; }
-  .mfee-panel { position: fixed; left: 8px; right: 8px; top: auto; bottom: max(8px, env(safe-area-inset-bottom, 0px)); width: auto; max-height: 70vh; }
+  .mfee-panel { position: fixed; left: 8px; right: 8px; top: auto; bottom: max(8px + var(--ad-h, 0px), env(safe-area-inset-bottom, 0px)); width: auto; max-height: 70vh; }
   .mkt-nav { border-right: 0; border-bottom: 1px solid var(--line); padding: 6px 12px; gap: 4px; overflow: visible; }
   .mnav-chips { flex-direction: row; gap: 4px; overflow-x: auto; scrollbar-width: none; }
   .mnav-chips::-webkit-scrollbar { display: none; }
@@ -1264,6 +1276,8 @@ a.mbtn[hidden] { display: none; }
   .mtitle { font-size: calc(17px * var(--fz)); }
   .iname { max-width: 200px; }
 }
+/* a phone on its side: with the list of groups open the market is taller than the screen, so all of it scrolls */
+@media (max-width: 860px) and (max-height: 480px) { .mkt { overflow-y: auto; grid-template-rows: max-content max-content minmax(180px, 1fr); } }
 @media (max-width: 560px) {
   .mtable .cspark { display: none; }
   .mtable td, .mtable th { padding-left: 6px; padding-right: 6px; }
@@ -1340,7 +1354,7 @@ a.mbtn[hidden] { display: none; }
 .alert-x { all: unset; cursor: pointer; padding: 0 12px; color: var(--dim); font-size: calc(16px * var(--fz)); }
 .alert-x:hover { color: var(--ink); }
 .alert-go:focus-visible, .alert-x:focus-visible { outline: 1px solid var(--accent); outline-offset: -1px; }
-@media (max-width: 860px) { .alert-box { top: auto; bottom: calc(12px + env(safe-area-inset-bottom, 0px)); left: 16px; right: 16px; width: auto; } }
+@media (max-width: 860px) { .alert-box { top: auto; bottom: calc(12px + max(var(--ad-h, 0px), env(safe-area-inset-bottom, 0px))); left: 16px; right: 16px; width: auto; } }
 .alert-item.quiet .alert-go b::before { background: var(--amber); }
 /* live kills, fights, roaming gangs, tracking */
 .layer .dot.kills { border-radius: 50%; color: var(--bad); }
@@ -1610,7 +1624,7 @@ details.coal.off .coal-name { color: var(--dim); text-decoration: line-through; 
 /* a name with room for one letter says nothing: then the bar goes on to fit-2, which shows the portrait alone */
 @media (min-width: 1181px) { .bar:not(.fit-2) .sso-box { min-width: 84px; } }
 @media (max-width: 1180px) { .sso-btn .sso-t { display: none; } .sso-btn { padding: 0; width: 28px; justify-content: center; } }
-@media (max-width: 860px) { .sso-pop { position: fixed; left: 8px; right: 8px; top: auto; bottom: 8px; width: auto; max-height: 72vh; } }
+@media (max-width: 860px) { .sso-pop { position: fixed; left: 8px; right: 8px; top: auto; bottom: calc(8px + var(--ad-h, 0px)); width: auto; max-height: 72vh; } }
 .fat-in { width: 100%; min-width: 0; padding: 4px 6px; border-radius: var(--radius); border: 1px solid var(--line2); background: var(--sunk); color: var(--text); }
 .fat-out:empty, .me-line:empty { display: none; }
 .ship .note { margin: 2px 0 0; color: var(--muted); font-size: calc(12px * var(--fz)); }
@@ -1651,9 +1665,9 @@ details.coal.off .coal-name { color: var(--dim); text-decoration: line-through; 
 .ui-chips button[aria-pressed="true"] { color: var(--text); border-color: var(--line2); text-decoration: none; }
 .ui-chips button:hover { border-color: var(--accent); }
 .ui-off { display: none !important; }
-@media (max-width: 860px) { .look-pop { position: fixed; left: 8px; right: 8px; top: auto; bottom: 8px; width: auto; max-height: 72vh; } }
+@media (max-width: 860px) { .look-pop { position: fixed; left: 8px; right: 8px; top: auto; bottom: calc(8px + var(--ad-h, 0px)); width: auto; max-height: 72vh; } }
 .online-pop .check { display: flex; align-items: center; gap: 6px; font-size: calc(12px * var(--fz)); }
-@media (max-width: 860px) { .online-pop { position: fixed; left: 8px; right: 8px; top: auto; bottom: 8px; width: auto; } }
+@media (max-width: 860px) { .online-pop { position: fixed; left: 8px; right: 8px; top: auto; bottom: calc(8px + var(--ad-h, 0px)); width: auto; } }
 /* header button into shared drawing rooms */
 .room-chip { display: inline-flex; align-items: center; justify-content: center; gap: 5px; min-width: 30px; height: 26px; border: 1px solid color-mix(in srgb, var(--accent) 55%, transparent); background: color-mix(in srgb, var(--accent-deep) 35%, transparent); padding: 0 7px; font-size: calc(12px * var(--fz)); font-weight: 600; color: var(--ink); white-space: nowrap; border-radius: var(--radius); font-variant-numeric: tabular-nums; }
 .room-chip:not(.in) { padding: 0; }
@@ -3326,6 +3340,7 @@ html.cw-root, .cw-body { height: auto; min-height: 100%; overflow: auto; backgro
 .app.v-solo .views, .app.v-solo .util-rail, .app.v-solo #utilSearch, .app.v-solo #mapMenu, .app.v-solo .unav-ext { display: none; }
 .app.v-solo .util { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; grid-template-areas: "main" "ad"; }
 .app.v-solo .promo { width: min(100%, 320px); }
+@media (max-width: 860px) { .app.v-solo .promo { width: auto; } }
 .ht-dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 3px 14px; margin: 0; font-size: calc(12.5px * var(--fz)); }
 .ht-dl dt { color: var(--muted); }
 .ht-dl dd { margin: 0; color: var(--text); font-variant-numeric: tabular-nums; }
@@ -3493,8 +3508,9 @@ html[data-theme="light"] .pi { --pi0: #447be4; --pi1: #2d9570; --pi2: #703a73; }
 .pi-sum .pi-in { margin: 0; }
 .pi-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
 @media (max-width: 860px) {
-  .util { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); grid-template-areas: "nav" "main"; }
-  .util-rail { border-right: 0; overflow: visible; }
+  /* an open list longer than the screen scrolls by itself: past the row it would run under the banner */
+  .util { grid-template-columns: minmax(0, 1fr); grid-template-rows: fit-content(100%) minmax(0, 1fr); grid-template-areas: "nav" "main"; }
+  .util-rail { border-right: 0; overflow: hidden auto; }
   .util-main { padding: 10px 12px 24px; }
   .ds-other ul { columns: 1; }
 }
@@ -3745,8 +3761,9 @@ html[data-theme="light"] .ch-lab .lb-eol1 { color: #7c3aed; } html[data-theme="l
   .ch-tools .ch-auto-st { white-space: nowrap; }
   .ch-tools .ch-oldsig { order: -1; }   /* first in the scrolling row, where it is seen */
   /* the panel is a sheet over the lower part of the board while something is selected */
-  .ch-side { position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; max-height: 56svh; border-right: 0; border-top: 1px solid var(--line2);
+  .ch-side { position: fixed; left: 0; right: 0; bottom: var(--ad-h, 0px); z-index: 40; max-height: 56svh; border-right: 0; border-top: 1px solid var(--line2);
     box-shadow: 0 -8px 24px rgba(0, 0, 0, calc(0.45 * var(--sh))); padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px)); }
+  html.ad-on .ch-side { padding-bottom: 24px; }   /* the banner below it stands on the home bar */
   .chain:not(.has-sel) .ch-side { display: none; }
   .chain.has-sel .ch-sizer { padding-bottom: 56svh; }
   .ch-close { width: 34px; height: 34px; font-size: 22px; }
