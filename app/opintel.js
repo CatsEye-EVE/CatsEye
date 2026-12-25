@@ -1941,7 +1941,7 @@
     h += '<p class="note">' + p.evidence.map(function (km, i) { return kmLink(km, String(i + 1)); }).join(' ') + '</p>';
     return sec('cap', h, false, [T('opi.capNote')]);
   }
-  function fitDraw(ships) { return { t: T, name: itemName, hull: function (ty) { return shipName(ships, ty); }, date: ymd }; }
+  function fitDraw(ships) { return { go: !!S.c.toFit, t: T, name: itemName, hull: function (ty) { return shipName(ships, ty); }, date: ymd }; }
   // a loss drawn as the game's fitting window (app/opfit.js). A dashed module is not on the pilot's usual fit of that
   // hull (over half of its losses).
   function ringHtml(x, ships) {
@@ -2862,7 +2862,7 @@
       else if (e.target.closest('[data-opi-shot]')) shotGo(e.target.closest('[data-opi-shot]').dataset.opiShot);
       else if (e.target.closest('[data-opi-refit]')) { S.flyBad = {}; draw(); }
       else if (root.WCTell && root.WCTell.click(e)) return;
-      else if (root.WCFit && root.WCFit.tap(e)) return;
+      else if (root.WCFit && root.WCFit.tap(e, c.toFit)) return;
       else { var p = e.target.closest('[data-opi-pick]'); if (p && S.pick) run(S.pick[+p.dataset.opiPick]); }
     });
     el.addEventListener('keydown', function (e) {

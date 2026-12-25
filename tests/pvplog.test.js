@@ -99,6 +99,9 @@ test('views render a fight and a battle without throwing, text escaped', () => {
   assert.match(h, /pv-chart/);
   assert.match(h, /pv-mark fx-scram/);
   assert.ok(!/Bob<x>/.test(h), 'names are escaped');
+  assert.ok(!/data-pvfoe/.test(h), 'no buttons where nobody can be analysed');
+  const rat = log('Ann', [jump(-30, 'Tama'), out(0, 300, 'Bob"y[BAD](Rifter)', 'Gun'), out(1, 200, 'Guristas Scout', 'Gun')]), hf = V.fight(Object.assign({ foe: true }, api), fightsOf(rat)[0]);
+  assert.match(hf, /data-pvfoe="Bob&quot;y"/); assert.ok(!/data-pvfoe="Guristas/.test(hf), 'an NPC is no pilot');
   const b = P.fleet(fa.concat(fd))[0];
   const hb = V.battle(api, b);
   assert.match(hb, /pvp\.focus/);

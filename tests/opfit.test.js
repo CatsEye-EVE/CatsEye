@@ -73,6 +73,16 @@ test('a structure: its losses have no pilot, loaded ammunition is no module, ser
   assert.deepStrictEqual(j([f.rack.high, f.rack.mid, f.rack.svc, f.rack.bay]), [[47298], [47351, 47334], [35894], [[601, 1]]]);
   const h = F.fitHtml(Object.assign(f, { seen: [[47298, 4, NOW]] }), { t: TXT, name: (ty) => 'M' + ty, hull: () => 'Fortizar', date: () => 'D' });
   assert.match(h, /most typical of 3 structures the corporation lost/); assert.match(h, /fit-seen"><b>Seen on killmails<\/b>.*M47298 <span class="note">kills: 4/); assert.match(h, /opi-mod m-high seen/); assert.match(h, /m-svc/); assert.ok(!/undefined/.test(h));
+  assert.ok(!/data-fit-go/.test(h), 'no buttons where no other page can take the fit');
+  const go = F.fitHtml(f, { go: true, t: TXT, name: (ty) => 'M' + ty, hull: () => 'Fortizar', date: () => 'D' });
+  assert.match(go, /data-fit-go="ap"/); assert.ok(!/data-fit-go="gank"/.test(go), 'nobody ganks a structure');
+});
+test('a fit goes on to the appraisal and the gank calculator with everything on it', async () => {
+  const C = 'corporationID/' + (98e6 + 1) + '/shipTypeID/587/', f = await F.find({ id: 1, corp: 98e6 + 1, ally: 0, own: {}, all: true }, HULL, answers({ [C]: [loss(2, 1, [1, 2, 3, 4]), loss(3, 2, [1, 2, 3, 4])] }), types, NOW);
+  const h = F.fitHtml(f, { go: true, t: TXT, name: (ty) => 'M' + ty, hull: () => 'Rifter', date: () => 'D' }), got = [];
+  const fit = /data-fit-go="gank" data-fit="([^"]+)"/.exec(h)[1].replace(/&quot;/g, '"').replace(/&amp;/g, '&'), el = { dataset: { fitGo: 'gank', fit } };
+  assert.strictEqual(F.tap({ target: { closest: (s) => (s === '[data-fit-go]' ? el : null) } }, (...a) => got.push(j(a))), true);
+  assert.strictEqual(got[0][0], 'gank'); assert.strictEqual(got[0][1], HULL); assert.deepStrictEqual(got[0][2].low, [1, 2, 3, 4]);
 });
 
 test('few losses lead on to the next group, and a closer loss counts more', async () => {

@@ -55,6 +55,7 @@ Karte, Routen, öffentliche Preise und Rechner funktionieren ohne Anmeldung. Per
 
 - **[PI-Gewinn](https://catseye-eve.github.io/CatsEye/#utab-pi)**: was jedes Produkt am Tag bringt, bis hinunter zum Rohstoff. Mit Systemen bleibt nur übrig, was deren Planeten hergeben.
 - **[Aufbereitung](https://catseye-eve.github.io/CatsEye/#utab-re) und [komprimiertes Erz](https://catseye-eve.github.io/CatsEye/#utab-ore)**: verkaufen oder aufbereiten, Posten für Posten, und das günstigste komprimierte Erz für deine Mineralien. Die Materialpreise stehen im selben Tab.
+- **[LP-Rechner](https://catseye-eve.github.io/CatsEye/#utab-lp)**: welches Angebot im LP-Shop einer Corporation zu heutigen Preisen pro LP am meisten ISK bringt; ISK, Gegenstände und Blaupausenmaterial sind abgezogen.
 - **[Transportbericht](https://catseye-eve.github.io/CatsEye/guide-de.html#trip)**: drei Routen für Fitting und Ladung mit Gefahr, Zahl der Fahrten und Gewinn pro Sprung. Der [Gank-Risikorechner](https://catseye-eve.github.io/CatsEye/#utab-gank) stuft dein Schiff von „Minimaler Anreiz“ bis „Leckere Beute“ ein.
 
 ### Wurmlöcher

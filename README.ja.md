@@ -55,6 +55,7 @@ Cat's Eye は EVE Online の無料マップ兼ルートプランナーです。�
 
 - **[PI収益計算](https://catseye-eve.github.io/CatsEye/#utab-pi)**: 品目ごとの1日の収益を材料まで開いて計算します。星系を入れると、そこの惑星で作れるものだけを表示します。
 - **[再処理](https://catseye-eve.github.io/CatsEye/#utab-re)と[圧縮鉱石で購入](https://catseye-eve.github.io/CatsEye/#utab-ore)**: そのまま売るか再処理するかを品目ごとに比べ、必要な鉱物を一番安い圧縮鉱石で揃えます。素材の相場も同じタブにあります。
+- **[LP換算機](https://catseye-eve.github.io/CatsEye/#utab-lp)**: NPCコーポのLPストアで何に交換すると1 LPあたりのISKが一番多く残るかを今の価格で表示します。必要なISK、アイテム、ブループリントの材料費は差し引き済みです。
 - **[輸送レポート](https://catseye-eve.github.io/CatsEye/guide-ja.html#trip)**: フィットと積荷から、3つのルートの危険度、往復回数、ジャンプあたり利益を比べます。[ガンク危険度計算機](https://catseye-eve.github.io/CatsEye/#utab-gank)は自分の艦が狙われるかを「利益動機は最小」から「おいしい獲物」まで判定します。
 
 ### ワームホール

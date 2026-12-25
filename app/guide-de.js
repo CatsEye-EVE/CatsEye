@@ -12,7 +12,7 @@
         '<b>Links auf der Karte</b>: hinein- und herauszoomen, ganze Karte, zurück nach Jita und die Zeichenwerkzeuge (Stift).',
         'Im <b>rechten Panel</b> liegen Fenster wie Systemkarte, Route und Sprungroute. Die Knöpfe oben im Panel wählen das Fenster.',
         'Auf einem Bildschirm ab 861 Pixel Breite wandern Kartenmodi und Ebenen mit Legende und Datenquellen ins <b>linke Panel</b>, und das rechte zeigt ein Fenster nach dem anderen. × schließt das Fenster, <b>‹</b> im linken Panel klappt die Kartenleiste weg; Knöpfe auf der Karte holen beide zurück.',
-        "Der Tab <b>Werkzeuge</b> zeigt, wen du vor dir hast: <b>Piloten- & Corp-Analyse</b>, <b>D-Scan & Local-Intel</b>, <b>Kampflog-Analyse</b> und <b>Sektoraktivität</b>. Zum Reisen gibt es Sprungroute und Gate-Route. Häufige Fragen, Datenschutz und Lizenz stehen unter <b>Nachschlagen</b>. Im Tab <b>Industrie</b> stehen PI-Gewinn, Aufbereitung, Kauf als komprimiertes Erz, Transportbericht, Gank-Risikorechner und Materialpreise. Schätzung und Meine Assets findest du links im Menü des Tabs <b>Markt</b>. Das ↗ neben einem Namen öffnet nur dieses Werkzeug in einem eigenen Fenster."
+        "Der Tab <b>Werkzeuge</b> zeigt, wen du vor dir hast: <b>Piloten- & Corp-Analyse</b>, <b>D-Scan & Local-Intel</b>, <b>Kampflog-Analyse</b> und <b>Sektoraktivität</b>. Der <b>LP-Rechner</b> zeigt, welches Angebot im LP-Shop einer Corporation pro LP am meisten ISK bringt. Häufige Fragen, Datenschutz und Lizenz stehen unter <b>Nachschlagen</b>. Im Tab <b>Industrie</b> stehen PI-Gewinn, Aufbereitung, Kauf als komprimiertes Erz, Transportbericht, Gank-Risikorechner und Materialpreise. Schätzung und Meine Assets findest du links im Menü des Tabs <b>Markt</b>. Das ↗ neben einem Namen öffnet nur dieses Werkzeug in einem eigenen Fenster."
       ],
       img: ['screen', 'home'],
       tip: "Am Handy rutscht das rechte Panel nach unten, und langes Drücken auf ein System öffnet das Rechtsklick-Menü. Auf der Handykarte ist nur die gewählte Karte zu sehen; über das Menü oben wechselst du jederzeit zu einer anderen." },
@@ -188,7 +188,7 @@
       steps: [
         'In der Agentensuche Abteilung (Sicherheit, Vertrieb, Bergbau), Stufe, Fraktion oder Corporation sowie Highsec, Lowsec oder Nullsec wählen.',
         'Passende NPC-Stationen stehen nach Nähe zum gewählten System sortiert in der Liste und als violette Rauten auf der Karte. Der Knopf <b>Agenten</b> unter „Ebenen“ schaltet die Rauten ein und aus. Neben jeder Raute steht die Zahl der passenden Agenten im System, etwa L4 ×3.',
-        'Ein LP-Etikett heißt, dass der LP-Shop der Corporation des Agenten in derselben Station ist. Die Abteilung <b>LP-Shops</b> sucht nur Orte zum Ausgeben von LP. Mit <b>NPC-Stationen</b> findet man NPC-Stationen unabhängig von Agenten. Steht Fraktion auf Alle, kommt zuerst die nächste Station jeder Fraktion, eine Zeile pro Fraktion.'
+        'Ein LP-Etikett heißt, dass der LP-Shop der Corporation des Agenten in derselben Station ist; ein Klick öffnet ihn im <b>LP-Rechner</b>. Die Abteilung <b>LP-Shops</b> sucht nur Orte zum Ausgeben von LP. Mit <b>NPC-Stationen</b> findet man NPC-Stationen unabhängig von Agenten. Steht Fraktion auf Alle, kommt zuerst die nächste Station jeder Fraktion, eine Zeile pro Fraktion.'
       ],
       ex: 'Sicherheitsagenten der Stufe 4 des Caldari State im Highsec: 104 Stationen.',
       img: ['agents'] },

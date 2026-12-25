@@ -12,7 +12,7 @@
         'On the <b>left of the map</b>: zoom in and out, the whole map, back to Jita, and the drawing tools (pen).',
         'The <b>right panel</b> holds windows such as the system card, the route and the jump route. The buttons at its top pick the window.',
         'On a screen 861 pixels wide or more, the map modes and layers move to the <b>left panel</b> with the legend and data sources, and the right panel shows one window at a time. × closes that window and <b>‹</b> on the left panel folds the map panel away; buttons on the map bring either back.',
-        "The <b>Tools</b> tab tells you who you face: <b>Pilot & corp analysis</b>, <b>D-scan & local intel</b>, <b>Combat log analysis</b> and <b>Sector activity</b>. For travel it has the jump route and the gate route. The frequently asked questions, the privacy page and the licence are under <b>Reference</b>. The <b>Industry</b> tab has PI profit, reprocessing, buying minerals as compressed ore, the hauling report, the gank risk calculator and material prices. Appraisal and My assets are in the menu at the left of the <b>Market</b> tab. The ↗ beside a name opens that tool alone in its own window."
+        "The <b>Tools</b> tab tells you who you face: <b>Pilot & corp analysis</b>, <b>D-scan & local intel</b>, <b>Combat log analysis</b> and <b>Sector activity</b>. The <b>LP calculator</b> shows which offer of a corporation’s loyalty store leaves the most ISK per LP. The frequently asked questions, the privacy page and the licence are under <b>Reference</b>. The <b>Industry</b> tab has PI profit, reprocessing, buying minerals as compressed ore, the hauling report, the gank risk calculator and material prices. Appraisal and My assets are in the menu at the left of the <b>Market</b> tab. The ↗ beside a name opens that tool alone in its own window."
       ],
       img: ['screen', 'home'],
       tip: "On a phone the right panel moves to the bottom of the screen, and a long press on a system opens the right-click menu. On the phone map only the card you picked is shown, and the menu at the top switches to another card at any time." },
@@ -188,7 +188,7 @@
       steps: [
         'In the Agent Finder window, pick a division (security, distribution, mining), a level, a faction or corporation, and highsec, lowsec or nullsec.',
         'Matching NPC stations are listed nearest first from the selected system and marked on the map with violet diamonds. The <b>Agents</b> button under Layers turns the diamonds on and off. Beside each diamond is the count of matching agents in that system, such as L4 ×3.',
-        'An LP tag means the agent\'s corporation has its LP store in the same station. Switch the division to <b>LP stores</b> to look only for places to spend LP. Switch it to <b>NPC stations</b> to find NPC stations whatever their agents. With Faction on Any, the nearest station of each faction is listed first, one line per faction.'
+        'An LP tag means the agent\'s corporation has its LP store in the same station; press it to open that store in the <b>LP calculator</b>. Switch the division to <b>LP stores</b> to look only for places to spend LP. Switch it to <b>NPC stations</b> to find NPC stations whatever their agents. With Faction on Any, the nearest station of each faction is listed first, one line per faction.'
       ],
       ex: 'Level 4 security agents of the Caldari State in highsec: 104 stations.',
       img: ['agents'] },

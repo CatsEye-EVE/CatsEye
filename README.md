@@ -56,6 +56,7 @@ Use the map, routes, public prices and calculators without logging in. Personal 
 
 - **[Work out PI profit](https://catseye-eve.github.io/CatsEye/#utab-pi)**: what each product earns a day, down to its materials. Add systems and it lists only what their planets can make.
 - **[Reprocess](https://catseye-eve.github.io/CatsEye/#utab-re) or [buy as compressed ore](https://catseye-eve.github.io/CatsEye/#utab-ore)**: sell or reprocess, item by item, and the cheapest compressed ore for the minerals you need. Material prices are in the same tab.
+- **[LP calculator](https://catseye-eve.github.io/CatsEye/#utab-lp)**: which offer of a corporation's loyalty store leaves the most ISK per LP at today's prices, with the ISK, items and blueprint materials taken off.
 - **[Plan a haul](https://catseye-eve.github.io/CatsEye/guide-en.html#trip)**: three routes for your fit and cargo, with the danger, the number of trips and the profit per jump. The [gank risk calculator](https://catseye-eve.github.io/CatsEye/#utab-gank) rates your ship from Minimal incentive to Juicy prey.
 
 ### Wormholes

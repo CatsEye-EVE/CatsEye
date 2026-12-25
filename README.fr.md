@@ -55,6 +55,7 @@ La carte, les itinéraires, les prix publics et les calculateurs sont accessible
 
 - **[Bénéfice PI](https://catseye-eve.github.io/CatsEye/#utab-pi)** : ce que rapporte chaque produit par jour, jusqu’à ses matériaux. Ajoutez des systèmes et seul ce que leurs planètes permettent reste affiché.
 - **[Retraitement](https://catseye-eve.github.io/CatsEye/#utab-re) et [minerai compressé](https://catseye-eve.github.io/CatsEye/#utab-ore)** : vendre ou retraiter, objet par objet, et le minerai compressé le moins cher pour vos minéraux. Les prix des matériaux sont dans le même onglet.
+- **[Calculateur de PL](https://catseye-eve.github.io/CatsEye/#utab-lp)** : quelle offre du magasin de PL d’une corporation laisse le plus d’ISK par PL aux prix du jour, une fois déduits les ISK, les objets et les matériaux des plans.
 - **[Rapport de transport](https://catseye-eve.github.io/CatsEye/guide-fr.html#trip)** : trois itinéraires pour votre fit et votre cargaison, avec le danger, le nombre de voyages et le profit par saut. Le [calculateur de risque de gank](https://catseye-eve.github.io/CatsEye/#utab-gank) note votre vaisseau de « Incitation minime » à « Proie juteuse ».
 
 ### Trous de ver

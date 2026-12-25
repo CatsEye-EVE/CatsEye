@@ -224,7 +224,8 @@
       sell: c.sell === 'sell' ? 'sell' : 'buy', reward: str(c.reward, 40), collateral: str(c.collateral, 40), a: +c.a || 0, b: +c.b || 0 };
     ends = { a: sys(cfg.a) ? cfg.a : 0, b: sys(cfg.b) ? cfg.b : 0 };
   }
-  function keep() { cfg.a = ends.a; cfg.b = ends.b; api.save('haulTrip', cfg); }
+  var typed = null;   // the pasted fit, while a load handed over from the market stands in its place
+  function keep() { cfg.a = ends.a; cfg.b = ends.b; api.save('haulTrip', typed == null ? cfg : Object.assign({}, cfg, { fit: typed })); }
   function amount(text) {   // '' -> 0, unreadable -> null
     var s = String(text || '').trim();
     if (!s || /^0+(?:[.,]0+)?(?:\s*ISK)?$/i.test(s)) return 0;
@@ -278,7 +279,7 @@
       });
     });
     [['htFit', 'fit'], ['htValue', 'value'], ['htReward', 'reward'], ['htColl', 'collateral']].forEach(function (x) {
-      $(x[0]).addEventListener('input', function () { cfg[x[1]] = this.value; keep(); });
+      $(x[0]).addEventListener('input', function () { cfg[x[1]] = this.value; if (x[1] === 'fit') typed = null; keep(); });
     });
     $('htCap').addEventListener('input', function () { var v = +this.value.replace(/[^\d]/g, ''); cfg.cap = v > 0 && v < 1e9 ? v : 0; keep(); });
     $('htMap').addEventListener('click', function () { var m = api.trip.ends(); if (m.a && m.b) { ends = m; keep(); fill(); run(); } else say('trip.noMap'); });
@@ -489,6 +490,15 @@
     el.innerHTML = markup();
     texts(); bind(); drawLog();
   }
+  // a load from an item's market page: {a, b: systems, text: name and units, ship, sell}. The pasted fit stays saved
+  function put(x) {
+    if (!sys(x.a) || !sys(x.b)) return;
+    if (typed == null) typed = cfg.fit;
+    ends = { a: x.a, b: x.b }; cfg.fit = x.text; cfg.earn = 'trade'; cfg.sell = x.sell === 'sell' ? 'sell' : 'buy'; cfg.value = '';
+    if (SHIPS.some(function (s) { return s.id === x.ship; }) && cfg.ship !== x.ship) { cfg.ship = x.ship; cfg.cap = 0; }
+    $('htFit').value = cfg.fit; $('htValue').value = '';
+    keep(); fill(); run();
+  }
   function setLang() { if (!el) return; texts(); drawLog(); if (last) paint(); }
   function show() {
     if (!el) return;
@@ -497,7 +507,7 @@
   }
 
   var pub = { build: build, hours: hours, trade: trade, load: load, signs: signs, feedReady: feedReady, perJump: perJump, trips: trips, totals: totals,
-    SHIPS: SHIPS, init: init, show: show, setLang: setLang };
+    SHIPS: SHIPS, init: init, show: show, put: put, setLang: setLang };
   if (typeof module !== 'undefined' && module.exports) module.exports = pub;
   root.WCHaulReport = pub;
 }(typeof window !== 'undefined' ? window : globalThis));

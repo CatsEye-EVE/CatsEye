@@ -35,7 +35,7 @@
     mktMine: { id: function (x) { return x && x.type > 0 && [x.type, x.hub, x.side].join('-'); }, max: 50 },
     dock: { id: function (v) { return v > 0 && String(v); }, max: 2000 }
   };
-  var SETS = ['ship', 'jdc', 'dockCoal', 'nearAlert', 'nearRange', 'foAlert', 'foRange', 'bmAlert', 'fightAlert', 'fightMin', 'mineAlert', 'mktFees', 'mktHaul', 'pi', 'apCfg', 'refine'];
+  var SETS = ['ship', 'jdc', 'dockCoal', 'nearAlert', 'nearRange', 'foAlert', 'foRange', 'bmAlert', 'fightAlert', 'fightMin', 'mineAlert', 'mktFees', 'mktHaul', 'pi', 'apCfg', 'refine', 'lpCfg'];
   var KEYS = ['bm', 'homes'].concat(Object.keys(LISTS), SETS), isKey = {}; KEYS.forEach(function (k) { isKey[k] = 1; });
   var BM = { bm: 1, av: 1, ar: 1 };
   function home(k) { var i = k.indexOf('/'), f = k.slice(0, i); return f === 's' ? k.slice(i + 1) : BM[f] ? 'bm' : f; }   // the storage key an entry belongs to

@@ -1,0 +1,70 @@
+// The LP calculator (app/lpstore.js): what an exchange leaves in ISK for a point, and the data it stands on (data/lpstore.js).
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { read } = require('./helpers');
+const S = require('../app/lpstore.js');
+const load = (file, name) => { const w = {}; new Function('window', read(file))(w); return w[name]; };
+const L = load('data/lpstore.js', 'WC_LP'), I = load('data/items.js', 'WC_ITEMS'), R = load('data/reproc.js', 'WC_REPROC');
+
+const BP = { 900: [901, 2, 34, 100, 35, 10] };                       // two units of 901 a run, from 100 of 34 and 10 of 35
+const offer = (o) => Object.assign({ offer_id: 1, type_id: 587, quantity: 1, lp_cost: 1000, isk_cost: 0, ak_cost: 0, required_items: [] }, o);
+const P = (o) => Object.assign({ out: (t) => ({ 587: 1000, 901: 5000 }[t] || null), cost: (t) => ({ 34: 5, 35: 20, 40: 300 }[t] || null), tax: 0.05, broker: 0.01, side: 'buy', times: 1 }, o);
+
+test('an item: price less tax, ISK and the items asked for, over the points', () => {
+  const r = S.value(offer({ quantity: 10, lp_cost: 50, isk_cost: 2000, required_items: [{ type_id: 40, quantity: 3 }] }), BP, P());
+  assert.equal(r.gross, 10000); assert.equal(r.fee, 500); assert.equal(r.cost, 2900); assert.equal(r.profit, 6600); assert.equal(r.per, 132);
+  assert.equal(S.value(offer({ quantity: 10 }), BP, P({ side: 'sell' })).fee, 600, 'a sell order pays the broker too');
+});
+test('a blueprint is the product of its runs less the materials of every run', () => {
+  const r = S.value(offer({ type_id: 900, quantity: 3, lp_cost: 100 }), BP, P({ tax: 0 }));
+  assert.deepEqual([r.type, r.n, r.bp], [901, 6, true]);
+  assert.deepEqual(r.need.map((x) => [x.type, x.n, x.mat]), [[34, 300, true], [35, 30, true]]);
+  assert.equal(r.profit, 30000 - 1500 - 600); assert.equal(r.per, 279);
+});
+test('without a price on either side there is no answer, and it says which item', () => {
+  const a = S.value(offer({ type_id: 1 }), BP, P()), b = S.value(offer({ required_items: [{ type_id: 77, quantity: 1 }] }), BP, P());
+  assert.equal(a.per, null); assert.deepEqual(a.miss, [1]); assert.equal(b.profit, null); assert.deepEqual(b.miss, [77]);
+});
+test('the price is the one for everything the points held pay for', () => {
+  const asked = []; S.value(offer({ quantity: 10, required_items: [{ type_id: 40, quantity: 2 }] }), BP, P({ times: 7, out: (t, n) => { asked.push(n); return 1; }, cost: (t, n) => { asked.push(n); return 1; } }));
+  assert.deepEqual(asked, [70, 14]);
+  assert.equal(S.times(2500, 1000), 2); assert.equal(S.times(999, 1000), 0); assert.equal(S.times(0, 1000), 0);
+});
+test('offers for analysis kredits or without points are not weighed', () => {
+  assert.ok(S.counts(offer())); assert.ok(!S.counts(offer({ lp_cost: 0 }))); assert.ok(!S.counts(offer({ ak_cost: 5 }))); assert.ok(!S.counts(offer({ quantity: 0 })));
+});
+test('rows without a value come last in both directions, equal ones keep one order', () => {
+  const l = [{ id: 3, per: null }, { id: 2, per: 5 }, { id: 1, per: 5 }, { id: 4, per: -9 }];
+  assert.deepEqual(S.order(l, 'per', -1).map((r) => r.id), [1, 2, 4, 3]); assert.deepEqual(S.order(l, 'per', 1).map((r) => r.id), [4, 1, 2, 3]);
+  assert.ok(S.thin(0, 1) && S.thin(4, 10) && !S.thin(5, 10) && !S.thin(null, 10), 'unknown volume hides nothing');
+});
+test('saved settings that make no sense are dropped', () => {
+  const hubs = ['jita', 'amarr'];
+  assert.deepEqual(S.readCfg(null, hubs), { co: S.FIRST, hub: 'jita', side: 'buy', kind: '', thin: false, have: {} });
+  assert.deepEqual(S.readCfg({ co: 1000035, hub: 'amarr', side: 'sell', kind: 'bp', thin: true, have: { 1000035: 500, x: 1, 1000036: -4, 1000037: 1.5, 1000038: 1e12 } }, hubs),
+    { co: 1000035, hub: 'amarr', side: 'sell', kind: 'bp', thin: true, have: { 1000035: 500 } });
+  assert.equal(S.readCfg({ co: '"><b>', hub: 'x', side: 1, kind: 7, thin: 'yes' }, hubs).co, S.FIRST);
+});
+
+test('the data file: every corporation has a store and a name in seven languages', () => {
+  assert.ok(L.co.length > 150 && L.g.length <= L.co.length); assert.ok(L.co.some((c) => c[0] === S.FIRST));
+  for (const c of L.co) { assert.ok(L.g[c[2]] && (c[1] < 0 || L.fa[c[1]]), c[0]); assert.equal(c.slice(3).length, 7); assert.ok(c.slice(3).every((n) => typeof n === 'string' && n), c[0]); }
+  for (const f of L.fa) assert.equal(f.slice(1).filter(Boolean).length, 7);
+});
+test('the data file: the items, products and materials are known to the market', () => {
+  const known = new Set(I.t.map((r) => r[0])), of = S.index(L);
+  assert.ok(Object.keys(of).length > 1000); for (const g of L.g) assert.ok(g.slice(1).every((d) => d > 0), 'ids grow');
+  for (const [bp, b] of Object.entries(L.bp)) { assert.ok(b.length % 2 === 0 && b[1] > 0, bp); for (let k = 0; k < b.length; k += k ? 2 : 2) assert.ok(known.has(b[k]), bp + ' ' + b[k]); }
+  const s = S.sellers(L, 17715);                                     // Gila, from its blueprint
+  assert.ok(s.length && s.every((c) => L.co.some((x) => x[0] === c))); assert.deepEqual(S.sellers(L, 34), []);
+});
+test('the data file: what can be reprocessed, and what comes out of compressed ore', () => {
+  const groups = new Set(L.re), bad = I.t.filter((r) => groups.has(I.g[r[1]][0]) && !R.m[r[0]]);
+  assert.deepEqual(bad.map((r) => r[0]), [], 'an item offered for reprocessing that gives nothing');
+  for (const m of [34, 35, 36, 37, 38, 39, 40, 11399]) assert.ok(L.ore.includes(m), m);
+});
+test('the market counts the stores of an item as the page does', () => {
+  const src = read('app/mktview.js'), n = new Function(/function lpCount\(L, type\) \{[\s\S]*?\n  \}/.exec(src)[0] + '; return lpCount;')();
+  for (const type of [17715, 34, 30488, 28758]) assert.equal(n(L, type), S.sellers(L, type).length, type);
+});

@@ -25,12 +25,12 @@
   // distance bands, nearest first; ships without a distance last
   var AU_KM = 149597871, NEAR_KM = 500, BANDS = ['near', 'grid', 'au1', 'au5', 'far', 'unk'];
   function bandOf(km) { return km == null ? 'unk' : km <= NEAR_KM ? 'near' : km <= GRID_KM ? 'grid' : km <= AU_KM ? 'au1' : km <= 5 * AU_KM ? 'au5' : 'far'; }
-  var PAGES = ['act', 'field', 'dscan', 'opi', 'pvp', 'gank', 'haul', 'wh', 'pi', 're', 'ore', 'priv', 'lic'], WH_TABS = ['st', 'list', 'sites', 'fx', 'jump'];
+  var PAGES = ['act', 'field', 'dscan', 'opi', 'pvp', 'gank', 'haul', 'wh', 'pi', 're', 'ore', 'lp', 'priv', 'lic'], WH_TABS = ['st', 'list', 'sites', 'fx', 'jump'];
   // The left menu by top tab (owner, 2026-12-25): [heading, entries]. '#' is still to come, '=' a price list of the market
   // (app/mktview.js QUICK), '^' a page beside the app (the guide, About).
   var RAIL = {
     ind: [['ind.make', ['#prod', '#react', 'pi']], ['ind.mat', ['re', 'ore']], ['ind.haul', ['haul', 'gank']], ['ind.price', ['=min', '=ice', '=moon', '=fuel', '=gas', '=pi']]],
-    util: [['util.home.who', ['opi', 'dscan', 'pvp', 'act']], ['util.home.know', ['^guide', 'field', 'priv', 'lic', '^about']]]
+    util: [['util.home.who', ['opi', 'dscan', 'pvp', 'act']], ['util.home.calc', ['lp']], ['util.home.know', ['^guide', 'field', 'priv', 'lic', '^about']]]
   };
   // the top tab a page belongs to; the first page is that of Tools
   function tabOf(p) {
@@ -648,7 +648,7 @@
     el.innerHTML = '<aside class="util-rail"><button type="button" id="utilMenuToggle" aria-controls="utilNav" aria-expanded="false"></button><nav class="util-nav" id="utilNav"></nav></aside><div class="util-body"><div id="utilSearch" role="search"></div><div class="util-main" id="utilMain">' +
       '<section class="util-page" data-page="home"><div id="utilHome"></div><div id="actHome" hidden></div></section>' +
       '<section class="util-page" data-page="dscan">' + dscanCard() + '</section><section class="util-page" data-page="opi">' + opiCard() + '</section>' +
-      '<section class="util-page" data-page="ap"></section><section class="util-page" data-page="re"></section><section class="util-page" data-page="ore"></section><section class="util-page" data-page="pvp"></section><section class="util-page" data-page="pi"></section><section class="util-page" data-page="gank"></section><section class="util-page" data-page="haul"></section><section class="util-page" data-page="wh"></section><section class="util-page" data-page="act"></section><section class="util-page" data-page="field"></section><section class="util-page" data-page="priv"></section><section class="util-page" data-page="lic"></section></div></div>';
+      '<section class="util-page" data-page="ap"></section><section class="util-page" data-page="re"></section><section class="util-page" data-page="ore"></section><section class="util-page" data-page="lp"></section><section class="util-page" data-page="pvp"></section><section class="util-page" data-page="pi"></section><section class="util-page" data-page="gank"></section><section class="util-page" data-page="haul"></section><section class="util-page" data-page="wh"></section><section class="util-page" data-page="act"></section><section class="util-page" data-page="field"></section><section class="util-page" data-page="priv"></section><section class="util-page" data-page="lic"></section></div></div>';
     api.cards.forEach(function (c) {
       var box = c.page === 'intel' ? $('dsLocal') : el.querySelector('.util-page[data-page="' + c.page + '"]');
       if (box && c.el) { box.appendChild(c.el); c.el.open = true; c.el.classList.add('util-card'); }
@@ -760,6 +760,7 @@
   // Pages tags the template's script URL with the same content hash as other scripts.
   // Keep one in-flight load per tool and start price/skill reads only for an open page.
   var LAZY = { pi: { src: 'piSource', mod: 'WCPI', err: 'pi.loadError' }, ap: { src: 'apSource', mod: 'WCAppraisal', err: 'ap.failed', init: mountAp, show: showAp }, haul: { src: 'haulSource', mod: 'WCHaulReport', err: 'trip.loadError' }, re: refine('re'), ore: refine('ore'),
+    lp: { src: 'lpSource', mod: 'WCLpStore', err: 'ap.failed', first: { src: 'apSource', mod: 'WCAppraisal' } },
     priv: legal('priv'), lic: legal('lic'), field: { src: 'fieldSource', mod: 'WCFieldRef', err: 'util.faqError', init: mountFaq, show: showFaq } };
   // the questions: the search box sits above the page; faqAt is the question a link asked for
   var faqAt = null;
@@ -781,6 +782,24 @@
   function legal(k) {
     return { src: 'legalSource', mod: 'WCLegal', err: 'util.docError', init: function (box) { root.WCLegal.init(k, api, box); }, show: function () { root.WCLegal.show(k); } };
   }
+  // ---------- one thing handed over from another page: an item, a corporation, a load, a fit ----------
+  // Nothing handed over is saved in place of what somebody typed there: that comes back with the next visit.
+  var given = null, TAKE = {
+    re: function (v) { root.WCRefine.put('re', v.type); }, ore: function (v) { root.WCRefine.put('ore', v.type); }, pi: function (v) { root.WCPI.put(v.type); },
+    lp: function (v) { root.WCLpStore.to(v.co, v.type); }, ap: function (v) { root.WCAppraisal.put(v); }, gank: function (v) { root.WCGank.put(v); }, haul: function (v) { root.WCHaulReport.put(v); }
+  };
+  function give(p, v) { given = { p: p, v: v }; }
+  function take(p) { var x = given; given = null; if (x && x.p === p) TAKE[p](x.v); }
+  // a fit as text in EFT's format with English names, as every tool here reads it; rack: slots of type ids, bay [[type, units]]
+  function fitText(hull, rack) {
+    return Promise.resolve(root.WC_ITEMS ? null : api.loadScript('data/items.js')).then(function () {
+      var I = root.WC_ITEMS, by = {};
+      I.t.forEach(function (r, k) { by[r[0]] = I.n[k]; });
+      var part = function (l) { return (l || []).map(function (ty) { return by[ty]; }).filter(Boolean).join('\n'); };
+      return ['[' + (by[hull] || '') + ', Cat\'s Eye]\n' + part(rack.low), part(rack.mid), part(rack.high), part(rack.rig), part(rack.sub), part(rack.svc),
+        (rack.bay || []).filter(function (b) { return by[b[0]]; }).map(function (b) { return by[b[0]] + ' x' + (b[1] || 1); }).join('\n')].filter(Boolean).join('\n\n');
+    });
+  }
   function scriptOf(x) { return api.loadScript($(x.src).content.querySelector('script').getAttribute('src')); }
   function showLazy(p) {
     var box = $('upage-' + p), tool = LAZY[p];
@@ -789,6 +808,7 @@
       if (box.closest('[hidden]')) return;   // left meanwhile
       if (!root[tool.mod]) throw new Error(p);
       if (!tool.ready) { if (tool.init) tool.init(box); else root[tool.mod].init(api, box); tool.ready = true; }
+      take(p);
       if (tool.show) tool.show(); else root[tool.mod].show();
     }
     if (root[tool.mod] && !(tool.first && !root[tool.first.mod])) { mount(); return; }
@@ -891,7 +911,7 @@
   function openText(text, kind) { go('dscan'); $('dsIn').value = text; readIntel(false, kind === 'list' ? 'lc' : 'ds'); }
 
   // ---------- the first page of the tab: the tools by what somebody wants to do ----------
-  var HOME = [['who', ['opi', 'dscan', 'pvp']], ['know', ['^guide', 'field', 'priv', 'lic', '^about']]];
+  var HOME = [['who', ['opi', 'dscan', 'pvp']], ['calc', ['lp']], ['know', ['^guide', 'field', 'priv', 'lic', '^about']]];
   function drawHome() {
     var t = api.t;
     $('utilHome').innerHTML = HOME.map(function (g) {
@@ -928,7 +948,7 @@
     if (LAZY[page]) showLazy(page);
     if (!page || page === 'act') showActivity();
     if (page === 'opi') showOpi();
-    if (page === 'gank' && root.WCGank) root.WCGank.show();
+    if (page === 'gank' && root.WCGank) { root.WCGank.show(); take('gank'); }
     if (page === 'wh' && root.WCWhRef) root.WCWhRef.show();
     if (api.onPage) api.onPage(page);
     if (api.nav) api.nav();
@@ -939,6 +959,7 @@
     if (p === 'opi') return !!api.opi && api.canLocal();
     if (p === 'haul') return !!(root.WCGank && api.trip && (root.WCHaulReport || (api.loadScript && $('haulSource'))));
     if (p === 're' || p === 'ore') return pageOk('ap') && !!(root.WCRefine || $('refineSource'));
+    if (p === 'lp') return pageOk('ap') && !!(root.WCLpStore || $('lpSource'));
     if (p === 'ap') return !!(root.WCMkt && (root.WCAppraisal || (api.loadScript && $('apSource'))));
     if (p === 'pi') return !!(root.WCPI || (api.loadScript && $('piSource')));
     if (p === 'gank') return !!root.WCGank;
@@ -984,6 +1005,7 @@
     if (root.WCPI) root.WCPI.setLang();
     if (root.WCAppraisal) root.WCAppraisal.setLang();
     if (root.WCRefine) root.WCRefine.setLang();
+    if (root.WCLpStore) root.WCLpStore.setLang();
     if (root.WCHaulReport) root.WCHaulReport.setLang();
     if (root.WCGank) root.WCGank.setLang();
     if (root.WCWhRef) root.WCWhRef.setLang();
@@ -1068,7 +1090,7 @@
   function show(p) { if (built) { mountRest(); go(came ? page : p || ''); came = false; } }   // a page, the first one of Tools, or the one a login came back to
   function pageKey() { return page; }
 
-  root.WCUtil = { analyse: analyse, tiers: tiers, checkLocal: checkLocal, putBack: putBack, keepText: keepText, came: function () { return came; }, localReady: localReady, askKind: askKind, openText: openText, init: init, show: show, tabOf: tabOf, rail: rail, openMenu: openMenu, appraisal: function (host) { apTo(host); }, setLang: setLang, go: go, pageKey: pageKey, detectIntel: detectIntel, parse: parse, summarize: summarize, distKm: distKm,
+  root.WCUtil = { give: give, fitText: fitText, analyse: analyse, tiers: tiers, checkLocal: checkLocal, putBack: putBack, keepText: keepText, came: function () { return came; }, localReady: localReady, askKind: askKind, openText: openText, init: init, show: show, tabOf: tabOf, rail: rail, openMenu: openMenu, appraisal: function (host) { apTo(host); }, setLang: setLang, go: go, pageKey: pageKey, detectIntel: detectIntel, parse: parse, summarize: summarize, distKm: distKm,
     initDscan: initDscan, pairShips: pairShips, pack: pack, unpack: unpack, TOKEN_MAX: TOKEN_MAX, packScan: packScan, findLink: findLink, openLink: openLink, linkMade: linkMade, scanPayload: scanPayload, scanRows: scanRows,
     gradeName: gradeName, isNavy: isNavy, metaOf: metaOf, metaTag: metaTag, metaWrap: metaWrap, brkOf: brkOf, brkRank: brkRank };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.WCUtil;

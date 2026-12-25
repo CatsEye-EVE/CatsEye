@@ -122,7 +122,8 @@
       return '<span class="pvp-tag fx-' + k + '">' + a.esc(a.t('pvp.fx.' + k)) + '</span>';
     }).join('');
   }
-  function foeName(a, x) { return a.esc(x.name) + (x.tick ? ' <span class="note">[' + a.esc(x.tick) + ']</span>' : ''); }
+  // a.foe: the page can analyse a pilot (app/map.js)
+  function foeName(a, x) { return (a.foe && x.player ? '<button type="button" class="link pv-foe" data-pvfoe="' + attr(x.name) + '" title="' + attr(a.t('pvp.foe')) + '">' + a.esc(x.name) + '</button>' : a.esc(x.name)) + (x.tick ? ' <span class="note">[' + a.esc(x.tick) + ']</span>' : ''); }
 
   function layerText(a, r) {
     return ['shield', 'armor', 'hull', 'cap'].filter(function (k) { return r[k]; }).map(function (k) {

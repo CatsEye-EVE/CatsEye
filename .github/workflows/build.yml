@@ -73,6 +73,8 @@ on:
       - 'app/haul-report.js'
       - 'app/appraisal.js'
       - 'app/refine.js'
+      - 'app/lpstore.js'
+      - 'data/lpstore.js'
       - 'data/reproc.js'
       - 'data/npc.js'
       - 'app/whref.js'

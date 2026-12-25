@@ -22,7 +22,7 @@ test('four tabs, and a switch between the map, the chain and the wormhole tables
 
 test('every tool page is in a menu, under the tab it belongs to', () => {
   assert.deepEqual(entries('ind'), ['#prod', '#react', 'pi', 're', 'ore', 'haul', 'gank', '=min', '=ice', '=moon', '=fuel', '=gas', '=pi']);
-  assert.deepEqual(entries('util'), ['opi', 'dscan', 'pvp', 'act', '^guide', 'field', 'priv', 'lic', '^about']);
+  assert.deepEqual(entries('util'), ['opi', 'dscan', 'pvp', 'act', 'lp', '^guide', 'field', 'priv', 'lic', '^about']);
   const menus = [...entries('ind'), ...entries('util'), 'wh'];
   assert.deepEqual([...PAGES].filter((p) => !menus.includes(p)), [], 'a page without a way in');
   // what 5.10.0 had in its utility menu, and the appraisal, which moved to the market
@@ -30,7 +30,7 @@ test('every tool page is in a menu, under the tab it belongs to', () => {
   assert.match(mkt, /nb\('ap', /);
   const tabOf = new Function('RAIL', 'page', /function tabOf\(p\) \{[\s\S]*?\n  \}/.exec(util)[0] + '; return tabOf;')(RAIL, '');
   assert.deepEqual(['pi', 're', 'ore', 'haul', 'gank'].map(tabOf), ['ind', 'ind', 'ind', 'ind', 'ind']);
-  assert.deepEqual(['opi', 'dscan', 'pvp', 'act', 'field', 'priv', 'lic', '', undefined].map(tabOf), Array(9).fill('util'));
+  assert.deepEqual(['opi', 'dscan', 'pvp', 'act', 'lp', 'field', 'priv', 'lic', '', undefined].map(tabOf), Array(10).fill('util'));
   assert.equal(tabOf('wh'), 'map');
   assert.deepEqual([...WH], ['st', 'list', 'sites', 'fx', 'jump']);
 });
@@ -44,7 +44,7 @@ test('the price lists of the industry menu are boards of the market', () => {
 
 test('links written before 5.11.0 are all still read', () => {
   const pages = /utility = \/\^#utab-\(([\w|]+)\)\(\?:-\(([\w|]+)\)\)\?\$\//.exec(js);
-  for (const p of ['dscan', 'opi', 'ap', 'gank', 'haul', 'pi', 'pvp', 'act', 'field', 'wh', 'priv', 'lic']) assert.ok(pages[1].split('|').includes(p), p);
+  for (const p of ['dscan', 'opi', 'ap', 'gank', 'haul', 'pi', 'pvp', 'act', 'field', 'wh', 'lp', 'priv', 'lic']) assert.ok(pages[1].split('|').includes(p), p);
   assert.deepEqual(pages[2].split('|'), [...WH]);
   assert.match(js, /\/\^#\(util\|ind\)\$\//);
   assert.match(js, /hash === '#chain'/);

@@ -597,6 +597,8 @@
         .then(function () { if (id === job) { busy = ''; later(); if (tab === 're') runRe(); } });
     }).catch(function () { if (id === job) { busy = ''; say('ap.failed'); paint(); } });
   }
+  // a list from another page; not saved, so the typed one comes back with the next visit
+  function put(text) { $('apIn').value = text; tab = 'list'; return run(); }
   function open(token) {
     var id = ++job;
     busy = 'link'; cur = null; re = ore = null; oreJob++; reJob++; tab = 'list';
@@ -719,7 +721,7 @@
   function use(a) { if (!api) api = a; }
 
   var pub = { count: count, parse: parse, merge: merge, best5: best5, reaches: reaches, bookOf: bookOf, fill: fill, unit: unit, totals: totals, trend: trend, reprocess: reprocess, cheapest: cheapest, plan: plan,
-    payload: payload, fromPayload: fromPayload, YIELD: YIELD, CLASSES: CLASSES, MARKETS: MARKETS, init: init, show: show, setLang: setLang, open: open, PAY: PAY, GRADES: GRADES, HUBS: Object.keys(HUBS), use: use, items: items, lookup: lookup, typeName: typeName, volume: volume, materials: materials, price: price, findOre: findOre, marketName: marketName, isk: isk, nf: nf, pct: pct, reload: function () { if (el) { loadCfg(); setLang(); } } };
+    payload: payload, fromPayload: fromPayload, YIELD: YIELD, CLASSES: CLASSES, MARKETS: MARKETS, init: init, show: show, setLang: setLang, open: open, put: put, PAY: PAY, GRADES: GRADES, HUBS: Object.keys(HUBS), use: use, items: items, lookup: lookup, typeName: typeName, volume: volume, materials: materials, price: price, findOre: findOre, marketName: marketName, isk: isk, nf: nf, pct: pct, reload: function () { if (el) { loadCfg(); setLang(); } } };
   if (typeof module !== 'undefined' && module.exports) module.exports = pub;
   root.WCAppraisal = pub;
 }(typeof window !== 'undefined' ? window : globalThis));

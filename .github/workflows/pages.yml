@@ -25,6 +25,7 @@ on:
       - 'tools/build_tank.py'
       - 'tools/build_reproc.py'
       - 'tools/build_npc.py'
+      - 'tools/build_lp.py'
       - 'tools/killers.py'
       - 'tools/build_groups.js'
       - 'tools/coal_verite.py'
@@ -167,6 +168,17 @@ jobs:
           mkdir -p npc
           test -s npc/npc.js || python3 tools/build_npc.py --out npc/npc.js || { rm -f npc/npc.js; echo "NPC orders kept from the repository"; }
           test ! -s npc/npc.js || cp npc/npc.js data/npc.js
+      # the stores change with game patches too: read once per CCP build, after the item and reprocessing data it builds on
+      - name: LP store cache
+        uses: actions/cache@v6
+        with:
+          path: lp
+          key: lp-${{ steps.sde.outputs.build }}
+      - name: LP stores (the committed copy stays when it fails)
+        run: |
+          mkdir -p lp
+          test -s lp/lpstore.js || python3 tools/build_lp.py --sde sde.zip --out lp/lpstore.js || { rm -f lp/lpstore.js; echo "LP stores kept from the repository"; }
+          test ! -s lp/lpstore.js || cp lp/lpstore.js data/lpstore.js
       # This job reads the repository only: it runs packages and takes in data from outside. The coalition list goes to
       # the small job "coalitions" below, which alone may write.
       - name: Coalition list for the apps
