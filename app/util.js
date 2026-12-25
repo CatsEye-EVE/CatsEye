@@ -31,6 +31,13 @@
     ind: [['ind.make', ['#prod', '#react', 'pi']], ['ind.mat', ['re', 'ore']], ['ind.price', ['=min', '=ice', '=moon', '=fuel', '=gas', '=pi']], ['ind.haul', ['haul']]],
     util: [['util.home.who', ['opi', 'dscan', 'pvp', 'act']], ['util.home.move', ['gank', '@jump', '@measure']], ['util.home.know', ['field']]]
   };
+  // The colour of a group by its heading (.g-* in map.css): make things, trade and prices, travel, intel and fights, reference.
+  var KIND = { 'ind.make': 'make', 'ind.mat': 'make', 'ind.price': 'trade', 'ind.haul': 'move', 'util.home.who': 'who', 'util.home.move': 'move', 'util.home.know': 'know' };
+  function kindOf(p) {
+    var k = p === 'wh' ? 'know' : '';
+    Object.keys(RAIL).forEach(function (tab) { RAIL[tab].forEach(function (g) { if (p && g[1].indexOf(p) >= 0) k = KIND[g[0]]; }); });
+    return k;
+  }
   // the top tab a page belongs to; the first page is that of Tools
   function tabOf(p) {
     p = p == null ? page : p;
@@ -630,7 +637,7 @@
       '<textarea id="dsIn" aria-describedby="dsPrivacy dsStatus" class="intel-in" rows="3" spellcheck="false" autocomplete="off"></textarea>' +
       '<label class="check"><input id="dsAuto" type="checkbox"><span id="dsAutoLabel"></span></label>' +
       '<p class="note" id="dsPrivacy"></p><p id="dsStatus" role="status"></p>' +
-      '<div class="actions intel-btns"><button type="button" id="dsAsScan"></button><button type="button" id="dsAsLocal"></button>' +
+      '<div class="actions intel-btns"><button type="button" class="btn-do" id="dsAsScan"></button><button type="button" class="btn-do" id="dsAsLocal"></button>' +
       '<button type="button" id="dsClear"></button><button type="button" id="dsLink"></button></div><p class="note" id="dsLinkMsg" aria-live="polite"></p></div>' +
       '<div><div id="dsGo" class="ds-go" hidden></div><div class="opl" id="oplBox" hidden></div><div id="dsPair" class="ds-pair" hidden></div><div id="dsOut" class="ds-out"></div><div id="dsLocal" hidden></div></div></div>' +
       '</div>';
@@ -714,8 +721,8 @@
     }
     var wh=pageOk('wh') ? ownPage('wh') : '';
     nav.innerHTML=Object.keys(RAIL).map(function(tab) {
-      return '<div class="unav-sec" data-rail="'+tab+'">'+RAIL[tab].map(function(g) { return '<div class="mnav-h">'+esc(t(g[0]))+'</div>'+g[1].map(entry).join(''); }).join('')+'</div>';
-    }).join('')+'<div class="unav-sec" data-rail="map">'+WH_TABS.map(function(k) {
+      return '<div class="unav-sec" data-rail="'+tab+'">'+RAIL[tab].map(function(g) { return '<div class="unav-g g-'+KIND[g[0]]+'"><div class="mnav-h">'+esc(t(g[0]))+'</div>'+g[1].map(entry).join('')+'</div>'; }).join('')+'</div>';
+    }).join('')+'<div class="unav-sec g-know" data-rail="map">'+WH_TABS.map(function(k) {
       return '<button type="button" class="mnav-btn" id="utab-wh-'+k+'" data-wh-tab="'+k+'" aria-controls="upage-wh">'+esc(t('wr.tab.'+k))+'</button>';
     }).join('')+(wh ? '<a class="mnav-btn unav-own" href="'+esc(wh)+'" target="_blank" rel="noopener" title="'+esc(t('dp.ownTip'))+'">'+esc(t('dp.own'))+' ↗</a>' : '')+'</div>';
   }
@@ -912,6 +919,7 @@
       s.id = 'upage-' + k;
       if (k==='home') return;
       s.setAttribute('role','region');
+      if (kindOf(k)) s.classList.add('g-' + kindOf(k));
       if (k==='wh') s.setAttribute('aria-labelledby','wrH'); else s.setAttribute('aria-labelledby', k==='ap' ? 'apH' : 'utab-'+k);
     });
     if (oldPage !== page && page === 'dscan' && $('dsIn') && !matchMedia('(pointer: coarse)').matches) $('dsIn').focus({ preventScroll: true });

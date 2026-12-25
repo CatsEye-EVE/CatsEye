@@ -1937,3 +1937,22 @@ Owner, 16:18 Korean time, with a picture of the owner window: "이거 왜 마지
 - `claude/phone-banner` (c1f2a82) and `claude/reprocess-ore` (178682b) on 5.11.0. The owner chose to ship the banner with the next release ("다음 배포에 묶기") and released it on "5.12.0 배포하기" (2026-12-25), outside the weekly rhythm on their word.
 - One fix on the way: the levels read from a character are no longer saved with the settings of the two pages. With the sync on, two devices logged in with different characters would have written over each other's levels again and again.
 - Not tried: a real EVE login, the reprocessing window of the game beside the figures, the installed app by hand, Safari, a real phone.
+
+### 2026-12-25 — Claude — Colours that say where you are (branch `claude/accent-colors`, not released)
+- Owner: "대부분의 탭들이 무채색계열로 좀 밋밋한데 필요에따라 강조색상은 어느정도 들어가야한다고 보거든..? 구분을 지어준다던지 명시성과 직관성이 부족한 부분들을 개선했으면 해", "디자인적으로 불편함이없게". On `9b5f314` (5.12.0). No version bump, no patch entry: main and a release wait for the owner's word.
+- **What each colour means.** New screens follow this table. Colour goes on lines, small marks, short titles and what is chosen, never on a wide area, no gradients, no glow; a word or a shape always says the same thing.
+
+  | Colour | Variable | Kind (`--g`) | Top tab (`--sel`) |
+  |---|---|---|---|
+  | blue | `--data` | `.g-move` maps, routes, hauling | Map |
+  | red | `--bad-text` | `.g-who` intel and fights | none (red buttons read as "delete") |
+  | amber | `--amber` | `.g-trade` prices and trade | Market |
+  | purple | `--thera` | `.g-know` wormhole tables, reference | Tools |
+  | teal (new) | `--make` | `.g-make` making things and materials | Industry |
+
+  Green and red on a number stay profit and loss, safe and dangerous (`--good`, `--bad`); green is no colour of a group.
+- `--g` is on the group of the left menu (title, chosen entry) and on the page (edge at the top, bar beside a market title). A new heading in `RAIL` needs an entry in `KIND` (`app/util.js`); `tests/accent-colors.test.js` fails without it.
+- `--sel` marks what is chosen (tabs, map modes, hubs, segments, open cards) and the button that does the work of a page (`.btn-do`, once a page; two where there are two ways to read a list). It follows `#app[data-tab]`, set in `syncTabs()`. Somebody who picked a faction colour in the settings keeps it for all of these.
+- `--make` lies as far from `--good` and `--data` as a teal can (12 or more in OKLab in every theme); neighbouring tabs stay apart in simulated colour blindness (12 or more). Blue and purple are close for some, as before; names stand beside them.
+- A map layer that is on has its edge in the colour of its own mark (`--lc`). Planets: what goes in stands in a box, the day's profit is green or red, the values in the lists are as bright as those in the fields. Titles of pages are 16 px (were 13), of market cards 14 px (were 12).
+- Unchanged: order of the menus, words, functions. `guide.html` and `about.html` keep their four groups. Amber toggles (`.mbtn.on`) still mean "switched on".

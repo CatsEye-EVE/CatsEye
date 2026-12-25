@@ -6777,6 +6777,7 @@
   function syncTabs() {
     if (!viewsUp) return;
     var tab = topTab(), sub = curView === 'util' ? 'wh' : curView, prices = pricesOf();
+    $('app').dataset.tab = tab;   // the colour of what is chosen (--sel in map.css)
     document.querySelectorAll('.view-tab').forEach(function (b) { b.setAttribute('aria-selected', String(b.dataset.view === tab)); });
     $('mapSw').hidden = tab !== 'map' || !!soloTool || (!chainOn && !utilOn);
     $('mapSw').querySelectorAll('button').forEach(function (b) { b.setAttribute('aria-pressed', String(tab === 'map' && b.dataset.sub === sub)); });
