@@ -6,6 +6,7 @@
      online counter   app/draw.js (startOnline, STATS_MS)        shared rooms   app/draw.js, app/roomlock.js, app/chain.js
      reports          app/optell.js, server/reports/worker.js    sync           app/sync.js, server/sync/worker.js (KEEP)
      bug reports      app/promo.js (sendRep)                     members        app/admin.js, tools/gift-bot.js
+     short links      app/opshare.js (save, load), server/reports/worker.js (link, LIMIT.keep)
      pilots' ids      data/known.js, tools/build_groups.js      records        app/ledger.js, app/assets.js
    What nobody has looked up (how long another service keeps its logs) is said to be unknown, and nothing is promised.
    In the texts: {mail} the address, {kit} the streamer kit, {key} a text of app/i18n.js, so a button is named as it reads. */
@@ -62,6 +63,7 @@
         ['공개 중계 서버(EMQX, HiveMQ)', '접속자 수를 세는 임시 번호를 30초마다, 3분마다 화면 언어와 버전, 웹·앱 구분도 함께. 캐릭터 정보는 없어요.', '열려 있는 동안. 위쪽 접속자 수를 눌러 끌 수 있어요.'],
         ['공개 중계 서버', '공유 방의 그림과 마우스 위치. 방에 공유를 켜면 체인, 접속 중인 캐릭터의 이름·ID·위치·함선도 함께. 암호화해서 보내고, 방에 있는 사람은 볼 수 있어요.', '공유 방에 들어가 있을 때만'],
         ['Cat\'s Eye 제보 저장소(Cloudflare)', '제보한 내용과 대상 파일럿, 내 캐릭터 ID, 캐릭터만 확인하는 로그인 정보', '파일럿 분석에서 제보를 보낼 때만'],
+        ['Cat\'s Eye 짧은 링크 저장소(Cloudflare)', '분석 결과 첫 장의 요약. 로그인 정보는 보내지 않아요.', '분석 결과에서 {opi.sh.short}를 누르거나 그 링크를 열 때만'],
         ['Cat\'s Eye 연동 저장소(Cloudflare)', '내 기기에서 암호화한 설정, 묶은 캐릭터의 ID, 캐릭터만 확인하는 로그인 정보', '멤버가 {sso.sync}을 켰을 때만'],
         ['Web3Forms를 거쳐 {mail}', '리포트 내용과 종류, 캐릭터 이름과 ID, 버전, 화면 언어, 웹·앱 구분, 브라우저', '버그 리포트를 보낼 때만'],
         ['내 디스코드 웹후크', '알림 문구: 제목, 항성계, 링크', '웹후크 주소를 넣은 뒤 알림이 뜰 때'],
@@ -69,6 +71,7 @@
         ['요청을 받는 서버는 접속한 인터넷 주소(IP)를 알 수 있어요. 바깥 서비스가 기록을 얼마나 오래 보관하는지는 확인하지 못했어요.', '방문 분석 도구나 광고 추적 코드는 넣지 않았어요. 배너를 봤는지, 눌렀는지도 모으지 않아요.']],
       kept: ['따로 보관하는 것', [
         ['파일럿 제보', '제보한 캐릭터의 ID, 대상 파일럿, 내용, 날짜, 공개 기록과 맞춰 본 결과, 제보를 얼마나 믿을지 매긴 점수를 보관해요. 만든 사람만 볼 수 있고, 자동으로 지우는 기한은 없어요.'],
+        ['분석 결과의 짧은 링크', '분석한 파일럿·콥·얼라의 요약과 만든 시각을 365일 동안 보관하고 지워요. 누가 만들었는지는 남기지 않아요. 접속 주소는 하루 횟수를 세는 데만 쓰고 저장하지 않아요. 링크를 아는 사람은 누구나 볼 수 있어요.'],
         ['기기 간 연동', '암호화한 설정, 캐릭터 ID, 기기 수, 날짜를 보관해요. 여는 코드는 저장소로 보내지 않아서 만든 사람도 설정을 열 수 없어요. 멤버십이 끝난 것이 확인된 뒤 90일이 지나거나 365일 동안 아무 기기도 쓰지 않으면 지워요.'],
         ['멤버십', 'ISK 후원으로 등록된 캐릭터, 콥, 얼라의 이름과 ID, 등급, 기간, 지갑 기록 번호는 GitHub에 있는 공개 목록에 올라가요. 누구나 볼 수 있어요.'],
         ['버그 리포트', '{mail} 메일함으로 와요.'],
@@ -109,6 +112,7 @@
         ['Public relays (EMQX, HiveMQ)', 'A temporary number for the online counter every 30 seconds, and every 3 minutes the page language, the version and web or app with it. Nothing about your characters.', 'While the page is open. Click the counter at the top to switch it off.'],
         ['Public relay', 'Drawings and pointers in a shared room. With sharing on, also the chain and the names, IDs, locations and ships of your online characters. Sent encrypted; the people in the room can see it.', 'Only while you are in a shared room'],
         ['Cat\'s Eye report store (Cloudflare)', 'What you report and about whom, your character ID, and a login that only shows which character you are', 'Only when you send a report from the pilot analysis'],
+        ['Cat\'s Eye store for short links (Cloudflare)', 'The summary on the first page of an analysis. No login is sent.', 'Only when you press {opi.sh.short} on an analysis or open such a link'],
         ['Cat\'s Eye sync store (Cloudflare)', 'Your settings, encrypted on your device, the IDs of the characters you joined, and a login that only shows which character you are', 'Only when a member switches on {sso.sync}'],
         ['Web3Forms, which mails {mail}', 'Your report and its type, character name and ID, version, page language, web or app, browser', 'Only when you send a bug report'],
         ['Your own Discord webhook', 'Alert text: title, system and link', 'When an alert fires, after you entered a webhook address'],
@@ -116,6 +120,7 @@
         ['A server that gets a request can see the internet address (IP) it came from. How long outside services keep their records has not been confirmed.', 'There is no visitor analytics and no ad tracking. Whether you saw or clicked a banner is not collected.']],
       kept: ['What is kept elsewhere', [
         ['Pilot reports', 'The reporting character\'s ID, the pilot, what was reported, the date, how it compares with public records, and a score for how far the reports can be trusted. Only the author of Cat\'s Eye can see them. They are not deleted automatically.'],
+        ['Short links of an analysis', 'The summary of the pilot, corporation or alliance and the time it was made, deleted after 365 days. Who made it is not recorded. The network address is only counted for the daily limit and not stored. Anyone who has the link can see the summary.'],
         ['Sync between devices', 'The encrypted settings, character IDs, number of devices and dates. The code that opens them is not sent to the store, so not even the author can read the settings. They are deleted 90 days after a membership is found to have ended, or when no device has used them for 365 days.'],
         ['Membership', 'Characters, corporations and alliances registered through an ISK donation are on a public list on GitHub: name, ID, tier, dates and the number of the wallet entry. Anyone can see it.'],
         ['Bug reports', 'They arrive in the mailbox {mail}.'],
@@ -156,6 +161,7 @@
         ['Открытые серверы-посредники (EMQX, HiveMQ)', 'Временный номер для счётчика каждые 30 секунд, а каждые 3 минуты с ним язык страницы, версия и веб или приложение. О персонажах ничего.', 'Пока страница открыта. Отключается нажатием на счётчик вверху.'],
         ['Открытый сервер-посредник', 'Рисунки и указатели в общей комнате. Если включён обмен, также цепочка и имена, ID, местоположение и корабли ваших персонажей в игре. Отправляется в зашифрованном виде; участники комнаты это видят.', 'Только пока вы в общей комнате'],
         ['Хранилище сообщений Cat\'s Eye (Cloudflare)', 'Что и о ком вы сообщили, ID вашего персонажа и вход, по которому видно только, какой это персонаж', 'Только когда вы отправляете сообщение из анализа пилота'],
+        ['Хранилище коротких ссылок Cat\'s Eye (Cloudflare)', 'Сводка с первой страницы анализа. Данные входа не отправляются.', 'Только когда вы нажимаете «{opi.sh.short}» в анализе или открываете такую ссылку'],
         ['Хранилище синхронизации Cat\'s Eye (Cloudflare)', 'Настройки, зашифрованные на вашем устройстве, ID связанных персонажей и вход, по которому видно только, какой это персонаж', 'Только когда участник включает «{sso.sync}»'],
         ['Web3Forms, оттуда письмом на {mail}', 'Текст и тип отчёта, имя и ID персонажа, версия, язык страницы, веб или приложение, браузер', 'Только когда вы отправляете отчёт об ошибке'],
         ['Ваш вебхук Discord', 'Текст оповещения: заголовок, система, ссылка', 'При оповещении, если вы указали адрес вебхука'],
@@ -163,6 +169,7 @@
         ['Сервер, получивший запрос, видит интернет-адрес (IP), с которого он пришёл. Сколько сторонние сервисы хранят записи, не проверено.', 'Аналитики посещений и рекламного слежения нет. Видели ли вы баннер и нажимали ли на него, не собирается.']],
       kept: ['Что хранится отдельно', [
         ['Сообщения о пилотах', 'ID персонажа, который сообщил, пилот, содержание, дата, сверка с открытыми записями и оценка доверия к сообщениям. Видит их только автор Cat\'s Eye. Автоматически они не удаляются.'],
+        ['Короткие ссылки на анализ', 'Сводка о пилоте, корпорации или альянсе и время создания; удаляется через 365 дней. Кто её создал, не записывается. Сетевой адрес учитывается только для дневного предела и не сохраняется. Сводку увидит любой, у кого есть ссылка.'],
         ['Синхронизация устройств', 'Зашифрованные настройки, ID персонажей, число устройств и даты. Код, который их открывает, в хранилище не отправляется, поэтому прочитать настройки не может даже автор. Они удаляются через 90 дней после того, как обнаружено окончание членства, или если 365 дней ими не пользовалось ни одно устройство.'],
         ['Членство', 'Персонажи, корпорации и альянсы, добавленные за пожертвование ISK, стоят в открытом списке на GitHub: имя, ID, уровень, даты и номер записи кошелька. Его может увидеть любой.'],
         ['Отчёты об ошибках', 'Приходят в почтовый ящик {mail}.'],
@@ -203,6 +210,7 @@
         ['公開中継サーバー(EMQX、HiveMQ)', '接続数を数える一時的な番号を30秒ごとに、3分ごとに表示言語、バージョン、ウェブかアプリかも一緒に送ります。キャラクターの情報は含みません。', '開いている間。上の接続数を押すとオフにできます。'],
         ['公開中継サーバー', '共有ルームの図とマウスの位置。共有をオンにすると、チェーンと、接続中のキャラクターの名前・ID・位置・艦船も送ります。暗号化して送り、ルームにいる人は見られます。', '共有ルームにいるときだけ'],
         ['Cat\'s Eye の報告の保管先(Cloudflare)', '報告の内容と対象のパイロット、自分のキャラクター ID、キャラクターだけを確認するログイン情報', 'パイロット分析から報告を送るときだけ'],
+        ['Cat\'s Eye の短いリンクの保管先(Cloudflare)', '分析の最初のページの概要。ログイン情報は送りません。', '分析結果で「{opi.sh.short}」を押したとき、またはそのリンクを開いたときだけ'],
         ['Cat\'s Eye の同期の保管先(Cloudflare)', '端末で暗号化した設定、まとめたキャラクターの ID、キャラクターだけを確認するログイン情報', 'メンバーが「{sso.sync}」をオンにしたときだけ'],
         ['Web3Forms を通して {mail}', '報告の内容と種類、キャラクター名と ID、バージョン、表示言語、ウェブかアプリか、ブラウザ', '不具合報告を送るときだけ'],
         ['自分の Discord ウェブフック', '通知の文: タイトル、星系、リンク', 'ウェブフックのアドレスを入れたあと、通知が出るとき'],
@@ -210,6 +218,7 @@
         ['要求を受けたサーバーには、接続元のインターネットアドレス(IP)が分かります。外部サービスが記録をどのくらい保管するかは確認できていません。', 'アクセス解析や広告の追跡は入れていません。バナーを見たか、押したかも集めていません。']],
       kept: ['別に保管するもの', [
         ['パイロットの報告', '報告したキャラクターの ID、対象のパイロット、内容、日付、公開記録と照らし合わせた結果、報告をどのくらい信頼するかの点数を保管します。見られるのは制作者だけです。自動で削除する期限はありません。'],
+        ['分析の短いリンク', 'パイロット、コープ、アライアンスの概要と作成時刻を365日間保管し、その後削除します。誰が作ったかは残しません。接続元アドレスは1日の回数を数えるためだけに使い、保存しません。リンクを知っている人は誰でも見られます。'],
         ['端末間の同期', '暗号化した設定、キャラクター ID、端末の数、日付を保管します。開くためのコードは保管先に送らないため、制作者も設定を開けません。メンバーシップの終了が確認されてから90日後、または365日間どの端末も使わなかったときに削除します。'],
         ['メンバーシップ', 'ISK の寄付で登録されたキャラクター、コープ、アライアンスの名前、ID、等級、期間、ウォレットの記録番号は、GitHub の公開リストに載ります。誰でも見られます。'],
         ['不具合報告', '{mail} のメールボックスに届きます。'],
@@ -250,6 +259,7 @@
         ['Öffentliche Relays (EMQX, HiveMQ)', 'Eine vorübergehende Nummer für den Online-Zähler alle 30 Sekunden, alle 3 Minuten dazu Seitensprache, Version und Web oder App. Nichts über deine Charaktere.', 'Solange die Seite offen ist. Ein Klick auf den Zähler oben schaltet es ab.'],
         ['Öffentliches Relay', 'Zeichnungen und Mauszeiger im geteilten Raum. Mit eingeschalteter Freigabe auch die Kette sowie Namen, IDs, Standorte und Schiffe deiner Charaktere, die online sind. Verschlüsselt gesendet; wer im Raum ist, kann es sehen.', 'Nur solange du in einem geteilten Raum bist'],
         ['Meldungsspeicher von Cat\'s Eye (Cloudflare)', 'Was du über wen meldest, deine Charakter-ID und ein Login, der nur zeigt, welcher Charakter du bist', 'Nur wenn du aus der Pilotenanalyse eine Meldung sendest'],
+        ['Speicher für kurze Links von Cat\'s Eye (Cloudflare)', 'Die Kurzfassung von der ersten Seite einer Analyse. Ein Login wird nicht gesendet.', 'Nur wenn du in einer Analyse „{opi.sh.short}“ klickst oder einen solchen Link öffnest'],
         ['Abgleichspeicher von Cat\'s Eye (Cloudflare)', 'Deine Einstellungen, auf deinem Gerät verschlüsselt, die IDs der verbundenen Charaktere und ein Login, der nur zeigt, welcher Charakter du bist', 'Nur wenn ein Mitglied „{sso.sync}“ einschaltet'],
         ['Web3Forms, von dort per Mail an {mail}', 'Deine Meldung und ihre Art, Charaktername und ID, Version, Seitensprache, Web oder App, Browser', 'Nur wenn du einen Fehler meldest'],
         ['Dein eigener Discord-Webhook', 'Text der Benachrichtigung: Titel, System, Link', 'Bei einer Benachrichtigung, nachdem du eine Webhook-Adresse eingetragen hast'],
@@ -257,6 +267,7 @@
         ['Ein Server, der eine Abfrage bekommt, sieht die Internetadresse (IP), von der sie kommt. Wie lange fremde Dienste ihre Aufzeichnungen behalten, ist nicht geklärt.', 'Es gibt keine Besucherstatistik und kein Werbetracking. Ob du ein Banner gesehen oder angeklickt hast, wird nicht erfasst.']],
       kept: ['Was woanders liegt', [
         ['Pilotenmeldungen', 'Die ID des meldenden Charakters, der Pilot, der Inhalt, das Datum, der Vergleich mit öffentlichen Aufzeichnungen und eine Bewertung, wie weit den Meldungen zu trauen ist. Nur der Autor von Cat\'s Eye kann sie sehen. Automatisch gelöscht werden sie nicht.'],
+        ['Kurze Links einer Analyse', 'Die Kurzfassung zum Piloten, zur Corporation oder Allianz und die Zeit der Erstellung, gelöscht nach 365 Tagen. Wer sie erstellt hat, wird nicht festgehalten. Die Netzwerkadresse zählt nur für die Tagesgrenze und wird nicht gespeichert. Jeder mit dem Link kann die Kurzfassung sehen.'],
         ['Abgleich zwischen Geräten', 'Die verschlüsselten Einstellungen, Charakter-IDs, die Zahl der Geräte und Daten. Der Code zum Öffnen geht nicht an den Speicher, deshalb kann auch der Autor die Einstellungen nicht lesen. Gelöscht wird 90 Tage, nachdem das Ende einer Mitgliedschaft festgestellt wurde, oder wenn 365 Tage lang kein Gerät sie genutzt hat.'],
         ['Mitgliedschaft', 'Charaktere, Corporations und Allianzen, die durch eine ISK-Spende eingetragen sind, stehen in einer öffentlichen Liste auf GitHub: Name, ID, Stufe, Zeitraum und die Nummer des Wallet-Eintrags. Jeder kann sie sehen.'],
         ['Fehlermeldungen', 'Sie kommen im Postfach {mail} an.'],
@@ -297,6 +308,7 @@
         ['Servidores de retransmisión públicos (EMQX, HiveMQ)', 'Un número temporal para el contador cada 30 segundos y, cada 3 minutos, con él el idioma de la página, la versión y si es web o aplicación. Nada sobre tus personajes.', 'Mientras la página está abierta. Se desactiva pulsando el contador de arriba.'],
         ['Servidor de retransmisión público', 'Dibujos y punteros en una sala compartida. Si activas compartir, también la cadena y los nombres, ID, ubicaciones y naves de tus personajes conectados. Se envía cifrado; quienes están en la sala pueden verlo.', 'Solo mientras estás en una sala compartida'],
         ['Almacén de informes de Cat\'s Eye (Cloudflare)', 'Qué informas y sobre quién, el ID de tu personaje y una sesión que solo muestra qué personaje eres', 'Solo cuando envías un informe desde el análisis de piloto'],
+        ['Almacén de enlaces cortos de Cat\'s Eye (Cloudflare)', 'El resumen de la primera página de un análisis. No se envía ningún inicio de sesión.', 'Solo cuando pulsas «{opi.sh.short}» en un análisis o abres uno de esos enlaces'],
         ['Almacén de sincronización de Cat\'s Eye (Cloudflare)', 'Tus ajustes, cifrados en tu dispositivo, los ID de los personajes unidos y una sesión que solo muestra qué personaje eres', 'Solo cuando un miembro activa «{sso.sync}»'],
         ['Web3Forms, que lo envía a {mail}', 'Tu informe y su tipo, nombre e ID del personaje, versión, idioma de la página, web o aplicación, navegador', 'Solo cuando envías un informe de error'],
         ['Tu propio webhook de Discord', 'Texto del aviso: título, sistema y enlace', 'Cuando salta un aviso, después de poner la dirección del webhook'],
@@ -304,6 +316,7 @@
         ['El servidor que recibe una petición puede ver la dirección de internet (IP) de la que viene. No se ha podido confirmar cuánto tiempo guardan sus registros los servicios externos.', 'No hay analítica de visitas ni seguimiento publicitario. Tampoco se recoge si has visto o pulsado un banner.']],
       kept: ['Qué se guarda en otro sitio', [
         ['Informes de pilotos', 'El ID del personaje que informa, el piloto, el contenido, la fecha, la comparación con registros públicos y una puntuación de hasta qué punto se puede confiar en los informes. Solo puede verlos el autor de Cat\'s Eye. No se borran automáticamente.'],
+        ['Enlaces cortos de un análisis', 'El resumen del piloto, la corporación o la alianza y la hora en que se creó; se borra a los 365 días. No se registra quién lo creó. La dirección de red solo se cuenta para el límite diario y no se guarda. Cualquiera que tenga el enlace puede ver el resumen.'],
         ['Sincronización entre dispositivos', 'Los ajustes cifrados, los ID de personajes, el número de dispositivos y las fechas. El código que los abre no se envía al almacén, así que ni el autor puede leer los ajustes. Se borran 90 días después de comprobarse que la membresía ha terminado, o si ningún dispositivo los usa en 365 días.'],
         ['Membresía', 'Los personajes, corporaciones y alianzas registrados por una donación de ISK aparecen en una lista pública en GitHub: nombre, ID, nivel, fechas y número del apunte de la cartera. Cualquiera puede verla.'],
         ['Informes de error', 'Llegan al buzón {mail}.'],
@@ -344,6 +357,7 @@
         ['Relais publics (EMQX, HiveMQ)', 'Un numéro temporaire pour le compteur toutes les 30 secondes et, toutes les 3 minutes, avec lui la langue de la page, la version et web ou application. Rien sur vos personnages.', 'Tant que la page est ouverte. Un clic sur le compteur en haut le désactive.'],
         ['Relais public', 'Dessins et pointeurs dans un salon partagé. Si le partage est activé, aussi la chaîne et les noms, ID, positions et vaisseaux de vos personnages en ligne. Envoyé chiffré ; les personnes du salon peuvent le voir.', 'Seulement tant que vous êtes dans un salon partagé'],
         ['Stockage des signalements de Cat\'s Eye (Cloudflare)', 'Ce que vous signalez et sur qui, l’ID de votre personnage et une connexion qui montre seulement quel personnage vous êtes', 'Seulement quand vous envoyez un signalement depuis l’analyse de pilote'],
+        ['Stockage des liens courts de Cat\'s Eye (Cloudflare)', 'Le résumé de la première page d’une analyse. Aucune connexion n’est envoyée.', 'Seulement quand vous appuyez sur « {opi.sh.short} » dans une analyse ou ouvrez un tel lien'],
         ['Stockage de synchronisation de Cat\'s Eye (Cloudflare)', 'Vos réglages, chiffrés sur votre appareil, les ID des personnages liés et une connexion qui montre seulement quel personnage vous êtes', 'Seulement quand un membre active « {sso.sync} »'],
         ['Web3Forms, qui transmet à {mail}', 'Votre rapport et son type, le nom et l’ID du personnage, la version, la langue de la page, web ou application, le navigateur', 'Seulement quand vous envoyez un rapport de bug'],
         ['Votre propre webhook Discord', 'Texte de l’alerte : titre, système, lien', 'Lors d’une alerte, une fois l’adresse du webhook saisie'],
@@ -351,6 +365,7 @@
         ['Un serveur qui reçoit une demande voit l’adresse internet (IP) d’où elle vient. La durée de conservation des journaux par les services extérieurs n’a pas été vérifiée.', 'Il n’y a ni statistiques de visite ni pistage publicitaire. Avoir vu ou cliqué une bannière n’est pas enregistré.']],
       kept: ['Ce qui est conservé ailleurs', [
         ['Signalements de pilotes', 'L’ID du personnage qui signale, le pilote, le contenu, la date, la comparaison avec les données publiques et une note de confiance accordée aux signalements. Seul l’auteur de Cat\'s Eye peut les voir. Ils ne sont pas supprimés automatiquement.'],
+        ['Liens courts d’une analyse', 'Le résumé du pilote, de la corporation ou de l’alliance et l’heure de création, supprimés au bout de 365 jours. L’auteur du lien n’est pas enregistré. L’adresse réseau sert seulement à compter la limite du jour et n’est pas conservée. Toute personne qui a le lien peut voir le résumé.'],
         ['Synchronisation entre appareils', 'Les réglages chiffrés, les ID des personnages, le nombre d’appareils et des dates. Le code qui les ouvre n’est pas envoyé au stockage, donc même l’auteur ne peut pas lire les réglages. Ils sont supprimés 90 jours après le constat de la fin de l’adhésion, ou si aucun appareil ne s’en est servi pendant 365 jours.'],
         ['Adhésion', 'Les personnages, corporations et alliances inscrits grâce à un don d’ISK figurent sur une liste publique sur GitHub : nom, ID, niveau, dates et numéro de l’écriture du portefeuille. Tout le monde peut la voir.'],
         ['Rapports de bug', 'Ils arrivent dans la boîte {mail}.'],

@@ -28,6 +28,6 @@ async function setup(NOW = Date.UTC(2026, 11, 24, 12)) {
   };
   const env = { DB: sqlite && d1() };
   const call = async (path, tok, body, now = NOW) => { const r = await P.handle(new Request('https://store.example' + path, body === undefined ? {} : { method: 'POST', headers: tok ? { Authorization: 'Bearer ' + tok } : {}, body: typeof body === 'string' ? body : JSON.stringify(body) }), env, now, get); return { status: r.status, j: r.status === 204 ? null : await r.json(), head: r.headers }; };
-  return { P, token, call, env, asked, pair, boss: () => token(P.OWNER, { scp: ['publicData', P.MINE], exp: Date.now() / 1000 + 900 + Math.max(0, NOW - Date.now()) / 1000 }) };
+  return { P, token, call, env, asked, pair, get, boss: () => token(P.OWNER, { scp: ['publicData', P.MINE], exp: Date.now() / 1000 + 900 + Math.max(0, NOW - Date.now()) / 1000 }) };
 }
 module.exports = { sqlite, setup, load, b64, FAMOUS };

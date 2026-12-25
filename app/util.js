@@ -222,6 +222,8 @@
     if (m) return { kind: m[1], token: m[2] };
     m = /\/d\/#([zjb][A-Za-z0-9_-]{4,})/.exec(s);   // the D-scan page: catseye-eve.github.io/d/#<token>
     if (m) return { kind: 'ds', token: m[1] };
+    m = /\/d\/#([ac-ikm-yA-HJ-NP-Z2-9]{6})(?![\w-])/.exec(s);   // the same page with the six characters of an analysis (app/opshare.js)
+    if (m) return { kind: 'op', token: m[1] };
     m = /\/appraisal\.html#([zj][A-Za-z0-9_-]{4,})/.exec(s);   // the appraisal page
     return m ? { kind: 'ap', token: m[1] } : null;
   }
@@ -1034,7 +1036,7 @@
     }
     if (kind === 'op') {   // the summary of an analysis (app/opshare.js); one that cannot be read is said on its page
       go('opi');
-      return showOpi().then(function () { return unpack(token).catch(function () { return null; }); }).then(function (a) { return root.WCOpIntel.shared(a); }).catch(function () { /* the page says so */ });
+      return showOpi().then(function () { return token[0] === 'b' || token.length === 6 ? token : unpack(token).catch(function () { return null; }); }).then(function (a) { return root.WCOpIntel.shared(a); }).catch(function () { /* the page says so */ });
     }
     resetIntel();
     var job = generation;

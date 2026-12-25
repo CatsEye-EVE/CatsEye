@@ -7,10 +7,11 @@
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.12.1 · Pages de confidentialité et de licence](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.12.1)**
+**[5.13.0 · Liens courts des analyses, noms complets dans les prix](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.13.0)**
 
-- Dans l’onglet Outils, « Référence » contient désormais une page de confidentialité et la licence : ce qui est enregistré, ce qui est envoyé et où, et comment le désactiver ou le supprimer.
-- Le calculateur de risque de gank passe dans « Transport », dans l’onglet Industrie, et « Transport » se trouve maintenant au-dessus des prix des matériaux. Les anciens liens fonctionnent toujours.
+- Les analyses de pilotes, corporations et alliances ont un bouton « Copier le lien court ». La personne qui ouvre le lien voit le résumé de la première page sans connexion. Il fonctionne pendant un an.
+- Les prix clés de l’aperçu du marché ne coupent plus les noms d’objets à une seule lettre.
+- L’analyse de pilote est un peu plus rapide.
 <!-- release:end -->
 
 Carte et planificateur d’itinéraires gratuits pour EVE Online, dans le navigateur ou en app de bureau. Un itinéraire montre tout de suite les gatecamps et les gangs en roaming sur son chemin. Les sauts de capitaux s’arrêtent là où l’on peut docker, Thera et Turnur proposent le chemin court quand il existe, et les cinq hubs commerciaux se comparent côte à côte avant un transport.
@@ -127,6 +128,7 @@ Les données des personnages restent sur votre appareil. Par défaut, le compteu
 | zKillboard | Identifiants de personnage de D-scan et intel du local, jusqu’à 60 | Seulement en appuyant sur la vérification des lanciers et des transports de fret hyperspatiaux |
 | ESI (Fenris), zKillboard | Le nom saisi dans Analyse de pilote et corpo · les identifiants du pilote et de ceux qui volent avec lui ou sont nommés dans une bio, ceux des pilotes d’une liste du local | En lançant Analyse de pilote et corpo ou l’Analyse des menaces du local (connexion requise). Si une liste du local et un d-scan sont collés, jusqu’à 15 pilotes pour les rapprocher des vaisseaux |
 | Stockage des signalements de Cat's Eye (Cloudflare) | Le pilote et ce que vous signalez, l’identifiant de votre personnage, la date et ce que montraient les archives publiques · une connexion EVE qui confirme seulement votre nom | Seulement en appuyant sur Envoyer dans Signaler, sous l’analyse d’un pilote |
+| Stockage des liens courts de Cat's Eye (Cloudflare) | Le résumé de la première page d’une analyse et l’heure, pendant 365 jours · aucune connexion, rien sur l’auteur du lien | Seulement en appuyant sur Copier le lien court dans une analyse ou en ouvrant un tel lien |
 | Stockage de synchro de Cat's Eye (Cloudflare) | Vos réglages, chiffrés sur votre appareil (le code qui les ouvre n’est pas envoyé), les identifiants des personnages liés, le nombre d’appareils, les dates · une connexion EVE qui confirme seulement votre nom | Seulement si un membre active la synchro entre appareils. À désactiver ou à effacer dans le menu du personnage |
 | Fenris eveonline.com | Requête de l’état des insurrections pirates | App de bureau seulement, à l’ouverture et au rafraîchissement. La version web utilise la copie prise à la génération du site |
 | Relais MQTT public | Un nombre aléatoire toutes les 30 secondes pour le compteur de connectés, et toutes les 3 minutes le même nombre avec la langue de la page, la version de Cat's Eye et web ou app | Tant que la page est ouverte ; un clic sur le compteur le coupe |

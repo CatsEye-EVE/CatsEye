@@ -214,7 +214,8 @@
     }
     if (tool !== TOOLS.ds) return;
     if (location.hash === '#opi') { window.WCUtil.go('opi'); return; }
-    var m = /^#(?:(ds|lc|op)=)?([zjb][A-Za-z0-9_-]{4,})$/.exec(location.hash);
+    var m = /^#(?:(ds|lc|op)=)?([zjb][A-Za-z0-9_-]{4,})$/.exec(location.hash), o = m ? null : window.WCUtil.findLink('/d/' + location.hash);
+    if (o) window.WCUtil.openLink(o.kind, o.token);   // six characters: an analysis kept on the server
     if (m) window.WCUtil.openLink(m[1] || 'ds', m[2]);
   }
 

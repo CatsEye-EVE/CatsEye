@@ -8,10 +8,11 @@ English · [한국어](README.ko.md) · [日本語](README.ja.md) · [Русск
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.12.1 · Privacy and licence pages](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.12.1)**
+**[5.13.0 · Short links for analyses, full names in Key prices](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.13.0)**
 
-- Reference in the Tools tab now has a privacy page and the licence: what is saved, what is sent and where, and how to switch it off or delete it.
-- The gank risk calculator moved to Hauling in the Industry tab, and Hauling now stands above the material prices. Old links still work.
+- Analyses of pilots, corporations and alliances have a Copy short link button. Whoever opens the link sees the summary on the first page without a login. It works for a year.
+- Key prices in the market overview no longer cut item names down to one letter.
+- The pilot analysis is a little faster.
 <!-- release:end -->
 
 Cat's Eye is a free EVE Online map and route planner, in your browser or as a desktop app. Plot a route and the gate camps and roaming gangs on it show up with it. Capital jumps stop where you can dock, Thera and Turnur offer the shorter way when there is one, and the five trade hubs sit side by side before you haul. Built by a capsuleer, for capsuleers.
@@ -128,6 +129,7 @@ Character records stay on your device. By default the online counter sends a tem
 | zKillboard | Character IDs from D-scan & local intel, up to 60 | Only when you press the Lancer and jump freighter check |
 | ESI (Fenris), zKillboard | The name typed into Pilot & corp analysis · IDs of the analyzed pilot and the characters flying along or named in a bio, IDs of the pilots in a local list | When you run Pilot & corp analysis or the local threat check (login needed). With both a local list and a d-scan pasted, up to 15 pilots to match them with ships |
 | Cat's Eye report store (Cloudflare) | The pilot and what you report about them, your character ID, the date and what the public records showed · an EVE login that only confirms your name | Only when you press Send in Report, under a pilot's analysis |
+| Cat's Eye store for short links (Cloudflare) | The summary on the first page of an analysis and the time, kept for 365 days · no login, nothing about who made it | Only when you press Copy short link on an analysis or open such a link |
 | Cat's Eye sync store (Cloudflare) | Your settings, locked on your device (the code that opens them is not sent), the IDs of the characters you joined, how many devices, dates · an EVE login that only confirms your name | Only when a member switches on Sync between devices. Switch it off or delete everything in the character menu |
 | Fenris eveonline.com | Request for the pirate insurgency status | Desktop app only, on open and on refresh. The web version uses the copy taken at site build |
 | Public MQTT relay | One random number every 30 seconds for the online counter, and every 3 minutes the same number with the page language, the Cat's Eye version and web or app | While the page is open; click the counter to switch it off |

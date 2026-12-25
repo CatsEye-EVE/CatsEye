@@ -1083,9 +1083,15 @@ a.mbtn[hidden] { display: none; }
 .ov-card .hm-lg { min-width: 32px; }
 .ov-t .iname { display: flex; max-width: 100%; }
 .ov-t + .ov-t { margin-top: 6px; }
-/* narrow cards: names on up to two lines, so "Compressed …" items stay apart (UI review 3.14.0) */
-@container (max-width: 420px) { .ov-t td.cname { white-space: normal; } .ov-t .iname > span { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; line-height: 1.25; overflow-wrap: anywhere; } }
-@container (max-width: 420px) { .ov-t .ov-sp { display: none; } .ov-t th.cnum { width: 64px; } .ov-t th.cnum:nth-child(2) { width: 84px; } }
+/* names on up to two lines, so "Compressed …" items stay apart (UI review 3.14.0) and none is cut to a letter (owner,
+   2026-12-25: 429 px of room had been one step too wide for the narrow layout, and the name kept 3 px). The key prices have
+   a column more than the others, so their line gives way first, then the space around the numbers */
+.ov-t td.cname, .ov-t .iname > span { white-space: normal; }
+.ov-t .iname > span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; line-height: 1.25; overflow-wrap: anywhere; }
+@container (max-width: 540px) { .ov-t th.cnum { width: 64px; } .ov-t th.cnum:nth-child(2) { width: 84px; } .ov-key .ov-sp { display: none; } }
+.ov-mv .ov-t th.cnum:last-child, .ov-iv .ov-t th.cnum:last-child { width: 80px; }
+@container (max-width: 420px) { .ov-t .ov-sp { display: none; } .ov-t .iname > span { -webkit-line-clamp: 3; line-clamp: 3; } }
+@container (max-width: 380px) { .ov-key .mtable.ov-t th, .ov-key .mtable.ov-t td { padding: 4px 3px; } .ov-key .ov-t th.cnum { width: 55px; } .ov-key .ov-t th.cnum:nth-child(2) { width: 62px; } .ov-key .iname > :not(span) { display: none; } .ov-key .iname > span { font-size: 12px; } }
 .mtable { width: 100%; border-collapse: collapse; font-size: calc(13px * var(--fz)); font-variant-numeric: tabular-nums; }
 .mtable th { position: sticky; top: 0; z-index: 1; background: var(--bg); padding: 6px 8px; border-bottom: 1px solid var(--line2); color: var(--muted); font-size: calc(12px * var(--fz)); font-weight: 600; letter-spacing: calc(0.06em * var(--track)); text-transform: var(--caps); white-space: nowrap; }
 .mtable td { padding: 5px 8px; border-bottom: 1px solid var(--line-soft); white-space: nowrap; }

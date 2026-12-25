@@ -7,10 +7,11 @@
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.12.1 · Seiten zu Datenschutz und Lizenz](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.12.1)**
+**[5.13.0 · Kurze Links für Analysen, ganze Namen bei den Leitpreisen](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.13.0)**
 
-- Unter „Nachschlagen“ im Tab Werkzeuge gibt es jetzt eine Seite zum Datenschutz und die Lizenz: was gespeichert und wohin gesendet wird und wie du es abschaltest oder löschst.
-- Der Gank-Risikorechner steht jetzt unter „Transport“ im Tab Industrie, und „Transport“ steht über den Materialpreisen. Alte Links funktionieren weiter.
+- Analysen von Piloten, Corporations und Allianzen haben jetzt den Knopf „Kurzen Link kopieren“. Wer den Link öffnet, sieht die Kurzfassung der ersten Seite ohne Anmeldung. Er gilt ein Jahr.
+- Die Leitpreise in der Marktübersicht kürzen Itemnamen nicht mehr auf einen Buchstaben.
+- Die Pilotenanalyse ist etwas schneller.
 <!-- release:end -->
 
 Kostenlose Karte und Routenplaner für EVE Online, im Browser oder als Desktop-App. Eine Route zeigt gleich die Gatecamps und Roaming-Gangs auf ihr. Sprungwege für Capitals halten dort, wo man andocken kann, Thera und Turnur bieten den kürzeren Weg, wenn es einen gibt, und vor dem Transport stehen die fünf Handelshubs nebeneinander.
@@ -127,6 +128,7 @@ Charakterdaten bleiben auf dem Gerät. Der Onlinezähler sendet standardmäßig 
 | zKillboard | Charakter-IDs aus D-Scan & Local-Intel, bis zu 60 | Nur beim Klick auf die Lancer- und Sprung-Frachter-Prüfung |
 | ESI (Fenris), zKillboard | Der in die Piloten- & Corp-Analyse eingegebene Name · IDs des Piloten, seiner Mitflieger und der in Bios genannten Charaktere, IDs der Piloten in einer Local-Liste | Beim Start der Piloten- & Corp-Analyse oder des Local-Bedrohungschecks (Anmeldung nötig). Sind Local-Liste und D-Scan eingefügt, bis zu 15 Piloten für die Zuordnung zu Schiffen |
 | Meldungsspeicher von Cat's Eye (Cloudflare) | Der Pilot und was du über ihn meldest, deine Charakter-ID, das Datum und was die öffentlichen Aufzeichnungen ergaben · eine EVE-Anmeldung, die nur deinen Namen bestätigt | Nur wenn du unter der Analyse eines Piloten bei Melden auf Senden klickst |
+| Speicher für kurze Links von Cat's Eye (Cloudflare) | Die Kurzfassung von der ersten Seite einer Analyse und die Zeit, 365 Tage lang · kein Login, nichts darüber, wer sie erstellt hat | Nur wenn du in einer Analyse Kurzen Link kopieren klickst oder einen solchen Link öffnest |
 | Abgleichspeicher von Cat's Eye (Cloudflare) | Deine Einstellungen, auf deinem Gerät verschlüsselt (der Code dazu wird nicht gesendet), die IDs der verbundenen Charaktere, Zahl der Geräte, Daten · ein EVE-Login, der nur den Namen bestätigt | Nur wenn ein Mitglied den Geräteabgleich einschaltet. Ausschalten oder alles löschen im Charaktermenü |
 | Fenris eveonline.com | Abfrage des Status der Piratenaufstände | Nur Desktop-App, beim Öffnen und Aktualisieren. Die Webversion nutzt die Kopie vom Seitenbau |
 | Öffentliches MQTT-Relay | Eine zufällige Nummer alle 30 Sekunden für den Online-Zähler, alle 3 Minuten dieselbe Nummer mit Seitensprache, Cat's-Eye-Version und Web oder App | Solange die Seite offen ist; ein Klick auf den Zähler schaltet es ab |

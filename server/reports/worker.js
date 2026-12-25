@@ -10,7 +10,12 @@
 
    Nothing here is shown to other players, and nothing here is proof. The numbers come from the reporter's browser, which
    can be made to say anything, so they only sort (sort()): the owner's page checks again by itself (/owner/check), and
-   tools/reports-lab.js reads the public records anew before it counts an entry. */
+   tools/reports-lab.js reads the public records anew before it counts an entry.
+
+   The second thing here: the short links of an analysis (link()). The page hands over the packed first page of a result, the
+   same text a long link carries in its address (app/opshare.js), and gets six characters for it. Nobody signs in for that,
+   and nothing about who asked is kept: the address counts in memory only, for the limit of one day. Whoever has the six
+   characters can read the text; it is no more than what the long link shows. After LIMIT.keep days a link is deleted. */
 
 const OWNER = 2115848793;                                  // Enso Mighty (public: app/sso.js PLAN)
 const CLIENT = 'ba0bf39e7e7245c2a1ebd19695489560';         // the app's public client id (app/sso.js)
@@ -27,7 +32,8 @@ const BLIND = ['lc', 'roll'];                              // no killmail can sh
    stands in app/optell.js, for what the reporter reads. How many of 1,999 random pilots pass each: server/reports/README.md */
 const ROLE = { tackle: [3, 0.33], dic: [3, 0.1], skirm: [10, 0.6], boost: [2, 0.05], logi: [3, 0.15], ewar: [3, 0.2], bomber: [3, 0.1], blops: [3, 0.05], cyno: [2, 0], scout: [3, 0.15], haul: [2, 0], jf: [1, 0], camp: [10, 0.4], gank: [3, 0], rat: [3, 0], mine: [3, 0] };
 // day: for one character. An alt is one, and so are all the roles of one pilot together (roles: how many at most)
-const LIMIT = { day: 10, all: 1000, items: 15, roles: 5, body: 16384, page: 100, export: 5000 };
+// links, linksOne: new short links a day, in all and from one address. token: characters of one. keep: days
+const LIMIT = { day: 10, all: 1000, items: 15, roles: 5, body: 16384, page: 100, export: 5000, links: 1000, linksOne: 40, token: 2400, keep: 365 };
 const DAY = 86400000, TURN = 11 * 3600000;                 // the day turns at downtime, as everywhere in the analysis
 
 // ---------- sorting: valid, hold or bad ----------
@@ -158,7 +164,9 @@ const TABLES = [
     ck TEXT, ckat INTEGER NOT NULL DEFAULT 0, own TEXT NOT NULL DEFAULT '', UNIQUE (by, kind, who, cand))`,
   'CREATE INDEX IF NOT EXISTS entries_day ON entries (day, by)',
   'CREATE INDEX IF NOT EXISTS entries_state ON entries (state, id)',
-  'CREATE TABLE IF NOT EXISTS people (id INTEGER PRIMARY KEY, trust INTEGER NOT NULL, flags TEXT NOT NULL)'
+  'CREATE TABLE IF NOT EXISTS people (id INTEGER PRIMARY KEY, trust INTEGER NOT NULL, flags TEXT NOT NULL)',
+  'CREATE TABLE IF NOT EXISTS links (code TEXT PRIMARY KEY, token TEXT NOT NULL, at INTEGER NOT NULL)',
+  'CREATE INDEX IF NOT EXISTS links_at ON links (at)'
 ];
 const made = new WeakSet();
 async function tables(db) { if (!made.has(db)) { await db.batch(TABLES.map((q) => db.prepare(q))); made.add(db); } }
@@ -238,6 +246,30 @@ async function owner(db, path, b, now) {
   throw new Refuse(404, 'path');
 }
 
+// ---------- short links ----------
+// Six characters without those that look alike (0 O, 1 l I) and without b, j and z, with which the long links begin
+const SIGNS = 'acdefghikmnopqrstuvwxyABCDEFGHJKLMNPQRSTUVWXYZ23456789', CODE = /^[ac-ikm-yA-HJ-NP-Z2-9]{6}$/, PAGE = 'https://catseye-eve.github.io/d/#';
+let from = { day: 0, n: new Map() };
+const newCode = () => Array.from(crypto.getRandomValues(new Uint32Array(6)), (v) => SIGNS[v % SIGNS.length]).join('');
+async function link(db, b, ip, now) {
+  const t = b.t, day = dayOf(now);
+  if (typeof t !== 'string' || t.length < 20 || t.length > LIMIT.token || !/^[zj][\w-]+$/.test(t)) throw new Refuse(400, 'form');
+  if (from.day !== day) from = { day, n: new Map() };
+  const n = from.n.get(ip) || 0; if (n >= LIMIT.linksOne) throw new Refuse(429, 'day');
+  if ((await db.prepare('SELECT COUNT(*) AS n FROM links WHERE at >= ?').bind(day * DAY + TURN).first()).n >= LIMIT.links) throw new Refuse(429, 'all');
+  from.n.set(ip, n + 1);
+  await db.prepare('DELETE FROM links WHERE at < ?').bind(now - LIMIT.keep * DAY).run();
+  for (let i = 0; i < 5; i++) {   // a code that is taken already changes nothing, and another one is tried
+    const c = newCode(); if ((await db.prepare('INSERT INTO links (code, token, at) VALUES (?, ?, ?) ON CONFLICT (code) DO NOTHING').bind(c, t, now).run()).meta.changes) return { c };
+  }
+  throw new Refuse(503, 'store');
+}
+async function linked(db, c, now) {
+  const r = await db.prepare('SELECT token, at FROM links WHERE code = ?').bind(c).first();
+  if (!r || r.at < now - LIMIT.keep * DAY) throw new Refuse(404, 'link');
+  return { t: r.token };
+}
+
 // ---------- the door ----------
 // Any page may ask: who somebody is comes from the token alone, never from a cookie, so there is nothing another site could use
 const HEAD = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'Authorization, Content-Type', 'Access-Control-Allow-Methods': 'GET, POST, OPTIONS', 'Access-Control-Max-Age': '86400', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' };
@@ -247,13 +279,17 @@ async function handle(req, env, now, get) {
   if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: HEAD });
   try {
     const open = String(env.OPEN || '1') !== '0';   // the variable OPEN = 0 closes the form everywhere without a release
-    if (path === '/status') return say(200, { open, day: LIMIT.day, kinds: KINDS, roles: LIMIT.roles });   // the form offers what this version takes
+    if (path === '/status') return say(200, { open, day: LIMIT.day, kinds: KINDS, roles: LIMIT.roles, links: 1 });   // the form offers what this version takes
+    if (req.method === 'GET' && path.startsWith('/l/') && CODE.test(path.slice(3))) { await tables(env.DB); return say(200, await linked(env.DB, path.slice(3), now)); }
+    // the code alone, for a short domain of our own in front of this Worker: on to the page that reads it
+    if (req.method === 'GET' && CODE.test(path.slice(1))) return new Response(null, { status: 302, headers: { Location: PAGE + path.slice(1) } });
     if (req.method !== 'POST') throw new Refuse(404, 'path');
     if (+req.headers.get('Content-Length') > LIMIT.body) throw new Refuse(413, 'form');
-    const me = await pilot(req, now, get), text = await req.text(); let b;
+    const me = path === '/l' ? null : await pilot(req, now, get), text = await req.text(); let b;
     if (text.length > LIMIT.body) throw new Refuse(413, 'form');
     try { b = JSON.parse(text || '{}'); } catch (e) { throw new Refuse(400, 'form'); }
     if (!b || typeof b !== 'object') throw new Refuse(400, 'form');
+    if (path === '/l') { await tables(env.DB); return say(200, await link(env.DB, b, req.headers.get('CF-Connecting-IP') || '', now)); }
     if (path === '/report') { if (!open) throw new Refuse(403, 'closed'); await tables(env.DB); return say(200, await report(env.DB, me, b, now, get)); }
     if (path.startsWith('/owner/')) { if (!me.owner) throw new Refuse(403, 'owner'); await tables(env.DB); return say(200, await owner(env.DB, path.slice(7), b, now)); }
     throw new Refuse(404, 'path');
@@ -266,5 +302,5 @@ const worker = {
   fetch: (req, env) => handle(req, env, Date.now(), (u) => fetch(u, { cf: { cacheTtl: 3600 } }))
 };
 // for the tests. Not listed among what the Worker offers, so that Cloudflare sees fetch and nothing else
-Object.defineProperty(worker, 'parts', { value: { handle, sort, clean, trust, counts, MUTED, LIMIT, CLASH, KINDS, BLIND, ROLE, OWNER, MINE, PLAIN, CLIENT, dayOf, reset() { keys = { at: 0, list: [] }; fame = { at: 0, set: new Set() }; } } });
+Object.defineProperty(worker, 'parts', { value: { handle, sort, clean, trust, counts, MUTED, LIMIT, CLASH, KINDS, BLIND, ROLE, OWNER, MINE, PLAIN, CLIENT, dayOf, CODE, SIGNS, newCode, reset() { keys = { at: 0, list: [] }; fame = { at: 0, set: new Set() }; from = { day: 0, n: new Map() }; } } });
 export default worker;
