@@ -32,7 +32,7 @@
     bornClose: 2.0,       // made within OWNER.born seconds of each other (51% / 0%); within an hour half of it
     joinSync: 1.2,        // per player corporation both joined within OWNER.join seconds (73% / 0%), up to 2
     sameBio: 2.0,         // the same bio, word for word, that is not one of the game's own (bioKey)
-    follow: 3.0,          // one is out only when the other is (followOf; 70% / 0%)
+    follow: 3.0,          // one is out only when the other is (followOf; 70% / 0%), less where a whole gang keeps to those days
     portrait: 1.5,        // one portrait (sameFace; 69% / 0%)
     portraitBg: 0.5,      // only the background and light alike (a preset many pick): a little, never an owner sign
     nameStyle: 0.3        // names written the same way (capitals, spaces, digits) in a style few names use (60% / 5%)
@@ -295,7 +295,27 @@
   // 0.69 and came and went with a day's kills.)
   // Only for two characters whose own pages were read, and only since both pages are complete (opts.full: character id
   // to that time in seconds): before it a companion is seen only on the kills it shares, and would always "follow".
-  var FOLLOW = { days: 10, in: 0.85, with: 0.6, base: 0.7, near: 1800 };
+  /* What that is worth. A whole gang follows its organiser, and its members then seem to follow each other: a streamer with a
+     few alts had twelve companions who all passed. So it counts by how many other players keep to the same days (gangOf), and
+     by whether each keeps to the other's days (both) or only one does (one). When both of the two follow a third one, and more
+     closely than each other, those who follow that one count (hub). Measured on 70 days of killmails of the whole server
+     (2026-12-26), 2,403 pilots and 2,931 pairs that pass; an ESI owner sign carry, with 0, 1, 2, 3 and 4 or more other players:
+       both 82, 52, 46, 46 and 14%, one 46, 32, 11, 14 and 6%; pairs that do not pass 4%.
+     The factors are these in log-odds. From `from` players on it is told, but is no reason of its own. How many characters follow
+     does not matter: an owner's set is one player. Names and dates are not looked at for the two themselves, for a character
+     can be bought (owner, 2026-12-26: "스킬이 잘 쳐진 툰을 사서 쓰기도해서 닉네임이 꼭 비슷하지않은경우도 있어") */
+  var FOLLOW = { days: 10, in: 0.85, with: 0.6, base: 0.7, near: 1800, both: [1, 1, 0.9, 0.9, 0.4], one: [0.9, 0.75, 0.35, 0.35, 0.15], from: { both: 4, one: 2 } };
+  // the players in a list beside the characters `but`: those with an owner sign or a like name to each other are one, and those
+  // with one to somebody of `but` are no strangers. A set of clients without any sign to its main counts once, as it should
+  function gangOf(but, list, alike) {
+    var o = list.filter(function (y) { return but.indexOf(y) < 0; }), sets = [];
+    o.forEach(function (y) {
+      var mine = sets.filter(function (g) { return g.some(function (z) { return alike(y, z); }); });
+      sets = sets.filter(function (g) { return mine.indexOf(g) < 0; });
+      sets.push(mine.reduce(function (a, g) { return a.concat(g); }, [y]));
+    });
+    return sets.filter(function (g) { return !g.some(function (y) { return but.some(function (z) { return alike(y, z); }); }); }).length;
+  }
   function followOf(M, X, since) {
     var own = function (l) { return l.filter(function (r) { return !r.so; }); }, m = own(M), x = own(X);
     if (!m.length || !x.length) return null;
@@ -459,7 +479,19 @@
     // the place of the first one at t or later, in a list ordered by time
     var place = function (l, t, at) { var lo = 0, hi = l.length; while (lo < hi) { var m = (lo + hi) >> 1; if (at(l[m]) < t) lo = m + 1; else hi = m; } return lo; };
     var self = function (x) { return x; }, timeOf = function (r) { return r.t; };
-    var out = [];
+    var out = [], keeps = new Map(), after = {}, likes = {};   // after: who keeps to the days of whom, and how closely (the share)
+    pairs.forEach(function (p) {   // first who keeps to whose days: fa: a is out only when b is; fb: the other way round
+      if (full[p.a] == null || full[p.b] == null) return;
+      var since = Math.max(full[p.a], full[p.b]), A = of(p.a).rows, B = of(p.b).rows, fa = followOf(B, A, since), fb = followOf(A, B, since);
+      keeps.set(p, [fa, fb, since]);
+      if (fa && fa.ok) (after[p.b] = after[p.b] || {})[p.a] = fa.share;
+      if (fb && fb.ok) (after[p.a] = after[p.a] || {})[p.b] = fb.share;
+    });
+    var alike = function (x, y) {
+      var k = x < y ? x + ':' + y : y + ':' + x, oa = owners[x], ob = owners[y];
+      if (likes[k] == null) likes[k] = ownerSign(oa, ob) || !!(oa && ob && oa.bio && oa.bio === ob.bio) || (x > NEW_ID && Math.abs(x - y) <= 50) || similarNames(names[x], names[y]) || nameInside(names[x], names[y]) || nameKin(names[x], names[y]);
+      return likes[k];
+    };
     pairs.forEach(function (p) {
       var A = on.get(p.a), B = on.get(p.b), oA = of(p.a), oB = of(p.b);
       // coupling only over the time both characters play: a new alt of an old main is on most of the main's kills since
@@ -484,9 +516,16 @@
       var lossDays = function (rows) { return new Set(rows.filter(function (r) { return r.loss && r.na <= 20; }).map(function (r) { return eveDay(r.t); })).size; };
       var deaths = syncDays.size >= DEATH_DAYS && syncDays.size >= DEATH_SHARE * Math.min(lossDays(A), lossDays(B));
       var oa = owners[p.a] || {}, ob = owners[p.b] || {}, born = oa.born && ob.born ? Math.abs(oa.born - ob.born) : Infinity;
-      var fa = null, fb = null, sync = null;   // fa: a is out only when b is; fb: the other way round
-      if (full[p.a] != null && full[p.b] != null) { var since = Math.max(full[p.a], full[p.b]); fa = followOf(B, A, since); fb = followOf(A, B, since); sync = syncOf(A, B, since); }
-      var fol = (fa && fa.ok) || (fb && fb.ok);
+      var keep = keeps.get(p), fa = keep ? keep[0] : null, fb = keep ? keep[1] : null, sync = keep ? syncOf(A, B, keep[2]) : null;
+      var toB = !!(fa && fa.ok), toA = !!(fb && fb.ok), passes = toA || toB, way = toA && toB ? 'both' : 'one', two = [p.a, p.b];
+      var beside = function (h, but) { return gangOf(but, Object.keys(after[h]).map(Number), alike); };
+      var gang = Math.max(toB ? beside(p.b, two) : 0, toA ? beside(p.a, two) : 0);
+      if (passes) Object.keys(after).forEach(function (h) {
+        var l = after[h]; h = +h;
+        if (two.indexOf(h) >= 0 || !(l[p.a] >= (toB ? fa.share : 0)) || !(l[p.b] >= (toA ? fb.share : 0)) || alike(h, p.a) || alike(h, p.b)) return;
+        gang = Math.max(gang, 1 + beside(h, two.concat(h)));   // the hub is a player as well
+      });
+      var fol = passes && gang < FOLLOW.from[way];
       var f = {
         shared: W.shared * Math.log2(1 + p.w),
         coupling: W.coupling * 2 * (Math.min(pba, pab) - 0.5),   // both ways: a friend of a multiboxer is 100% one way only
@@ -505,7 +544,7 @@
         bornClose: born <= OWNER.born ? W.bornClose : born <= OWNER.bornHour ? W.bornClose / 2 : 0,
         joinSync: W.joinSync * Math.min(joinSync(oa.joins, ob.joins), 2),
         sameBio: oa.bio && oa.bio === ob.bio ? W.sameBio : 0,
-        follow: fol ? W.follow : 0,
+        follow: passes ? W.follow * FOLLOW[way][Math.min(gang, 4)] : 0,
         portrait: sameFace(oa, ob) ? W.portrait : 0,
         portraitBg: !sameFace(oa, ob) && bgDist(oa.bg, ob.bg) <= OWNER.bg ? W.portraitBg : 0,
         nameStyle: sameStyle(names[p.a], names[p.b]) ? W.nameStyle : 0
@@ -523,7 +562,7 @@
       if (deaths || fol) score = Math.max(score, THRESH.med + 0.5);
       var fr = {}; Object.keys(f).forEach(function (k) { fr[k] = r2(f[k]); });
       out.push({ a: p.a, b: p.b, score: r2(score), shared: nab, together: [Math.round(pba * 100), Math.round(pab * 100)],
-        days: p.days.size, systems: p.sys.size, split: split, lossSync: lossSync, syncDays: syncDays.size, follows: follows, nameSet: nameSet, joins: f.joinSync ? joinTimes(oa.joins, ob.joins) : 0, out: [fa, fb], f: fr,
+        days: p.days.size, systems: p.sys.size, split: split, lossSync: lossSync, syncDays: syncDays.size, follows: follows, nameSet: nameSet, joins: f.joinSync ? joinTimes(oa.joins, ob.joins) : 0, out: [fa, fb], gang: gang, weak: passes && !fol, f: fr,
         sync: sync, twin: oA.lost && oB.lost ? twinOf(A, B) : { days: 0, n: 0, same: 0, ok: false }, kin: nameKin(names[p.a], names[p.b]),   // for altsOf only: the score and the groups are as they were tuned
         km: p.km.slice(-5), splitKm: splitKm, syncKm: syncKm });
     });
@@ -729,7 +768,7 @@
     if (f.sameBio > 0) hard.push('bio');
     if (f.portrait > 0) hard.push('face');
     if (f.deathLink > 0) hard.push('died');
-    if (f.follow > 0) hard.push('follow');
+    if (f.follow > 0) (p.weak ? soft : hard).push('follow');
     if (p.sync && p.sync.ok) hard.push('sync');
     if (f.nameLike > 0 || f.nameInside > 0) soft.push('name');
     if (p.twin && p.twin.ok) hard.push('twin');

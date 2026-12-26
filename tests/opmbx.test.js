@@ -287,6 +287,31 @@ test('alts one by one: only out on the main\'s days, bio, join; two reasons are 
   assert.ok(!M.followOf(rep.on.get(9), rep.on.get(1), 0).ok, 'out nearly every day: everyone would follow them');
 });
 
+test('a gang that keeps to its organiser\'s days says little about one of them; a set of clients is one player', () => {
+  // main 1 is out on 30 of 60 days; each follower only comes on days of the main, on every second one of them
+  const D = 864e5, t0 = Date.parse('2026-09-01T18:00:00Z'), names = { 1: 'Ab', 2: 'Cd', 3: 'Ef', 4: 'Gh', 5: 'Ij', 6: 'Kl', 7: 'Mn' };
+  const fights = (flw) => { let id = 1; const kms = []; for (let d = 0; d < 60; d += 2) {
+    const km = (who, h, sys) => kms.push({ killmail_id: id++, killmail_time: new Date(t0 + d * D + h * 60e3).toISOString(), solar_system_id: sys, zkb: {}, victim: { character_id: 70000 + id, corporation_id: 9, ship_type_id: 587 },
+      attackers: who.map((c) => ({ character_id: c, corporation_id: 100 + c, ship_type_id: 600 + c, weapon_type_id: 700 + c, damage_done: 100 * c })) });
+    const come = flw.filter((c) => (d / 2 + c) % 2 === 0);
+    km([1].concat(come), 0, 30000001 + d % 5); km([1].concat(come), 5, 30000001 + d % 5); km([1], 200, 30000050);
+  } return kms; };
+  const run = (flw, owners) => { const full = { 1: 0 }; flw.forEach((c) => { full[c] = 0; }); return M.report(fights(flw), { names, full, owners: owners || {} }); };
+  const alts = (rep) => j(M.altsOf(rep, 1)).map((x) => [x.id, x.level, x.why.join('+')]);
+  const pair = (rep, x) => rep.pairs.find((p) => p.a === 1 && p.b === x);
+  assert.deepStrictEqual(alts(run([2])), [[2, 'maybe', 'follow']], 'alone it is a reason');
+  const gang = run([2, 3, 4, 5, 6, 7]);
+  assert.deepStrictEqual(alts(gang), [], 'six players on the same days: none of them is named for it');
+  assert.ok(pair(gang, 2).gang >= 4 && pair(gang, 2).f.follow > 0 && pair(gang, 2).f.follow < pair(run([2]), 2).f.follow, 'worth less, not nothing');
+  // the same six, five of them with one bio: one player beside the sixth
+  const bio = 'see you on the other side', one = {}; [3, 4, 5, 6, 7].forEach((c) => { one[c] = { bio }; });
+  assert.strictEqual(pair(run([2, 3, 4, 5, 6, 7], one), 2).gang, 1);
+  // a gang member with a sign of the main's own hand stays the main's alt
+  const T = 1609068720, own = { 1: { joins: [[98000009, T]] }, 2: { joins: [[98000009, T + 60]] } };
+  assert.strictEqual(pair(run([2, 3, 4, 5, 6, 7], own), 2).f.joinSync > 0, true);
+  assert.ok(alts(run([2, 3, 4, 5, 6, 7], own)).some((x) => x[0] === 2), 'the other reasons still count');
+});
+
 test('names that share their beginning or a whole word are a small sign; short or common ones and those already alike are not', () => {
   const yes = [['Coppercup', 'CopperPot Jane'], ['Lena Marwick', 'Oldest marwick'], ['Tarn Velloso', 'Velloso Q']];
   const no = [['Coppercup', 'Copse'], ['Bray Captain', 'Orlo the Captain'], ['Ann Lee', 'Lee Bo'], ['Rook 2024', 'Pawn 2024'], ['Wolf I', 'Wolf II'], ['Kilo Starling', 'The Kilo Starling']];

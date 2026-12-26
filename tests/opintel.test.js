@@ -822,6 +822,15 @@ test('who is the main: the older character with clearly more kills; when the two
   assert.strictEqual(O.mainOf([a, b, { id: 3, born: 49 * Y, k: 7000 }]), 0, 'has to stand out from every one of them');
   assert.strictEqual(O.mainOf([a, b, { id: 3, born: 52 * Y, k: 0 }]), 1);
   const D = 86400, m = { id: 1, born: 50 * Y, k: 3000 }; deq([[80, 150], [80, 700], [20, 150]].map((x) => O.mainOf([m, { id: 2, born: 50 * Y + x[0] * D, k: x[1] }])), [1, 0, 0], 'a month is enough with five times the kills');
+  // a trained character can be bought: the younger one is the main with twice the kills, in all and in the last two years
+  const buy = { id: 5, born: 45 * Y, k: 900, n: 100 }, now = { id: 6, born: 52 * Y, k: 6000, n: 2000 };
+  assert.strictEqual(O.mainOf([buy, now]), 6);
+  assert.strictEqual(O.mainOf([buy, Object.assign({}, now, { k: 1700 })]), 0, 'under twice in all');
+  assert.strictEqual(O.mainOf([Object.assign({}, buy, { n: 1500 }), now]), 0, 'the older one flies about as much today');
+  assert.strictEqual(O.mainOf([{ id: 5, born: 45 * Y, k: 3, n: 0 }, { id: 6, born: 52 * Y, k: 15, n: 15 }]), 0, 'too few kills to tell');
+  assert.strictEqual(O.mainOf([buy, { id: 6, born: 52 * Y, k: 6000 }]), 0, 'without the months nothing is said');
+  const st = { months: { 202612: { year: 2026, month: 12, shipsDestroyed: 5 }, 202501: { year: 2025, month: 1, shipsDestroyed: 7, shipsLost: 90 }, 202412: { year: 2024, month: 12, shipsDestroyed: 100 }, 202611: { year: 2026, month: 11, shipsLost: 4 } } };
+  assert.deepStrictEqual([O.lately(st, Date.UTC(2026, 11, 26)), O.lately(null, 0), O.lately({}, 0)], [12, 0, 0]);
   // looked up: the younger one. The other is named the main, the pilot the alt
   const r = O.analyze('character', ME, STATS, KMS, NOW, ships, 0), OLD = 90000009, asked = [];
   const alt = (id, more) => Object.assign({ id, level: 'high', why: ['died', 'fit'], days: 84, shared: 208, out: null, marks: ['tackle'], comes: { fights: 37, came: 32, p: 0.84, hulls: [[11393, 0.2]] } }, more);

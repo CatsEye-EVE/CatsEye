@@ -289,7 +289,7 @@
       withM: top(withM, 8).map(function (x) { return [+x[0], Math.round(x[1] * 10) / 10]; }),
       // hull mix: the average fight's shares, so one battle of 200 weighs as much as any other fight
       fleet: { med: median(sizes), max: sizes.length ? Math.max.apply(null, sizes) : 0, cls: top(cls, 8).map(share), types: top(types, 8).map(share) },
-      months: months, systems: top(sys, 5).map(function (x) { return [+x[0], x[1]]; }),
+      months: months, lately: lately(st, now), systems: top(sys, 5).map(function (x) { return [+x[0], x[1]]; }),
       // the latest fights, each by one killmail: the ship lost in it (not a pod if a ship died too), else the dearest kill
       events: F.slice().sort(function (p, q) { return q.end - p.end; }).slice(0, 8).map(function (f) {
         var val = function (k) { return (k.zkb && +k.zkb.totalValue) || 0; }, best = function (l) { return l.slice().sort(function (p, q) { return val(q) - val(p); })[0]; };
@@ -711,14 +711,27 @@
   // Which of one player's characters is the main (owner, 2026-12-22: the pilot looked up was taken for the main and their
   // main for a tackle alt). The older character with clearly more kills in all; when the two disagree nobody is named, and
   // the page then speaks of characters of the same person, not of alts. A month is enough when the
-  // kills are many times as many (a main of 3,000 kills stayed unnamed beside an alt made 83 days later). MAIN_TEST: 40
-  // players whose public bio says which character is the main (2026-12-23, each player once); with most kills alone,
-  // whatever the age, three were wrong instead of one
-  var MAIN = { days: 90, kills: 1.5, soon: 30, many: 5, read: 5 }, MAIN_TEST = { n: 40, named: 31, right: 30 };
+  // kills are many times as many (a main of 3,000 kills stayed unnamed beside an alt made 83 days later). On 40
+  // players whose public bio says which character is the main (2026-12-23, each player once) most kills alone,
+  // whatever the age, were wrong three times instead of once.
+  // A trained character can be bought (owner, 2026-12-26), and then the alt is the older one: so it was for 27 of 120 players
+  // who say it themselves. So a younger one is the main too when it has `young` times the kills of every other, in all and in
+  // the last `span` months (n), when the character was in its owner's hands. MAIN_TEST is of that day: two samples of 27 and
+  // 32 such players (bios of 159,000 pilots, two characters with 30+ kills each, jokes not sorted out). Without the
+  // younger ones 37 of the 59 were named and 31 of them right, now 48 and 39
+  var MAIN = { days: 90, kills: 1.5, soon: 30, many: 5, read: 5, young: 2, span: 24, least: 20 }, MAIN_TEST = { n: 59, named: 48, right: 39 };
   function mainOf(list) {
     var top = list.slice().sort(function (a, b) { return b.k - a.k; })[0];
     var over = function (x, days, times) { return x.born - top.born >= days * 86400 && top.k >= times * Math.max(1, x.k); };
-    return top && list.every(function (x) { return x === top || over(x, MAIN.days, MAIN.kills) || over(x, MAIN.soon, MAIN.many); }) ? top.id : 0;
+    if (!top) return 0;
+    var others = list.filter(function (x) { return x !== top; });
+    if (others.every(function (x) { return over(x, MAIN.days, MAIN.kills) || over(x, MAIN.soon, MAIN.many); })) return top.id;
+    return top.k >= MAIN.least && top.n >= MAIN.least && others.every(function (x) { return top.k >= MAIN.young * x.k && top.n >= MAIN.young * x.n; }) ? top.id : 0;
+  }
+  // kills of the last MAIN.span months in zKillboard's totals
+  function lately(st, now) {
+    var d = new Date(now), at = d.getUTCFullYear() * 12 + d.getUTCMonth() + 1, m = (st && st.months) || {};
+    return Object.keys(m).reduce(function (n, k) { return n + (at - (m[k].year * 12 + m[k].month) < MAIN.span ? +m[k].shipsDestroyed || 0 : 0); }, 0);
   }
   // the pilot's likely alts with their creation dates (read before) and all-time totals, one zKillboard request each
   function mainFacts(c, r, own) {
@@ -726,8 +739,8 @@
     if (r.mbx && r.mbx.saidMain) r.mbx.main = r.mbx.saidMain;   // their own words before any estimate
     if (!alts.length || alts.length > MAIN.read) return Promise.resolve();
     return Promise.all(alts.map(function (x) { return Promise.resolve(c.zk(ZK + '/api/stats/characterID/' + x.id + '/kills/')).catch(function () { return null; }); })).then(function (l) {
-      var all = [{ id: r.id, born: (own[r.id] || {}).born || Date.parse(r.born) / 1000 || 0, k: r.totals.kd }].concat(alts.map(function (x, i) {
-        return { id: x.id, born: (own[x.id] || {}).born || 0, k: l[i] && l[i].info ? l[i].shipsDestroyed || 0 : null };
+      var now = r.at || Date.now(), all = [{ id: r.id, born: (own[r.id] || {}).born || Date.parse(r.born) / 1000 || 0, k: r.totals.kd, n: r.lately }].concat(alts.map(function (x, i) {
+        return { id: x.id, born: (own[x.id] || {}).born || 0, k: l[i] && l[i].info ? l[i].shipsDestroyed || 0 : null, n: lately(l[i], now) };
       }));
       if (!r.mbx.saidMain && all.every(function (x) { return x.born && x.k != null; })) r.mbx.main = mainOf(all);   // a refused request decides nothing
       r.mbx.facts = {}; all.forEach(function (x) { r.mbx.facts[x.id] = [x.born, x.k]; });
@@ -1061,15 +1074,21 @@
             full[r.id] = since(mine);
             ids.forEach(function (id, i) { if (lists[i].length) full[id] = since(lists[i]); });
             // from an alt: its own page reaches months back and its main's a few weeks. The companion out on half or more
-            // of the pilot's days gets the older pages the pilot did not need
-            var days = {}, main = -1;
+            // of the pilot's days gets the older pages the pilot did not need. And so does the one most often there without any sign
+            // of one owner: four weeks do not tell a main from the organiser of a gang, whom everybody follows (WCMbx FOLLOW),
+            // and two reports about one pair said different things (2026-12-26)
+            var days = {}, back = [];
             mine.forEach(function (k) { days[Math.floor((Date.parse(k.killmail_time) - DT) / DAY_MS)] = 1; });
-            if (mine.length <= PAGE) ids.forEach(function (id, i) {
+            var short = function (part) { return ids.filter(function (id) {
               var o = often.filter(function (x) { return x.id === id; })[0];
-              if (main < 0 && o && full[id] > full[r.id] + 14 * 86400 && o.days >= 0.5 * Object.keys(days).length) main = i;
-            });
-            return Promise.resolve(main < 0 ? null : history(c, ids[main], lists[main])).then(function (more) {
-              if (more) { lists[main] = more; full[ids[main]] = since(more); }
+              return o && full[id] > full[r.id] + 14 * 86400 && o.days >= part * Object.keys(days).length;
+            }); };
+            if (mine.length <= PAGE) back = short(0.5).slice(0, 1);
+            var together = function (id) { return often.filter(function (x) { return x.id === id; })[0].days; };
+            var loose = short(0.4).filter(function (id) { return !sign(id); }).sort(function (x, y) { return together(y) - together(x); })[0];
+            if (loose && back.indexOf(loose) < 0) back.push(loose);
+            return Promise.all(back.map(function (id) { return history(c, id, lists[ids.indexOf(id)]); })).then(function (more) {
+              more.forEach(function (l, i) { lists[ids.indexOf(back[i])] = l; full[back[i]] = since(l); });
               return { all: [].concat.apply(mine.slice(), lists.slice(0, ids.length)), losses: [].concat.apply([], lists.slice(ids.length)), own: own, full: full, far: far, mine: mine };
             });
           });
@@ -2317,7 +2336,7 @@
   function altList(r, m) {
     // those only a bio names were never seen flying along: they are no clients to count
     var apart = m.alts.filter(function (x) { return x.apart; }).length, likely = m.alts.filter(function (x) { return x.level === 'high' && !x.apart; }).length, n = m.alts.length - apart, near = ((m.player && m.player.near) || []).filter(function (id) { return !m.alts.some(function (x) { return x.id === id; }); });
-    var note = [T('opi.altsNoteC', fmtN(m.n), fmtN(m.read || 0)), m.facts && T('opi.mainNote', MAIN.kills.toFixed(1), fmtN(MAIN_TEST.n), fmtN(MAIN_TEST.named), fmtN(MAIN_TEST.right), fmtN(MAIN.soon), fmtN(MAIN.many))], h = '';
+    var note = [T('opi.altsNoteC', fmtN(m.n), fmtN(m.read || 0)), m.facts && T('opi.mainNote', MAIN.kills.toFixed(1), fmtN(MAIN_TEST.n), fmtN(MAIN_TEST.named), fmtN(MAIN_TEST.right), fmtN(MAIN.soon), fmtN(MAIN.many), fmtN(MAIN.young))], h = '';
     if (!m.alts.length) return sec('alts', '<p class="note">' + esc(T(r.miss ? 'opi.altsMiss' : 'opi.altsC0')) + '</p>', !r.miss, note);
     var dash = (HOUR[S.c.lang()] || [])[1] || '–', count = likely === n || !likely ? String(n + 1) : (likely + 1) + dash + (n + 1);
     var off = m.alts.filter(function (x) { return x.near && x.apart; }).length;   // on no killmail with the pilot (neighbours)
@@ -2979,7 +2998,7 @@
 
   var part = function (f) { return function (r) { var o = S.c; S.c = o || { t: function (k) { return k; }, lang: function () { return 'en'; } }; try { return f(r, shipTable()); } finally { S.c = o; } }; };
   root.WCOpIntel = { FLY: FLY, likely: part(likely), flyMore: part(flyMore), flyCover: part(flyCover), shipTable: shipTable, disown: disown, channelOf: channelOf, marksOf: marksOf, FIRM: FIRM,   // the analysis of a whole local uses these (app/oplocal.js)
-    mount: mount, open: open, tiers: tiers, gem: gem, GEM: GEM, setLang: function () { draw(); }, analyze: analyze, estimate: estimate, crewOf: crewOf, altPages: altPages, named: named, companions: companions, nearOf: nearOf, neighbours: neighbours, mainOf: mainOf, mainFacts: mainFacts, pilotFights: pilotFights, foesOf: foesOf, helpOf: helpOf, DEEP: DEEP, DEEP_TEST: DEEP_TEST, fetchReport: fetchReport, deepen: deepen, owners: owners, ownerIds: ownerIds, risk: risk, skill: skill, hours: hours, styles: styles,
+    mount: mount, open: open, tiers: tiers, gem: gem, GEM: GEM, setLang: function () { draw(); }, analyze: analyze, estimate: estimate, crewOf: crewOf, altPages: altPages, named: named, companions: companions, nearOf: nearOf, neighbours: neighbours, mainOf: mainOf, lately: lately, mainFacts: mainFacts, pilotFights: pilotFights, foesOf: foesOf, helpOf: helpOf, DEEP: DEEP, DEEP_TEST: DEEP_TEST, fetchReport: fetchReport, deepen: deepen, owners: owners, ownerIds: ownerIds, risk: risk, skill: skill, hours: hours, styles: styles,
     candidates: candidates, resolve: resolve, clean: clean, gate: gate, spend: spend, LIMIT: LIMIT, TIERS: TIERS, WORTH: WORTH, HOLD: HOLD, LOCAL: LOCAL, wanted: wanted, day: day, untilReset: untilReset, shared: shared, shareMessage: function (r, c) { S.c = S.c || c; return shareMessage(r); },
     render: function (r, c) { var o = S.c; S.c = c; try { return r.shared ? sharedHtml(r) : reportHtml(r); } finally { S.c = o; } } };
 })(typeof window !== 'undefined' ? window : globalThis);
