@@ -2198,3 +2198,4 @@ Owner, 16:18 Korean time, with a picture of the owner window: "이거 왜 마지
   - de: Die Pilotenanalyse kennzeichnet Abyss-Runner und Erkunder.
   - es: El análisis de pilotos marca a los corredores del Abismo y a los exploradores.
   - fr: L’analyse de pilote signale les coureurs des Abysses et les explorateurs.
+- Release: asked whether to put this out as 5.19.0 now, the owner answered "다음에 모아서". It waits on the work branch and goes out with the next batch; the lines above are ready for its patch entry.
