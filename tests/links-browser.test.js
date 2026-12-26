@@ -82,16 +82,22 @@ function parentPage() {
 
     step = 'the ranking'; ranked = true; await open(); q('#utab-lp').click(); await until(() => shown('.lps-t'), 'the store'); q('[data-lpview="rank"]').click();
     const top = () => all('#lprOut tbody tr:not(.rf-sub)'), said = () => shown('#lprOut .rf-say') && q('#lprOut .rf-say').textContent, name = (i) => top()[i].querySelector('.lpr-n').textContent, corp = (c) => { const x = w.WC_LP.co.find((r) => r[0] === c); return x[3 + at]; };
-    await until(said, 'the answer'); const per = rifter / 1000;
+    // the two sides stand beside each other: 0 into buy orders, 1 with a sell order
+    const side = (i, k) => top()[i].querySelectorAll('td.lps-per')[k], one1 = (i, k) => side(i, k).querySelector('b').textContent, lines = (i, k) => [...side(i, k).querySelectorAll('small')].map((x) => x.textContent), total = (i, k) => num(lines(i, k)[0]);
+    await until(said, 'the answer'); const per = rifter / 1000, perSell = (1.5e6 * (1 - fee.tax - fee.broker) - 1e5) / 1000;
     check(top().length === 3 && name(0) === '1. ' + corp(1000130) && name(1) === '2. ' + corp(1000035) && name(2) === '3. ' + corp(1000160), 'by what a point brings: ' + top().map((r) => r.textContent).join(' | '));
-    check(said() === T('lpr.best', corp(1000130), top()[0].querySelector('.lps-per b').textContent) && Math.abs(num(top()[0].querySelector('.lps-per b').textContent) - per) <= 1, 'the best one: ' + said());
-    check(Math.abs(num(top()[2].querySelectorAll('td.cnum')[1].textContent) - 100 * 1e5 * (1 - fee.tax)) <= 1, 'the absurd orders for a Gila count at what is paid for it: ' + top()[2].textContent); check(q('#lprOut').textContent.includes(T('lpr.out1')), 'the store with nothing that sells is left out, and it says so');
+    check(said() === T('lpr.bestB', corp(1000130), one1(0, 0)) + ' ' + T('lpr.bestS', corp(1000130), one1(0, 1)) && Math.abs(num(one1(0, 0)) - per) <= 1 && Math.abs(num(one1(0, 1)) - perSell) <= perSell * 0.01, 'the best one, both ways: ' + said() + ' ' + perSell);
+    check(top().every((r) => r.querySelectorAll('td.lps-per').length === 2 && r.querySelectorAll('.lpr-off').length === 1), 'both values in every row');
+    check(Math.abs(total(2, 0) - 100 * 1e5 * (1 - fee.tax)) <= 1, 'the absurd orders for a Gila count at what is paid for it: ' + top()[2].textContent); check(q('#lprOut').textContent.includes(T('lpr.out1')), 'the store with nothing that sells is left out, and it says so');
     check(!q('#lprOut').textContent.includes(corp(1000137)), 'agents that give no missions'); fits('.lps');
     q('#lprOut [data-lrmore]').click(); check(num(q('#lprOut .rf-out .rf-isk').textContent) === Math.round(rifter * 100), 'a hundred Rifters for 100,000 points: ' + q('#lprOut .rf-out').textContent); fits('.lps');
-    const nf = w.WCAppraisal.nf, sold = () => q('#lprOut .rf-out li .rf-why').textContent, time = () => [...top()[0].querySelectorAll('td.cnum:not(.lps-per) small')].map((x) => x.textContent).join('|');
+    const nf = w.WCAppraisal.nf, sold = () => q('#lprOut .rf-out li .rf-why').textContent, time = () => lines(0, 0).slice(1).join('|');
     check(q('#lprOut .lpr-top small').textContent === T('lpr.vol', nf(1000, 0)) && sold() === T('lpr.volOf', nf(1000, 0), nf(5000, 0), 20) && time() === T('lpr.quick'), 'a fifth of a day of trade, in the row and under it: ' + sold() + time());
-    put('[data-lr="lp"]', '10000000'); const sum = num(top()[0].querySelectorAll('td.cnum')[1].firstChild.textContent); check(time() === T('lpr.slow', nf(7, 0)) + '|' + T('lpr.perDay', nf(+(sum / 7).toPrecision(3), 0)), 'a week of selling, and what a day of it leaves: ' + time()); fits('.lps');
+    put('[data-lr="lp"]', '10000000'); const sum = total(0, 0); check(time() === T('lpr.slow', nf(7, 0)) + '|' + T('lpr.perDay', nf(+(sum / 7).toPrecision(3), 0)), 'a week of selling, and what a day of it leaves: ' + time()); fits('.lps');
     check(!/undefined|NaN|\{\d\}|lp[rs]\./.test(q('.lps').textContent), 'broken text');
+    check(all('#lprOut .lpr-two .lpr-way').map((x) => x.textContent).join('|') === T('pi.sellB') + '|' + T('pi.sellS'), 'what is exchanged, for both ways');
+    q('[data-lrsort="sell"]').click(); await until(said, 'the other order'); check(saved('lpCfg').side === 'sell' && q('[data-lr="side"]').value === 'sell' && q('#lprOut th[aria-sort] button').dataset.lrsort === 'sell' && said().startsWith(T('lpr.bestS', corp(1000130), one1(0, 1))) && side(0, 0).classList.contains('lpr-off'), 'ordered by the sell orders: ' + said()); fits('.lps');
+    put('[data-lr="side"]', 'buy'); await until(said, 'and back'); check(saved('lpCfg').side === 'buy' && side(0, 1).classList.contains('lpr-off'), 'by the buy orders again');
     put('[data-lr="lp"]', '2000'); check(saved('lpCfg').rank.lp === 2000 && num(q('#lprOut .lps-sum .rf-isk').textContent) === Math.round(rifter * 2), 'another amount of points'); put('[data-lr="lp"]', 'x'); check(q('[data-lr="lp"]').value.replace(/\D/g, '') === '2000', 'nonsense is not taken');
     put('[data-lr="lv"]', '0'); check(top()[0].textContent.includes(T('lpr.also1')) && q('[data-lr="dv"]').disabled && q('#lprOut').textContent.includes(corp(1000137)) && q('#lprOut').textContent.includes(T('lpr.noAg')), 'every store, and who has no agents'); put('[data-lr="lv"]', '4');
     q('#lprOut [data-lrmore]').click(); all('#lprOut [data-lrmore]')[1].click(); q('#lprOut [data-lrstore]').click(); await until(() => shown('.lps-t') && q('#lpsCo').value === '1000035' && !shown('#lpsRank'), 'its store');

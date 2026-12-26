@@ -325,7 +325,7 @@
   function spot(box) {
     var n = document.activeElement;
     if (!n || !box || !box.contains(n)) return null;
-    var a = Array.prototype.filter.call(n.attributes, function (x) { return /^data-lp/.test(x.name); })[0];
+    var a = Array.prototype.filter.call(n.attributes, function (x) { return /^data-l[pr]/.test(x.name); })[0];
     return a ? '[' + a.name + '="' + a.value + '"]' : null;
   }
   function write(box, html) {

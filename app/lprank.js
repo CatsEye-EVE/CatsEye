@@ -7,6 +7,8 @@
      counts at half of its usual price at least
    - an exchange that leaves less than MARGIN of the sale is within the noise of the prices, and is left out
    Points the market takes no more of are worth nothing here, so a store with one good item does not win by it.
+   Every store is weighed twice, sold into buy orders and with sell orders (SIDES), since the best exchanges differ; both stand
+   side by side, and the setting 'side' says which of them puts the rows in order.
    Offers and trades: data/lprank.json (tools/build_lprank.py). Prices: first the hub's summary, then the order books of
    everything the rows on screen are made of, again until none of them is unread. Until then the list is not the answer yet.
    How many points a mission gives is not in any data of CCP's; the page says what is known and weighs nothing with it.
@@ -15,7 +17,7 @@
   'use strict';
   var node = typeof module !== 'undefined' && module.exports, S = node ? require('./lpstore.js') : root.WCLpStore;
   var SHARE = 0.2, WEEK = 7, MARGIN = 0.1, STEPS = 20;
-  var ROWS = 15, CORPS = 6, ASK_MAX = 300, FRESH = 1800000;
+  var ROWS = 15, CORPS = 6, ASK_MAX = 400, FRESH = 1800000, SIDES = ['buy', 'sell'];
 
   // ---------- data/lprank.json ----------
   // -> {day, h, stores: [{corps: [corporation], offers: [offer as ESI writes it]}]}
@@ -115,15 +117,19 @@
     }).filter(function (s) { return s.corps.length; });
   }
   function byAgents(a, b) { return b.n - a.n || (a.sec || 0) - (b.sec || 0) || a.co - b.co; }
-  // best first; stores that come to the very same exchanges are one row
+  // best first by W.side; stores that come to the very same exchanges on both sides are one row
+  // -> [{i, corps, by: {buy: plan, sell: plan}, plan: the one W.side asks for, other}]
   function rank(W, list, lp) {
-    var of = {}, out = [];
+    var of = {}, out = [], main = W.side === 'sell' ? 'sell' : 'buy', other = main === 'buy' ? 'sell' : 'buy', V = {};
+    SIDES.forEach(function (x) { V[x] = Object.assign({}, W, { side: x }); });
     list.forEach(function (s) {
-      var p = plan(W, s.offers, lp), key = p.rows.map(function (r) { return r.o.offer_id + ':' + r.k; }).join(), same = key && of[key];
-      if (same) same.corps = same.corps.concat(s.corps).sort(byAgents); else out.push(of[key] = { i: s.i, corps: s.corps, plan: p });
+      var by = {}, key = SIDES.map(function (x) { by[x] = plan(V[x], s.offers, lp); return by[x].rows.map(function (r) { return r.o.offer_id + ':' + r.k; }).join(); }).join('/'), same = key !== '/' && of[key];
+      if (same) same.corps = same.corps.concat(s.corps).sort(byAgents); else out.push(of[key] = { i: s.i, corps: s.corps, by: by, plan: by[main], other: by[other] });
     });
-    return out.sort(function (a, b) { return b.plan.per - a.plan.per || a.i - b.i; });
+    return out.sort(function (a, b) { return b.plan.per - a.plan.per || b.other.per - a.other.per || a.i - b.i; });
   }
+  // the row that is best on the other side, or null
+  function rival(l) { return l.reduce(function (m, r) { return r.other.per > (m ? m.other.per : 0) ? r : m; }, null); }
 
   // ---------- page: a part of the LP page, which lends its helpers (u, app/lpstore.js) ----------
   var u = null, box = null, D = null, agents = null, job = 0, state = '', market = '', quotes = {}, books = {}, asked = {}, dead = {}, nAsked = 0, wait = 0, readAt = 0;
@@ -174,8 +180,9 @@
     }).catch(function () { if (id === job) { state = 'fail'; paint(); } });
   }
   function unread() {
-    var out = {};
-    rows().slice(0, more).forEach(function (r) { r.plan.types.forEach(function (x) { if (!asked[x]) out[x] = 1; }); });
+    var out = {}, l = rows(), add = function (p) { p.types.forEach(function (x) { if (!asked[x]) out[x] = 1; }); }, best = rival(l);
+    l.slice(0, more).forEach(function (r) { add(r.plan); add(r.other); });
+    if (best) add(best.other);   // named above the list, wherever its row stands
     return Object.keys(out);
   }
   // the order books of what the rows on screen are made of; other rows may come up then, so it looks again
@@ -203,48 +210,60 @@
       u.field(t('lpr.agents'), sel('lv', [5, 4, 3, 2, 1].map(function (l) { return [l, t('lpr.lv', l)]; }).concat([[0, t('lpr.every')]]), c.lv)) +
       u.field(t('af.dv'), sel('dv', u.divisions().map(function (n, d) { return [d, n]; }), c.dv, off)) +
       u.field(t('af.sec'), sel('sec', [['hi', t('af.hi')], ['lo', t('af.lo')], ['null', t('af.null')], ['all', t('af.any')]], c.sec, off)) +
-      u.field(t('mkt.hub'), sel('hub', u.hubs(), cfg().hub)) + u.field(t('pi.sell'), sel('side', [['buy', t('pi.sellB')], ['sell', t('pi.sellS')]], cfg().side)));
+      u.field(t('mkt.hub'), sel('hub', u.hubs(), cfg().hub)) + u.field(t('lpr.by'), sel('side', SIDES.map(function (x) { return [x, way(x)]; }), cfg().side)));
     $('lprBp').checked = c.bp;
   }
   function texts() {
     $('lprBpT').textContent = t('lpr.bp');
-    $('lprHow').innerHTML = '<summary><b>' + u.esc(t('lpr.how')) + '</b></summary><ul>' + [t('lpr.how1', S.TRUST.days, S.TRUST.trades), t('lpr.how2'), t('lpr.how3', SHARE * 100), t('lpr.how4'), t('lpr.how5'), t('lpr.how6', SHARE * 100)].map(function (x) { return '<li>' + u.esc(x) + '</li>'; }).join('') + '</ul>';
+    $('lprHow').innerHTML = '<summary><b>' + u.esc(t('lpr.how')) + '</b></summary><ul>' + [t('lpr.how1', S.TRUST.days, S.TRUST.trades), t('lpr.how2'), t('lpr.how3', SHARE * 100), t('lpr.how4'), t('lpr.how5'), t('lpr.how6', SHARE * 100), t('lpr.how7')].map(function (x) { return '<li>' + u.esc(x) + '</li>'; }).join('') + '</ul>';
     form();
   }
+  function way(side) { return t(side === 'sell' ? 'pi.sellS' : 'pi.sellB'); }
   function hires(c) { return c.n ? t(c.n === 1 ? 'lpr.ag1' : 'lpr.ag', u.few(c.n), c.sec.toFixed(1)) : agents.some(function (a) { return a.co === c.co; }) ? '' : t('lpr.noAg'); }
   function about(n) { return u.daily(+n.toPrecision(2)); }
   function sells(x, all) { var h = (D.h[cfg().hub] || {})[x.type], d = pace(h, 0).day; return d ? all ? t('lpr.volOf', about(d), u.daily(h[0]), SHARE * 100) : t('lpr.vol', about(d)) : ''; }
-  // under the profit: how long it takes to sell what the points give, and what that leaves a day
-  function time(p) {
-    var hist = D.h[cfg().hub] || {}, d = p.rows.reduce(function (m, x) { return Math.max(m, pace(hist[x.type], x.n).days); }, 0);
-    return '<small>' + u.esc(d <= 1.05 ? t('lpr.quick') : t('lpr.slow', u.days(d))) + '</small>' + (d <= 1.05 ? '' : '<small>' + u.esc(t('lpr.perDay', u.whole(+(p.isk / d).toPrecision(3)))) + '</small>');
+  // one side of a store: what a point brings, and under it all of them, how long that takes to sell and what it leaves a day
+  function side(r, x) {
+    var p = r.by[x], on = p === r.plan, hist = D.h[cfg().hub] || {}, d = p.rows.reduce(function (m, y) { return Math.max(m, pace(hist[y.type], y.n).days); }, 0);
+    var line = function (s) { return '<small>' + u.esc(s) + '</small>'; };
+    return '<td class="cnum lps-per' + (on ? '' : ' lpr-off') + '" data-l="' + u.esc(way(x) + '\n' + t('lps.per')) + '">' + (p.isk > 0 ? '<b>' + u.per(p.per) + '</b>' + line(t('lpr.sum', u.whole(p.isk))) +
+      (d <= 1.05 ? line(t('lpr.quick')) : line(t('lpr.slow', u.days(d))) + line(t('lpr.perDay', u.whole(+(p.isk / d).toPrecision(3))))) : '<b>–</b>') + '</td>';
+  }
+  function deals(p, x) {
+    if (!p.rows.length) return '';
+    return '<div><p class="lpr-way">' + u.esc(way(x)) + '</p><ul class="rf-out">' + p.rows.map(function (y) {
+      return '<li><div>' + u.item(y.type, y.bp) + '<small class="rf-why">' + u.esc(sells(y, true)) + '</small></div><span>×' + u.few(y.n) + '<small class="rf-why">' + u.esc(t('lps.times', u.few(y.k))) + '</small></span><span class="rf-isk">' + u.whole(y.isk) + '</span></li>';
+    }).join('') + '<li class="lps-sum"><b>' + u.esc(t('lpr.total')) + '</b><span></span><span class="rf-isk">' + u.whole(p.isk) + '</span></li></ul>' +
+      (p.left > f().lp * 0.05 ? '<p class="note">' + u.esc(t('lpr.left', u.whole(p.left))) + '</p>' : '') + '</div>';
   }
   function detail(r) {
-    var p = r.plan, h = '<ul class="rf-out">' + p.rows.map(function (x) {
-      return '<li><div>' + u.item(x.type, x.bp) + '<small class="rf-why">' + u.esc(sells(x, true)) + '</small></div><span>×' + u.few(x.n) + '<small class="rf-why">' + u.esc(t('lps.times', u.few(x.k))) + '</small></span><span class="rf-isk">' + u.whole(x.isk) + '</span></li>';
-    }).join('') + '<li class="lps-sum"><b>' + u.esc(t('lpr.total')) + '</b><span></span><span class="rf-isk">' + u.whole(p.isk) + '</span></li></ul>';
-    if (p.left > f().lp * 0.05) h += '<p class="note">' + u.esc(t('lpr.left', u.whole(p.left))) + '</p>';
-    return h + '<ul class="lpr-co">' + r.corps.slice(0, all[r.i] ? r.corps.length : CORPS).map(function (c) {
+    return '<div class="lpr-two">' + SIDES.map(function (x) { return deals(r.by[x], x); }).join('') + '</div><ul class="lpr-co">' + r.corps.slice(0, all[r.i] ? r.corps.length : CORPS).map(function (c) {
       return '<li><span><b>' + u.esc(u.corpName(c.co)) + '</b>' + ' <small>' + u.esc(hires(c)) + '</small>' + '</span><span class="lpr-b">' + (u.openAgents && hires(c) !== t('lpr.noAg') ? '<button type="button" class="mbtn" data-lragents="' + c.co + '">' + u.esc(t('lpr.find')) + '</button>' : '') +
         '<button type="button" class="mbtn" data-lrstore="' + c.co + '">' + u.esc(t('lpr.store')) + '</button></span></li>';
     }).join('') + '</ul>' + (r.corps.length > CORPS && !all[r.i] ? '<button type="button" class="link" data-lrcorps="' + r.i + '">' + u.esc(t('mkt.moreN', u.few(r.corps.length - CORPS))) + '</button>' : '');
   }
   function tableRow(r, i) {
-    var o = !!open[r.i], c = r.corps[0], n = r.corps.length - 1, top = r.plan.rows[0], rest = r.plan.rows.length - 1, more = t('lps.more') + ': ' + u.corpName(c.co);
+    var o = !!open[r.i], c = r.corps[0], n = r.corps.length - 1, sold = r.plan.rows.length ? r.plan : r.other, from = sold === r.by.sell ? 'sell' : 'buy', top = sold.rows[0], rest = sold.rows.length - 1, more = t('lps.more') + ': ' + u.corpName(c.co);
     return '<tr><td class="cname"><div class="rf-n"><button type="button" class="pi-more" data-lrmore="' + r.i + '" aria-expanded="' + o + '" aria-label="' + u.esc(more) + '">' + (o ? '−' : '+') + '</button><div><b class="lpr-n">' + (i + 1) + '. ' + u.esc(u.corpName(c.co)) + '</b>' +
       (n ? ' <span class="rf-x">' + u.esc(t(n === 1 ? 'lpr.also1' : 'lpr.also', n)) + '</span>' : '') + '<small class="rf-why">' + u.esc(hires(c)) + '</small></div></div></td>' +
-      '<td class="cnum lps-per" data-l="' + u.esc(t('lps.per')) + '"><b>' + u.per(r.plan.per) + '</b></td><td class="cnum" data-l="' + u.esc(t('lpr.total')) + '">' + u.whole(r.plan.isk) + time(r.plan) + '</td>' +
-      '<td class="lpr-top" data-l="' + u.esc(t('lpr.top')) + '">' + u.item(top.type, top.bp) + '<small>' + u.esc(sells(top) + (rest ? ' · ' + t(rest === 1 ? 'lpr.rest1' : 'lpr.rest', rest) : '')) + '</small></td></tr>' +
+      SIDES.map(function (x) { return side(r, x); }).join('') +
+      '<td class="lpr-top" data-l="' + u.esc(t('lpr.top') + ' · ' + way(from)) + '">' + u.item(top.type, top.bp) + '<small>' + u.esc((from === cfg().side ? '' : way(from) + ': ') + sells(top) + (rest ? ' · ' + t(rest === 1 ? 'lpr.rest1' : 'lpr.rest', rest) : '')) + '</small></td></tr>' +
       (o ? '<tr class="rf-sub"><td colspan="4">' + detail(r) + '</td></tr>' : '');
+  }
+  function sellsAny(r) { return r.plan.isk > 0 || r.other.isk > 0; }
+  function says(x, r, p) { return t(x === 'sell' ? 'lpr.bestS' : 'lpr.bestB', u.corpName(r.corps[0].co), u.per(p.per)); }
+  function head(x) {
+    var on = cfg().side === x;
+    return '<th class="cnum"' + (on ? ' aria-sort="descending"' : '') + '><button type="button" class="sortbtn' + (on ? ' on' : '') + '" data-lrsort="' + x + '">' + u.esc(way(x)) + (on ? ' ▼' : '') + '</button><small>' + u.esc(t('lps.per')) + '</small></th>';
   }
   function html() {
     if (state === 'load') return '<p class="note" role="status">' + u.esc(t('loadingShort')) + '</p>';
     if (state === 'fail') return '<p class="note" role="alert">' + u.esc(t('lpr.failed')) + '</p><button type="button" class="mbtn" data-lrretry>' + u.esc(t('room.retry')) + '</button>';
     if (!D) return '';
-    var l = rows(), good = l.filter(function (r) { return r.plan.isk > 0; }), busy = wait > 0 || looking, h = '', none = l.reduce(function (n, r) { return n + (r.plan.isk > 0 ? 0 : r.corps.length); }, 0);
+    var l = rows(), good = l.filter(sellsAny), best = rival(good), busy = wait > 0 || looking, h = '', none = l.reduce(function (n, r) { return n + (sellsAny(r) ? 0 : r.corps.length); }, 0);
     if (busy) h += '<p class="note" role="status">' + u.esc(t('lpr.busy', u.few(nAsked - wait), u.few(nAsked))) + '</p>';
-    else if (good.length) h += '<p class="rf-say" role="status">' + u.esc(t('lpr.best', u.corpName(good[0].corps[0].co), u.per(good[0].plan.per))) + '</p>';
-    h += good.length ? '<div class="mscroll' + (busy ? ' rf-busy' : '') + '"><table class="mtable mc ap-t rf-t lps-t lpr-t"><thead><tr><th>' + u.esc(t('af.co')) + '</th><th class="cnum">' + u.esc(t('lps.per')) + '</th><th class="cnum">' + u.esc(t('lpr.total')) + '</th><th>' + u.esc(t('lpr.top')) + '</th></tr></thead><tbody>' +
+    else if (good.length) h += '<p class="rf-say" role="status">' + (good[0].plan.isk > 0 ? u.esc(says(cfg().side, good[0], good[0].plan)) : '') + (best ? ' <small>' + u.esc(says(cfg().side === 'sell' ? 'buy' : 'sell', best, best.other)) + '</small>' : '') + '</p>';
+    h += good.length ? '<div class="mscroll' + (busy ? ' rf-busy' : '') + '"><table class="mtable mc ap-t rf-t lps-t lpr-t"><thead><tr><th>' + u.esc(t('af.co')) + '</th>' + SIDES.map(head).join('') + '<th>' + u.esc(t('lpr.top')) + '<small>' + u.esc(way(cfg().side)) + '</small></th></tr></thead><tbody>' +
       good.slice(0, more).map(tableRow).join('') + '</tbody></table></div>' : '<p class="note">' + u.esc(t(l.length ? 'lpr.noSale' : 'lpr.none')) + '</p>';
     if (good.length > more) h += '<button type="button" class="link" data-lrnext>' + u.esc(t('mkt.moreN', u.few(good.length - more))) + '</button>';
     h += '<p class="note">' + u.esc(u.marketName() + ' · ' + t('lps.read', u.when(quotes.at || readAt)) + ' · ' + t('lpr.day', D.day)) + '</p>';
@@ -265,6 +284,7 @@
     else if (d.lrstore) u.openStore(+d.lrstore);
     else if (d.lrnext != null) { more += ROWS; paint(); look(job); if (looking) paint(); }
     else if (d.lrretry != null) load();
+    else if (d.lrsort && d.lrsort !== cfg().side) { cfg().side = d.lrsort; u.save(); form(); again(); }
   }
   function onChange(e) {
     var n = e.target, k = n.dataset.lr, c = f(), v = n.value;

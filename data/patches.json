@@ -2,6 +2,29 @@
  "v": 1,
  "patches": [
   {
+   "v": "5.17.0",
+   "date": "2026-12-26",
+   "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.17.0",
+   "title": {
+    "ko": "LP 랭킹에 구매 주문과 판매 주문 값을 나란히 표시",
+    "en": "LP ranking shows buy order and sell order values side by side",
+    "ru": "Рейтинг LP: ордера на покупку и на продажу рядом",
+    "ja": "LPランキングに買い注文と売り注文の値を並べて表示",
+    "de": "LP-Rangliste zeigt Kauf- und Verkaufsaufträge nebeneinander",
+    "es": "La clasificación de PL muestra juntas las órdenes de compra y de venta",
+    "fr": "Le classement des PL affiche côte à côte ordres d’achat et de vente"
+   },
+   "text": {
+    "ko": "· LP 랭킹: 콥마다 구매 주문에 바로 팔 때와 판매 주문을 걸 때의 1 LP당 ISK, 전체 이익, 파는 데 걸리는 날이 나란히 나옵니다. 제목을 누르거나 \"순위 기준\"을 바꾸면 그 값으로 순위를 매깁니다.\n· 콥을 펼치면 두 방법에서 각각 무엇으로 바꾸면 되는지 볼 수 있습니다.\n· 판매 주문 값은 지금 시세에 건 주문이 다 팔린다고 본 것이라, 실제로는 더 기다리거나 값을 내려야 할 수 있습니다.",
+    "en": "· LP ranking: every corporation now shows ISK per LP, the total and the days to sell for both ways, selling into buy orders and putting up sell orders. Press a heading or change \"Rank by\" to order the list by that value.\n· Open a corporation to see what to exchange for with each of the two.\n· The sell order value assumes that orders at today's price all sell. In practice you may have to wait longer or lower the price.",
+    "ru": "· Рейтинг LP: у каждой корпорации рядом показаны ISK за LP, общая прибыль и срок продажи для обоих способов: в ордера на покупку и со своими ордерами на продажу. Нажмите на заголовок или смените «Сортировать по», чтобы упорядочить список по этому значению.\n· Раскройте корпорацию, чтобы увидеть, на что менять LP в каждом случае.\n· Значение для ордеров на продажу предполагает, что всё продастся по сегодняшней цене. На деле, возможно, придётся ждать дольше или снизить цену.",
+    "ja": "· LPランキング: コーポごとに、買い注文に即売りする場合と売り注文を出す場合の1 LPあたりISK、全体の利益、売り切るまでの日数が並びます。見出しを押すか「順位の基準」を変えると、その値で並べ替えます。\n· コーポを開くと、それぞれの売り方で何と交換すればよいかが分かります。\n· 売り注文の値は、今の相場で出した注文がすべて売れるとみたものです。実際にはもっと待つか、値下げが必要なことがあります。",
+    "de": "· LP-Rangliste: Jede Corporation zeigt jetzt ISK pro LP, den Gesamtgewinn und die Tage zum Verkaufen für beide Wege, in Kaufaufträge und mit eigenen Verkaufsaufträgen. Ein Klick auf die Überschrift oder „Rangfolge nach“ sortiert nach diesem Wert.\n· Klappe eine Corporation auf, um zu sehen, wogegen du in beiden Fällen tauschst.\n· Der Wert für Verkaufsaufträge nimmt an, dass alles zum heutigen Preis verkauft wird. In der Praxis musst du vielleicht länger warten oder den Preis senken.",
+    "es": "· Clasificación de PL: cada corporación muestra ahora los ISK por PL, el total y los días para venderlo de las dos formas, a órdenes de compra y con órdenes de venta. Pulsa un encabezado o cambia «Ordenar por» para ordenar la lista por ese valor.\n· Abre una corporación para ver por qué canjear en cada caso.\n· El valor con órdenes de venta supone que todo se vende al precio de hoy. En la práctica quizá debas esperar más o bajar el precio.",
+    "fr": "· Classement des PL : chaque corporation affiche désormais les ISK par PL, le total et les jours de vente pour les deux façons de vendre, aux ordres d’achat et avec des ordres de vente. Cliquez sur un titre ou changez « Classer par » pour trier la liste selon cette valeur.\n· Ouvrez une corporation pour voir contre quoi échanger dans chaque cas.\n· La valeur avec ordres de vente suppose que tout se vend au prix du jour. En pratique, il faudra peut-être attendre plus longtemps ou baisser le prix."
+   }
+  },
+  {
    "v": "5.16.0",
    "date": "2026-12-26",
    "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.16.0",

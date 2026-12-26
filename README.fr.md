@@ -7,11 +7,11 @@
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.16.0 · Intel du local : activité et vaisseaux ; risque de gank : niveaux des modules abyssaux](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.16.0)**
+**[5.17.0 · Le classement des PL affiche côte à côte ordres d’achat et de vente](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.17.0)**
 
-- Intel du local : après la recherche d’une liste, on voit à côté des groupes et des pilotes ce qu’ils font surtout (trous de ver, exploration, suicide gank, etc.) et les vaisseaux qu’ils pilotent le plus. L’exploration se reconnaît aux analyseurs de données et de reliques des vaisseaux perdus. Pour cela, les identifiants de 8 groupes et 20 pilotes au plus sont envoyés à zKillboard.
-- Calculateur de risque de gank : indiquez si un module abyssal est plutôt de niveau T2, faction ou officier, et le prix de Jita de ce niveau comptera dans la valeur et le risque.
-- Classement des PL : on voit combien d’unités vendre par jour, combien de jours il faut pour tout vendre et ce que cela rapporte par jour. C’est une estimation qui vous attribue 20 % des échanges d’une journée.
+- Classement des PL : chaque corporation affiche désormais les ISK par PL, le total et les jours de vente pour les deux façons de vendre, aux ordres d’achat et avec des ordres de vente. Cliquez sur un titre ou changez « Classer par » pour trier la liste selon cette valeur.
+- Ouvrez une corporation pour voir contre quoi échanger dans chaque cas.
+- La valeur avec ordres de vente suppose que tout se vend au prix du jour. En pratique, il faudra peut-être attendre plus longtemps ou baisser le prix.
 <!-- release:end -->
 
 Carte et planificateur d’itinéraires gratuits pour EVE Online, dans le navigateur ou en app de bureau. Un itinéraire montre tout de suite les gatecamps et les gangs en roaming sur son chemin. Les sauts de capitaux s’arrêtent là où l’on peut docker, Thera et Turnur proposent le chemin court quand il existe, et les cinq hubs commerciaux se comparent côte à côte avant un transport.

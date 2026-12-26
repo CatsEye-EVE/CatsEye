@@ -7,11 +7,11 @@
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.16.0 · El intel de local muestra actividad y naves; el riesgo de gankeo, niveles abisales](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.16.0)**
+**[5.17.0 · La clasificación de PL muestra juntas las órdenes de compra y de venta](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.17.0)**
 
-- Intel de local: al consultar una lista, junto a grupos y pilotos se ve a qué se dedican sobre todo (agujeros de gusano, exploración, suicide ganking y más) y qué naves vuelan más. La exploración se reconoce por los analizadores de datos y reliquias de las naves que perdieron. Para ello, los ID de hasta 8 grupos y 20 pilotos se envían a zKillboard.
-- Calculadora de riesgo de gankeo: indica si un módulo abisal es más o menos de nivel T2, facción u oficial, y el precio de Jita de ese nivel contará en el valor y en el riesgo.
-- Clasificación de PL: muestra cuántas unidades puedes vender al día, cuántos días lleva venderlo todo y cuánto deja al día. Es una estimación que te asigna el 20% de lo que se negocia en un día.
+- Clasificación de PL: cada corporación muestra ahora los ISK por PL, el total y los días para venderlo de las dos formas, a órdenes de compra y con órdenes de venta. Pulsa un encabezado o cambia «Ordenar por» para ordenar la lista por ese valor.
+- Abre una corporación para ver por qué canjear en cada caso.
+- El valor con órdenes de venta supone que todo se vende al precio de hoy. En la práctica quizá debas esperar más o bajar el precio.
 <!-- release:end -->
 
 Mapa y planificador de rutas gratuito para EVE Online, en el navegador o como app de escritorio. Al trazar una ruta ves los gatecamps y gangs en roaming que hay en ella. Los saltos de capitales paran donde puedes atracar, Thera y Turnur ofrecen el camino corto cuando lo hay, y antes de transportar comparas los cinco hubs comerciales lado a lado.

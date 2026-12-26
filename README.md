@@ -8,11 +8,11 @@ English · [한국어](README.ko.md) · [日本語](README.ja.md) · [Русск
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.16.0 · Local intel shows what pilots mostly do and fly, gank risk counts abyssal modules](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.16.0)**
+**[5.17.0 · LP ranking shows buy order and sell order values side by side](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.17.0)**
 
-- Local intel: looking up a pasted list now shows beside groups and pilots what they mostly do (wormholes, exploration, suicide ganking and more) and which ships they mostly fly. Exploration is judged by the data and relic analyzers on the ships they lost. For this, the IDs of up to 8 groups and 20 pilots go to zKillboard.
-- Gank risk calculator: say whether an abyssal module is about Tech II, faction or officer grade, and the Jita price of that grade counts toward the value and the risk rating.
-- LP ranking: see about how many you can sell a day, how many days all of it takes and what that leaves a day. It is an estimate that counts 20% of a day's trade as yours.
+- LP ranking: every corporation now shows ISK per LP, the total and the days to sell for both ways, selling into buy orders and putting up sell orders. Press a heading or change "Rank by" to order the list by that value.
+- Open a corporation to see what to exchange for with each of the two.
+- The sell order value assumes that orders at today's price all sell. In practice you may have to wait longer or lower the price.
 <!-- release:end -->
 
 Cat's Eye is a free EVE Online map and route planner, in your browser or as a desktop app. Plot a route and the gate camps and roaming gangs on it show up with it. Capital jumps stop where you can dock, Thera and Turnur offer the shorter way when there is one, and the five trade hubs sit side by side before you haul. Built by a capsuleer, for capsuleers.

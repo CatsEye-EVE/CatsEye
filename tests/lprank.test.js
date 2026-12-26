@@ -119,6 +119,25 @@ test('best first, and stores with the same result are one row', () => {
   assert.deepEqual(l.map((r) => r.corps.map((c) => c.co)), [[12], [13, 11], [14], [15]], 'stores that sell nothing are not thrown together');
 });
 
+test('both ways to sell are weighed for every store, and one of them orders the rows', () => {
+  // 2 sells for the same either way, 3 is worth three times as much with a sell order, 4 has no buy orders at all
+  const a = offer({ type_id: 2 }), b = offer({ type_id: 3 }), c = offer({ type_id: 4 }), hist = { 2: [1000, 50, 28, 2e6], 3: [1000, 50, 28, 9e6], 4: GOOD };
+  const o = { hist, buys: { 2: [{ p: 2e6, q: 1e6 }], 4: [] }, at: { 2: 2e6, 3: 3e6 } }, store = (i, co, offers) => ({ i, corps: [{ co, n: 1, sec: 0.5 }], offers });
+  const list = () => [store(0, 11, [a]), store(1, 12, [b]), store(2, 13, [c]), store(3, 14, [a])], buy = R.rank(world(o), list(), 1e4), sell = R.rank(world(Object.assign({ side: 'sell' }, o)), list(), 1e4);
+  const show = (l) => l.map((r) => [r.corps.map((x) => x.co).join('+'), Math.round(r.by.buy.per), Math.round(r.by.sell.per)]);
+  assert.deepEqual(show(buy), [['11+14', 2000, 2000], ['12', 1000, 3000], ['13', 0, 1000]]); assert.deepEqual(show(sell), [['12', 1000, 3000], ['11+14', 2000, 2000], ['13', 0, 1000]]);
+  assert.ok(buy.every((r) => r.plan === r.by.buy && r.other === r.by.sell) && sell.every((r) => r.plan === r.by.sell && r.other === r.by.buy));
+  for (const side of ['buy', 'sell']) near(buy[1].by[side].per, R.plan(world(Object.assign({}, o, { side })), [b], 1e4).per, 'the same number as when it is asked for alone: ' + side);
+  const fee = R.rank(world(Object.assign({ tax: 0.04, broker: 0.02 }, o)), [store(0, 11, [a])], 1e4)[0]; near(fee.by.buy.per, 1920); near(fee.by.sell.per, 1880, 'the broker is paid for a sell order only');
+});
+
+test('stores that differ on one side only stay apart', () => {
+  // 5 is a good exchange with a sell order and none into buy orders, so both stores come to the same into buy orders
+  const a = offer({ type_id: 2 }), x = offer({ type_id: 5 }), W = world({ hist: { 2: GOOD, 5: [1000, 50, 28, 4e6] }, buys: { 5: [] }, at: { 5: 4e6 } });
+  const l = R.rank(W, [{ i: 0, corps: [{ co: 11, n: 1 }], offers: [a] }, { i: 1, corps: [{ co: 12, n: 1 }], offers: [a, x] }], 1e4);
+  assert.deepEqual(l.map((r) => [r.corps[0].co, r.by.buy.per, r.by.sell.per]), [[12, 1000, 4000], [11, 1000, 1000]], 'same on the chosen side: the better one on the other side first');
+});
+
 test('agents that give no missions are not in the list', () => {
   const map = read('app/map.js'), fn = /function agentList\(\) \{[\s\S]*?\n  \}/.exec(map)[0];
   assert.match(map, /var NO_MISSIONS = 500006;/); assert.match(fn, /NO_MISSIONS/);

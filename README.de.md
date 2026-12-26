@@ -7,11 +7,11 @@
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.16.0 · Lokal-Intel zeigt Tätigkeit und Schiffe, Gank-Rechner stuft Abyssal-Module ein](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.16.0)**
+**[5.17.0 · LP-Rangliste zeigt Kauf- und Verkaufsaufträge nebeneinander](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.17.0)**
 
-- Lokal-Intel: Nach dem Abfragen einer Liste steht neben Gruppen und Piloten, was sie meist tun (Wurmlöcher, Erkundung, Suicide-Ganking und mehr) und welche Schiffe sie meist fliegen. Erkundung wird an den Daten- und Reliktanalysatoren auf ihren verlorenen Schiffen erkannt. Dafür gehen die IDs von bis zu 8 Gruppen und 20 Piloten an zKillboard.
-- Gank-Risikorechner: Wähle, ob ein Abyssal-Modul etwa T2-, Fraktions- oder Offiziersstufe hat, dann zählt der Jita-Preis dieser Stufe zum Wert und zur Einstufung.
-- LP-Rangliste: Du siehst, wie viel sich pro Tag etwa verkaufen lässt, wie viele Tage alles braucht und was das pro Tag bringt. Es ist eine Schätzung mit 20 % des Tageshandels für dich.
+- LP-Rangliste: Jede Corporation zeigt jetzt ISK pro LP, den Gesamtgewinn und die Tage zum Verkaufen für beide Wege, in Kaufaufträge und mit eigenen Verkaufsaufträgen. Ein Klick auf die Überschrift oder „Rangfolge nach“ sortiert nach diesem Wert.
+- Klappe eine Corporation auf, um zu sehen, wogegen du in beiden Fällen tauschst.
+- Der Wert für Verkaufsaufträge nimmt an, dass alles zum heutigen Preis verkauft wird. In der Praxis musst du vielleicht länger warten oder den Preis senken.
 <!-- release:end -->
 
 Kostenlose Karte und Routenplaner für EVE Online, im Browser oder als Desktop-App. Eine Route zeigt gleich die Gatecamps und Roaming-Gangs auf ihr. Sprungwege für Capitals halten dort, wo man andocken kann, Thera und Turnur bieten den kürzeren Weg, wenn es einen gibt, und vor dem Transport stehen die fünf Handelshubs nebeneinander.

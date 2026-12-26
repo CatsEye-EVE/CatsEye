@@ -3452,6 +3452,12 @@ html.cw-root, .cw-body { height: auto; min-height: 100%; overflow: auto; backgro
 .lpr-t .lpr-top { max-width: 340px; white-space: normal; }
 .lpr-t .lpr-top small { display: block; color: var(--muted); font-size: calc(11px * var(--fz)); }
 @container (min-width: 648px) { .lpr-t :is(.lpr-top small, .rf-out div > .rf-why) { padding-left: 32px; } }   /* under the name, past the icon */
+.lpr-t th:last-child { text-align: left; }
+.lpr-t th small { display: block; color: var(--muted); font-size: calc(11px * var(--fz)); font-weight: 400; }
+.lps-t .lps-per.lpr-off b { color: var(--ink2); }   /* the side the rows are not ordered by */
+#lprOut .rf-say small { display: block; margin-top: 2px; color: var(--ink2); font-size: calc(13px * var(--fz)); font-weight: 400; }
+.lpr-two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 400px), 1fr)); gap: 12px 28px; }
+.lpr-way { margin: 0 0 2px; color: var(--ink2); font-size: calc(12px * var(--fz)); font-weight: 600; }
 .lpr-co { list-style: none; margin: 10px 0 0; padding: 0; max-width: 620px; }
 .lpr-co li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; padding: 6px 0; border-top: 1px solid var(--line-soft); font-size: calc(12.5px * var(--fz)); }
 .lpr-co small { color: var(--muted); }
@@ -3459,6 +3465,9 @@ html.cw-root, .cw-body { height: auto; min-height: 100%; overflow: auto; backgro
 .lpr-how ul { margin: 6px 0 0; padding-left: 18px; color: var(--muted); font-size: calc(12.5px * var(--fz)); line-height: 1.5; }
 @container (max-width: 647px) {
   .lpr-t.mc td.lpr-top { flex: 1 1 100%; order: 11; max-width: none; }
+  .lpr-t.mc td.cname { flex-basis: 100%; }
+  .lpr-t.mc td.lps-per { flex: 1 1 calc(50% - 10px); }
+  .lpr-t.mc td.lps-per[data-l]::before { white-space: pre-line; }   /* which side, and what the number is */
   .lpr-t.mc td.lpr-top[data-l]::before { display: block; }
   .lpr-t.mc .rf-x { white-space: normal; }
 }
