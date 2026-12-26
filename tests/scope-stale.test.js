@@ -330,6 +330,30 @@ test('a room pass never forwards an access token for private scopes or another p
   }
 });
 
+// EVE as it seems to behave (2026-12-26): a revoke ends every login the character has with the app, not only the one named
+test('the login for the owner\'s list leaves the owner\'s own login and its wallet key alone',async()=>{
+  const tab=tabStore(), owner=tabLogin(tabStore(),tabStore()).S.PLAN.to.id, live=new Set(['own-login']), revoked=[];
+  tab.setItem('wcmap:sso',JSON.stringify({cur:owner,chars:[{id:owner,name:'Owner',rt:'own-login',scp:[ASSETS]}],extra:[]}));
+  tab.setItem('wcmap:ssoPending',JSON.stringify({p:{v:'test',t:Date.now(),pass:3}}));
+  const {S,ctx}=tabLogin(tabStore(),tab,'?code=fake&state=p');
+  ctx.fetch=async(url,o)=>{
+    const form=new URLSearchParams(o.body);
+    if(url.endsWith('/revoke')) { revoked.push(form.get('token')); live.clear(); return fakeResponse(200,{}); }
+    if(form.get('grant_type')==='authorization_code') { live.add('list-login'); return fakeResponse(200,{access_token:jwt(owner,['publicData','esi-ui.write_waypoint.v1'],1),refresh_token:'list-login'}); }
+    const rt=form.get('refresh_token');
+    return live.has(rt) ? fakeResponse(200,{access_token:jwt(owner,[ASSETS],2),refresh_token:rt}) : fakeResponse(400,{error:'invalid_grant'});
+  };
+  const back=await S.resume();
+  assert.ok(back.mine);
+  await S.renew(owner);
+  assert.equal(S.current().bad,false);
+  assert.deepEqual(revoked,[]);
+  // the login for the list is kept nowhere
+  const kept=tab.getItem('wcmap:sso')+tab.getItem('wcmap:ssoRoom')+tab.getItem('wcmap:ssoPending');
+  assert.ok(!kept.includes('list-login'));
+  assert.equal(JSON.parse(tab.getItem('wcmap:sso')).chars[0].rt,'own-login');
+});
+
 test('restoring a suspended page drops old access and pending reads after logout elsewhere', async()=>{
   const local=tabStore(),tab=tabStore();
   const key='wcmap:sso';
