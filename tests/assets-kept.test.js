@@ -136,7 +136,7 @@ test('signing a character out drops its list, also one whose read comes in after
   const run = late.W.load(false);
   await new Promise((ok) => setTimeout(ok, 20));
   e.signedIn = [1]; late.change(); g.open();
-  await run;
+  assert.equal(await run, null);
   assert.ok(!e.kept.has('2:assets'));
 });
 
@@ -146,4 +146,15 @@ test('the page keeps a whole list up while it is read again, and records no day 
   assert.match(mv, /if \(!sum \|\| !sum\.priced \|\| sum\.part\) return;/);
   assert.match(mv, /if \(full\.priced && !full\.part && full\.chars\.some\(isOk\)\) \{ seenLoad\(\); asJitaLoad\(full\); \}/);
   assert.match(map, /if \(state\.layers\.assets && \(!asSum \|\| asSum\.part\)\) asTake\(part\);/);
+});
+
+test('a read overtaken by a forced one still answers with its list, for the map layer that waits for it', async () => {
+  const d = device(), { W } = d.page(), g = gate();
+  d.hold.assets2 = g.p;
+  const first = W.load(false);
+  await new Promise((ok) => setTimeout(ok, 20));
+  const second = W.load(true);
+  g.open();
+  assert.equal(states(await first), '1 ok, 2 ok');
+  assert.equal(states(await second), '1 ok, 2 ok');
 });

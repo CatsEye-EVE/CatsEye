@@ -152,3 +152,81 @@ test('a place folds by hand while a search is on, and a new search opens every m
   assert.match(src, /if \(f\) \{ if \(asShut\.f !== f\) asShut = \{ f: f, m: \{\} \}; asShut\.m\[k\] = !asShut\.m\[k\]; \} else asOpen\[k\] = !asOpen\[k\];/);
   assert.doesNotMatch(src, /var open = filt \|\| asOpen\[p\.key\]/);
 });
+
+// Run the page's listener and private reads together, without a DOM or ESI.
+function privatePage(late, ledger) {
+  const data = {}, main = {}, A = {
+    chars: () => b.chars, has: () => true, on: (f) => { b.change = f; }
+  };
+  const b = { WCTheme: { pal: () => ({}) }, WCMkt: { HUBS: [] }, WCSSO: A, WCLedger: ledger, chars: [{ id: 7, state: 'ok' }],
+    document: { addEventListener() {}, getElementById: () => main }, setTimeout() {}, setInterval() {}, data, main };
+  b.window = b;
+  const assets = { key: () => b.chars.map((c) => c.id + 'aw').join() };
+  if (!late) b.WCAssets = assets;
+  vm.runInNewContext(src.replace('  window.WCMktView =', `
+    mineTick = feeSkills = renderFeeSk = renderNav = loadHaul = loadFees = function () {};
+    window.run = function (code) { return eval(code); };
+    window.WCMktView =`), b);
+  b.WCMktView.init({ stations: () => new Promise(() => {}), sso: () => A, load: (k, d) => data[k] || d, save: (k, v) => { data[k] = v; } });
+  b.WCAssets = assets;
+  return b;
+}
+const tick = () => new Promise((resolve) => setImmediate(resolve));
+
+test('first logout clears the wallet and CSV and invalidates a hidden page read even with late assets', async () => {
+  for (const late of [true, false]) for (const visible of [true, false]) {
+    const b = privatePage(late);
+    let finish;
+    b.WCAssets.wallet = () => new Promise((resolve) => { finish = resolve; });
+    b.run("st.page = { board: 'wallet' }; asHead = t = function () { return ''; }; renderWallet(); wlView = wlSum = asSum = ctSum = {}");
+    b.main.innerHTML = 'private';
+    b.run('shown = ' + visible);
+    b.chars = [];
+    b.change();
+    finish({ tx: [] });
+    await tick();
+    assert.doesNotMatch(b.main.innerHTML, /private/);
+    assert.deepEqual(plain(b.run('[wlView, wlSum, asSum, ctSum]')), [null, null, null, null]);
+  }
+});
+
+test('a character change drops old kill and contract reads and totals count only current characters', async () => {
+  const b = privatePage();
+  b.data.seen = [{ s: 1, at: 2, k: { 7: [] } }];
+  b.WCSSO.esi = async () => ({ body: [{ killmail_id: 3 }] });
+  b.WCAssets.contracts = async () => ({ chars: [], list: [] });
+  b.WCNet = { publicJson: async () => ({ killmail_time: new Date().toISOString() }) };
+  b.run('asSum = { chars: window.chars }; seenLoad()');
+  b.chars = [{ id: 8 }];
+  b.change();
+  await tick();
+  assert.equal(b.run('!!(seenX.km || seenX.kmRun || seenX.ctRun || ctSum)'), false);
+  const html = b.run(`seenX.km = { all: true, list: [{ c: 7, at: 3 }, { c: 8, at: 3, loss: true }] };
+    t = function (k, a, b) { return [k,a,b].join('/'); }; esc = nf = String; locale = function () { return 'en'; };
+    seenHtml(window.chars, {}, false, 0)`);
+  assert.match(html, /as.sinceKm\/0\/1/);
+});
+
+test('recording a day merges other tabs and mirrors the merged days to local storage', async () => {
+  const L = require('../app/ledger.js'), store = L.memStore();
+  L.use(store);
+  const b = privatePage(false, L);
+  await tick();
+  const d = b.run('asDay(Date.now())'), prev = b.run('asDay(Date.now() - 864e5)');
+  await store.put('nw', [{ d: prev, c: { 9: [4, 0] } }, { d, c: { 8: [5, 1], 7: [8, 6] } }]);
+  b.run("asSum = { priced: true, at: Date.now(), chars: [{ id: 7, state: 'ok', value: 10 }] }; asRecord()");
+  await tick();
+  const expected = [{ d: prev, c: { 9: [4, 0] } }, { d, c: { 8: [5, 1], 7: [10, 6] } }];
+  assert.deepEqual(await store.get('nw'), expected);
+  assert.deepEqual(plain(L.nw()), expected);
+  assert.deepEqual(plain(b.data.asHist), expected);
+});
+
+test('missing asset pages preserve the complete value and only update an existing balance', () => {
+  const b = privatePage();
+  b.data.asHist = [{ d: b.run('asDay(Date.now())'), c: { 7: [100, 1] } }];
+  b.run(`asSum = { priced: true, at: Date.now(), chars: [7, 8, 9].map(function (id) {
+    return { id: id, state: 'ok', value: 5, missed: id === 9 ? 0 : 1 };
+  }) }; wlSum = { chars: [{ id: 7, state: 'ok', balance: 2 }] }; asRecord()`);
+  assert.deepEqual(plain(b.data.asHist[0].c), { 7: [100, 2], 9: [5, 0] });
+});

@@ -403,6 +403,7 @@
     var K = keep(), todo = K ? A.chars().filter(function (c) { return !reads[c.id] && charState(A, c, SCOPES[0]) === 'ok'; }) : [];
     return Promise.all(todo.map(function (c) {
       return K.get('assets', c.id).then(function (x) {
+        if (!A.chars().some(function (y) { return y.id === c.id; })) return;
         if (x && x.v === 1 && x.at > 0 && x.f && x.f.length % ROW === 0 && Array.isArray(x.orders) && !reads[c.id]) reads[c.id] = x;
       });
     }));
@@ -494,7 +495,8 @@
     }).then(function (sc) {
       var sum = sumOf(sc);
       if (run === my) run = null;
-      if (key === idsKey(A)) { last = sum; emit(); }
+      if (key !== idsKey(A)) return null;   // somebody signed in or out meanwhile
+      last = sum; emit();
       return sum;
     }, function (e) { if (run === my) run = null; throw e; });
     return my;
@@ -545,7 +547,8 @@
       tx.sort(function (a, b) { return b.at - a.at || b.id - a.id; });
       var w = { at: Date.now(), ids: key, chars: chars, tx: tx, fees: fees, feeOk: feeOk };
       if (walRun === my) walRun = null;
-      if (key === idsKey(A)) { wal = w; emit(); }
+      if (key !== idsKey(A)) return null;   // somebody signed in or out meanwhile
+      wal = w; emit();
       return w;
     }, function (e) { if (walRun === my) walRun = null; throw e; });
     return my;
@@ -593,7 +596,8 @@
       return structures(A, need).catch(function () { return null; }).then(function () {
         var out = { at: Date.now(), ids: key, chars: chars, list: list };
         if (conRun === my) conRun = null;
-        if (key === idsKey(A)) { con = out; emit(); }
+        if (key !== idsKey(A)) return null;
+        con = out; emit();
         return out;
       });
     }, function (e) { if (conRun === my) conRun = null; throw e; });
@@ -651,8 +655,15 @@
   // opt: {sso: () => WCSSO or null, stations: () => Promise of (station id) => {sys, name} or null}
   function init(opt) {
     api = opt;
+    var current = sso(), key = current ? idsKey(current) : '';
     if (root.WCSSO && root.WCSSO.on) root.WCSSO.on(function () {
-      var A = sso(), here = {};
+      var A = sso(), here = {}, next = A ? idsKey(A) : '';
+      if (key !== next) {
+        key = next; conItems = {};
+        if (runKey !== key) run = null;
+        if (walKey !== key) walRun = null;
+        if (conKey !== key) conRun = null;
+      }
       if (A) A.chars().forEach(function (c) { here[c.id] = 1; });
       Object.keys(reads).forEach(function (id) { if (!here[id]) delete reads[id]; });   // signed out
       if (last && !fresh(last)) last = null; if (wal && !fresh(wal)) wal = null; if (con && !fresh(con)) con = null; emit();

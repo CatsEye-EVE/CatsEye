@@ -239,3 +239,108 @@ test('every setting the app saves is either in the backup or named here as left 
   assert.deepEqual(LEFT_OUT.filter((k) => kept.includes(k)), []);
   assert.ok(kept.every((k) => used.has(k)), 'kept but never saved: ' + kept.filter((k) => !used.has(k)));
 });
+
+test('a failed wallet write stays in the session and backup until a later read saves it', async () => {
+  const store = L.memStore(), put = store.put;
+  store.kept = true;
+  L.use(store, () => T0);
+  store.put = async () => { throw new Error('quota'); };
+  const fee = { id: 4, char: 7, at: T0, kind: 'tax', v: 8 };
+  const w = await L.mergeWallet(read(T0, [tx(1, T0)], { fees: [fee], feeOk: { 7: true } }));
+  assert.equal(w.kept, false);
+  assert.equal((await L.stats()).kept, false);
+  assert.equal(L.kept(), false);
+  const again = await L.mergeWallet(read(T0, []));
+  assert.equal(again.tx[0].id, 1);
+  assert.equal(again.fees[0].id, 4);
+  const file = await L.backup(() => null);
+  assert.equal(file.ledger.chars[7].tx.length, 1);
+  assert.equal(file.ledger.chars[7].fees.length, 1);
+  store.put = put;
+  assert.equal((await L.mergeWallet(read(T0, [tx(2, T0)]))).kept, true);
+  assert.equal((await L.stats()).kept, true);
+  assert.equal((await store.get('tx:7')).length, 2);
+  assert.equal((await store.get('fee:7')).length, 1);
+});
+
+test('two open ledgers merge a wallet and an import without losing rows or indexed characters', async () => {
+  const store = L.memStore(), other = {};
+  require('node:vm').runInNewContext(fs.readFileSync(path.join(__dirname, '../app/ledger.js'), 'utf8'), other);
+  const B = other.WCLedger;
+  for (const tab of [L, B]) { tab.use(store, () => T0); await tab.ready(); }
+  await L.mergeWallet(read(T0, [], { chars: [{ id: 8, state: 'ok' }] }));
+  const fee = { id: 1, at: T0, char: 7, kind: 'tax', v: 10 };
+  await Promise.all([
+    L.mergeWallet(read(T0, [tx(1, T0)], { fees: [fee], feeOk: { 7: true } })),
+    B.restore({ kind: L.KIND, v: 1, ledger: { chars: {
+      7: { tx: [tx(2, T0)], fees: [{ ...fee, id: 2 }] }, 9: { tx: [], fees: [] }
+    } } }, () => null)
+  ]);
+  assert.deepEqual(Object.keys((await store.get('meta')).chars), ['7', '8', '9']);
+  assert.equal((await store.get('tx:7')).length, 2);
+  assert.equal((await store.get('fee:7')).length, 2);
+  await L.mergeWallet(read(T0, []));
+  assert.equal((await L.stats()).chars, 3);
+});
+
+test('IndexedDB reads and writes each merge in one transaction and reports a commit abort', async () => {
+  const log = [], data = {};
+  let abort = false;
+  const db = {
+    transaction(name, mode) {
+      const entry = { mode, reads: [], writes: [] }, changes = {};
+      log.push(entry);
+      const tr = { objectStore: () => ({
+        get(k) {
+          entry.reads.push(k);
+          const r = { result: structuredClone(data[k]) };
+          queueMicrotask(() => { if (r.onsuccess) r.onsuccess(); });
+          return r;
+        },
+        put(v, k) { entry.writes.push(k); changes[k] = structuredClone(v); }
+      }) };
+      setImmediate(() => {
+        if (abort && mode === 'readwrite') tr.onabort();
+        else { Object.assign(data, changes); tr.oncomplete(); }
+      });
+      return tr;
+    }
+  };
+  const page = { indexedDB: { open() {
+    const r = { result: db };
+    queueMicrotask(() => r.onsuccess());
+    return r;
+  } } };
+  require('node:vm').runInNewContext(fs.readFileSync(path.join(__dirname, '../app/ledger.js'), 'utf8'), page);
+  const tab = page.WCLedger;
+  await tab.ready();
+  const check = (...keys) => {
+    assert.equal(log.length, 1);
+    assert.equal(log[0].mode, 'readwrite');
+    assert.deepEqual(log[0].reads.sort(), keys.sort());
+    assert.deepEqual(log[0].writes.sort(), keys);
+    log.length = 0;
+  };
+  log.length = 0;
+  abort = true;
+  const now = Date.now(), w = await tab.mergeWallet(read(now, [tx(1, now)]));
+  check('meta', 'tx:7', 'fee:7');
+  assert.equal(w.kept, false);
+  assert.equal(data.meta, undefined);
+  abort = false;
+  await tab.restore({ kind: L.KIND, v: 1, ledger: { chars: { 7: { tx: [tx(2, now)], fees: [] } } } }, () => null);
+  check('meta', 'tx:7', 'fee:7', 'nw');
+  assert.equal(data['tx:7'].length, 2);
+  assert.equal(tab.kept(), true);
+  await tab.putNw([]);
+  check('nw');
+});
+
+test('a net worth day is there at once for the trend that is drawn next', async () => {
+  L.use(L.memStore(), () => T0);
+  await L.ready();
+  const saved = L.putNw((old) => old.concat({ d: 20260101, c: { 7: [100, 5] } }));
+  assert.deepEqual(L.nw(), [{ d: 20260101, c: { 7: [100, 5] } }]);
+  await saved;
+  assert.deepEqual(L.nw(), [{ d: 20260101, c: { 7: [100, 5] } }]);
+});

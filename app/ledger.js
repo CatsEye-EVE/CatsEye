@@ -62,24 +62,51 @@
       r.onerror = function () { no(r.error); };
       r.onblocked = function () { no(new Error('blocked')); };
     });
-    function run(mode, fn) {
+    function run(keys, edit) {
       return dbP.then(function (db) {
         return new Promise(function (ok, no) {
-          var tr = db.transaction(STORE, mode), out = fn(tr.objectStore(STORE));
-          tr.oncomplete = function () { ok(out && 'result' in out ? out.result : undefined); };
-          tr.onerror = tr.onabort = function () { no(tr.error || new Error('idb')); };
+          var tr = db.transaction(STORE, edit ? 'readwrite' : 'readonly'), s = tr.objectStore(STORE), data = {}, left = keys.length;
+          tr.oncomplete = function () { ok(data); };
+          tr.onabort = function () { no(tr.error || new Error('idb')); };
+          keys.forEach(function (k) {
+            var r = s.get(k);
+            r.onsuccess = function () {
+              data[k] = r.result;
+              // Queue writes in the last read callback, while the transaction is still active.
+              if (--left || !edit) return;
+              try {
+                var writes = edit(data);
+                Object.keys(writes).forEach(function (key) { s.put(writes[key], key); });
+              } catch (e) { tr.abort(); no(e); }
+            };
+          });
         });
       });
     }
     return {
       kept: true, ready: dbP,
-      get: function (k) { return run('readonly', function (s) { return s.get(k); }); },
-      put: function (k, v) { return run('readwrite', function (s) { s.put(v, k); }); }
+      get: function (k) { return run([k]).then(function (data) { return data[k]; }); },
+      update: run
     };
   }
+  function update(keys, edit) {
+    if (store.update) return store.update(keys, edit);
+    // Memory stores can also be shared by two pages in tests.
+    var s = store, p = (s.chain || Promise.resolve()).then(function () {
+      var data = {};
+      return Promise.all(keys.map(function (k) { return s.get(k).then(function (v) { data[k] = v; }); })).then(function () {
+        var writes = edit(data);
+        return Promise.all(Object.keys(writes).map(function (k) { return s.put(k, writes[k]); }));
+      });
+    });
+    s.chain = p.catch(function () {});
+    return p;
+  }
+  var pending = null;
+  function kept() { return !!(store && store.kept && !pending); }
   var store = null, readyP = null, meta = { chars: {} }, nwMem = null, chain = Promise.resolve(), clock = Date.now, safe = null, safeP = null;
   // clock: the time the three years are counted back from (tests pass a fixed one)
-  function use(s, now) { store = s; readyP = null; meta = { chars: {} }; nwMem = null; chain = Promise.resolve(); clock = now || Date.now; safe = null; safeP = null; }
+  function use(s, now) { store = s; pending = null; readyP = null; meta = { chars: {} }; nwMem = null; chain = Promise.resolve(); clock = now || Date.now; safe = null; safeP = null; }
   function ready() {
     if (readyP) return readyP;
     if (!store) {
@@ -170,44 +197,70 @@
   function goodFee(x) { return x && isFinite(x.id) && x.id > 0 && x.at > 0 && (x.kind === 'tax' || x.kind === 'broker'); }
 
   // ---------- the wallet: this read added to what is kept, and everything kept for these characters ----------
+  // Retry unsaved characters together with the next read, even if ESI no longer returns their rows.
+  function walletUpdate(ids, restore, edit) {
+    var keys = ['meta'], writes = {};
+    if (restore) keys.push('nw');
+    ids = ids.map(String);
+    if (pending) pending.ids.forEach(function (id) { if (ids.indexOf(id) < 0) ids.push(id); });
+    ids.forEach(function (id) { keys.push('tx:' + id, 'fee:' + id); });
+    return update(keys, function (data) {
+      var m = data.meta || { chars: {} };
+      if (pending) pending.ids.forEach(function (id) {
+        var prev = pending.rows.meta.chars[id], c = m.chars[id] || (m.chars[id] = { name: prev.name });
+        c.cover = joinSpans((c.cover || []).concat(prev.cover));
+        c.fcover = joinSpans((c.fcover || []).concat(prev.fcover));
+        ['tx:', 'fee:'].forEach(function (prefix) {
+          var k = prefix + id;
+          data[k] = writes[k] = mergeRows(data[k], pending.rows[k]).rows;
+        });
+        c.n = data['tx:' + id].length;
+      });
+      edit(data, m, writes);
+      writes.meta = m;
+      return writes;
+    }).then(function () {
+      meta = writes.meta; pending = null;
+      if (writes.nw) nwMem = writes.nw;
+    }, function (e) {
+      if (!writes.meta || restore) throw e;
+      meta = writes.meta; pending = { ids: ids, rows: writes };
+    });
+  }
   // w: WCAssets.wallet()'s result (chars, tx and fees with .char, feeOk, at). Resolves to
   // {tx, fees, chars: {id: {first, cover, fcover, gaps}}, kept: whether it stays after the page closes}
   function mergeWallet(w) {
     return ready().then(function () {
       return serial(function () {
         var ok = (w.chars || []).filter(function (c) { return c.state === 'ok'; });
-        return Promise.all(ok.map(function (c) { return Promise.all([store.get('tx:' + c.id), store.get('fee:' + c.id)]); })).then(function (old) {
-          var writes = [], tx = [], fees = [], info = {};
-          ok.forEach(function (c, i) {
+        var tx = [], fees = [], info = {};
+        return walletUpdate(ok.map(function (c) { return c.id; }), false, function (old, meta, writes) {
+          ok.forEach(function (c) {
             var m = meta.chars[c.id] || (meta.chars[c.id] = { cover: [], fcover: [] });
             m.name = c.name;
             var mine = (w.tx || []).filter(function (x) { return x.char === c.id; }).map(txRow);
-            var t = mergeRows(old[i][0], mine), tn = t.rows.length;
+            var t = mergeRows(old['tx:' + c.id], mine);
             t.rows = cutRows(t.rows, w.at);
             m.cover = cutSpans(joinSpans((m.cover || []).concat([spanOf(w.at, mine, mine.length >= TX_PAGE)])), w.at);
             m.n = t.rows.length;
-            if (t.added || !old[i][0] || t.rows.length < tn) writes.push(store.put('tx:' + c.id, t.rows));
-            var f = { rows: old[i][1] || [] }, feeNew = false;
+            writes['tx:' + c.id] = t.rows;
+            var f = { rows: old['fee:' + c.id] || [] };
             if (w.feeOk && w.feeOk[c.id]) {
               var got = (w.fees || []).filter(function (x) { return x.char === c.id && goodFee(x); }).map(feeRow);
-              f = mergeRows(old[i][1], got);
-              feeNew = f.added || !old[i][1];
+              f = mergeRows(f.rows, got);
               m.fcover = joinSpans((m.fcover || []).concat([spanOf(w.at, got, false)]));
             }
-            var fn = f.rows.length;
             f.rows = cutRows(f.rows, w.at);
             m.fcover = cutSpans(m.fcover || [], w.at);
-            if (feeNew || f.rows.length < fn) writes.push(store.put('fee:' + c.id, f.rows));
+            writes['fee:' + c.id] = f.rows;
             t.rows.forEach(function (r) { var x = Object.assign({}, r); x.char = c.id; tx.push(x); });
             f.rows.forEach(function (r) { var x = Object.assign({}, r); x.char = c.id; fees.push(x); });
             info[c.id] = { first: m.cover.length ? m.cover[0][0] : w.at, cover: m.cover, fcover: m.fcover || [], gaps: holes(m.cover) };
           });
-          writes.push(store.put('meta', meta));
+        }).then(function () {
           tx.sort(function (a, b) { return b.at - a.at || b.id - a.id; });
-          return Promise.all(writes).catch(function () { /* kept for the session */ }).then(function () {
-            if (ok.length) protect();
-            return { tx: tx, fees: fees, chars: info, kept: store.kept };
-          });
+          if (ok.length) protect();
+          return { tx: tx, fees: fees, chars: info, kept: kept() };
         });
       });
     });
@@ -215,18 +268,27 @@
 
   // ---------- net worth days ----------
   function nw() { return nwMem; }   // null until ready()
+  // A live read edits the stored day in place. Lists supplied directly win for the characters they contain.
   function putNw(list) {
-    nwMem = cutNw(list, clock());
-    var v = nwMem;
-    return ready().then(function () { return serial(function () { return store.put('nw', v).catch(function () {}); }); });
+    function apply(old) { return cutNw(typeof list === 'function' ? list(old) : mergeNw(list, old), clock()); }
+    if (nwMem) nwMem = apply(nwMem);   // the page draws at once; the merged list takes its place when it is written
+    return ready().then(function () {
+      return serial(function () {
+        var days;
+        return update(['nw'], function (data) {
+          days = apply(data.nw || []);
+          return { nw: days };
+        }).catch(function () {
+          // The page also keeps the latest days in localStorage.
+          if (!days) days = apply(nwMem);
+        }).then(function () { nwMem = days; return days; });
+      });
+    });
   }
   // the days this device had before 4.5.0 (localStorage, 120 days) join the kept ones once
   function adoptNw(local) {
-    return ready().then(function () {
-      var m = cutNw(mergeNw(nwMem, local), clock());
-      if (m.length === nwMem.length) return nwMem;
-      return putNw(m).then(function () { return nwMem; });
-    });
+    if (!local || !local.length) return ready().then(nw);
+    return putNw(function (old) { return mergeNw(old, local); });
   }
 
   // ---------- what is kept, for the records panel ----------
@@ -238,7 +300,7 @@
         n += +m.n || 0;
         if (c.length && (!first || c[0][0] < first)) first = c[0][0];
       });
-      return { tx: n, first: first, days: (nwMem || []).length, chars: ids.length, kept: store.kept, keepDays: KEEP_DAYS, safe: safe };
+      return { tx: n, first: first, days: (nwMem || []).length, chars: ids.length, kept: kept(), keepDays: KEEP_DAYS, safe: safe };
     });
   }
 
@@ -246,7 +308,10 @@
   function backup(local, version) {
     return ready().then(function () {
       var ids = Object.keys(meta.chars);
-      return Promise.all(ids.map(function (id) { return Promise.all([store.get('tx:' + id), store.get('fee:' + id)]); })).then(function (rows) {
+      return Promise.all(ids.map(function (id) {
+        if (pending && pending.ids.indexOf(id) >= 0) return [pending.rows['tx:' + id], pending.rows['fee:' + id]];
+        return Promise.all([store.get('tx:' + id), store.get('fee:' + id)]);
+      })).then(function (rows) {
         var chars = {};
         ids.forEach(function (id, i) {
           var m = meta.chars[id];
@@ -276,23 +341,20 @@
     return ready().then(function () {
       return serial(function () {
         var ids = Object.keys(doc.ledger.chars), got = { tx: 0, fees: 0, days: 0, local: 0 };
-        return Promise.all(ids.map(function (id) { return Promise.all([store.get('tx:' + id), store.get('fee:' + id)]); })).then(function (old) {
-          var writes = [];
-          ids.forEach(function (id, i) {
+        return walletUpdate(ids, true, function (old, meta, writes) {
+          ids.forEach(function (id) {
             var c = doc.ledger.chars[id], m = meta.chars[id] || (meta.chars[id] = { cover: [], fcover: [] });
             if (!m.name && typeof c.name === 'string') m.name = c.name.slice(0, 64);
-            var now = clock(), t = mergeRows(old[i][0], cutRows(c.tx.filter(goodTx).map(txRow), now)), f = mergeRows(old[i][1], cutRows(c.fees.filter(goodFee).map(feeRow), now));
+            var now = clock(), t = mergeRows(old['tx:' + id], cutRows(c.tx.filter(goodTx).map(txRow), now)), f = mergeRows(old['fee:' + id], cutRows(c.fees.filter(goodFee).map(feeRow), now));
             t.rows = cutRows(t.rows, now); f.rows = cutRows(f.rows, now);
             got.tx += t.added; got.fees += f.added; m.n = t.rows.length;
             m.cover = cutSpans(joinSpans((m.cover || []).concat(c.cover || [])), now);
             m.fcover = cutSpans(joinSpans((m.fcover || []).concat(c.fcover || [])), now);
-            writes.push(store.put('tx:' + id, t.rows), store.put('fee:' + id, f.rows));
+            writes['tx:' + id] = t.rows; writes['fee:' + id] = f.rows;
           });
-          writes.push(store.put('meta', meta));
-          var before = (nwMem || []).length;
-          nwMem = cutNw(mergeNw(nwMem, doc.nw || []), clock());
-          got.days = nwMem.length - before;
-          writes.push(store.put('nw', nwMem));
+          writes.nw = cutNw(mergeNw(old.nw, doc.nw || []), clock());
+          got.days = writes.nw.length - (old.nw || []).length;
+        }).then(function () {
           var L = doc.local || {};
           LOCAL.lists.forEach(function (k) {
             if (!Array.isArray(L[k])) return;
@@ -309,7 +371,7 @@
             var marks = mergeMarks(local(LOCAL.marks), L[LOCAL.marks]);
             if (marks.add) { local(LOCAL.marks, marks.v); got.local += marks.add; }
           }
-          return Promise.all(writes).then(function () { protect(); return got; });
+          protect(); return got;
         });
       });
     });
@@ -330,7 +392,7 @@
     backup: backup, restore: restore, check: check, csv: csv, csvCell: csvCell,
     mergeRows: mergeRows, joinSpans: joinSpans, spanOf: spanOf, holes: holes, mergeNw: mergeNw, mergeMarks: mergeMarks, cutRows: cutRows, cutSpans: cutSpans, cutNw: cutNw, protect: protect,
     LOCAL: LOCAL, KIND: KIND, SPAN: SPAN, TX_PAGE: TX_PAGE, FILE_MAX: FILE_MAX, NW_KEEP: NW_KEEP, KEEP_DAYS: KEEP_DAYS,
-    kept: function () { return !!(store && store.kept); }
+    kept: kept
   };
   return api;
 });

@@ -745,6 +745,10 @@
   var asF = { char: 0, q: '', sys: 0, safe: false, tab: 'hold', by: 'cat', days: 30, pt: 0, val: 'avg' }, asOpen = {}, asIds = '', asSum = null, asWalErr = false, wlSum = null, wlF = { side: '', char: 0, days: 30, tab: 'item', day: 0, from: '', to: '', type: 0, limit: 300 }, xName = {}, AS_ROWS = 200, WL_ROWS = 300, AS_KEEP = 120, AS_SLICES = 8;
   function asOk() { return !!(window.WCAssets && api && api.sso && api.sso()); }
   function asChars() { var A = api.sso(); return A ? A.chars() : []; }
+  function asKey() {
+    return (window.WCAssets && window.WCAssets.key && window.WCAssets.key()) ||
+      asChars().map(function (c) { return c.id + (c.bad ? 'b' : ''); }).sort().join();
+  }
   function asTime(ms) { var d = new Date(ms); return d.toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' }); }
   // the time a list was read, with the date when that was another day (one kept from the last visit)
   function asWhen(ms) { return new Date(ms).toDateString() === new Date().toDateString() ? asTime(ms) : new Date(ms).toLocaleDateString(locale(), { month: 'short', day: 'numeric' }) + ' ' + asTime(ms); }
@@ -956,14 +960,22 @@
   function asRecord() {
     var sum = asSum, w = asWal();
     if (!sum || !sum.priced || sum.part) return;   // a list still being read is no day's total
-    var h = asHist(), d = asDay(sum.at), e = h.filter(function (x) { return x.d === d; })[0];
-    if (!e) { e = { d: d, c: {} }; h.push(e); h.sort(function (a, b) { return a.d - b.d; }); }
-    sum.chars.forEach(function (c) { if (c.state === 'ok') e.c[c.id] = [Math.round(c.value + (c.escrow || 0)), (e.c[c.id] || [])[1] || 0]; });
-    if (w) w.chars.forEach(function (c) { if (c.state === 'ok' && e.c[c.id]) e.c[c.id][1] = Math.round(+c.balance || 0); });
-    if (nwOk) Led.putNw(h);
-    api.save('asHist', h.slice(-AS_KEEP));
+    var d = asDay(sum.at);
+    // Apply just this read to the latest day, including balances another tab may have read.
+    function record(h) {
+      var e = h.filter(function (x) { return x.d === d; })[0] || { d: d, c: {} };
+      sum.chars.forEach(function (c) {
+        if (c.state === 'ok' && !c.missed) e.c[c.id] = [Math.round(c.value + (c.escrow || 0)), (e.c[c.id] || [])[1] || 0];
+      });
+      if (w) w.chars.forEach(function (c) { if (c.state === 'ok' && e.c[c.id]) e.c[c.id][1] = Math.round(+c.balance || 0); });
+      if (Object.keys(e.c).length && h.indexOf(e) < 0) { h.push(e); h.sort(function (a, b) { return a.d - b.d; }); }
+      return h;
+    }
+    function save(h) { api.save('asHist', h.slice(-AS_KEEP)); }
+    if (!nwOk) save(record(asHist()));
+    if (Led) Led.putNw(record).then(save);
     seenPut(function (cur) {
-      cur.v = {}; sum.chars.forEach(function (c) { if (c.state === 'ok') cur.v[c.id] = Math.round(c.value + (c.escrow || 0)); });
+      cur.v = {}; sum.chars.forEach(function (c) { if (c.state === 'ok' && !c.missed) cur.v[c.id] = Math.round(c.value + (c.escrow || 0)); });
       if (w) { cur.b = {}; w.chars.forEach(function (c) { if (c.state === 'ok') cur.b[c.id] = Math.round(+c.balance || 0); }); }
     });
   }
@@ -974,7 +986,7 @@
   // the kept ledger, contracts from their own read (only with that scope); kills and watched prices are read once a
   // visit, in the background, after the asset list.
   var SEEN_MAX = 8, SEEN_S = Date.now(), SEEN_KM = 20, KM_SCOPE = 'esi-killmails.read_killmails.v1', JITA = 60003760;
-  var seenX = { km: null, kmRun: false, w: null, wRun: false, ctRun: false };
+  var seenX = {};
   function seenList() { var l = api.load('seen', []); return Array.isArray(l) ? l.filter(function (x) { return x && x.s > 0 && x.at > 0; }) : []; }
   function seenBase() {
     var prev = seenList().filter(function (x) { return x.s < SEEN_S; }), old = prev.filter(function (x) { return x.at <= Date.now() - 3600e3; });
@@ -989,13 +1001,14 @@
   }
   // the background reads, once a visit each; every one paints the page again when it is in
   function seenLoad() {
-    var A = api.sso && api.sso(), again = function () { if (shown && st.page && st.page.board === 'assets' && asSum) paintAssets(); };
+    var visit = seenX, A = api.sso && api.sso(), again = function () { if (shown && st.page && st.page.board === 'assets' && asSum) paintAssets(); };
     if (!A || !asSum) return;
     var ok = asSum.chars.filter(function (c) { return c.state === 'ok'; });
     var ids = watch().slice(0, 200);
     if (!seenX.wRun && ids.length) {
       seenX.wRun = true;
       Mkt.stationPrices(JITA, ids, { background: true }).then(function (p) {
+        if (visit !== seenX) return;
         var w = {};
         ids.forEach(function (id) { var x = p[id]; if (x && x.sell != null) w[id] = x.sell; });
         seenX.w = w; seenPut(function (c) { c.w = w; }); again();
@@ -1003,7 +1016,7 @@
     }
     if (!seenX.ctRun && !ctSum && A.has && ok.some(function (c) { return A.has(window.WCAssets.CON_SCOPE, c.id); })) {
       seenX.ctRun = true;
-      window.WCAssets.contracts().then(function (c) { if (!ctSum) ctSum = c; again(); }, function () { /* no contracts line */ });
+      window.WCAssets.contracts().then(function (c) { if (visit !== seenX) return; if (!ctSum) ctSum = c; again(); }, function () { /* no contracts line */ });
     }
     var kc = ok.filter(function (c) { return A.has && A.has(KM_SCOPE, c.id); });
     if (!seenX.kmRun && kc.length && A.esi) {
@@ -1016,6 +1029,7 @@
           if (known && known[c.id]) list.forEach(function (x) { if (known[c.id].indexOf(+x.killmail_id) < 0) fresh.push({ id: +x.killmail_id, h: x.killmail_hash, c: c.id }); });
         }, function () { /* that character's line is left out */ });
       })).then(function () {
+        if (visit !== seenX) return;
         seenPut(function (c) { c.k = got; });
         // only the new ones are read, at most SEEN_KM: when and whose loss
         return Promise.all(fresh.slice(0, SEEN_KM).map(function (x) {
@@ -1024,6 +1038,7 @@
           }, function () { return null; });
         }));
       }).then(function (list) {
+        if (visit !== seenX) return;
         seenX.km = { all: !!known, list: (list || []).filter(Boolean), more: Math.max(0, fresh.length - SEEN_KM) }; again();
       }, function () { /* no kills line */ });
     }
@@ -1062,7 +1077,10 @@
     } else if (seenX.ctRun) busy = true;
     if (seenX.km && seenX.km.all) {
       var kk = 0, kl = 0;
-      seenX.km.list.forEach(function (x) { if (x.at > base.at && (!char || x.c === char)) { if (x.loss) kl++; else kk++; } });
+      seenX.km.list.forEach(function (x) {
+        if (x.at <= base.at || (char && x.c !== char) || !ok.some(function (c) { return c.id === x.c; })) return;
+        if (x.loss) kl++; else kk++;
+      });
       if (kk || kl) rows.push('<li><span>' + esc(t('km.kill') + ' · ' + t('km.loss')) + '</span><b>' + esc(t('as.sinceKm', nf(kk, 0), nf(kl, 0)) + (seenX.km.more ? ' +' : '')) + '</b></li>');
     } else if (seenX.kmRun) busy = true;
     if (char) { /* no prices */ } else if (seenX.w && base.w) {
@@ -1546,10 +1564,13 @@
   // character, the spans read whole and the gaps between them). The same read is merged once.
   var Led = window.WCLedger || null, nwOk = false, ledFor = null, ledGot = null, recStat = null, recAsk = null, recMsg = '';
   function wlLoad(force) {
+    var visit = seenX;
     return window.WCAssets.wallet(force).then(function (w) {
+      if (visit !== seenX) return null;
       if (!w || !Led) return w;
-      if (ledFor === w && ledGot) return ledGot;
+      if (ledFor === w && ledGot && ledGot.led.kept) return ledGot;
       return Led.mergeWallet(w).then(function (led) {
+        if (visit !== seenX) return null;
         ledFor = w; recStat = null;
         return (ledGot = Object.assign({}, w, { tx: led.tx, fees: led.fees, led: led }));
       }, function () { return w; });
@@ -1583,7 +1604,7 @@
     }, function () { recAsk = null; });
     var line = !s ? t('mkt.loading') : t('rec.line', nf(s.tx, 0), s.first ? recDay(s.first) : '–', nf(s.days, 0));
     return '<details class="rec" id="recBox" data-keep="rec"' + (csv ? ' data-csv="1"' : '') + (keepOpen.rec ? ' open' : '') + '><summary><b>' + esc(t('rec.title')) + '</b> <span>' + esc(line) + '</span></summary>' +
-      (s && !s.kept ? '<p class="mnote mfail">' + esc(t('rec.noKeep')) + '</p>' : '') +
+      (s && !s.kept && !csv ? '<p class="mnote mfail">' + esc(t('rec.noKeep')) + '</p>' : '') +
       (s && s.kept ? '<p class="mnote' + (s.safe === false ? ' mfail' : '') + '">' + esc(t(s.safe === false ? 'rec.unsafe' : s.safe ? 'rec.safe' : 'rec.keep')) + '</p>' : '') +
       '<p class="note">' + esc(t('rec.note')) + '</p>' +
       '<div class="rec-acts"><button type="button" class="mbtn" data-act="recSave">' + esc(t('rec.save')) + '</button>' +
@@ -1889,7 +1910,7 @@
         '<div class="mtabs" role="tablist">' + [['item', t('wl.tabItem')], ['trade', t('wl.tabTrade')], ['month', t('wl.tabMonth')]].map(function (o) {
           return '<button type="button" role="tab" data-act="wlTab" data-v="' + o[0] + '" aria-selected="' + (tab === o[0]) + '">' + esc(o[1]) + '</button>';
         }).join('') + '</div>' : '') +
-      body + recHtml(true) + qTip(t('wl.note'));
+      (Led && !Led.kept() ? '<p class="mnote mfail">' + esc(t('rec.noKeep')) + '</p>' : '') + body + recHtml(true) + qTip(t('wl.note'));
     recBind();
     wlView = { list: trades, who: who, months: months };
     function dates(e) {
@@ -1952,9 +1973,9 @@
     var got = ctItems[c.id];
     if (got === undefined) {
       ctItems[c.id] = null;
-      var tok = st.token;
-      window.WCAssets.contractItems(c.mine[0], c.id).then(function (list) { ctItems[c.id] = list; if (tok === st.token) paintContracts(); },
-        function (e) { ctItems[c.id] = { err: e && e.status ? 'ESI ' + e.status : String(e && e.message || e) }; if (tok === st.token) paintContracts(); });
+      var tok = st.token, items = ctItems;
+      window.WCAssets.contractItems(c.mine[0], c.id).then(function (list) { items[c.id] = list; if (tok === st.token) paintContracts(); },
+        function (e) { items[c.id] = { err: e && e.status ? 'ESI ' + e.status : String(e && e.message || e) }; if (tok === st.token) paintContracts(); });
     }
     if (!got) return '<tr class="as-it"><td colspan="7" class="note">' + esc(t('mkt.loading')) + '</td></tr>';
     if (got.err) return '<tr class="as-it"><td colspan="7" class="note">' + esc(t('as.fail', got.err)) + '</td></tr>';
@@ -3175,14 +3196,20 @@
     }, function () { /* the 120 days of wcmap:asHist stay in use */ });
     setTimeout(mineTick, 5000);
     setInterval(mineTick, MINE_MS);
+    if (api.sso) asIds = asKey();
     if (api.sso && window.WCSSO) window.WCSSO.on(function () {
       mineFailed = false; mineGame = null; bookMineAsk = false; mineTick(); feeSkills(); renderFeeSk();
       if (shown && st.page && st.page.board === 'mine') renderMine();
       // characters and the scopes they granted: logging in again with the asset scopes counts as a change
-      var ids = window.WCAssets && window.WCAssets.key ? window.WCAssets.key() : asChars().map(function (c) { return c.id + (c.bad ? 'b' : ''); }).sort().join();
+      var ids = asKey();
       if (ids === asIds) return;   // a token refresh in another tab
-      asIds = ids; asSum = wlSum = ctSum = null; wlF.type = wlF.day = 0;
-      if (shown && st.page && (st.page.board === 'assets' || st.page.board === 'wallet' || st.page.board === 'contracts')) { if (asOk()) renderPage(); else openBoard('heat'); }
+      asIds = ids; asSum = wlSum = wlView = ctSum = ledFor = ledGot = null;
+      asJita = asJitaRun = asViewGot = asFarGot = null;
+      seenX = {}; ctItems = {}; ctOpen = {}; wlF.type = wlF.day = 0;
+      if (st.page && (st.page.board === 'assets' || st.page.board === 'wallet' || st.page.board === 'contracts')) {
+        if (!shown) { st.token++; if ($('mmain')) $('mmain').innerHTML = ''; }
+        else if (asOk()) renderPage(); else openBoard('heat');
+      }
       if (shown) renderNav();
     });
     setTimeout(feeSkills, 5000);
