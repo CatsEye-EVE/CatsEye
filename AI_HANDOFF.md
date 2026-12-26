@@ -2246,3 +2246,5 @@ Owner, 16:18 Korean time, with a picture of the owner window: "이거 왜 마지
   - es: Con algunos bloqueadores de anuncios la página entera podía quedarse en blanco. Corregido.
   - fr: Avec certains bloqueurs de publicité, la page entière pouvait rester vide. C’est corrigé.
 - Release: asked whether to put it out at once, the owner answered "5.19.1 배포해". 5.19.1, this fix alone.
+- **5.19.1 is out** (2026-12-26, Release v5.19.1 at 12:14 UTC, 14 files; `0f377d2`). Web, tests, desktop builds, patch notice and Discord message succeeded; the five installers match their checksums. On the live site with `.ad-on` and the general rules of EasyList and AdGuard hidden: page and banner there at 1200 and 390 px, 28 fresh phone visits in a row without an error.
+- One phone visit gave a page error and had not finished starting after 4 s; its text was not kept. It was made about when the second Pages deployment of the release went live (12:19 UTC) and did not come back. If somebody reports a half-started page right after a release, look there: GitHub's file cache does not tell `?v=` tags apart, so a page can get files of the other build for a moment.
