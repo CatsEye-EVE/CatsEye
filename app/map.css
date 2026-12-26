@@ -292,9 +292,11 @@ html[data-theme="light"] .brand-mark { background: #0e141b; border-radius: 5px; 
 .help-box { position: relative; flex: none; }
 .help-box .dl-menu { width: 260px; }
 .dl-menu button { display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; border: 0; border-top: 1px solid var(--line); background: transparent; color: var(--text); text-align: start; }
+.dl-menu button[hidden] { display: none; }
 .dl-menu button:hover, .dl-menu button:focus-visible { background: var(--accent-dim); outline: none; }
 .dl-menu button b { font-weight: 600; }
 .dl-menu button span { color: var(--muted); font-size: calc(12px * var(--fz)); line-height: 1.45; }
+.dl-menu button.how span { color: var(--text); }
 .help-btn:hover, .help-btn:focus-visible { border-color: var(--accent); color: var(--ink); }
 
 /* map */
@@ -1517,7 +1519,7 @@ button.btn-do:hover:not(:disabled), #opiGo:hover:not(:disabled) { border-color: 
   background: var(--win); border: 1px solid var(--line2); border-radius: var(--radius); box-shadow: 0 14px 34px rgba(0, 0, 0, calc(0.65 * var(--sh))); }
 .dl-menu[hidden] { display: none; }
 .dl-menu a { display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; color: var(--text); text-decoration: none; border-top: 1px solid var(--line); }
-.dl-menu a:first-child { border-top: 0; }
+.dl-menu > :first-child { border-top: 0; }
 .dl-menu a:hover, .dl-menu a:focus-visible { background: var(--accent-dim); outline: none; }
 .dl-menu a b { font-weight: 600; }
 .dl-menu a.mine b::after { content: ' ●'; color: var(--accent); font-size: 0.8em; }

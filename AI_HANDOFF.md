@@ -2179,3 +2179,18 @@ Owner, 16:18 Korean time, with a picture of the owner window: "이거 왜 마지
   - es: El análisis de corporaciones y alianzas muestra quién lucha siempre a su lado. / La guía se abre por temas, tiene buscador y cubre más. / Se leen con más precisión los papeles de las naves logísticas y de guerra electrónica T1 y de la Zarmazd, la guerra de facciones del lado pirata y los gankeos en highsec.
   - fr: L’analyse des corporations et alliances montre qui combat toujours à leurs côtés. / Le guide s’ouvre sujet par sujet, avec une recherche et davantage de contenu. / Les rôles des vaisseaux logistiques et de guerre électronique T1 et du Zarmazd, la guerre de factions côté pirate et les ganks en highsec sont lus plus précisément.
 - Release: asked whether to put all of this out as 5.18.0 and to merge the sitemap of `/d/` with it, the owner answered "5.18.0 배포". One version and one patch entry for this and the entry above.
+
+### 2026-12-26 — Claude — The website as an app: an install entry in the app menu (branch claude/nifty-cerf-r4k8m3, not released)
+- A player asked whether Cat's Eye can be installed "as a Windows app" and showed the Start menu, "Recently added". That is a website installed by the browser (PWA), not a setup file. The site could be installed that way already; nothing on it said so. Owner: "버튼 추가해".
+- `map.html`, `app/map.js` (`pwaAsk`, `pwaCan`, `initInstall`), `app/map.css`, three texts in `app/i18n.js` (`dl.pwa`, `dl.pwaP`, `dl.pwaHow`): "Install as an app" stands second in the menu behind "Desktop app", first on Android. It opens the browser's own dialog. Chrome hands that dialog over only after a click and about half a minute on the site, and not once the app is installed; until then the entry says where the browser keeps its own button.
+- Shown in Chrome, Edge and other Chromium browsers. Not in Firefox and Safari, which have no such dialog, not in pages inside another app, not in the installed app, not in the desktop app.
+- No setup file (NSIS) was built. The exe stays portable.
+- Tests: `tests/install-app.test.js` new; the whole suite passed. In a windowed Chrome 159 on Linux, on the live page with this script, the real event came and the dialog "Install app, Cat's Eye" opened. Menu looked at in Korean at 1440 px and as Android at 390 px, in German at 390 px. Not tried: Windows and its Start menu, Edge, a real phone, finishing the installation.
+- Prepared for the patch notes:
+  - ko: 웹 지도의 "앱 받기"에 "앱으로 설치"가 생겼습니다. 크롬이나 엣지에서 누르면 파일을 받지 않고 시작 메뉴나 홈 화면에 넣을 수 있습니다.
+  - en: The "Desktop app" menu on the website has "Install as an app". In Chrome or Edge it puts the map in your Start menu, Dock or home screen, with no file to download.
+  - ru: В меню «Приложение» на сайте появился пункт «Установить как приложение». В Chrome и Edge он добавляет карту в меню «Пуск», Dock или на главный экран без скачивания файла.
+  - ja: Web版の「アプリ」メニューに「アプリとしてインストール」を追加しました。ChromeやEdgeなら、ファイルをダウンロードせずにスタートメニューやホーム画面に追加できます。
+  - de: Im Menü „Desktop-App“ der Website gibt es „Als App installieren“. In Chrome und Edge legt es die Karte ohne Download im Startmenü, im Dock oder auf dem Startbildschirm ab.
+  - es: El menú «App de escritorio» de la web tiene «Instalar como aplicación». En Chrome o Edge añade el mapa al menú Inicio, al Dock o a la pantalla de inicio sin descargar ningún archivo.
+  - fr: Le menu « App de bureau » du site propose « Installer comme application ». Dans Chrome ou Edge, la carte s’ajoute au menu Démarrer, au Dock ou à l’écran d’accueil, sans fichier à télécharger.
