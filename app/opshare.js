@@ -15,7 +15,7 @@
 (function (root) {
   'use strict';
   var VERSION = 1, KIND = ['character', 'corporation', 'alliance'], TIER = ['Silver', 'Ruby', 'Obsidian', 'VIP'], LEVEL = ['maybe', 'likely', 'high'];
-  var MARK = ['main', 'fc', 'media', 'tube', 'capital', 'titan', 'fax', 'hauler', 'cyno', 'tackle', 'logi', 'command', 'ewar', 'bomber', 'covert', 'dps', 'rat', 'mine', 'super', 'lancer', 'dic', 'blops', 'jf', 'gank', 'smart', 'solo', 'skirm', 'fleet', 'camp', 'at'];
+  var MARK = ['main', 'fc', 'media', 'tube', 'capital', 'titan', 'fax', 'hauler', 'cyno', 'tackle', 'logi', 'command', 'ewar', 'bomber', 'covert', 'dps', 'rat', 'mine', 'super', 'lancer', 'dic', 'blops', 'jf', 'gank', 'smart', 'solo', 'skirm', 'fleet', 'camp', 'at', 'ded', 'mis'];
   var ROLE = ['dps', 'tackle', 'logi', 'command', 'ewar', 'bomber', 'capital', 'titan', 'fax', 'hauler', 'covert', 'cyno'];
   var CAP = ['titan', 'super', 'carrier', 'dread', 'fax', 'lancer', 'blops'];
   var TRAIT = ['win', 'solo', 'gang', 'blob', 'grow', 'final', 'dmg', 'dic', 'inty', 'ewar', 'logi', 'boost', 'bomber', 'blops', 't3c', 'cap', 'frig', 'up', 'ind', 'pcap', 'struct', 'pod', 'capup', 'blopsup', 'busy', 'home', 'hulls', 'clock'];

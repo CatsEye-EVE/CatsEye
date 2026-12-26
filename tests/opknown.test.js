@@ -26,9 +26,10 @@ test('without the list nothing changes, and it is asked for once', async () => {
 test('the card: channels with their page, the tournament of the alliance, no address from elsewhere', () => {
   const ctx = load(['app/i18n.js', 'app/opknown.js', 'app/oprisk.js', 'app/opintel.js'], K), TX = ctx.WCText, L = ['ko', 'en', 'ru', 'ja', 'de', 'es', 'fr'];
   const W = ctx.WCKnown;
-  assert.deepStrictEqual(j(W.about('character', 13, 79)), { list: [{ tag: 'youtuber', src: POST, post: true }], fc: false, flew: [], src: 'https://zkillboard.com/character/13/region/10000004/', to: '2026-12-23', at: { best: 8, name: 'XXII', n: 2, of: 5, own: false } });
+  assert.deepStrictEqual(j(W.about('character', 13, 79)), { list: [{ tag: 'youtuber', src: POST, post: true }], fc: false, flew: [], src: 'https://zkillboard.com/character/13/region/10000004/', to: '2026-12-23', at: null }, 'a member of a tournament alliance who never flew there');
+  assert.deepStrictEqual(j(W.about('character', 16, 79).at), { best: 8, name: 'XXII', n: 2, of: 5, own: false }, 'who flew there sees how the alliance did as well');
   assert.strictEqual(W.about('character', 14).list[0].src, ''); assert.strictEqual(W.about('alliance', 77).at.own, true);
-  assert.deepStrictEqual(j(W.about('corporation', 11, 78)), { list: [], fc: false, flew: [], src: 'https://zkillboard.com/character/11/region/10000004/', to: '2026-12-23', at: { best: 0, name: 'XX', n: 1, of: 5, own: false } }, 'a corporation with the number of a pilot is no pilot');
+  assert.deepStrictEqual(j(W.about('corporation', 11, 78)), { list: [], fc: false, flew: [], src: 'https://zkillboard.com/character/11/region/10000004/', to: '2026-12-23', at: null }, 'a corporation with the number of a pilot is no pilot');
   const src = read('app/i18n.js'); ['opi.nb.tube', 'opi.k.chan', 'opi.k.post', 'opi.k.src', 'opi.at.1', 'opi.at.2', 'opi.at.3', 'opi.at.top', 'opi.at.out', 'opi.at.ally', 'opi.at.n', 'opi.at.q', 'opi.at.km', 'opi.at.flewQ', 'opi.nb.at', 'opi.mk.at'].forEach((k) => {
     const m = src.split(`    '${k}': [`); assert.strictEqual(m.length, 2, k);
     const row = vm.runInNewContext('[' + m[1].slice(0, m[1].indexOf('],\n')) + ']'); assert.strictEqual(row.length, L.length, k); assert.ok(row.every(Boolean), k);

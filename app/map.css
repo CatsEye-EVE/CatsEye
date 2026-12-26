@@ -2946,14 +2946,16 @@ button.fit-aim:focus-visible { outline: 1px solid var(--accent); outline-offset:
 .opi-n-solo { --n: #a9c3de; --i: polygon(35% 0,65% 0,65% 100%,35% 100%); }
 .opi-n-skirm { --n: #a9c3de; --i: polygon(0 40%,22% 40%,22% 90%,39% 90%,39% 0,61% 0,61% 90%,78% 90%,78% 40%,100% 40%,100% 100%,0 100%); }
 .opi-n-fleet { --n: #a9c3de; --i: polygon(0 55%,14% 55%,14% 88%,22% 88%,22% 25%,36% 25%,36% 88%,43% 88%,43% 0,57% 0,57% 88%,64% 88%,64% 25%,78% 25%,78% 88%,86% 88%,86% 55%,100% 55%,100% 100%,0 100%); }
+.opi-n-ded { --n: #d9a8ff; --i: polygon(0 0,34% 0,100% 50%,34% 100%,0 100%,52% 50%); }
+.opi-n-mis { --n: #b9d987; --i: polygon(14% 0,95% 0,74% 31%,95% 62%,34% 62%,34% 100%,14% 100%); }
 .opi-n-rat { --n: #ffb59e; --i: polygon(50% 5%,100% 95%,0 95%); }
 .opi-n-mine { --n: #9fd0ff; --i: polygon(0 45%,50% 8%,100% 45%,85% 58%,60% 38%,60% 100%,40% 100%,40% 38%,15% 58%); }
-.opi-n-main, .opi-n-tackle, .opi-n-logi, .opi-n-command, .opi-n-ewar, .opi-n-covert, .opi-n-dps, .opi-n-camp, .opi-n-rat { border-style: dashed; box-shadow: none; text-shadow: none; }
+.opi-n-main, .opi-n-tackle, .opi-n-logi, .opi-n-command, .opi-n-ewar, .opi-n-covert, .opi-n-dps, .opi-n-camp, .opi-n-rat, .opi-n-ded, .opi-n-mis { border-style: dashed; box-shadow: none; text-shadow: none; }
 .opi-mks { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
 .opi-mks li { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 8px; min-width: 0; }
 .opi-mks .opi-neons { margin: 0; } .opi-mks .note { overflow-wrap: anywhere; }
 html[data-theme="light"] .opi-neon { color: color-mix(in srgb, var(--n) 30%, #10151b); border-color: color-mix(in srgb, var(--n) 70%, #10151b); background: color-mix(in srgb, var(--n) 26%, transparent); text-shadow: none; box-shadow: 0 0 7px color-mix(in srgb, var(--n) 60%, transparent); }
-html[data-theme="light"] .opi-n-main, html[data-theme="light"] .opi-n-tackle, html[data-theme="light"] .opi-n-logi, html[data-theme="light"] .opi-n-command, html[data-theme="light"] .opi-n-ewar, html[data-theme="light"] .opi-n-covert, html[data-theme="light"] .opi-n-dps, html[data-theme="light"] .opi-n-camp, html[data-theme="light"] .opi-n-rat { box-shadow: none; }
+html[data-theme="light"] .opi-n-main, html[data-theme="light"] .opi-n-tackle, html[data-theme="light"] .opi-n-logi, html[data-theme="light"] .opi-n-command, html[data-theme="light"] .opi-n-ewar, html[data-theme="light"] .opi-n-covert, html[data-theme="light"] .opi-n-dps, html[data-theme="light"] .opi-n-camp, html[data-theme="light"] .opi-n-rat, html[data-theme="light"] .opi-n-ded, html[data-theme="light"] .opi-n-mis { box-shadow: none; }
 /* the place of the fight */
 .opi-place { display: flex; flex-wrap: wrap; gap: 6px 12px; margin: 0 0 10px; }
 .opi-place label { display: grid; gap: 2px; min-width: 0; font-size: calc(11.5px * var(--fz)); color: var(--muted); }

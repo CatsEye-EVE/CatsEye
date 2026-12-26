@@ -1110,7 +1110,8 @@
      carriers), fax: used lately, each on its own (capitalProfile). cyno: fitted on 2+ losses and 30% of them, or on one when a third of the sorties look like it. dic, blops,
      jf, gank, smart: by the hull, the weapon or CONCORD on the killmails (KEEP). Then one role by lost fits and hulls when it is a
      third of the sorties, one word on the size of the fights (solo, skirm, fleet), camp when half of the kills outside wormholes are
-     at stargates, and rat, mine: 3+ ships lost while ratting or mining in the last 120 days (pve in app/opcombat.js).
+     at stargates, ded, mis: 2+ ships lost in the last 120 days that show a deadspace complex or a mission, and rat, mine: 3+ lost
+     while ratting or mining (pve in app/opcombat.js).
      The shares were set on 75 days of public killmails (2026-10-09 to 12-22, 1,999 random pilots with 10+ sorties) and tried on
      1,349 of them, the first 42 days against the rest: marked solo, 48% of the later kills were alone (others 8%); skirm, 73%
      with 2 to 9 pilots (34%); fleet, 53% with 30+ (14%); dic, 41% of the later sorties (3%); blops, 27% (1%); smart, 16% of the
@@ -1118,7 +1119,7 @@
   var KEEP = { dic: [3, 0.2], blops: [3, 0.1], smart: [2, 0.2], gank: 3, solo: [5, 1 / 3], skirm: [10, 0.75], fleet: [10, 0.5], camp: [10, 0.5] };
   // what stands on the killmails or in the pilot's own words; the other marks are estimates and drawn with a broken line
   var FIRM = { fc: 1, media: 1, tube: 1, at: 1, capital: 1, titan: 1, 'super': 1, lancer: 1, fax: 1, cyno: 1, dic: 1, blops: 1, bomber: 1, jf: 1, hauler: 1, gank: 1, smart: 1, solo: 1, skirm: 1, fleet: 1, mine: 1 };
-  var MONITOR = 45534, FLAG = 1972;
+  var MONITOR = 45534, FLAG = 1972, PVE_KINDS = ['ded', 'mis', 'rat', 'mine'];
   // Every killmail of the pilot in or with a Monitor (owner, 2026-12-23: "모니터 타고 몇번 출격했었다 이런게 있어야하지않나"): one
   // request of a few rows. The pages read otherwise reach back some hundred killmails, the all-time totals name ten hulls.
   function monitorLog(c, r) {
@@ -1180,7 +1181,7 @@
     if (main) { out.push(main); W[main] = ['role', Math.round(sh[main] * 100)]; }
     if (!add('solo', N.solo, N.n, 'solo') && !add('skirm', N.small, N.n, 'small')) add('fleet', N.big, N.n, 'big');
     add('camp', N.gate, N.ks, 'gate');
-    return out.concat(['rat', 'mine'].filter(function (k) { if (!(pv && pv[k] && pv[k].n >= CB.PVE.mark)) return false; W[k] = [k, pv[k].n, CB.PVE.days]; return true; }));
+    return out.concat(PVE_KINDS.filter(function (k) { if (!(pv && pv[k] && pv[k].n >= (CB.PVE[k].p ? CB.PVE.mark : CB.PVE.site))) return false; W[k] = [k, pv[k].n, CB.PVE.days]; return true; }));
   }
   // the groups the wormhole card names, those who live there first
   function holeGroups(d) {
@@ -1237,7 +1238,7 @@
           d.space = Object.keys(sp).sort(function (a, b) { return sp[b] - sp[a]; })[0] || '';
         }
       }
-      var ids = ((d.cap && d.cap.holes) || []).map(function (x) { return x[0]; }).concat(['rat', 'mine'].map(function (k) { return d.pve && d.pve[k] && d.pve[k].sys; }).filter(Boolean)).filter(function (id) { return !(c.sysLink && c.sysLink(id)); });
+      var ids = ((d.cap && d.cap.holes) || []).map(function (x) { return x[0]; }).concat(PVE_KINDS.map(function (k) { return d.pve && d.pve[k] && d.pve[k].sys; }).filter(Boolean)).filter(function (id) { return !(c.sysLink && c.sysLink(id)); });
       if (P && d.g) {
         var drop = (P.drops || []).filter(function (x) { return x.g === d.g; })[0];
         // top: [system, share] when most of the uses were in one system (then a base says nothing); else the estimated
@@ -1491,6 +1492,7 @@
   function T(k) { return S.c.t.apply(null, arguments); }
   function fmtN(n) { return S.c.num ? S.c.num(n) : String(n); }
   function isk(v) { return S.c.isk ? S.c.isk(v) : String(Math.round(v)); }
+  function pct1(x) { return (x * 100).toFixed(1) + '%'; }
   function pct(x) { return x >= 0.995 ? '100%' : x < 0.005 ? '<1%' : Math.round(x * 100) + '%'; }
   // hours and dates the way each language writes them; the hours are EVE time in every language and
   // say so, so that everybody who reads a result or its picture means the same hour
@@ -1570,7 +1572,7 @@
   // every mark of the pilot with what it stands on, and whether that is a record or an estimate
   function markRows(r) {
     var W = r.why || {}, AT = root.WCKnown ? root.WCKnown.flew(r.id) : [], SAY = { fc: ['fc'], media: ['bio'], tube: ['bio'], at: ['at', AT.length, AT[AT.length - 1]] };
-    return ownMarks(r).filter(function (k) { return k !== 'rat' && k !== 'mine'; }).map(function (k) {   // those two have their own lines below
+    return ownMarks(r).filter(function (k) { return PVE_KINDS.indexOf(k) < 0; }).map(function (k) {   // those have their own lines below
       var w = W[k] || SAY[k], n = w && w.slice(1).map(function (x) { return typeof x === 'number' ? fmtN(x) : x; });
       if (!w || (w[0] === 'cyno' && !w[1])) return '';
       if (w[0] === 'cap') n = [dayS(w[1])];
@@ -1699,13 +1701,15 @@
     var mk = r.kind === 'character' ? markRows(r) : '';
     if (mk) { h += '<div class="fac-sub">' + esc(T('opi.mk.t')) + '</div><ul class="opi-mks">' + mk + '</ul>'; help.push(T('opi.mk.note')); }
     var pv = r.duet && r.duet.pve, PV = root.WCCombat && root.WCCombat.PVE;
-    if (pv && PV && (pv.rat || pv.mine)) {
-      ['rat', 'mine'].forEach(function (k) {
+    if (pv && PV && PVE_KINDS.some(function (k) { return pv[k]; })) {
+      ['rat', 'ded', 'mis', 'mine'].forEach(function (k) {
         var y = pv[k]; if (!y) return;
-        h += '<div class="fac-sub">' + esc(T('opi.pv.' + k + 'L', fmtN(y.n), PV.days)) + (k === 'rat' ? ' <span class="opi-tag opi-guess">' + esc(T('opi.est')) + '</span>' : '') + '</div><div class="opi-tags">' +
-          y.hulls.slice(0, 5).map(function (x) { return '<span class="opi-tag">' + esc(shipName(ships, x[0])) + ' <b>' + fmtN(x[1]) + '</b></span>'; }).join('') + '</div><p class="note">' + esc(T('opi.pv.last', dayS(new Date(y.last * 1000).toISOString()))) + ' · ' + sysHtml(y.sys) + '</p>';
+        h += '<div class="fac-sub">' + esc(T('opi.pv.' + k + 'L', fmtN(y.n), PV.days)) + (k !== 'mine' ? ' <span class="opi-tag opi-guess">' + esc(T('opi.est')) + '</span>' : '') + '</div><div class="opi-tags">' +
+          y.hulls.slice(0, 5).map(function (x) { return '<span class="opi-tag">' + esc(shipName(ships, x[0])) + ' <b>' + fmtN(x[1]) + '</b></span>'; }).join('') + '</div><p class="note">' + (y.by || []).map(function (n, i) { return n ? esc(T('opi.pv.by.' + k + i, fmtN(n))) + ' · ' : ''; }).join('') +
+          esc(T('opi.pv.last', dayS(new Date(y.last * 1000).toISOString()))) + ' · ' + sysHtml(y.sys) + '</p>';
       });
-      help.push(T('opi.pv.note', PV.days, PV.mark, fmtN(PV.tested), PV.ahead, pct(PV.rat.marked), pct(PV.rat.base), pct(PV.mine.marked), pct(PV.mine.base)));
+      if (pv.ded || pv.mis) help.push(T('opi.pv.site', PV.days, PV.site, fmtN(PV.siteTested), PV.ahead, pct1(PV.ded.marked), pct1(PV.ded.base), pct1(PV.mis.marked), pct1(PV.mis.base)));
+      if (pv.rat || pv.mine) help.push(T('opi.pv.note', PV.days, PV.mark, fmtN(PV.tested), PV.ahead, pct(PV.rat.marked), pct(PV.rat.base), pct(PV.mine.marked), pct(PV.mine.base)));
     }
     if (r.fc) h += '<p class="opi-hint">' + esc(T('opi.fc')) + '</p>';
     return sec('style', h || none(), !h, help);
@@ -2328,7 +2332,8 @@
       log += '<p><span class="opi-tag opi-star">' + esc(T('opi.k.' + x.tag)) + '</span>' + (x.src ? ' <a class="zk" href="' + esc(x.src) + '" target="_blank" rel="noopener">' + esc(T(x.post ? 'opi.k.post' : 'opi.k.chan')) + ' ↗</a>' : '') + '</p>';
     });
     if (F.length) log += '<p><span class="opi-tag opi-star">' + esc(T('opi.nb.at')) + '</span> <b>' + esc(T('opi.mk.at', fmtN(F.length), F[F.length - 1])) + '</b></p><p class="note">' + (F.length > 1 ? esc('AT ' + F.join(', ')) + ' · ' : '') + '<a class="zk" href="' + esc(K.src) + '" target="_blank" rel="noopener">' + esc(T('opi.at.km')) + ' ↗</a></p>';
-    if (A) log += '<p><span class="opi-tag opi-star">AT</span> <b>' + esc(A.best ? (A.best < 4 ? T('opi.at.' + A.best) : T('opi.at.top', A.best)) + ' (AT ' + A.name + ')' : T('opi.at.out')) + '</b></p><p class="note">' + esc((A.own ? '' : T('opi.at.ally') + ' · ') + T('opi.at.n', A.of, A.n)) + '</p>';
+    // the alliance's own result: in its report, and for its pilots only beside a tournament they flew in themselves (WCKnown.about)
+    if (A) log += '<p><span class="opi-tag opi-star">AT</span> <b>' + esc((A.own ? '' : T('opi.at.ally') + ' · ') + (A.best ? (A.best < 4 ? T('opi.at.' + A.best) : T('opi.at.top', A.best)) + ' (AT ' + A.name + ')' : T('opi.at.out'))) + '</b></p><p class="note">' + esc(T('opi.at.n', A.of, A.n)) + '</p>';
     if (tags.length) help.push(T('opi.k.src', K.to));
     if (F.length) help.push(T('opi.at.flewQ', K.to));
     if (A && !A.own) help.push(T('opi.at.q'));

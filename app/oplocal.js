@@ -348,7 +348,7 @@
       return R.n.ask ? '' : t('opl.leadCalm');
     }
     function gangHtml(g, i, R) {
-      var logo = g.groups[0], real = people(g), sub = [], m = Object.keys(g.marks).filter(function (k) { return ['rat', 'mine', 'media', 'tube', 'solo', 'skirm', 'fleet', 'camp'].indexOf(k) < 0; });   // the size of their fights stands above
+      var logo = g.groups[0], real = people(g), sub = [], m = Object.keys(g.marks).filter(function (k) { return ['rat', 'mine', 'ded', 'mis', 'media', 'tube', 'solo', 'skirm', 'fleet', 'camp'].indexOf(k) < 0; });   // the size of their fights stands above
       if (real < g.n) sub.push(t('opl.people', c.num(real)));
       if (g.size) sub.push(t('opl.size', c.num(g.size)));
       sub.push(g.last ? t('opl.last', ago(g.last)) : t('opl.notSeen'));

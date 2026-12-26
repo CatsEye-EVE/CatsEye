@@ -486,6 +486,46 @@
   var RATS = { 500010: 1, 500011: 1, 500012: 1, 500019: 1, 500020: 1, 500021: 1, 500024: 1, 500025: 1, 500026: 1 }, INSURGENTS = { 1000436: 1, 1000437: 1 };
   var HARVEST = { 54: 1, 464: 1, 483: 1, 737: 1, 4138: 1 }, TRACTOR = { 33475: 1, 33700: 1, 33702: 1, 56701: 1, 81951: 1 }, NOT_LOST = { 29: 1, 31: 1, 237: 1 }, TACKLE_FIT = { 52: 1, 899: 1, 589: 1 };
   var NO_RATTER = { 830: 1, 28: 1, 380: 1, 1202: 1, 513: 1, 902: 1, 831: 1, 541: 1, 894: 1, 893: 1, 833: 1, 906: 1, 832: 1, 1527: 1, 1534: 1, 941: 1, 883: 1, 4902: 1, 1283: 1 };
+  /* ---- which of them were at a deadspace complex or on a mission (owner, 2026-12-26: "데드도는놈이라던지 이런거 구분 좀 가능하려나? 드랍템 같은거 보고") ----
+     ded: overseer's personal effects or the key to a complex in the hold, or an overseer on the killmail. Rated and unrated complexes
+     and expeditions are not told apart. The keys are those named after a complex (their carriers had
+     overseer's effects aboard as well in 8 to 81% of the losses); the plain "Gate Key" and Zbikoki's Hacker Card (2% and 12%) belong to missions, where their carriers were shot by mission
+     NPCs. Deadspace modules in the hold say nothing: haulers and scouts carry them as often. mis: an NPC of the groups "Mission ..."
+     or "Storyline Mission ..." on the killmail (without the two that shoot new pilots in their first frigates), or an item only missions ask for in the hold.
+     Seven of ten such losses were to the burner missions; pirates of ordinary missions look like those of any other site.
+     The hull and the tackle rule of ratting stand for complexes; with mission NPCs on the mail neither made a difference (2+ such
+     losses in a scout or logistics hull: 25% again, with a scrambler: 22%).
+     Two in 120 days make the mark. Of 178,523 pilots who lost a ship in 120 days to 2026-10-26, these had another such loss in the
+     next 60: complexes 17.5% with the mark (553), 5.3% with one loss, 0.5% of all; missions 23.2% (2,127), 7.4%, 1.0%.
+     NPC types from CCP's static data of 2026-12-17; a range spans only numbers that are no NPC. */
+  PVE.site = 2; PVE.siteTested = 178523; PVE.ded = { base: 0.005, marked: 0.175 }; PVE.mis = { base: 0.01, marked: 0.232 };
+  var EFFECTS = [19400, 19422], KEYS = spans('17826-17827,17853-17856,17892,17904-17907,17910,17985-17990,17995,17998,19585-19586,19954,20103,25304');
+  var ERRAND = spans('2074,2076,3814,11742,16630,20456-20458,22796,28260,29229,30975,32408');
+  var OVERSEER = spans('2846-2847,3821-3827,3882,3884,3889-3891,4010,4012-4356,15396,15413-15415,17141-17142,17162,17165-17166,17283-17285,17412-17413,17615-17616,' +
+    '17744-17746,17749,17800,17823-17824,17890,17900-17903,17973,17997,18004,18024,18565,18584,18641,19423-19424,19592,19620,19701,19704,19731,20078-20080,' +
+    '20173-20174,22716,22759,24582,24584,25306,25374,25407,25549,25578-25581,25808,25818,25848,25865,25870-25881,25884-25990,25995-26119,26130,26142,26264,' +
+    '26661,26678-26694,26714,26716,26745,26749,26753,26756-26766,26768-26793,26796-26803,26807-26844,26862-26866,26881,28506-28507,28509,28863-28864');
+  var MISSION = spans('2045,2222,2224,2378,2594,2877-2885,2916,3070,3921-3961,10110,11593-11600,11636-11679,11681-11714,11721-11745,11947-11948,12029-12244,12251-12464,' +
+    '12835-12892,12996-12999,13104-13105,13107-13112,13163,13201-13268,13513-13514,13670-13673,13771-14294,14349-15395,15411-15412,15577-16164,16170-16209,' +
+    '16212,16226-16560,16570-16628,16698-16703,16870-16873,17622-17625,17742,17846-17851,17917,18573-18579,18656-18678,19589,19662,19674-19683,19768-19769,' +
+    '20163,20279,20324,20330-20461,20545-20714,21049,21056,21061-21092,21101-21127,21181-21452,21490-21518,21563-21597,21618-21621,21630,21636-21660,' +
+    '21670-21675,21735,21786-21796,21840,21859-21860,21881-21882,21886-21887,21972,22040-22042,22048-22052,22057-22058,22075-22082,22086-22097,22104-22106,' +
+    '22153-22154,22160,22171,22233-22240,22246,22250-22253,22273-22276,22316,22322-22324,22706,22753,22789,22800,23233-23235,23271,23422,23557,23596-23598,' +
+    '23601,23609-23616,23619-23628,23685,23873,23951,23955-23959,23965,24258-24261,24271,24282,24307,24454-24455,24583,24661-24662,24718,24754-24759,' +
+    '24777-25142,25144-25180,25183-25202,25389,25400,25557,25576,25814,25820,25883,26139,26212-26227,26244-26246,26279-26454,26741-26744,26748,26767,26795,' +
+    '26806,26848,26859,26867,26878-26880,26882-26885,26959-26970,27001,27287,27295-27298,27717-27721,27898-27901,28160-28182,28826,29019,29024-29025,' +
+    '29144-29147,29200-29201,29228,29233-29245,29290-29293,29466,29665-29707,29746-29893,29904-29927,30725-30742,30763-30773,30790-30792,30818-30819,30948,' +
+    '30950,30970-30974,30995,32190,32230,32268-32269,32293-32297,32348,32384,32388-32390,32392,32446-32457,32784-32786,33805-33806,34141-34187,34592-34785,' +
+    '35646,35689,36846-36848,40574,45050-45051,45057-45469,46027,46275,50110-50111,64404,96298-96301,96322');
+  function spans(s) { return s.split(',').map(function (x) { var p = x.split('-'); return [+p[0], +(p[1] || p[0])]; }); }   // in rising order
+  function within(l, n) { var a = 0, b = l.length - 1, m; while (a <= b) { m = (a + b) >> 1; if (n < l[m][0]) b = m - 1; else if (n > l[m][1]) a = m + 1; else return true; } return false; }
+  // what a lost ship shows of the site: {ded: [effects, keys, overseers], mis: [NPCs, items]}, each 0 or 1
+  function siteOf(k, hull, tackle) {   // hull: one that does such sites itself
+    var hold = [], npc = (k.attackers || []).filter(function (a) { return !a.character_id && a.ship_type_id; }).map(function (a) { return a.ship_type_id; });
+    (k.victim.items || []).forEach(function (it) { hold.push(it.item_type_id); (it.items || []).forEach(function (x) { hold.push(x.item_type_id); }); });
+    var any = function (l, list) { return l.some(function (n) { return within(list, n); }) ? 1 : 0; };
+    return { ded: hull && !tackle ? [any(hold, [EFFECTS]), any(hold, KEYS), any(npc, OVERSEER)] : [], mis: [any(npc, MISSION), hull ? any(hold, ERRAND) : 0] };
+  }
   var SMALL_HULL = { 25: 1, 324: 1, 420: 1, 1305: 1, 834: 1 };   // frigate and destroyer size
   // harvesters too rare to be in the module table
   var HARVEST_T = { 5231: 1, 5233: 1, 5235: 1, 5237: 1, 5241: 1, 5243: 1, 12108: 1, 22921: 1, 25542: 1, 28369: 1, 54658: 1, 74256: 1, 90483: 1, 95895: 1 };
@@ -497,7 +537,7 @@
   }
   /* kms: killmails of the pilot, NPC-only ones too; a lost deployable carries its owner in k.gear (app/opintel.js) */
   function pve(kms, charId, types, now) {
-    var seen = {}, lost = [], mtu = [], shots = [], out = { rat: null, mine: null };
+    var seen = {}, lost = [], mtu = [], shots = [], out = { rat: null, mine: null, ded: null, mis: null };
     (kms || []).forEach(function (k) {
       var v = (k && k.victim) || {}, t = k && Date.parse(k.killmail_time) / 1000;
       if (!t || seen[k.killmail_id] || t > now || t < now - PVE.days * 86400 - 3600) return;
@@ -511,15 +551,24 @@
       var k = x[1], fit = (k.victim.items || []).filter(function (it) { return it.flag >= 11 && it.flag <= 34; }), has = function (g, t) { return fit.some(function (it) { return g[types.group(it.item_type_id)] || (t && t[it.item_type_id]); }); };
       var rats = (k.attackers || []).some(function (a) { return !a.character_id && RATS[a.faction_id] && !INSURGENTS[a.corporation_id]; });
       var kind = has(HARVEST, HARVEST_T) ? 'mine' : NO_RATTER[types.group(k.victim.ship_type_id)] ? '' : near(mtu, x[0], k) || (rats && !has(TACKLE_FIT) && !near(shots, x[0], k) && !bare(k.victim, types)) ? 'rat' : '';
-      if (!kind) return;
-      var o = out[kind] = out[kind] || { n: 0, hulls: {} };
-      o.n++; o.hulls[k.victim.ship_type_id] = (o.hulls[k.victim.ship_type_id] || 0) + 1; o.last = x[0]; o.sys = k.solar_system_id;
+      var put = function (kind) {
+        var o = out[kind] = out[kind] || { n: 0, hulls: {} };
+        o.n++; o.hulls[k.victim.ship_type_id] = (o.hulls[k.victim.ship_type_id] || 0) + 1; o.last = x[0]; o.sys = k.solar_system_id;
+        return o;
+      };
+      if (kind) put(kind);
+      if (kind === 'mine') return;
+      // beside ratting, not in its place: the chances of PVE.rat were fitted with these losses among them
+      var on = siteOf(k, !NO_RATTER[types.group(k.victim.ship_type_id)], has(TACKLE_FIT));
+      ['ded', 'mis'].forEach(function (s) {
+        if (!on[s].some(Boolean)) return;
+        var o = put(s); o.by = on[s].map(function (n, i) { return n + ((o.by && o.by[i]) || 0); });
+      });
     });
-    ['rat', 'mine'].forEach(function (kind) {
+    ['rat', 'mine', 'ded', 'mis'].forEach(function (kind) {
       var o = out[kind], i = 0;
       if (!o) return;
-      while (i + 1 < PVE.steps.length && o.n >= PVE.steps[i + 1]) i++;
-      o.p = PVE[kind].p[i];
+      if (PVE[kind].p) { while (i + 1 < PVE.steps.length && o.n >= PVE.steps[i + 1]) i++; o.p = PVE[kind].p[i]; }
       o.hulls = Object.keys(o.hulls).map(function (t) { return [+t, o.hulls[t]]; }).sort(function (a, b) { return b[1] - a[1]; });
     });
     return out;
