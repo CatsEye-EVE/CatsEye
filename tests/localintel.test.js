@@ -100,6 +100,19 @@ test('the page shows the list itself: groups, where they kill, the pilot check, 
   assert.strictEqual(el.innerHTML, '');
 });
 
+test('what groups and pilots mostly do stands beside them once the list is there; a click on the rest reads on', async () => {
+  const n = net((u) => (/stats\/allianceID\/900/.test(u) ? reply({ recentLabels: { pvp: { shipsDestroyed: 90, shipsLost: 4 }, 'loc:w-space': { shipsDestroyed: 80 } }, topLists: [{ type: 'solarSystem', values: [{ solarSystemID: 31000005, solarSystemName: 'Thera' }] }] }) : null));
+  const v = L.view(Object.assign(api('en'), { loadScript: (f) => { if (f === 'app/localact.js') { globalThis.WCLocalAct = require('../app/localact.js'); return Promise.resolve(); } return Promise.reject(new Error('no table')); }, mine: () => ['Three'] }), n, 'https://catseye-eve.github.io/CatsEye/'), el = box();
+  try {
+    v.mount(el); v.run(['One', 'Two', 'Three', 'Four'], 0);
+    await wait(() => /3 of 3 checked/.test(el.innerHTML), 15000);
+    assert.match(el.innerHTML, /Mostly wormholes[\s\S]*Thera/);
+    assert.ok(/Leaves out 1 /.test(el.innerHTML) && !n.asked.some((u) => /characterID\/3\//.test(u)), 'the user\'s own character is not looked up');
+    assert.strictEqual(n.asked.filter((u) => /allianceID\/900/.test(u)).length, 1, 'systems and activity from one answer');
+    v.clear(); assert.strictEqual(el.innerHTML, '');
+  } finally { delete globalThis.WCLocalAct; }
+});
+
 test('a Lancer among the ships they kill with, or one lost', () => {
   const g = (ty) => (ty === 77283 ? 4594 : 25);
   assert.deepStrictEqual(L.riskOf({ topLists: [{ values: [{ shipTypeID: 77283 }] }] }, g), { lz: true, jf: 0 });
