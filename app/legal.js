@@ -39,7 +39,7 @@
   ].join('\n');
   var EVE = 'EVE Online and the EVE logo are the registered trademarks of CCP hf. All rights are reserved worldwide. All other trademarks are the property of their respective owners. EVE Online, the EVE logo, EVE and all associated logos and designs are the intellectual property of CCP hf.';
   // where the data comes from: the names here, the use of each in "data" of a language, in this order
-  var DATA = ['CCP / Fenris Creations (ESI, SDE)', 'EVE Ref', 'zKillboard', 'EVE-Scout', 'Fuzzwork', 'anoik.is', 'Wormhole Site Guide (Rykki Atruin, Karr, Grubu Niminenson)', 'Electus Matari', 'EVE University Wiki', 'verite.space (StarFleetCommander)', 'European Central Bank (frankfurter.dev)', 'Bank of Russia', 'CEVE-History (MRD-E)'];
+  var DATA = ['CCP / Fenris Creations (ESI, SDE)', 'EVE Ref', 'zKillboard', 'EVE-Scout', 'Fuzzwork', 'anoik.is', 'Wormhole Site Guide (Rykki Atruin, Karr, Grubu Niminenson)', 'Electus Matari', 'EVE University Wiki', 'verite.space (StarFleetCommander)', 'European Central Bank (frankfurter.dev)', 'Bank of Russia', 'CEVE-History (MRD-E)', 'Steam (Valve)'];
   // [name, licence, address, which use in "parts"]
   var PARTS = [['IBM Plex Sans', 'SIL OFL 1.1 · © 2017 IBM Corp.', REPO + 'assets/fonts/OFL-IBMPlexSans.txt', 0], ['IBM Plex Sans KR', 'SIL OFL 1.1 · © 2018 IBM Corp.', REPO + 'assets/fonts/OFL-IBMPlexSansKR.txt', 0],
     ['Saira Semi Condensed', 'SIL OFL 1.1 · © 2016 The Saira Project Authors', REPO + 'assets/fonts/OFL-SairaSemiCondensed.txt', 0], ['Electron', 'MIT', '', 1], ['eve-ship-hologram', 'MIT · © 2026 Shawn Dibble', '', 2]];
@@ -91,7 +91,7 @@
       ask: ['허락이 필요한 경우', ['프로그램, 소스 코드, 이미지의 수정, 복제, 재배포', '판매 또는 다른 프로젝트에서의 사용', '문의: 게임 내 메일 Enso Mighty']],
       know: ['보증과 책임', ['프로그램은 있는 그대로 제공되며 보증하지 않습니다. 사용 중 발생한 손해에 대해 제작자는 책임지지 않습니다.', '공유 방과 접속자 수는 외부 중계 서버를 이용하므로 느려지거나 끊길 수 있습니다.']],
       kit: '스트리머 키트', full: '라이선스 원문', eve: 'EVE Online 저작권',
-      data: ['외부 자료', ['지도, 이름, 시세, 소버린티, 캐릭터와 콥 정보, 그림', '날짜별 킬메일 묶음', '게캠, 퍽치기, 교전, 파일럿·콥 분석', '테라·터너 연결(허가를 받아 사용)', '허브 시세 요약', '웜홀 스태틱', '슬리퍼 사이트', '포치벤 출구 후보', '포치벤 특성', '코얼리션 지도', '환율', '루블 환율', 'PLEX·오메가 할인 목록 대조']],
+      data: ['외부 자료', ['지도, 이름, 시세, 소버린티, 캐릭터와 콥 정보, 그림', '날짜별 킬메일 묶음', '게캠, 퍽치기, 교전, 파일럿·콥 분석', '테라·터너 연결(허가를 받아 사용)', '허브 시세 요약', '웜홀 스태틱', '슬리퍼 사이트', '포치벤 출구 후보', '포치벤 특성', '코얼리션 지도', '환율', '루블 환율', 'PLEX·오메가 할인 목록 대조', 'PLEX·오메가 스팀 가격']],
       parts: ['글꼴과 프로그램', ['글꼴', '데스크톱 앱', '3D 함선 모델 변환']] } },
 
     en: { priv: {
@@ -140,7 +140,7 @@
       ask: ['Permission required', ['Modifying, copying or redistributing the program, its source code or its images', 'Selling it or using it in other projects', 'Contact: in-game mail to Enso Mighty']],
       know: ['Warranty and liability', ['The program is provided as is, without warranty. The author is not liable for damage arising from its use.', 'Shared rooms and the online counter use external relay servers and may be slow or unavailable.']],
       kit: 'streamer kit', full: 'Full licence text', eve: 'EVE Online copyright',
-      data: ['Outside data', ['Map, names, prices, sovereignty, character and corporation data, pictures', 'Daily killmail archives', 'Gate camps, ganks, fights, pilot and corporation analysis', 'Thera and Turnur connections, used with permission', 'Hub price summaries', 'Wormhole statics', 'Sleeper sites', 'Pochven exit candidates', 'Pochven traits', 'Coalition map', 'Exchange rates', 'Rouble rate', 'List of PLEX and Omega sales, for comparison']],
+      data: ['Outside data', ['Map, names, prices, sovereignty, character and corporation data, pictures', 'Daily killmail archives', 'Gate camps, ganks, fights, pilot and corporation analysis', 'Thera and Turnur connections, used with permission', 'Hub price summaries', 'Wormhole statics', 'Sleeper sites', 'Pochven exit candidates', 'Pochven traits', 'Coalition map', 'Exchange rates', 'Rouble rate', 'List of PLEX and Omega sales, for comparison', 'Steam prices of PLEX and Omega']],
       parts: ['Fonts and software', ['Font', 'Desktop app', 'Conversion of the 3D ship models']] } },
 
     ru: { priv: {
@@ -189,7 +189,7 @@
       ask: ['Требуется разрешение', ['Изменение, копирование и распространение программы, исходного кода и изображений', 'Продажа или использование в других проектах', 'Контакт: внутриигровая почта, Enso Mighty']],
       know: ['Гарантии и ответственность', ['Программа предоставляется как есть, без гарантий. Автор не отвечает за ущерб, возникший при её использовании.', 'Общие комнаты и счётчик пользователей работают через сторонние серверы-посредники и могут быть медленными или недоступными.']],
       kit: 'набор для стримеров', full: 'Полный текст лицензии', eve: 'Авторские права EVE Online',
-      data: ['Внешние данные', ['Карта, названия, цены, суверенитет, данные персонажей и корпораций, изображения', 'Архивы киллмейлов по дням', 'Гейткемпы, ганки, бои, анализ пилотов и корпораций', 'Проходы Thera и Turnur, с разрешения', 'Сводка цен в хабах', 'Статики вормхолов', 'Сайты слиперов', 'Возможные выходы из Почвена', 'Особенности Почвена', 'Карта коалиций', 'Курсы валют', 'Курс рубля', 'Список скидок на PLEX и Омегу для сверки']],
+      data: ['Внешние данные', ['Карта, названия, цены, суверенитет, данные персонажей и корпораций, изображения', 'Архивы киллмейлов по дням', 'Гейткемпы, ганки, бои, анализ пилотов и корпораций', 'Проходы Thera и Turnur, с разрешения', 'Сводка цен в хабах', 'Статики вормхолов', 'Сайты слиперов', 'Возможные выходы из Почвена', 'Особенности Почвена', 'Карта коалиций', 'Курсы валют', 'Курс рубля', 'Список скидок на PLEX и Омегу для сверки', 'Цены PLEX и Омеги в Steam']],
       parts: ['Шрифты и программы', ['Шрифт', 'Приложение для ПК', 'Преобразование 3D-моделей кораблей']] } },
 
     ja: { priv: {
@@ -238,7 +238,7 @@
       ask: ['許可が必要な場合', ['プログラム、ソースコード、画像の改変、複製、再配布', '販売、または他のプロジェクトでの使用', '連絡先: ゲーム内メール Enso Mighty']],
       know: ['保証と責任', ['プログラムは現状のまま提供され、保証はありません。使用によって生じた損害について、制作者は責任を負いません。', '共有ルームと接続数は外部の中継サーバーを利用するため、遅くなったり切断されたりすることがあります。']],
       kit: '配信者向けキット', full: 'ライセンス原文', eve: 'EVE Online の著作権',
-      data: ['外部データ', ['マップ、名前、価格、領有権、キャラクターとコープの情報、画像', '日ごとのキルメール', 'ゲートキャンプ、ガンク、交戦、パイロット・コープ分析', 'テーラ・ターナーの接続(許可を得て使用)', 'ハブ価格の要約', 'ワームホールのスタティック', 'スリーパーサイト', 'ポックヴェンの出口候補', 'ポックヴェンの特性', '連合の地図', '為替レート', 'ルーブルのレート', 'PLEXとオメガのセール一覧の照合']],
+      data: ['外部データ', ['マップ、名前、価格、領有権、キャラクターとコープの情報、画像', '日ごとのキルメール', 'ゲートキャンプ、ガンク、交戦、パイロット・コープ分析', 'テーラ・ターナーの接続(許可を得て使用)', 'ハブ価格の要約', 'ワームホールのスタティック', 'スリーパーサイト', 'ポックヴェンの出口候補', 'ポックヴェンの特性', '連合の地図', '為替レート', 'ルーブルのレート', 'PLEXとオメガのセール一覧の照合', 'PLEXとオメガのSteam価格']],
       parts: ['フォントとソフトウェア', ['フォント', 'デスクトップアプリ', '3D艦船モデルの変換']] } },
 
     de: { priv: {
@@ -287,7 +287,7 @@
       ask: ['Genehmigung erforderlich', ['Ändern, Kopieren oder Weiterverbreiten von Programm, Quellcode oder Bildern', 'Verkauf oder Verwendung in anderen Projekten', 'Kontakt: Mail im Spiel an Enso Mighty']],
       know: ['Gewährleistung und Haftung', ['Das Programm wird ohne Gewährleistung bereitgestellt, so wie es ist. Der Autor haftet nicht für Schäden aus der Nutzung.', 'Geteilte Räume und der Online-Zähler nutzen externe Relay-Server und können langsam oder nicht erreichbar sein.']],
       kit: 'Streamer-Kit', full: 'Lizenz im Wortlaut', eve: 'Urheberrecht an EVE Online',
-      data: ['Fremde Daten', ['Karte, Namen, Preise, Souveränität, Daten zu Charakteren und Corporations, Bilder', 'Killmail-Archive nach Tagen', 'Gatecamps, Ganks, Kämpfe, Analyse von Piloten und Corporations', 'Verbindungen über Thera und Turnur, mit Erlaubnis', 'Preisübersicht der Handelszentren', 'Statics der Wurmlöcher', 'Sleeper-Seiten', 'Mögliche Ausgänge aus Pochven', 'Eigenschaften von Pochven', 'Karte der Koalitionen', 'Wechselkurse', 'Rubelkurs', 'Liste der PLEX- und Omega-Angebote zum Abgleich']],
+      data: ['Fremde Daten', ['Karte, Namen, Preise, Souveränität, Daten zu Charakteren und Corporations, Bilder', 'Killmail-Archive nach Tagen', 'Gatecamps, Ganks, Kämpfe, Analyse von Piloten und Corporations', 'Verbindungen über Thera und Turnur, mit Erlaubnis', 'Preisübersicht der Handelszentren', 'Statics der Wurmlöcher', 'Sleeper-Seiten', 'Mögliche Ausgänge aus Pochven', 'Eigenschaften von Pochven', 'Karte der Koalitionen', 'Wechselkurse', 'Rubelkurs', 'Liste der PLEX- und Omega-Angebote zum Abgleich', 'Steam-Preise von PLEX und Omega']],
       parts: ['Schriften und Software', ['Schrift', 'Desktop-App', 'Umwandlung der 3D-Schiffsmodelle']] } },
 
     es: { priv: {
@@ -336,7 +336,7 @@
       ask: ['Requiere permiso', ['Modificar, copiar o redistribuir el programa, su código fuente o sus imágenes', 'Venderlo o usarlo en otros proyectos', 'Contacto: correo dentro del juego a Enso Mighty']],
       know: ['Garantía y responsabilidad', ['El programa se ofrece tal cual, sin garantía. El autor no responde de los daños derivados de su uso.', 'Las salas compartidas y el contador de usuarios usan servidores de retransmisión externos y pueden ir lentos o no estar disponibles.']],
       kit: 'kit para streamers', full: 'Texto completo de la licencia', eve: 'Derechos de autor de EVE Online',
-      data: ['Datos externos', ['Mapa, nombres, precios, soberanía, datos de personajes y corporaciones, imágenes', 'Archivos diarios de killmails', 'Gatecamps, ganks, combates, análisis de pilotos y corporaciones', 'Conexiones de Thera y Turnur, con permiso', 'Resumen de precios de los centros comerciales', 'Estáticos de los agujeros de gusano', 'Sitios de durmientes', 'Posibles salidas de Pochven', 'Rasgos de Pochven', 'Mapa de coaliciones', 'Tipos de cambio', 'Cambio del rublo', 'Lista de ofertas de PLEX y Omega, para cotejar']],
+      data: ['Datos externos', ['Mapa, nombres, precios, soberanía, datos de personajes y corporaciones, imágenes', 'Archivos diarios de killmails', 'Gatecamps, ganks, combates, análisis de pilotos y corporaciones', 'Conexiones de Thera y Turnur, con permiso', 'Resumen de precios de los centros comerciales', 'Estáticos de los agujeros de gusano', 'Sitios de durmientes', 'Posibles salidas de Pochven', 'Rasgos de Pochven', 'Mapa de coaliciones', 'Tipos de cambio', 'Cambio del rublo', 'Lista de ofertas de PLEX y Omega, para cotejar', 'Precios de PLEX y Omega en Steam']],
       parts: ['Fuentes y programas', ['Fuente', 'Aplicación de escritorio', 'Conversión de los modelos 3D de naves']] } },
 
     fr: { priv: {
@@ -385,7 +385,7 @@
       ask: ['Autorisation requise', ['Modifier, copier ou redistribuer le programme, son code source ou ses images', 'Le vendre ou l’utiliser dans d’autres projets', 'Contact : mail en jeu à Enso Mighty']],
       know: ['Garantie et responsabilité', ['Le programme est fourni tel quel, sans garantie. L’auteur n’est pas responsable des dommages résultant de son utilisation.', 'Les salons partagés et le compteur de connectés passent par des serveurs relais externes et peuvent être lents ou indisponibles.']],
       kit: 'kit pour streamers', full: 'Texte complet de la licence', eve: 'Droits d’auteur d’EVE Online',
-      data: ['Données extérieures', ['Carte, noms, prix, souveraineté, données des personnages et corporations, images', 'Archives quotidiennes de killmails', 'Gatecamps, ganks, combats, analyse de pilotes et de corporations', 'Connexions de Thera et Turnur, avec autorisation', 'Résumé des prix des hubs', 'Statiques des trous de ver', 'Sites de Dormeurs', 'Sorties possibles de Pochven', 'Caractéristiques de Pochven', 'Carte des coalitions', 'Taux de change', 'Cours du rouble', 'Liste des promos PLEX et Oméga, pour comparaison']],
+      data: ['Données extérieures', ['Carte, noms, prix, souveraineté, données des personnages et corporations, images', 'Archives quotidiennes de killmails', 'Gatecamps, ganks, combats, analyse de pilotes et de corporations', 'Connexions de Thera et Turnur, avec autorisation', 'Résumé des prix des hubs', 'Statiques des trous de ver', 'Sites de Dormeurs', 'Sorties possibles de Pochven', 'Caractéristiques de Pochven', 'Carte des coalitions', 'Taux de change', 'Cours du rouble', 'Liste des promos PLEX et Oméga, pour comparaison', 'Prix de PLEX et Oméga sur Steam']],
       parts: ['Polices et logiciels', ['Police', 'Application de bureau', 'Conversion des modèles 3D de vaisseaux']] } }
   };
   // the button of the sync window as app/syncwin.js writes it (its texts are read with that window)

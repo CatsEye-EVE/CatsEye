@@ -16,7 +16,8 @@ const DAY = 864e5, back = (n) => new Date(Date.now() - n * DAY).toISOString().sl
 const SALES = { v: 1, at: back(0) + 'T00:00', cur: ['KRW', 'EUR'], list: { plex: [[back(400), { 1000: 50, 500: 25 }]], oc: [[back(400), { 12: 144 }]], op: [[back(400), { 12: 3600 }]] },
   days: [[back(400), 5e6, 1000, 0.5], [back(300), 5e6, 1000, 0.5], [back(200), 4e6, 2000, 0.5], [back(100), 8e6, 1000, 0.5], [back(2), 5e6, 1000, 0.5]],
   sales: [{ k: 'plex', s: back(2), e: back(-5), p: { 1000: 20 }, n: 'now-on' }, { k: 'plex', s: back(100), e: back(95), p: { 1000: 20, 500: 10 }, n: 'cheapest' }, { k: 'plex', s: back(200), e: back(195), p: { 1000: 20 }, n: 'dear-dollar' },
-    { k: 'plex', s: back(300), e: back(295), p: { 1000: 90 }, n: '', u: 1 }, { k: 'op', s: back(100), e: back(95), p: { 12: 2700 }, n: 'omega' }] };
+    { k: 'plex', s: back(300), e: back(295), p: { 1000: 90 }, n: '', u: 1 }, { k: 'op', s: back(100), e: back(95), p: { 12: 2700 }, n: 'omega' }],
+  steam: { at: back(0) + 'T00:00', log: [[back(1), { KRW: { plex: { 1000: [49000, 39200] }, oc: { 12: [141120, 141120] } }, EUR: { plex: { 1000: [50, 45] }, oc: { 12: [144, 144] } } }]] } };
 
 function parentPage() {
   const frame = document.querySelector('iframe'), out = document.getElementById('result'), lang = location.pathname.slice(1), ko = lang === 'ko', errors = [];
@@ -38,20 +39,30 @@ function parentPage() {
   (async () => {
     localStorage.setItem('wcmap:lang', JSON.stringify(lang)); localStorage.setItem('wcmap:salesSrc', '"/data/sales.json"');
     step = 'first look'; await open();
-    // now 40 dollars for 1,000 PLEX at 5M: 8 dollars, 8,000 won, 4 euros. The cheapest is 5 dollars; the 90% one is not confirmed and does not count
-    const text = q('#slOut').textContent;
-    check(ko ? /₩8,000/.test(text) && /₩5,000/.test(text) : /4,00\s€/.test(text) && /2,50\s€/.test(text), 'the currency of the language: ' + text.slice(0, 200));
+    // now 40 dollars for 1,000 PLEX at 5M: 8 dollars, 8,000 won, 8 euros (the store asks as many as dollars). Steam asks 39,200 won,
+    // 7,840 for 1B ISK, or 45 euros, 9 for it. The cheapest sale was 5 dollars; the 90% one is not confirmed and does not count
+    const text = q('.sl-hero').textContent, big = q('.sl-big b').textContent;
+    check(ko ? big === '₩7,840' && /₩8,000/.test(text) && /₩5,000/.test(text) : /^8,00\s€$/.test(big) && /9,00\s€/.test(text) && /5,00\s€/.test(text), 'the answer first, in the currency of the language: ' + text);
+    check(q('.sl-sub b').textContent === (ko ? '스팀' : 'EVE Store') && all('.sl-else li').length === 1 && all('.sl-bar i').length === 2, 'where, the other place, and two sales to compare with');
     check(q('[data-sale="cur"]').value === (ko ? 'KRW' : 'EUR') && first() === 'now-on,cheapest,dear-dollar,-', 'newest first: ' + first());
     check(all('#slTable .sl-low a').map((a) => a.getAttribute('href').split('/').pop()).join() === 'cheapest', 'the cheapest is marked'); check(q('#slTable .sl-on'), 'the running one too');
     check(d.documentElement.scrollWidth <= w.innerWidth, 'nothing past the edge');
 
     step = 'order'; q('[data-salesort="v"]').click(); check(first() === '-,cheapest,now-on,dear-dollar', first()); check(d.activeElement === q('[data-salesort="v"]'), 'the focus stays'); q('[data-salesort="d"]').click();
 
-    step = 'chart'; const svg = q('.sl-ch svg'), tip = q('.sl-tip'); check(tip.hidden && all('.sl-ch circle').length === 4, 'four marks');
+    step = 'chart'; const svg = q('.sl-ch svg'), tip = q('.sl-tip'); check(tip.hidden && all('.sl-ch circle:not(.e)').length === 4, 'four marks'); check(all('.sl-ch path.l').length === (ko ? 3 : 2) && all('[data-saleline]').length === (ko ? 3 : 2), 'every line in one chart, a rate only where it has a part');
     svg.focus(); svg.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true, cancelable: true })); check(!tip.hidden && /5[.,]00M ISK/.test(tip.textContent), 'the newest by key: ' + tip.textContent);
     svg.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); check(tip.hidden, 'and away');
-    const m = all('.sl-ch circle:not(.u)')[1].getBoundingClientRect(); svg.dispatchEvent(new w.PointerEvent('pointermove', { clientX: m.x + m.width / 2 + 3, clientY: m.y + m.height / 2, pointerType: 'mouse', bubbles: true }));
+    const m = all('.sl-ch circle:not(.u):not(.e)')[1].getBoundingClientRect(); svg.dispatchEvent(new w.PointerEvent('pointermove', { clientX: m.x + m.width / 2 + 3, clientY: m.y + m.height / 2, pointerType: 'mouse', bubbles: true }));
     check(!tip.hidden && /8[.,]00M ISK/.test(tip.textContent), 'the mark under the pointer: ' + tip.textContent); check(tip.getBoundingClientRect().right <= w.innerWidth, 'the note stays inside');
+
+    // owner, 2026-12-26: "아니그냥 여러개 선을 그리면 되지plex선 환율선 해가지고", with filters
+    step = 'lines'; check(/[+]?\d+\s?%/.test(q('.sl-ch text').textContent), 'percent while there are more than one'); q('[data-saleline="v"]').click();
+    check(q('[data-saleline="v"]').getAttribute('aria-pressed') === 'false' && d.activeElement === q('[data-saleline="v"]') && all('.sl-ch circle:not(.e)').length === 0 && saved().hide.join() === 'v', 'the money and its marks are gone');
+    if (ko) q('[data-saleline="fx"]').click();
+    check(/M$/.test(q('.sl-ch text').textContent) && q('[data-saleline="isk"]').getAttribute('aria-disabled') === 'true', 'PLEX alone, in ISK: ' + q('.sl-ch text').textContent); q('[data-saleline="isk"]').click(); check(all('.sl-ch path.l').length === 1, 'the last one stays');
+    q('[data-saleline="v"]').click(); if (ko) q('[data-saleline="fx"]').click();
+    step = 'time'; q('[data-salespan="1"]').click(); check(saved().span === 1 && all('.sl-ch circle:not(.e)').length === 4 && all('.sl-ch path.l')[0].getAttribute('d').split('L').length === 4, 'a day older than a year is left out'); q('[data-salespan="0"]').click();
 
     step = 'another pack'; put('[data-sale="pack"]', '500'); check(first() === 'cheapest' && saved().pack === 500, first());
     step = 'dollars'; put('[data-sale="pack"]', '1000'); put('[data-sale="cur"]', 'USD'); check(saved().cur === 'USD' && all('#slTable thead th').length === 5 && !/[₩€]/.test(q('#slOut').textContent), 'dollars only, without a rate');
@@ -60,8 +71,10 @@ function parentPage() {
 
     step = 'Omega'; q('[data-saleview="omega"]').click(); check(saved().view === 'omega' && first() === 'omega' && all('.sl-ch rect').length === 1, 'the other list');
     // 3,600 PLEX at 40 dollars for 1,000: 12 dollars a month, as much as 144 dollars a year; on the sale 2,700 PLEX: 9
-    check(/2[.,]700 PLEX/.test(q('#slTable').textContent) && /1[.,]80B ISK/.test(q('#slTable').textContent) && new RegExp(ko ? '₩9,000' : '4,50\\s€').test(q('#slTable').textContent), q('#slTable tbody').textContent);
-    check(d.documentElement.scrollWidth <= w.innerWidth, 'nothing past the edge');
+    check(/2[.,]700 PLEX/.test(q('#slTable').textContent) && /1[.,]80B ISK/.test(q('#slTable').textContent) && new RegExp(ko ? '₩9,000' : '9,00\\s€').test(q('#slTable').textContent), q('#slTable tbody').textContent);
+    check(all('.sl-else li').length === 2, 'three places'); check(d.documentElement.scrollWidth <= w.innerWidth, 'nothing past the edge');
+    step = 'PLEX ahead'; const box = q('#slEarly'); check(!box.open && !q('#slEarly table'), 'an option, closed at first'); q('#slEarly summary').click(); await until(() => q('#slEarly tbody tr'), 'the pairs');
+    check(saved().ahead === true && /cheapest|PLEX/.test(q('#slEarly').textContent) && new RegExp(ko ? '₩9,000' : '9,00\\s€').test(q('#slEarly tbody').textContent), q('#slEarly tbody').textContent); put('[data-sale="stock"]', '500'); check(saved().stock === 500 && q('#slEarly').open && d.activeElement === q('[data-sale="stock"]'), 'stays open'); check(d.documentElement.scrollWidth <= w.innerWidth, 'nothing past the edge');
     check(!errors.length, errors.join(', '));
     out.textContent = 'SALE_RESULT PASS';
   })().catch((e) => { out.textContent = 'SALE_RESULT FAIL ' + e.message + ' ' + errors.join(', '); });

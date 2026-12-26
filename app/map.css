@@ -3348,10 +3348,11 @@ html.cw-root, .cw-body { height: auto; min-height: 100%; overflow: auto; backgro
 #apBody > .ht-dl { margin: 4px 0; }
 .mtabs .ct { margin-left: 6px; color: var(--dim); font-weight: 400; font-variant-numeric: tabular-nums; }
 @media (pointer: coarse) { .ap-set .check { min-height: 36px; } .ap-range { min-height: 32px; } }
-/* PLEX and Omega sales (app/sale.js); its two mark colours are told apart by colour-blind eyes on every theme's cards */
+/* PLEX and Omega sales (app/sale.js): the answer first (.sl-hero), everything behind it below. The four colours of its chart
+   are told apart by colour-blind eyes on every theme's cards: a sale and the price, b New Eden Store, c PLEX, d exchange rate */
 .util-page[data-page="sale"] { max-width: 1120px; }
-.sl { --sl-a: #3f86ea; --sl-b: #ce871b; }
-html[data-theme="light"] .sl { --sl-a: #2c68c8; --sl-b: #a55b00; }
+.sl { --sl-a: #3f86ea; --sl-b: #ce871b; --sl-c: #c4447a; --sl-d: #27b0b0; }
+html[data-theme="light"] .sl { --sl-a: #2c68c8; --sl-b: #a55b00; --sl-c: #8f204f; --sl-d: #0f9b89; }
 .sl #slOut { display: flex; flex-direction: column; gap: 18px; min-width: 0; margin-top: 12px; }
 .sl #slOut section { min-width: 0; }
 .sl h3 { margin: 0 0 4px; color: var(--ink); font-size: calc(14px * var(--fz)); font-weight: 600; }
@@ -3359,24 +3360,62 @@ html[data-theme="light"] .sl { --sl-a: #2c68c8; --sl-b: #a55b00; }
 .sl-leg { display: flex; flex-wrap: wrap; gap: 2px 16px; margin: 0 0 6px; color: var(--muted); font-size: calc(12px * var(--fz)); }
 .sl-leg span { display: inline-flex; align-items: center; gap: 6px; }
 .sl-leg i { flex: none; width: 9px; height: 9px; border-radius: 50%; background: var(--sl-a); }
-.sl-leg .l { width: 16px; height: 2px; border-radius: 0; background: var(--muted); }
 .sl-leg .b { width: 8px; height: 8px; border-radius: 0; background: var(--sl-b); transform: rotate(45deg); }
 .sl-leg .u { box-sizing: border-box; background: none; border: 2px solid var(--sl-a); }
-.sl-ch { position: relative; height: 320px; }
+.sl-hero { --lv: var(--accent); padding: 16px 18px 14px; border: 1px solid var(--line); border-inline-start: 3px solid var(--lv); border-radius: var(--radius); background: color-mix(in srgb, var(--lv) 6%, var(--raised)); }
+.sl-hero.lo { --lv: var(--good); }
+.sl-hero.mid { --lv: var(--amber); }
+.sl-hero.hi { --lv: var(--bad); }
+.sl-hero p { margin: 0; }
+.sl-say { display: flex; align-items: center; gap: 8px; color: var(--ink); font-size: calc(16px * var(--fz)); font-weight: 700; }
+.sl-say i { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--lv); }
+.sl .sl-big { margin: 4px 0 2px; color: var(--muted); font-size: calc(15px * var(--fz)); line-height: 1.15; }
+.sl-big b { color: var(--ink); font-size: calc(38px * var(--fz)); font-weight: 700; font-variant-numeric: tabular-nums; }
+.sl-sub { color: var(--muted); font-size: calc(13px * var(--fz)); }
+.sl-sub b { color: var(--text); font-weight: 600; }
+.sl-bar { position: relative; height: 10px; margin: 18px 6px 8px; border-radius: 5px; background: linear-gradient(90deg, color-mix(in srgb, var(--good) 45%, var(--sunk)), var(--sunk) 50%, color-mix(in srgb, var(--bad) 45%, var(--sunk))); }
+.sl-bar i { position: absolute; top: 3px; width: 4px; height: 4px; margin-inline-start: -2px; border-radius: 50%; background: var(--muted); }
+.sl-bar b { position: absolute; top: -4px; width: 14px; height: 14px; margin-inline-start: -9px; border: 2px solid var(--bg2); border-radius: 50%; background: var(--ink); }
+.sl-ends { display: flex; justify-content: space-between; gap: 12px; color: var(--muted); font-size: calc(12px * var(--fz)); }
+.sl-ends span { display: flex; flex-direction: column; }
+.sl-ends span + span { text-align: end; }
+.sl-ends b { color: var(--text); font-weight: 600; font-variant-numeric: tabular-nums; }
+.sl-rank { color: var(--text); font-size: calc(13px * var(--fz)); text-align: center; }
+.sl-else { display: flex; flex-direction: column; margin: 10px 0 0; padding: 0; list-style: none; }
+.sl-else li { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-top: 1px solid var(--line-soft); color: var(--text); font-size: calc(13px * var(--fz)); }
+.sl-else li:last-child { padding-bottom: 0; }
+.sl-else span { display: flex; flex-direction: column; min-width: 0; }
+.sl-else span + span { flex: none; text-align: end; }
+.sl-else b { color: var(--ink); font-variant-numeric: tabular-nums; }
+.sl-else small { color: var(--muted); font-size: calc(12px * var(--fz)); }
+.sl-fil { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 16px; margin: 4px 0 8px; }
+.sl-fil button { display: inline-flex; align-items: center; gap: 6px; min-height: 26px; }
+.sl-fil [aria-pressed="true"] { border-color: var(--ln, var(--accent)); color: var(--ink); }
+.sl-fil [aria-pressed="false"] { color: var(--dim); }
+.sl-fil [aria-pressed="false"] i { background: var(--line2); }
+.sl-fil i { flex: none; width: 14px; height: 3px; border-radius: 2px; background: var(--ln); }
+.ln-v { --ln: var(--sl-a); }
+.ln-isk { --ln: var(--sl-c); }
+.ln-fx { --ln: var(--sl-d); }
+@media (pointer: coarse) { .sl-fil button { min-height: 36px; } }
+.sl-ch { position: relative; height: 340px; }
 .sl-ch svg { position: absolute; inset: 0; display: block; width: 100%; height: 100%; touch-action: pan-y; }
 .sl-ch svg:focus-visible { outline: 1px solid var(--accent); }
 .sl-ch text { fill: var(--muted); font-size: 12px; font-family: var(--ui); font-variant-numeric: tabular-nums; }
 .sl-ch .pk { fill: var(--ink); font-weight: 600; }
 .sl-ch .g { stroke: var(--line-soft); }
-.sl-ch .l { fill: none; stroke: var(--muted); stroke-width: 2; stroke-linejoin: round; }
+.sl-ch .g.z { stroke: var(--dim); }
+.sl-ch .l { fill: none; stroke: var(--ln); stroke-width: 2; stroke-linejoin: round; }
+.sl-ch .e { fill: var(--ln); }
+.sl-ch .en { fill: var(--text); }
 .sl-ch :is(circle, rect) { stroke: var(--bg2); stroke-width: 2; }
 .sl-ch .a { fill: var(--sl-a); }
 .sl-ch .b { fill: var(--sl-b); }
-.sl-ch .n { fill: var(--ink); }
 .sl-ch .a.u { fill: var(--bg2); stroke: var(--sl-a); }
 .sl-ch .b.u { fill: var(--bg2); stroke: var(--sl-b); }
 .sl-ch .cr line { stroke: var(--muted); }
 .sl-tip { position: absolute; z-index: 2; pointer-events: none; display: flex; flex-direction: column; gap: 1px; padding: 6px 10px; border: 1px solid var(--line2); border-radius: var(--radius); background: var(--raised2); color: var(--muted); font-size: calc(12px * var(--fz)); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.sl-tip .ln::before { content: ""; display: inline-block; width: 10px; height: 3px; margin-inline-end: 6px; border-radius: 2px; background: var(--ln); vertical-align: middle; }
 .sl-tip b { color: var(--ink); font-size: calc(15px * var(--fz)); }
 .sl-cal { width: 100%; table-layout: fixed; border-collapse: separate; border-spacing: 2px; font-size: calc(12px * var(--fz)); font-variant-numeric: tabular-nums; }
 .sl-cal th { color: var(--muted); font-weight: 400; text-align: center; padding: 2px 0; }
@@ -3384,12 +3423,15 @@ html[data-theme="light"] .sl { --sl-a: #2c68c8; --sl-b: #a55b00; }
 .sl-cal td { height: 28px; padding: 0; text-align: center; color: var(--dim); background: var(--sunk); border-radius: 2px; }
 .sl-cal thead td, .sl-cal .x { background: none; }
 .sl-cal .v { color: var(--ink); font-weight: 600; background: color-mix(in srgb, var(--sl-a) var(--v), var(--bg2)); }
+.sl-cal .v.u { color: var(--dim); font-weight: 400; background: var(--sunk); }
 .sl-t a { color: var(--link); }
 .sl-t th:first-child { text-align: start; }
 .sl-t .sl-v b { color: var(--ink); }
 .sl-t .sl-low { background: color-mix(in srgb, var(--good) 8%, transparent); }
 .sl-on { border-color: color-mix(in srgb, var(--good) 60%, transparent); color: var(--good); }
 .sl #slAll { margin-top: 8px; }
+.sl #slEarly .pi-set { margin: 10px 0; }
+.sl-lead { margin: 0 0 8px; color: var(--ink); font-weight: 600; }
 .sl #slHow { margin-top: 14px; }
 /* a narrow page (by its own width, the menu may stand beside it): when, how much off and what it came to on the first line of
    a row, the numbers behind it on the second; the three headings that sort stay as buttons above the list */
@@ -3404,7 +3446,9 @@ html[data-theme="light"] .sl { --sl-a: #2c68c8; --sl-b: #a55b00; }
   .sl .sl-t.mc td.cname { flex: 1 1 40%; }
   .sl .sl-t.mc td.sl-off { order: 1; }
   .sl .sl-t.mc td.sl-v { order: 2; min-width: 72px; text-align: end; }
-  .sl-ch { height: 260px; }
+  .sl-ch { height: 280px; }
+  .sl-hero { padding: 14px 14px 12px; }
+  .sl-big b { font-size: calc(32px * var(--fz)); }
   .sl-cal { border-spacing: 1px; font-size: calc(11px * var(--fz)); }
   .sl-cal tr > :first-child { width: 32px; }
 }

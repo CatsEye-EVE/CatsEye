@@ -19,7 +19,7 @@ test('the same discount is worth another amount on another day', () => {
   const sale = (s, p) => ({ k: 'plex', s, e: s, p: { 1000: p }, n: 'x' }), D = make([sale('2024-02-01', 20), sale('2024-01-01', 20)]);
   const [b, a] = S.worths(D, ['plex'], 1000);
   near(a.usd, 40 / 1000 / 5e6 * 1e9); near(b.usd, 40 / 1000 / 4e6 * 1e9);   // 8 and 10 dollars for a billion ISK
-  near(S.money(a, 'KRW'), 8000); near(S.money(b, 'KRW'), 13000); near(S.money(b, 'EUR'), 9);
+  near(S.money(a, 'KRW'), 8000); near(S.money(b, 'KRW'), 13000); near(S.money(b, 'EUR'), 10, 'the store asks as many euros as dollars, whatever the rate');
   assert.equal(S.money(a, 'JPY'), null, 'no rate, no amount');
   assert.equal(S.worth(D, sale('2024-01-01', 20), 500), null, 'a pack the sale does not have');
 });
@@ -53,15 +53,59 @@ test('only confirmed sales of the past are compared with now', () => {
   const shop = make([now], { shop: { at: '2024-03-19T10:00', plex: { 1000: [40, 30] }, oc: {} } });
   near(S.today(shop, 'plex', 1000, '2024-03-20').off, 25); near(S.today(shop, 'plex', 1000, '2024-03-24').off, 10, 'four days old');
   assert.equal(S.today(make([]), 'plex', 1000, '2024-06-01').day, '2024-03-18', 'old files still show their last day');
+  // the store is read once a day: a sale of the list that ended or began since counts all the same
+  const over = make([s('2024-03-10', 25, { e: '2024-03-19' })], { shop: { at: '2024-03-19T11:30', plex: { 1000: [40, 30] }, oc: {} } });
+  near(S.today(over, 'plex', 1000, '2024-03-19').off, 25); near(S.today(over, 'plex', 1000, '2024-03-20').off, 0, 'over since midnight');
+  const fresh = make([s('2024-03-20', 20, { e: '2024-03-25' })], { shop: { at: '2024-03-19T11:30', plex: { 1000: [40, 40] }, oc: {} } });
+  near(S.today(fresh, 'plex', 1000, '2024-03-20').off, 20, 'began after the reading');
 });
 
 test('months, axis and settings', () => {
   const D = make([{ k: 'plex', s: '2024-02-01', e: '', p: { 1000: 20, 500: 30 }, n: '' }, { k: 'plex', s: '2024-02-20', e: '', p: { 1000: 25 }, n: '' }, { k: 'op', s: '2024-01-01', e: '', p: { 12: 2700 }, n: '' }]);
-  assert.deepEqual(S.calendar(D, ['plex']), { 2024: [0, 30, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] }); near(S.calendar(D, ['oc', 'op'])[2024][0], 25);
+  // the cheapest sale of a month with the pack that is chosen, in money: percents of two packs cannot be compared
+  const C = S.calendar(D, ['plex'], 1000, 'KRW'); assert.deepEqual(Object.keys(C), ['2024']); assert.deepEqual(C[2024].map((r) => r && r.d), [null, '2024-02-01', ...Array(10).fill(null)]);
+  near(S.money(C[2024][1], 'KRW'), 13000); assert.deepEqual(S.calendar(D, ['plex'], 3000, 'KRW'), {}); assert.equal(S.calendar(D, ['oc', 'op'], 12, 'USD')[2024][0].off, 25);
+  const two = make([{ k: 'plex', s: '2024-01-01', e: '', p: { 1000: 90 }, n: '', u: 1 }, { k: 'plex', s: '2024-01-05', e: '', p: { 1000: 10 }, n: '' }]);
+  assert.equal(S.calendar(two, ['plex'], 1000, 'USD')[2024][0].d, '2024-01-05', 'a confirmed one goes first');
   assert.deepEqual(S.ticks(5.1, 11.8, 5), [4, 6, 8, 10, 12]);
   for (const [lo, hi] of [[7000, 16200], [3.9, 12], [430, 1180]]) { const k = S.ticks(lo, hi, 5); assert.ok(k[0] <= lo && k[k.length - 1] >= hi && k.length <= 8, k.join()); }
-  assert.deepEqual(S.readCfg(null), { view: 'plex', pack: 1000, mon: 12, cur: '' });
-  assert.deepEqual(S.readCfg({ view: 'x', pack: 7, mon: '<b>', cur: '<i>' }), { view: 'plex', pack: 1000, mon: 12, cur: '' });
+  const plain = { view: 'plex', pack: 1000, mon: 12, ahead: false, hide: [], span: 0, stock: 1000, cur: '' };
+  assert.deepEqual(S.readCfg(null), plain); assert.deepEqual(S.readCfg({ view: 'x', pack: 7, mon: '<b>', cur: '<i>', hide: 'v', span: 9, stock: '1' }), plain);
+  assert.deepEqual(S.readCfg({ hide: ['fx', 'x', 'v'], span: 2 }).hide, ['v', 'fx']); assert.equal(S.readCfg({ hide: ['v', 'isk', 'fx'] }).hide.length, 2, 'a line is left');
+  assert.deepEqual([[1, 3], [1, 5], [2, 5], [3, 5], [4, 5], [5, 5]].map(([n, of]) => S.level({ n, of })), ['', 'lo', 'mid', 'mid', 'hi', 'hi']);
+});
+
+// owner, 2026-12-26: "스팀에서 구매할때와 공홈에서 구매할때가 또 다르거든?"
+test('every place that sells it now, the cheapest first', () => {
+  const steam = (ask, at) => ({ at: (at || '2024-03-20') + 'T11:30', log: [['2024-03-10', { KRW: { plex: { 1000: [39000, 39000] }, oc: {} } }], ['2024-03-20', { KRW: { plex: { 1000: [39000, ask] }, oc: { 12: [140000, 140000] } } }]] });
+  const sale = { k: 'plex', s: '2024-03-18', e: '2024-03-25', p: { 1000: 20 }, n: 'x' }, nes = { k: 'op', s: '2024-03-18', e: '2024-03-25', p: { 12: 2700 }, n: 'x' };
+  const at = (D, view, n, cur, d) => S.offers(D, view, n, cur, d || '2024-03-20');
+  let D = make([sale, nes], { steam: steam(31200) }), l = at(D, 'plex', 1000, 'KRW');
+  assert.deepEqual(l.map((o) => [o.at, o.ask, o.cur, Math.round(o.v), Math.round(o.off)]), [['steam', 31200, 'KRW', 6240, 20], ['eve', 32, 'USD', 6400, 20]], 'no exchange rate for Steam');
+  assert.equal(l[1].sale, sale); assert.equal(l[0].sale, null, 'nobody knows when it ends there');
+  l = at(D, 'omega', 12, 'KRW');
+  assert.deepEqual(l.map((o) => [o.at, Math.round(o.v)]), [['nes', Math.round(2700 * 31.2 / 12)], ['steam', 11667], ['eve', 12000]]); assert.equal(l[0].via, 'steam', 'its PLEX from where they are cheapest'); near(l[0].bill, 225 * 5e6);
+  assert.deepEqual(at(D, 'plex', 1000, 'EUR').map((o) => o.at), ['eve'], 'Steam has no price in that currency'); assert.deepEqual(at(D, 'plex', 1000, 'JPY'), []);
+  assert.equal(at(D, 'omega', 12, 'EUR')[0].via, 'eve');
+  assert.equal(at(D, 'plex', 1000, 'KRW', '2024-03-23').length, 1, 'a reading of three days ago is too old');
+  D = make([Object.assign({}, sale, { e: '2024-03-20' })], { steam: steam(31200) }); near(S.steam(D, 'plex', 1000, 'KRW', '2024-03-21')[1], 39000, 'over with the sale');
+  near(S.steamThen(D, sale, 1000, 'KRW'), 31200); assert.equal(S.steamThen(D, Object.assign({}, sale, { s: '2024-01-01', e: '2024-01-05' }), 1000, 'KRW'), null, 'nobody noted it'); assert.equal(S.steamThen(make([]), sale, 1000, 'KRW'), null);
+});
+
+// owner, 2026-12-26: "언제 플렉스를 현금으로 사서 몇달 뒤에 하는 NES 이벤트때 오메가 결제했으면 제일 효율이 좋았다"
+test('PLEX bought in a sale and spent on Omega in a later one', () => {
+  const plex = (d, p, more) => Object.assign({ k: 'plex', s: d, e: d, p: { 1000: p }, n: 'x' }, more), nes = { k: 'op', s: '2024-03-18', e: '2024-03-20', p: { 12: 2700 }, n: 'x' };
+  const run = (l, cur) => S.ahead(make([nes, ...l]), 12, 1000, cur || 'KRW');
+  // 50 dollars less 20% at 1,300 won in February, 40 dollars less 10% at 1,000 won on the day, 50 less 30% at 1,000 in January
+  let [x] = run([plex('2024-02-01', 20), plex('2024-03-18', 10)]);
+  assert.deepEqual([x.buy.s, x.lag, x.off], ['2024-03-18', 0, 10]); near(x.v, 2700 * 36 / 12); near(x.then, x.v);
+  [x] = run([plex('2024-02-01', 20), plex('2024-01-01', 30)]); assert.deepEqual([x.buy.s, x.lag], ['2024-01-01', 77]); near(x.v, 2700 * 35 / 12); near(x.then, 2700 * 40 / 12, 'without a sale on the day');
+  assert.equal(run([plex('2024-01-01', 90, { u: 1 })]).length, 0, 'only what a notice confirms'); assert.equal(run([plex('2024-03-21', 90)]).length, 0, 'not after the Omega sale');
+  [x] = run([plex('2024-01-01', 30), plex('2024-03-18', 50, { u: 1 })]); assert.equal(x.then, null, 'the price of that day is not known');
+  assert.equal(run([plex('2024-01-01', 30)], 'JPY').length, 0);
+  // the numbers given to the owner: PLEX of 27 November 2026, Omega of 24 December, a month for 10,137 won
+  const best = S.ahead(S.unpack(RAW), 12, 1000, 'KRW').filter((r) => r.sale.s <= '2026-12-24').sort((a, b) => a.v - b.v)[0];
+  assert.deepEqual([best.buy.s, best.sale.s, Math.round(best.v / 10)], ['2026-11-27', '2026-12-24', 1014]);
 });
 
 test('the list kept by hand: dates, packs and notices make sense', () => {
@@ -91,6 +135,8 @@ test('data/sales.json: every sale can be counted in every currency, and the numb
   const r = S.worth(D, D.sales.find((s) => s.k === 'plex' && s.s === '2025-04-17'), 1000);
   assert.equal(r.pay, 35.99); assert.equal(r.isk, 6612000); assert.equal(Math.round(S.money(r, 'KRW') / 10), 771);
   assert.ok(read('data/sales.json').length < 90000, 'small enough for a phone');
+  const [d, now] = RAW.steam.log[RAW.steam.log.length - 1]; assert.ok(d >= '2026-12-26' && Object.keys(now).every((c) => D.cur.includes(c)) && ['USD', ...new Set(Object.values(S.OWN))].every((c) => now[c]), 'Steam in the currency of every language');
+  for (const c of Object.keys(now)) for (const n of S.PACKS) assert.ok(now[c].plex[n][1] > 0 && now[c].plex[n][1] <= now[c].plex[n][0], c + ' ' + n);
 });
 
 const py = (code) => {
@@ -110,6 +156,19 @@ test('the builder: what it reads from the store, the Bank of Russia and the mark
   assert.deepEqual(w, ['2022-05-17', '2022-05-23', '2022-05-30', '2022-06-02', '2022-06-06', '2022-06-08']);
 });
 
+test('the builder: both stores once a day after downtime, and what Steam says', () => {
+  const at = (was, now) => py(`print(json.dumps(B.due('${was}', dt.datetime.fromisoformat('${now}+00:00'))))`);
+  assert.equal(at('', '2027-01-05T03:00'), true); assert.equal(at('2027-01-05T11:20', '2027-01-05T12:20'), false, 'read today'); assert.equal(at('2027-01-05T11:20', '2027-01-06T11:10'), false, 'the servers are still down');
+  assert.equal(at('2027-01-05T11:20', '2027-01-06T11:20'), true); assert.equal(at('2027-01-05T10:00', '2027-01-05T11:20'), true, 'read before the downtime of today'); assert.equal(at('2027-01-03T23:00', '2027-01-05T09:00'), true, 'yesterday was missed');
+  const x = (name, currency, initial, final) => ({ name: 'EVE Online: ' + name, price_overview: { currency, initial, final } });
+  const dlc = JSON.stringify({ dlc: [x('1000 PLEX', 'KRW', 5895000, 4716000), x('12 Months Omega Time', 'KRW', 18864000, 18864000), x('1 Month Omega Time', 'KRW', 2620000, 2620000), x('7 Days Omega time', 'KRW', 917000, 917000), x('777 PLEX', 'KRW', 100, 100), x('500 PLEX', 'USD', 2500, 2500), { name: 'EVE Online: 3000 PLEX' }, x('Starter pack', 'KRW', 655000, 655000)] });
+  assert.deepEqual(py(`print(json.dumps(B.steam(${JSON.stringify(dlc)}, 'KRW')))`), { plex: { 1000: [58950, 47160] }, oc: { 12: [188640, 188640], 1: [26200, 26200] } });
+  assert.deepEqual(py("print(json.dumps(B.steam('{}', 'KRW')))"), { plex: {}, oc: {} });
+  const note = (log, got, d) => py(`print(json.dumps(B.noted(${JSON.stringify(log)}, ${JSON.stringify(got)}, D('${d}'))))`), one = [['2027-01-01', { KRW: 1, USD: 2 }]];
+  assert.deepEqual(note([], { KRW: 1 }, '2027-01-01'), [['2027-01-01', { KRW: 1 }]]); assert.deepEqual(note(one, { KRW: 1 }, '2027-01-02'), one, 'nothing changed');
+  assert.deepEqual(note(one, { KRW: 3 }, '2027-01-02'), [...one, ['2027-01-02', { KRW: 3, USD: 2 }]], 'a currency that did not answer keeps its price'); assert.deepEqual(note(one, { KRW: 3 }, '2027-01-01'), [['2027-01-01', { KRW: 3, USD: 2 }]], 'one line a day');
+});
+
 test('the builder: a sale only the store shows is added, carried on, and left to the list once that has it', () => {
   const found = { plex: { 1000: [45, 36], 500: [25, 25] }, oc: { 1: [20, 20] } };
   const run = (auto, sales, d, f) => py(`print(json.dumps(B.spotted(json.loads(${JSON.stringify(JSON.stringify(auto))}), json.loads(${JSON.stringify(JSON.stringify(f || found))}), json.loads(${JSON.stringify(JSON.stringify(sales))}), D('${d}'))))`);
@@ -125,9 +184,12 @@ test('the builder: a sale only the store shows is added, carried on, and left to
 test('texts in seven languages, and the page is built and packed with the others', () => {
   const src = read('app/sale.js'), keys = new Set([...src.matchAll(/'((?:sale|util)\.[\w.]+)'/g)].map((m) => m[1]));
   for (const k of [...keys, 'util.home.sale']) assert.ok(T[k] && T[k].length === 7 && T[k].every(Boolean), k);
-  for (const k of Object.keys(T).filter((x) => /^sale\./.test(x))) assert.ok(keys.has(k), k + ' is used nowhere');
+  for (const k of Object.keys(T).filter((x) => /^sale\./.test(x))) assert.ok(keys.has(k) || ['sale.lo', 'sale.mid', 'sale.hi'].includes(k), k + ' is used nowhere');
   // owner, 2026-12-26: "10억 이란 표현 안써.. M B T 단위로 맞춰줘"
   for (const k of Object.keys(T).filter((x) => /^sale\./.test(x))) for (const s of T[k]) assert.doesNotMatch(s, /억|億|[mb]illi|иллиард|млрд|Mrd|\bMd\b|millones/, k);
+  // owner, 2026-12-26: "게임 안 상점 이라는 표현보다는 뉴에덴스토어 NES New Eden Store 이쪽이 낫겠는데"
+  assert.equal(T['sale.op'][0], '뉴 에덴 스토어(NES)'); assert.ok(T['sale.op'].slice(1).every((s) => s === 'New Eden Store (NES)'));
+  for (const k of Object.keys(T).filter((x) => /^sale\./.test(x))) assert.doesNotMatch(T[k].join(), /게임 안 상점|in-game store/i, k);
   for (const k of Object.keys(T)) assert.doesNotMatch(JSON.stringify(T[k][0]) || '', /\d(?:천만|백만|억)/, k);
   assert.doesNotMatch(read('app/guide-ko.js'), /\d(?:천만|백만|억)/); assert.doesNotMatch(read('app/map.js'), /'억'/);
   assert.match(read('map.html'), /<template id="saleSource"><script src="app\/sale\.js/);

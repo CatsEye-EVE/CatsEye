@@ -183,7 +183,7 @@ Si un miembro activa la sincronización entre dispositivos, los ajustes, marcado
 | anoik.is | Estáticos de agujeros de gusano |
 | Wormhole Site Guide (hoja de Google de Rykki Atruin, Karr y Grubu Niminenson) | Sitios de durmientes: oleadas, disparadores, botín azul, valor del gas y el mineral |
 | verite.space (StarFleetCommander) | Mapa de coaliciones al que se ajustan cada día las alianzas principales |
-| EVE Store y noticias de EVE | Precios y fechas de las ofertas de PLEX y Omega |
+| EVE Store, Steam y noticias de EVE | Precios y fechas de las ofertas de PLEX y Omega |
 | Banco Central Europeo (frankfurter.dev), Banco de Rusia | Tipos de cambio en la página de ofertas |
 | CEVE-History (MRD-E) | Lista de ofertas de PLEX y Omega, para cotejar |
 

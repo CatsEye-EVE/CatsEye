@@ -183,7 +183,7 @@ Ubuntu и Debian: `sudo apt install ./CatsEye-<версия>-linux-amd64.deb`, �
 | anoik.is | Статики червоточин |
 | Wormhole Site Guide (таблица Google от Rykki Atruin, Karr и Grubu Niminenson) | Сайты слиперов: волны, триггеры, синий лут, стоимость газа и руды |
 | verite.space (составитель StarFleetCommander) | Карта коалиций, по которой каждый день сверяются основные альянсы |
-| EVE Store и новости EVE | Цены и даты скидок на PLEX и Омегу |
+| EVE Store, Steam и новости EVE | Цены и даты скидок на PLEX и Омегу |
 | Европейский центральный банк (frankfurter.dev), Банк России | Курсы валют на странице скидок |
 | CEVE-History (MRD-E) | Список скидок на PLEX и Омегу для сверки |
 

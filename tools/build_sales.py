@@ -15,6 +15,12 @@ Sources
 - The EVE Store's page: list price and price asked of every pack. A discount that no sale of the list covers is added by
   itself ("a": 1) and carried on in the live copy until the list has it. The New Eden Store has no page outside the game,
   so its sales come from the list only.
+- Steam: the packs of EVE's page there, in the currencies Steam sells them in. Steam sets those prices itself, at a rate of
+  its own, so they are what one pays and need no exchange rate. There is no public record of earlier ones: "steam" keeps a
+  line for every day they changed, from 26 December 2026 on.
+
+Both stores are asked once a day, by the first build after the daily downtime (11:00 UTC), when sales begin; a store that
+did not answer is asked again by the next build.
 
 Only days that are missing are asked for, so most builds send one request or none. A source that does not answer leaves
 what the live copy or the one in the repository has.
@@ -25,7 +31,8 @@ Output
    "sales": [as in tools/sales.json, newest first; one the store's page showed has "a": 1 and "t": the last day it was seen],
    "days": [["YYYY-MM-DD", ISK for a PLEX, units of cur[0] for a dollar, ...], ...]   oldest first: every Monday since the
            first price list, the first day of every sale and of every price list, and the newest day,
-   "shop": {"at": "YYYY-MM-DDTHH:MM", "plex": {pack: [list, asked]}, "oc": {months: [list, asked]}}}   dollars
+   "shop": {"at": "YYYY-MM-DDTHH:MM", "plex": {pack: [list, asked]}, "oc": {months: [list, asked]}},   dollars
+   "steam": {"at": "YYYY-MM-DDTHH:MM", "log": [["YYYY-MM-DD", {currency: {"plex": {pack: [list, asked]}, "oc": {months: [list, asked]}}}], ...]}}
 """
 import argparse
 import bz2
@@ -52,8 +59,11 @@ EVEREF = 'https://data.everef.net/market-history/{y}/market-history-{d}.csv.bz2'
 ECB = 'https://api.frankfurter.dev/v1/{a}..{b}?base=USD&symbols={c}'
 CBR = 'https://www.cbr.ru/scripts/XML_dynamic.asp?date_req1={a}&date_req2={b}&VAL_NM_RQ=R01235'
 SHOP = 'https://store.eveonline.com/'
+STEAM = 'https://store.steampowered.com/api/dlcforapp/?appid=8500&l=english&cc={}'   # 8500: EVE Online
+LANDS = {'USD': 'us', 'KRW': 'kr', 'JPY': 'jp', 'EUR': 'de', 'RUB': 'ru', 'GBP': 'gb', 'AUD': 'au', 'CAD': 'ca'}   # not sold in China
 CUR = ['KRW', 'JPY', 'EUR', 'RUB', 'GBP', 'AUD', 'CAD', 'CNY']
-FILL, GAP, SHOP_HOURS = 20, 10, 3
+FILL, GAP = 20, 10
+DOWNTIME = dt.timedelta(hours=11, minutes=15)   # EVE is down from 11:00 UTC; by then the day's changes are in
 DAY = dt.timedelta(days=1)
 
 # dollars and PLEX asked without a sale. 2022: eveonline.com/news/view/plex-and-omega-price-changes;
@@ -153,6 +163,35 @@ def shop(text):
     return out
 
 
+def due(at, now):
+    """whether a store read at this time ("YYYY-MM-DDTHH:MM", '' for never) is to be read again: once after every downtime"""
+    t = now.replace(hour=0, minute=0, second=0, microsecond=0) + DOWNTIME
+    return not at or dt.datetime.fromisoformat(at + '+00:00') < (t if now >= t else t - DAY)
+
+
+def steam(text, cur):
+    """the same as shop() from Steam's list of EVE's packs in one currency; Omega is priced by the term there"""
+    out = {'plex': {}, 'oc': {}}
+    for x in json.loads(text).get('dlc') or []:
+        p, m = x.get('price_overview') or {}, re.fullmatch(r'EVE Online: ([\d,]+) (PLEX|Months? Omega Time)', x.get('name') or '')
+        if not m or p.get('currency') != cur:
+            continue
+        k, n = 'plex' if m.group(2) == 'PLEX' else 'oc', m.group(1).replace(',', '')
+        full, ask = p.get('initial', 0) / 100, p.get('final', 0) / 100
+        if n in LIST[k][-1][1] and 0 < ask <= full:
+            out[k][n] = [full, ask]
+    return out
+
+
+def noted(log, got, today):
+    """the log with today's reading: a new line when a price changed. A currency that did not answer keeps what it had."""
+    was = log[-1][1] if log else {}
+    new = {**was, **got}
+    if new == was:
+        return log
+    return [r for r in log if r[0] != today.isoformat()] + [[today.isoformat(), new]]
+
+
 def spotted(auto, found, sales, today):
     """The sales only the store's page showed, with today's reading. auto: those of the last build, found: shop(), sales: the list."""
     out, t = [dict(s) for s in auto], today.isoformat()
@@ -193,7 +232,7 @@ def main():
     was = olds[0].get('shop') if olds else None
     auto = [s for s in (olds[0]['sales'] if olds else []) if s.get('a')]
     found = was
-    if not was or now - dt.datetime.fromisoformat(was['at'] + '+00:00') >= dt.timedelta(hours=SHOP_HOURS):
+    if due(was['at'] if was else '', now):
         try:
             got = shop(fetch(SHOP).decode('utf-8'))
             if len(got['plex']) < 5:
@@ -206,12 +245,25 @@ def main():
             auto = spotted(auto, got, sales, today)
         except Exception as e:   # noqa: BLE001 - the last reading stays
             print(f'store: {e!r}', file=sys.stderr)
+    pipe = (olds[0].get('steam') if olds else None) or {'at': '', 'log': []}
+    if due(pipe['at'], now):
+        got = {}
+        for c, land in LANDS.items():
+            try:
+                r = steam(fetch(STEAM.format(land), 30), c)
+                if len(r['plex']) < 5 or len(r['oc']) < 4:
+                    raise ValueError(f'{len(r["plex"])} PLEX packs and {len(r["oc"])} terms of Omega')
+                got[c] = r
+            except Exception as e:   # noqa: BLE001 - this currency keeps what it had
+                print(f'Steam {c}: {e!r}', file=sys.stderr)
+        if got:
+            pipe = {'at': stamp, 'log': noted(pipe['log'], got, today)}
     every = sorted(sales + auto, key=lambda s: (s['s'], s['k']), reverse=True)
 
     # the day that ended is out about 11:05 UTC
-    due = today - DAY * (1 if now.hour >= 11 else 2)
-    last = max((day(d) for d in price), default=due)
-    if last < due or any(d.isoformat() not in price for d in wanted(every, last)):
+    newest = today - DAY * (1 if now.hour >= 11 else 2)
+    last = max((day(d) for d in price), default=newest)
+    if last < newest or any(d.isoformat() not in price for d in wanted(every, last)):
         try:
             price.update(esi())
             last = max(day(d) for d in price)
@@ -239,8 +291,10 @@ def main():
            'days': [[d.isoformat(), price[d.isoformat()]] + [rate(fx[c], d) for c in CUR] for d in days]}
     if found:
         doc['shop'] = found
+    if pipe['log']:
+        doc['steam'] = pipe
     store(args.out, doc)
-    print('sales', len(sales), 'from the store', len(auto), 'days', len(days), doc['days'][-1])
+    print('sales', len(sales), 'from the store', len(auto), 'days', len(days), doc['days'][-1], 'stores read', (found or {}).get('at'), pipe['at'])
 
 
 if __name__ == '__main__':

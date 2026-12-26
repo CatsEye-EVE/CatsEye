@@ -183,7 +183,7 @@ Nutzt du Cat's Eye im Stream oder im Video? Logos, ein Twitch-Panel, OBS-Overlay
 | anoik.is | Statics der Wurmlöcher |
 | Wormhole Site Guide (Google-Sheet von Rykki Atruin, Karr und Grubu Niminenson) | Sleeper-Seiten: Wellen, Trigger, Blue Loot, Gas- und Erzwerte |
 | verite.space (StarFleetCommander) | Koalitionskarte, mit der die Kernallianzen täglich abgeglichen werden |
-| EVE Store und EVE-News | Preise und Daten der PLEX- und Omega-Angebote |
+| EVE Store, Steam und EVE-News | Preise und Daten der PLEX- und Omega-Angebote |
 | Europäische Zentralbank (frankfurter.dev), Bank of Russia | Wechselkurse auf der Seite der Angebote |
 | CEVE-History (MRD-E) | Liste der PLEX- und Omega-Angebote zum Abgleich |
 

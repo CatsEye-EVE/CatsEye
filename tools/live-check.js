@@ -140,7 +140,8 @@ const checks = [
     need(age < 5, 'newest PLEX price ' + last[0] + ' is ' + age.toFixed(1) + ' days old');
     need(!none.length, 'no exchange rate for ' + none.join(', '));
     need(d.shop && (Date.now() - Date.parse(d.shop.at + 'Z')) / DAY < 2, 'the store was not read for two days: ' + (d.shop && d.shop.at));
-    return 'prices to ' + last[0] + ', store read ' + d.shop.at;
+    need(d.steam && (Date.now() - Date.parse(d.steam.at + 'Z')) / DAY < 2, 'Steam was not read for two days: ' + (d.steam && d.steam.at));
+    return 'prices to ' + last[0] + ', EVE Store read ' + d.shop.at + ', Steam ' + d.steam.at;
   } },
   { name: 'Group files on the site', run: async () => {   // analysis of a corporation or alliance, and the region detail
     const r = await get(SITE + 'grp/index.json'), g = await get(SITE + 'grp/regions.json'), d = r.body, v = g.body;
