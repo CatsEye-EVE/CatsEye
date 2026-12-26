@@ -200,5 +200,5 @@ test('a room member whose clock is far off is told, not merged', () => {
   const src = read('app/chain.js');
   assert.match(src, /s\.at = now\(\);/);
   assert.match(src, /if \(r && Math\.abs\(off\) > SKEW_MS\) \{[^\n]*\n\s*r = null;/);
-  assert.match(src, /return capTimes\(clean\(api\.load\('chain', null\)\) \|\| empty\(\), now\(\)\);/, 'times from this device’s own wrong clock are cut on load');
+  assert.match(src, /return c \? capTimes\(c, now\(\)\) : null;/, 'times from this device’s own wrong clock are cut on load');
 });

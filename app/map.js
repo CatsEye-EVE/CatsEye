@@ -73,10 +73,11 @@
     var failed = false;
     try { localStorage.setItem('wcmap:' + key, JSON.stringify(v)); } catch (e) { failed = true; }
     if (syncSaved) syncSaved(key);
-    if (!/^(hideUi|layers|mode|mapFps|dense|menuFold|sheetFold)$/.test(key)) return;
+    if (!/^(hideUi|layers|mode|mapFps|dense|menuFold|sheetFold)$/.test(key)) return !failed;
     if (failed) unsavedDisplay.add(key); else unsavedDisplay.delete(key);
     var warning = $('mapSaveWarn');
     if (warning) warning.hidden = !unsavedDisplay.size;
+    return !failed;
   }
   function t(key) {
     var row = arguments[1] === 1 && TX[key + '1'] || TX[key];   // "<key>1" is the singular form where a language has one
@@ -6703,6 +6704,9 @@
     chainOn = true;
     $('chainLayer').hidden = false;
     window.WCChain.on(chainChanged);
+    window.addEventListener('storage', function (e) {
+      if (e.key === 'wcmap:chain') window.WCChain.storage();
+    });
     window.WCChain.init({ t: t, lang: function () { return lang; }, nameLang: nl, load: load, save: save, loadScript: loadScript, nav: navLater, sizeName: sizeName, sso: sso,
       openRoom: function () { if (!drawReady) return; setView('map'); window.WCDraw.openRoom(); },
       openRef: window.WCWhRef ? function (tab, c) { if (!utilOn) return; setView('wh'); window.WCWhRef.open(tab, c); } : null,

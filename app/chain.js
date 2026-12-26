@@ -246,43 +246,47 @@
   var subs = [];
 
   function now() { return Date.now(); }
+  // Objects from JSON need not even have a callable toString.
+  function num(v) { return (typeof v === 'number' || typeof v === 'string') && isFinite(v) ? +v : NaN; }
+  function str(v) { return typeof v === 'string' ? v : ''; }
+  function flag(v) { return v === true || num(v) === 1 ? 1 : 0; }
   // a stored or imported chain, keeping only well-formed systems, links and signatures
   function clean(v) {
     if (!v || v.v !== 1 || !Array.isArray(v.n) || !Array.isArray(v.l)) return null;
     var have = {}, n = [];
     v.n.forEach(function (x) {
-      if (!x || typeof x.s !== 'number' || !(x.s > 0) || x.s % 1 || have[x.s] || !isFinite(x.x) || !isFinite(x.y)) return;
+      if (!x || typeof x.s !== 'number' || !isFinite(x.s) || !(x.s > 0) || x.s % 1 || have[x.s] || !isFinite(num(x.x)) || !isFinite(num(x.y))) return;
       have[x.s] = 1;
-      n.push({ s: x.s, x: snap(Math.min(20000, +x.x)), y: snap(Math.min(20000, +x.y)), k: String(x.k || '').slice(0, 24),
-        st: String(x.st || '').slice(0, 40), h: x.h ? 1 : 0, lk: x.lk ? 1 : 0, c: TAGS.indexOf(x.c) >= 0 ? x.c : '', t: +x.t || now(), u: +x.u || +x.t || now() });
+      n.push({ s: x.s, x: snap(Math.min(20000, num(x.x))), y: snap(Math.min(20000, num(x.y))), k: str(x.k).slice(0, 24),
+        st: str(x.st).slice(0, 40), h: flag(x.h), lk: flag(x.lk), c: TAGS.indexOf(x.c) >= 0 ? x.c : '', t: num(x.t) || now(), u: num(x.u) || num(x.t) || now() });
       cleanTimes(n[n.length - 1], x.f, NODE_G);
     });
     var l = [], ids = {}, pairs = {};
     v.l.forEach(function (x) {
-      if (!x || typeof x.id !== 'string' || !have[x.a] || !have[x.b] || x.a === x.b) return;
+      if (!x || typeof x.id !== 'string' || typeof x.a !== 'number' || typeof x.b !== 'number' || !have[x.a] || !have[x.b] || x.a === x.b) return;
       var id = x.id.slice(0, 20), pk = pairKey(x.a, x.b);
       if (pairs[pk]) { addPasses(pairs[pk], cleanPasses(x.p)); return; }   // two systems have one link between them
       if (ids[id] || l.length >= MAX_LINKS) return;
       ids[id] = 1;
-      l.push(pairs[pk] = { id: id, a: x.a, b: x.b, w: /^[A-Z]\d{3}$/.test(x.w) ? x.w : '', ws: x.ws === 'b' ? 'b' : 'a',
-        z: [0, 1, 2, 3, 4].indexOf(x.z) >= 0 ? x.z : -1, m: [0, 1, 2].indexOf(x.m) >= 0 ? x.m : 0, e: +x.e || 0, el: +x.e ? (x.el === 2 ? 2 : 1) : 0, t: +x.t || now(),
-        sa: /^[A-Z]{3}-\d{3}$/.test(x.sa) ? x.sa : '', sb: /^[A-Z]{3}-\d{3}$/.test(x.sb) ? x.sb : '', by: x.by === 'auto' ? 'auto' : 'hand',
-        ba: x.ba ? 1 : 0, bb: x.bb ? 1 : 0, p: cleanPasses(x.p), u: +x.u || +x.t || now() });
+      l.push(pairs[pk] = { id: id, a: x.a, b: x.b, w: /^[A-Z]\d{3}$/.test(str(x.w)) ? x.w : '', ws: x.ws === 'b' ? 'b' : 'a',
+        z: [0, 1, 2, 3, 4].indexOf(x.z) >= 0 ? x.z : -1, m: [0, 1, 2].indexOf(x.m) >= 0 ? x.m : 0, e: num(x.e) || 0, el: num(x.e) ? (x.el === 2 ? 2 : 1) : 0, t: num(x.t) || now(),
+        sa: /^[A-Z]{3}-\d{3}$/.test(str(x.sa)) ? x.sa : '', sb: /^[A-Z]{3}-\d{3}$/.test(str(x.sb)) ? x.sb : '', by: x.by === 'auto' ? 'auto' : 'hand',
+        ba: flag(x.ba), bb: flag(x.bb), p: cleanPasses(x.p), u: num(x.u) || num(x.t) || now() });
       cleanTimes(pairs[pk], x.f, LINK_G);
     });
     var g = {};
     if (v.g && typeof v.g === 'object') Object.keys(v.g).forEach(function (k) {
-      if (!have[k] || !Array.isArray(v.g[k])) return;
-      g[k] = v.g[k].filter(function (s) { return s && /^[A-Z]{3}-\d{3}$/.test(s.i); }).slice(0, MAX_SIGS)
+      if (have[k] !== 1 || !Array.isArray(v.g[k])) return;
+      g[k] = v.g[k].filter(function (s) { return s && /^[A-Z]{3}-\d{3}$/.test(str(s.i)); }).slice(0, MAX_SIGS)
         .map(function (s) {
-          var o = { i: s.i, k: KINDS.indexOf(s.k) >= 0 ? s.k : '', n: String(s.n || '').slice(0, 60), p: typeof s.p === 'number' && isFinite(s.p) ? s.p : null, t: +s.t || now() };
-          if (+s.x > 0) o.x = +s.x;
+          var o = { i: s.i, k: KINDS.indexOf(s.k) >= 0 ? s.k : '', n: str(s.n).slice(0, 60), p: typeof s.p === 'number' && isFinite(s.p) ? s.p : null, t: num(s.t) || now() };
+          if (num(s.x) > 0) o.x = num(s.x);
           return o;
         });
     });
     var gt = {}, d = {}, old = now() - TOMB_MS;
-    if (v.gt && typeof v.gt === 'object') Object.keys(v.gt).forEach(function (k) { if (g[k] && +v.gt[k] > 0) gt[k] = +v.gt[k]; });
-    if (v.d && typeof v.d === 'object') Object.keys(v.d).slice(0, TOMB_MAX).forEach(function (k) { if (/^(n\d+|l\d+-\d+)$/.test(k) && +v.d[k] > old) d[k] = +v.d[k]; });
+    if (v.gt && typeof v.gt === 'object') Object.keys(v.gt).forEach(function (k) { if (Array.isArray(g[k]) && num(v.gt[k]) > 0) gt[k] = num(v.gt[k]); });
+    if (v.d && typeof v.d === 'object') Object.keys(v.d).slice(0, TOMB_MAX).forEach(function (k) { if (/^(n\d+|l\d+-\d+)$/.test(k) && num(v.d[k]) > old) d[k] = num(v.d[k]); });
     return { n: n, l: l, g: g, gt: gt, d: d };
   }
   // a chain read from a file: at most MAX_NODES systems, and no time later than now, which would keep a link open
@@ -321,16 +325,16 @@
     if (!Array.isArray(p)) return [];
     var seen = {};
     return p.filter(function (x) {
-      if (!x || !(+x.t > 0) || typeof x.f !== 'number') return false;
+      if (!x || !(num(x.t) > 0) || typeof x.f !== 'number') return false;
       var k = passKey(x);
       if (seen[k]) return false;
       return (seen[k] = 1);
     }).map(function (x) {
-      return { t: +x.t, f: x.f, s: Math.max(0, Math.floor(+x.s) || 0), k: Math.min(1e10, Math.max(0, +x.k || 0)), n: String(x.n || '').slice(0, 40) };
+      return { t: num(x.t), f: x.f, s: Math.max(0, Math.floor(num(x.s)) || 0), k: Math.min(1e10, Math.max(0, num(x.k) || 0)), n: str(x.n).slice(0, 40) };
     }).sort(function (a, b) { return a.t - b.t; }).slice(-PASS_MAX);
   }
   var ANON = /^#\d+$/;
-  function passKey(x) { return Math.round(+x.t / 1000) + '|' + x.s + '|' + String(x.n || ''); }
+  function passKey(x) { return Math.round(num(x.t) / 1000) + '|' + (num(x.s) || 0) + '|' + str(x.n); }
   // another list of passes into the link's own; true when one was new
   // a pass from an exported file has a number for a name (unnamed): it is the same jump as one here at that second in
   // that ship, so its mass is not counted twice
@@ -388,7 +392,24 @@
     return false;
   }
   function empty() { return { n: [], l: [], g: {}, gt: {}, d: {} }; }
-  function load() { return capTimes(clean(api.load('chain', null)) || empty(), now()); }
+  var saved = null, saveFailed = false, storageTimer = 0;
+  // Read the original text so a broken record can be kept even when JSON.parse fails.
+  function readChain() {
+    var raw, c;
+    try { raw = localStorage.getItem('wcmap:chain'); } catch (e) { return false; }
+    if (raw === saved) return null;
+    if (raw != null) {
+      try { c = clean(JSON.parse(raw)); } catch (e) { /* unreadable */ }
+      if (!c) {
+        try {
+          if (localStorage.getItem('wcmap:chainBad') == null) localStorage.setItem('wcmap:chainBad', raw);
+        } catch (e) { return false; }   // leave the only copy in place
+      }
+    }
+    saved = raw;
+    return c ? capTimes(c, now()) : null;
+  }
+  function load() { return readChain() || empty(); }
   // what changed since the last store gets the time now, what went away a removal mark
   function pairKey(a, b) { return a < b ? a + '-' + b : b + '-' + a; }
   // positions stay on each device: a phone arranges top to bottom, a desktop left to right
@@ -404,7 +425,7 @@
     x.u = u;
     if (n) x.f = f; else delete x.f;
   }
-  function cleanTimes(x, f, G) { if (f && typeof f === 'object') setTimes(x, G, x.u, function (g) { return +f[g] || x.u; }); }
+  function cleanTimes(x, f, G) { if (f && typeof f === 'object') setTimes(x, G, x.u, function (g) { return num(f[g]) || x.u; }); }
   // x changed at t; was: its groups' values before (undefined: new here)
   function touch(x, G, was, t) {
     if (!was) { x.u = t; delete x.f; return; }
@@ -448,20 +469,20 @@
     return [l.w, (l.ws === 'a') === f ? 0 : 1, l.z, l.m, l.e, l.el || 0, f ? l.sa : l.sb, f ? l.sb : l.sa, (f ? l.ba : l.bb) ? 1 : 0, (f ? l.bb : l.ba) ? 1 : 0, (l.p || []).length + ':' + ((l.p || []).length ? l.p[l.p.length - 1].t : 0)].join('|');
   }
   function sigsOf(c) {
-    var o = { n: {}, l: {}, g: {}, nv: {}, lv: {} };
-    c.n.forEach(function (n) { o.n[n.s] = nodeSig(n); o.nv[n.s] = groupVals(n, NODE_G); });
+    var o = { n: {}, l: {}, g: {}, nv: {}, lv: {}, pos: {} };
+    c.n.forEach(function (n) { o.pos[n.s] = n.x + ',' + n.y; o.n[n.s] = nodeSig(n); o.nv[n.s] = groupVals(n, NODE_G); });
     c.l.forEach(function (l) { var k = pairKey(l.a, l.b); o.l[k] = linkSig(l); o.lv[k] = groupVals(l.a < l.b ? l : flipped(l), LINK_G); });
     Object.keys(c.g).forEach(function (k) { o.g[k] = JSON.stringify(c.g[k]); });
     return o;
   }
   var last = null;
-  function stamp() {
+  function stamp(remote) {
     var t = now(), cur = sigsOf(ch);
     if (last) {
-      ch.n.forEach(function (n) { if (last.n[n.s] !== cur.n[n.s]) touch(n, NODE_G, last.nv[n.s], t); });
+      ch.n.forEach(function (n) { if (last.n[n.s] !== cur.n[n.s] && !(remote && remote.d['n' + n.s] >= n.u)) touch(n, NODE_G, last.nv[n.s], t); });
       ch.l.forEach(function (l) {
         var k = pairKey(l.a, l.b), was = last.lv[k];
-        if (last.l[k] === cur.l[k]) return;
+        if (last.l[k] === cur.l[k] || (remote && remote.d['l' + k] >= l.u)) return;
         if (l.a < l.b) { touch(l, LINK_G, was, t); return; }
         var o = flipped(l);
         touch(o, LINK_G, was, t);
@@ -476,11 +497,56 @@
     if (undoOpen) { undoOpen.e = t; undoOpen = null; api.save('chainUndo', undos); }   // when the step just kept took effect
     last = cur;
   }
+  function saveWarning() {
+    if (built) $('chSaveWarn').textContent = saveFailed ? api.t('ch.saveFail') : '';
+  }
+  function notify() {
+    subs.forEach(function (f) { try { f(); } catch (e) { /* listener */ } });
+  }
+  // Tabs share a layout. Keep a move made here since the previous snapshot.
+  function takeStored(r, before) {
+    var pos = {};
+    r.n.forEach(function (n) { pos[n.s] = n; });
+    ch.n.forEach(function (n) {
+      var p = pos[n.s];
+      if (p && !saveFailed && before.pos[n.s] === n.x + ',' + n.y) { n.x = p.x; n.y = p.y; }
+    });
+    mergeChain(ch, r);
+    // Both tabs can add a system at the same empty spot.
+    ch.n.forEach(function (n) {
+      if (!n.fresh) return;
+      delete n.fresh;
+      if (ch.n.some(function (o) { return !pos[o.s] && o.x === n.x && o.y === n.y; })) {
+        n.y = spotAt(n.x + NODE_W / 2, n.y + NODE_H / 2, ch.n).y;
+      }
+    });
+    last = sigsOf(ch);
+  }
+  function storage() {
+    clearTimeout(storageTimer);
+    if (share.on) return;
+    var ae = document.activeElement;
+    if (drag || pan || box || pinch || (ae && /^(chNick|chSt|chSigIn|chType|chSize|chSa|chSb)$/.test(ae.id))) {
+      storageTimer = setTimeout(storage, 200);
+      return;
+    }
+    var r = readChain();
+    if (!r) return;
+    takeStored(r, last);
+    notify();
+    render();
+  }
   // merged: true after taking in a shared chain, which is saved as it is and not sent on again
   function store(merged) {
-    if (merged) last = sigsOf(ch); else stamp();
-    api.save('chain', { v: 1, n: ch.n, l: ch.l, g: ch.g, gt: ch.gt, d: ch.d });
-    subs.forEach(function (f) { try { f(); } catch (e) { /* listener */ } });
+    var before = last, r = !share.on && !merged ? readChain() : null;
+    if (merged) last = sigsOf(ch); else stamp(r);
+    if (r) takeStored(r, before);
+    var value = { v: 1, n: ch.n, l: ch.l, g: ch.g, gt: ch.gt, d: ch.d };
+    saveFailed = r === false || api.save('chain', value) === false;
+    if (!saveFailed) saved = JSON.stringify(value);
+    saveWarning();
+    notify();
+    if (r && built && !drag) render();
     if (!merged) shareSoon();
   }
   // another member's chain into c (both as clean() gives them); true when c changed
@@ -1527,7 +1593,7 @@
     if (a === 'rename' && n) { select({ k: 'n', id: n.s }); var inp = $('chNick'); if (inp) { inp.focus(); inp.select(); } return; }
     if (a === 'connect' && n) { connectFrom = n.s; sel = what; render(); say(api.t('ch.connectHint')); return; }
     if (a === 'delnode' && n && !n.lk) { keepUndo(api.t('ch.delWhat', label(n.s))); removeNode(n.s); say(api.t('ch.deleted'), true); return; }
-    if (a === 'clrsig' && n) { delete ch.g[n.s]; store(); render(); return; }
+    if (a === 'clrsig' && n) { if (share.on) delete ch.g[n.s]; else ch.g[n.s] = []; store(); render(); return; }
     if (a === 'clroldsig' && n) { clearOld(n.s); return; }
     if (a === 'dellink' && l) { keepUndo(api.t('ch.delWhat', label(l.a) + ' – ' + label(l.b))); removeLink(l.id); say(api.t('ch.deleted'), true); return; }
     if (/^eol[012]$/.test(a) && l) { setEol(l, +a[3]); store(); render(); return; }
@@ -1565,6 +1631,7 @@
       size += u.s.length; var o = { t: u.t, w: String(u.w || '').slice(0, 80), s: u.s };
       if (u.e > 0) o.e = u.e;
       if (u.r) o.r = 1;
+      if (u.only) o.only = 1;
       if (u.m) o.m = 1;
       if (u.b) o.b = 1;
       out.unshift(o);
@@ -1580,6 +1647,8 @@
     undos.push({ t: now(), w: String(what || ''), s: JSON.stringify({ n: ch.n, l: ch.l, g: ch.g, gt: ch.gt }), r: whole ? 1 : 0 });
     undos = trimUndos(undos, now());
     undoOpen = undos[undos.length - 1];
+    // Only imports add or edit systems and links. A tab can edit one in the very same millisecond as a removal.
+    if (!share.on && whole == null) undoOpen.only = 1;
     api.save('chainUndo', undos);
   }
   // a step the room caused. m: what a member removed (undoing brings back what is missing and leaves the rest);
@@ -1606,7 +1675,7 @@
   // the chain with one step taken back: what the step at time e removed, added or changed goes back to s (the chain before
   // it), and everything done since stays, by hand, by a jump or by a room member. A step saved before 5.0.0 has no e and
   // brings s back as it was.
-  function undoInto(c, s, e, whole) {
+  function undoInto(c, s, e, whole, only) {
     var out = { n: [], l: [], g: {}, gt: {} }, was = {}, have = {}, busy = {};
     var pick = function (list, before, key, mark, add) {
       var cur = {}, old = {};
@@ -1615,12 +1684,12 @@
         var k = key(x), y = cur[k];
         old[k] = 1;
         if (!y) { if (!e || !c.d[mark + k] || c.d[mark + k] === e) add(x); return; }   // removed again since: stays removed
-        if (!e || y.u === e) { add(x); return; }
+        if (!e || (!only && y.u === e)) { add(x); return; }
         if (whole) { if (mark === 'n') { y.x = x.x; y.y = x.y; } y.t = x.t; }
         if (mark === 'l') addPasses(y, x.p);
         add(y);
       });
-      list.forEach(function (x) { if (!old[key(x)] && e && (x.u !== e || busy[x.s])) add(x); });
+      list.forEach(function (x) { if (!old[key(x)] && e && (only || x.u !== e || busy[x.s])) add(x); });
     };
     s.n.forEach(function (n) { was[n.s] = 1; });
     c.l.forEach(function (l) { if (e && l.u !== e) { busy[l.a] = 1; busy[l.b] = 1; } });   // a link made since keeps its systems
@@ -1652,8 +1721,11 @@
       say(t('ch.undoneWhat', top.w), false);
       return;
     }
+    // An outstanding storage event may still carry the very removal we are about to undo.
+    var pending = !share.on && readChain();
+    if (pending) takeStored(pending, last);
     if (top.m) share.cut = dict();   // the next removals count anew
-    var u = top.m ? undoLost(ch, old) : undoInto(ch, old, top.e, top.r);
+    var u = top.m ? undoLost(ch, old) : undoInto(ch, old, top.e, top.r, top.only);
     u.n.forEach(function (o) { delete ch.d['n' + o.s]; });
     u.l.forEach(function (l) { delete ch.d['l' + pairKey(l.a, l.b)]; });
     ch.n = u.n; ch.l = u.l; ch.g = u.g; ch.gt = u.gt;
@@ -2115,6 +2187,7 @@
       '<div class="actions ch-file"><button type="button" id="chExport"></button><button type="button" id="chImportBtn"></button>' +
       '<input type="file" id="chImport" accept="application/json,.json" hidden><button type="button" id="chClear"></button></div>' +
       '<div class="actions ch-oldsig" id="chOldBox" hidden><button type="button" id="chOldSig"></button></div></div>' +
+      '<span class="ch-msg" id="chSaveWarn" role="alert"></span>' +
       '<span class="ch-msg" id="chMsg" role="status"></span></div>' +
       '<div class="ch-board" id="chBoard" tabindex="-1"><div class="ch-sizer" id="chSizer"></div><div class="ch-world" id="chWorld"><svg class="ch-links" id="chLinks" aria-hidden="true"></svg><div id="chNodes"></div><svg class="ch-pull" id="chPull" aria-hidden="true" hidden><line/></svg><div class="ch-box" id="chBox" hidden></div></div>' +
       '<p class="ch-empty note" id="chEmpty"></p><div class="ch-menu" id="chMenu" role="menu" hidden></div><div class="ch-tip" id="chTip" role="tooltip" hidden></div></div>' +
@@ -2417,6 +2490,7 @@
     $('chAuto').textContent = t('ch.auto');
     $('chAuto').title = t('ch.autoTip');
     $('chExport').textContent = t('ch.export');
+    saveWarning();
     $('chImportBtn').textContent = t('ch.import');
     $('chClear').textContent = t('ch.clear');
     $('chShare').textContent = t('ch.share');
@@ -2478,7 +2552,7 @@
   function hide() { shown = false; closeMenu(); clearInterval(tickTimer); }
 
   root.WCChain = {
-    init: init, show: show, hide: hide, setLang: setLang,
+    init: init, show: show, hide: hide, setLang: setLang, storage: storage,
     nodes: function () { return ch.n.slice(); },
     links: function () { return ch.l.slice(); },
     on: function (f) { subs.push(f); },
