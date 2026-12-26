@@ -916,9 +916,7 @@
   // what came in while the page is up: the search box keeps its text cursor
   function asRepaint() {
     if (!$('asQ')) return;
-    var q = document.activeElement === $('asQ') ? $('asQ') : null, a = q && q.selectionStart, b = q && q.selectionEnd;
     paintAssets();
-    if (q && $('asQ')) { $('asQ').focus({ preventScroll: true }); try { $('asQ').setSelectionRange(a, b); } catch (e) { /* search input */ } }
   }
   function renderAssets(force) {
     var main = $('mmain'), tok = st.token;
@@ -1447,10 +1445,11 @@
       (list.length > AS_ROWS ? '<p class="mnote">' + esc(t('as.more', list.length - AS_ROWS)) + '</p>' : '');
   }
   // while a search or filter is on, every matching place opens; one closed by hand stays closed until the filter changes
-  var asShut = { f: '', m: {} };
+  var asShut = { f: '', m: {} }, asLimit = AS_ROWS, asLimitFor = '';
   function asFilt() { return asF.q.trim() || asF.sys || asF.safe ? asF.q.trim().toLowerCase() + '|' + asF.sys + '|' + asF.safe : ''; }
   function asPlaceHtml(sum, names) {
-    var rows = '', shown = 0, filt = asFilt();
+    var rows = '', shown = 0, filt = asFilt(), count = 0;
+    if (asLimitFor !== filt) { asLimitFor = filt; asLimit = AS_ROWS; }
     sum.places.forEach(function (p) {
       var items = asMatch(p);
       if (!items) return;
@@ -1459,20 +1458,24 @@
         esc(asPlaceName(p)) + asOwnTag(p) + '</td><td class="as-reg">' + esc(asRegion(p)) + '</td><td class="as-sysc">' + asSysCell(p.sys) + '</td><td class="cnum as-kn" data-l="' + esc(t('as.kinds')) + '">' + nf(items.length, 0) +
         '</td><td class="cnum as-v">' + isk(v) + '</td></tr>';
       if (open) {
-        items.slice(0, AS_ROWS).forEach(function (x) {
+        // A filter opens every match, so share one allowance across locations.
+        var limit = filt ? Math.max(0, asLimit - count) : AS_ROWS;
+        count += items.length;
+        items.slice(0, limit).forEach(function (x) {
           names[x.type] = 1;
           var who = Object.keys(x.chars);
           rows += '<tr class="as-it"><td class="cname as-n">' + typeCell(x.type, asTag(x)) + '</td><td class="as-who" colspan="2">' +
             esc(sum.chars.length > 1 ? who.map(function (id) { var c = sum.chars.filter(function (y) { return y.id === +id; })[0]; return c ? c.name : id; }).join(', ') : '') +
             '</td><td class="cnum as-q" data-l="' + esc(t('as.qty')) + '">' + nf(x.qty, 0) + '</td><td class="cnum as-v">' + (x.bpc ? '–' : isk(x.value)) + '</td></tr>';
         });
-        if (items.length > AS_ROWS) rows += '<tr class="as-it"><td colspan="5" class="note">' + esc(t('as.more', items.length - AS_ROWS)) + '</td></tr>';
+        if (!filt && items.length > AS_ROWS) rows += '<tr class="as-it"><td colspan="5" class="note">' + esc(t('as.more', items.length - AS_ROWS)) + '</td></tr>';
       }
       rows += '</tbody>';
       shown++;
     });
     return shown ? '<div class="mscroll"><table class="mtable as-t as-pt mc"><thead><tr><th class="cname">' + esc(t('mine.place')) + '</th><th class="as-reg">' + esc(t('as.region')) + '</th><th class="as-sysc">' + esc(t('as.sys')) + '</th><th class="cnum">' + esc(t('as.kinds')) +
-      '</th><th class="cnum">' + esc(t('as.value')) + '</th></tr></thead>' + rows + '</table></div>' : '';
+      '</th><th class="cnum">' + esc(t('as.value')) + '</th></tr></thead>' + rows + '</table></div>' +
+      (filt && count > asLimit ? '<button type="button" class="mbtn" data-act="asMore">' + esc(t('wl.next')) + ' · ' + asLimit + '/' + count + '</button>' : '') : '';
   }
   // items waiting in Asset Safety: types, value and the characters they belong to, with a filter
   function asSafeHtml(sum) {
@@ -1495,12 +1498,14 @@
     }).join('') + '</span>';
   }
   function paintAssets() {
-    var main = $('mmain'), full = asSum;
+    var main = $('mmain'), full = asSum, old = $('asQ');
+    if (old && old.composing) { old.refresh = true; return; }
+    var focused = old && document.activeElement === old, start = focused && old.selectionStart, end = focused && old.selectionEnd;
     if (!full) { main.innerHTML = asHead(t('as.title'), t('as.noLogin')); return; }
     // cur: the character whose tab is open; the prices belong to the whole list, so they are put on before its part is taken
     var cur = asCharOf(full), whole = asView(full), valued = whole !== full, far = asFarOf(full), base = full, sum = whole;
     if (cur) { base = window.WCAssets.only(full, cur); sum = valued ? window.WCAssets.only(whole, cur) : base; far = asFarHere(far, base); }
-    var isOk = function (c) { return c.state === 'ok'; }, ok = sum.chars.filter(isOk), names = {}, w = asWal(), balAll = w || asWalErr ? asBal(w) : asBalLast(whole.chars.filter(isOk)), bal = balAll;
+    var isOk = function (c) { return c.state === 'ok'; }, ok = sum.chars.filter(isOk), w = asWal(), balAll = w || asWalErr ? asBal(w) : asBalLast(whole.chars.filter(isOk)), bal = balAll;
     if (cur) { bal = {}; if (balAll[cur] != null) bal[cur] = balAll[cur]; }
     var wv = Object.keys(bal).reduce(function (a, id) { return a + bal[id]; }, 0), net = sum.total + (sum.escrow || 0) + wv, netAvg = base.total + (base.escrow || 0) + wv;
     var top = '';
@@ -1527,10 +1532,16 @@
         asSeg('asBy', by, [['cat', t('as.byCat')], ['place', t('mine.place')]].concat(cur ? [] : [['char', t('as.who')]])) + '</div>' + asAllocHtml(asAlloc(sum, bal, by)) + '</section>';
       top = '<div class="as-top"><section class="as-card">' + hero + trend + '</section>' + alloc + '</div>';
     }
-    var tab = asF.tab === 'place' ? 'place' : 'hold', body = '';
-    if (ok.length) {
-      if (tab === 'hold') { var hold = asHoldings(sum); body = hold.length ? asHoldHtml(hold, net, names, far) : ''; }
-      else body = asPlaceHtml(sum, names);
+    var tab = asF.tab === 'place' ? 'place' : 'hold';
+    function results() {
+      if ($('asQ') !== q) return;
+      var body = '', names = {};
+      if (ok.length) {
+        if (tab === 'hold') { var hold = asHoldings(sum); body = hold.length ? asHoldHtml(hold, net, names, far) : ''; }
+        else body = asPlaceHtml(sum, names);
+      }
+      $('asResults').innerHTML = body || asEmptyHtml(sum.chars, ok.length, cur && !asFilt() ? 'as.charNone' : 'as.empty');
+      asNames(Object.keys(names).map(Number), results);
     }
     var acts = '<button type="button" class="mbtn" data-act="asRefresh">' + esc(t('as.refresh')) + '</button>';
     if (ok.length && !cur && api.openAssetMap && sum.bySys && Object.keys(sum.bySys).some(function (id) { return sum.bySys[id] > 0; })) {
@@ -1550,18 +1561,25 @@
       '<div class="as-filter"><input id="asQ" type="search" autocomplete="off" spellcheck="false" placeholder="' + esc(t('as.q')) + '" aria-label="' + esc(t('as.q')) + '" value="' + esc(asF.q) + '">' +
       (asF.sys ? '<button type="button" class="mbtn on" data-act="asSysOff">' + esc(t('as.sysOnly', api.sysName(asF.sys))) + ' ×</button>' : '') +
       (asF.safe ? '<button type="button" class="mbtn on" data-act="asSafe">' + esc(t('as.safe')) + ' ×</button>' : '') + '</div>' +
-      (body || asEmptyHtml(sum.chars, ok.length, cur && !asFilt() ? 'as.charNone' : 'as.empty')) +
+      '<div id="asResults"></div>' +
       (ok.length ? recHtml(false) : '') + qTip(t('as.note'));
     recBind();
-    var q = $('asQ');
-    q.addEventListener('input', function () {
-      var at = q.selectionStart;
-      asF.q = q.value; paintAssets();
-      var n = $('asQ'); n.focus(); try { n.setSelectionRange(at, at); } catch (e) { /* search input */ }
-    });
+    var q = $('asQ'), timer;
+    function search() {
+      asF.q = q.value;
+      clearTimeout(timer);
+      // a Korean syllable stays open until the next key: the list follows it, only the box itself is left alone
+      timer = setTimeout(function () {
+        if (q.refresh && !q.composing && $('asQ') === q) paintAssets(); else results();
+      }, 150);
+    }
+    q.addEventListener('compositionstart', function () { q.composing = true; });
+    q.addEventListener('compositionend', function () { q.composing = false; search(); });
+    q.addEventListener('input', search);
+    if (focused) { q.focus({ preventScroll: true }); q.setSelectionRange(start, end); }
+    results();
     var pick = $('asChar');
     if (pick) pick.addEventListener('change', function () { asCharGo(+pick.value); });
-    asNames(Object.keys(names).map(Number), paintAssets);
     // the reads that go with a whole list wait for it
     if (!full.part) asDeco(full);
     if (full.priced && !full.part && full.chars.some(isOk)) { seenLoad(); asJitaLoad(full); }
@@ -2115,6 +2133,7 @@
     if (a === 'asChar') { asCharGo(+el.dataset.id || 0); return true; }
     if (a === 'asSysOff') { asF.sys = 0; paintAssets(); return true; }
     if (a === 'asSafe') { asF.safe = !asF.safe; if (asF.safe) asF.tab = 'place'; paintAssets(); return true; }
+    if (a === 'asMore') { asLimit += AS_ROWS; paintAssets(); return true; }
     if (a === 'asPlace') {
       var k = el.dataset.k, f = asFilt();
       if (f) { if (asShut.f !== f) asShut = { f: f, m: {} }; asShut.m[k] = !asShut.m[k]; } else asOpen[k] = !asOpen[k];

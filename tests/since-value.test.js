@@ -230,3 +230,47 @@ test('missing asset pages preserve the complete value and only update an existin
   }) }; wlSum = { chars: [{ id: 7, state: 'ok', balance: 2 }] }; asRecord()`);
   assert.deepEqual(plain(b.data.asHist[0].c), { 7: [100, 2], 9: [5, 0] });
 });
+
+test('asset search keeps the input through composition and shares 200 rows across matching places', () => {
+  const events = {}, jobs = new Set(), q = { focus() {}, setSelectionRange() {}, addEventListener: (name, f) => { events[name] = f; } };
+  let paints = 0, results = 0, html;
+  const main = { set innerHTML(v) { paints++; }, querySelector: () => null };
+  const list = { set innerHTML(v) { results++; html = v; } };
+  const items = Array.from({ length: 150 }, (_, type) => ({ type, chars: {}, qty: 1, value: 2 }));
+  const places = ['지타1', '지타2', '기타'].map(key => ({ key, items, value: 300 }));
+  const blank = () => '', id = x => x;
+  const box = {
+    $: key => ({ mmain: main, asQ: q, asResults: list })[key], document: {},
+    setTimeout: f => { jobs.add(f); return f; }, clearTimeout: f => jobs.delete(f),
+    asSum: { places, chars: [{ state: 'ok' }], part: true, total: 900 }, asF: { q: '', tab: 'place', by: 'cat' },
+    AS_ROWS: 200, asLimit: 200, asLimitFor: '', asOpen: {}, asShut: { f: '' }, asPlaceName: p => p.key,
+    asView: id, asCharOf: blank, asFarOf: blank, asWal: blank, asWalErr: false, asBalLast: () => ({}),
+    asDay: blank, asTrend: () => ({ pts: [] }), asSeg: blank, asFarLine: blank, asSrcLine: blank,
+    asAlloc: blank, asAllocHtml: blank, api: {}, asBusy: false, asPressed: 0, asHead: blank, asWhen: blank, asBusyHtml: blank,
+    asGrantHtml: blank, asChips: blank, asSafeHtml: blank, recHtml: blank, qTip: blank, recBind: blank,
+    asOwnTag: blank, asRegion: blank, asSysCell: blank, asNames: blank, asTag: blank, typeCell: id,
+    byType: {}, typeLabel: blank, esc: id, isk: id, fullIsk: id, nf: id, t: id
+  };
+  vm.createContext(box);
+  vm.runInContext(['asMatch', 'asPlaceHtml', 'paintAssets'].map(fn).join('\n') +
+    '\n' + src.match(/  function asFilt\(\).*/)[0] + '\npaintAssets();', box);
+  q.value = '지'; events.input();
+  assert.equal(paints, 1);
+  const run = () => { const l = [...jobs]; jobs.clear(); l.forEach(f => f()); };
+  // the last syllable stays open until the next key: the list follows it, the page around the box waits
+  events.compositionstart();
+  q.value = '지타'; events.input();
+  assert.equal(jobs.size, 1);
+  run();
+  assert.equal(results, 2);
+  vm.runInContext('paintAssets()', box);
+  assert.equal(paints, 1);
+  events.compositionend();
+  assert.equal(jobs.size, 1);
+  run();
+  assert.equal(paints, 2);
+  assert.equal(results, 3);
+  assert.equal((html.match(/class="as-it"/g) || []).length, 200);
+  assert.match(html, /200\/300/);
+  assert.doesNotMatch(html, /기타/);
+});

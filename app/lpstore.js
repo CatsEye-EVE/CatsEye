@@ -235,7 +235,7 @@
   }
   // order books and daily volume of the rows on screen that have none yet; other rows may come up, so it looks again after
   function look(id) {
-    if (id !== job || pricedHub !== cfg.hub || !offers) return;
+    if (id !== job || pricedHub !== cfg.hub || !offers || !visible()) return;
     var list = table().rows.slice(0, more), types = {};
     list.forEach(function (r) { if (!asked[r.type]) types[r.type] = 'out'; r.need.forEach(function (x) { if (!x.mat && !asked[x.type]) types[x.type] = types[x.type] || 'need'; }); });
     var todo = Object.keys(types).slice(0, Math.max(0, ASK_MAX + more - ROWS - nAsked));
@@ -389,7 +389,8 @@
     h += '<p class="note">' + esc(stateLine()) + '</p>' + (x.thin ? '<p class="note">' + esc(t('lps.hidden', few(x.thin))) + '</p>' : '') + (x.skip ? '<p class="note">' + esc(t('lps.skipped', few(x.skip))) + '</p>' : '');
     return h + '<p class="note">' + esc(t('lps.note')) + '</p>';
   }
-  function paint() { if (ready && cfg.view === 'store') write($('lpsOut'), html()); }
+  function visible() { return ready && cfg.view === 'store' && el.getClientRects().length; }
+  function paint() { if (visible()) write($('lpsOut'), html()); }
   function later() {
     if (timer) return;
     timer = setTimeout(function () { timer = 0; if (held) later(); else paint(); }, 300);

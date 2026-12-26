@@ -96,3 +96,38 @@ test('undo keeps several steps, saved with the chain so a reload keeps them', ()
   assert.doesNotMatch(src, /undoSnap/);
   ['ch.delWhat', 'ch.undoneWhat', 'ch.undoLeft'].forEach((k) => assert.ok(Array.isArray(T[k]) && T[k].length === 7, k));
 });
+
+test('drag skips the same grid cell and updates only moving paths and labels once per frame', () => {
+  const frames = [], writes = [], n = [0, 300, 600, 900].map((x, i) => ({ s: i + 1, x, y: 0 }));
+  const l = [1, 2, 3].map(a => ({ a, b: a + 1, id: 'L' + a, w: 'A123' }));
+  const board = { classList: { remove() {} }, querySelector: () => ({ style: {} }),
+    querySelectorAll: cls => l.map(link => ({ dataset: { l: link.id }, classList: { contains: k => cls === '.' + k },
+      set outerHTML(html) { writes.push(html); } })) };
+  const env = { ch: { n, l }, $: () => board, clearTimeout, requestAnimationFrame: f => frames.push(f),
+    drag: { id: 1, sx: 0, sy: 0, group: n.slice(0, 2).map(o => ({ s: o.s, x0: o.x, y0: o.y })) },
+    node: s => n[s - 1], pts: {}, box: null, pinch: null, press: 0, zoom: 1, GRID: 24, snap: x => Math.round(x / 24) * 24,
+    portrait: () => false, NODE_W: chain.NODE_W, NODE_H: chain.NODE_H, esc: x => x, sel: null,
+    redrawLinks: () => assert.fail('full redraw during drag'), store() {}, render() { env.dropped = env.linksHtml(); } };
+  const src = read('app/chain.js');
+  const part = (a, b) => src.slice(src.indexOf(a), src.indexOf(b, src.indexOf(a)));
+  require('node:vm').runInNewContext(part('  function linkParts(', '  function render()') +
+    (src.includes('  function dragLinks(') ? part('  function dragLinks(', '  function redrawLinks(') : '') + part('  function onMove(', '  function applyZoom('), env);
+  const move = (clientX, altKey) => env.onMove({ clientX, clientY: 0, altKey });
+  move(8);
+  assert.equal(frames.length, 0);
+  move(16); move(31, true);
+  assert.equal(frames.length, 1);
+  frames.shift()();
+  assert.deepEqual(n.map(o => o.x), [32, 332, 600, 900]);
+  assert.equal(writes.length, 4);
+  const full = env.linksHtml();
+  for (const html of writes) {
+    assert.doesNotMatch(html, /L3"/);
+    assert.ok(full.svg.includes(html) || full.labs.includes(html));
+  }
+  move(48);
+  env.onUp({ type: 'pointerup' });
+  frames.shift()();
+  assert.equal(writes.length, 4);
+  assert.deepEqual(env.dropped, env.linksHtml());
+});

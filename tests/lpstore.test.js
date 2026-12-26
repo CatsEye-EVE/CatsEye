@@ -114,3 +114,33 @@ test('One store follows the ranking hub even during an older price load', async 
   await new Promise(setImmediate);
   assert.equal(w.price(), 21e6);
 });
+
+test('hidden store pauses discovery and painting, then reuses completed books on return', async () => {
+  const calls = [], pages = [];
+  let shown = false;
+  const root = { getClientRects: () => shown ? [{}] : [], pages, WCMkt: {
+    hub: () => ({}), hubBook: async (_, type) => { calls.push(type); return { st: type }; },
+    historyAt: async () => [], summary: () => ({})
+  } };
+  const setup = `
+    el = root; ready = true; cfg = { view: 'store', hub: pricedHub }; offers = []; at = Date.now();
+    texts = readPoints = function () {};
+    table = function () { return { rows: [{ type: books[1] ? 2 : 1, need: [] }] }; };
+    $ = function () {}; html = function () { return books[1]; };
+    write = function (_, page) { root.pages.push(page); }; later = paint;
+    root.resume = function () { look(job); paint(); };
+  `;
+  new Function('window', read('app/lpstore.js').replace('  var pub =', setup + '  var pub ='))(root);
+  root.resume();
+  assert.deepEqual(calls, []);
+  assert.deepEqual(pages, []);
+  shown = true; root.WCLpStore.show();
+  shown = false; pages.length = 0;
+  await new Promise(setImmediate);
+  assert.deepEqual(calls, [1]);
+  assert.deepEqual(pages, []);
+  shown = true; root.WCLpStore.show();
+  await new Promise(setImmediate);
+  assert.deepEqual(calls, [1, 2]);
+  assert.equal(pages[0], 1);
+});

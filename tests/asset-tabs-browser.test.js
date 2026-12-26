@@ -42,7 +42,7 @@ function exercise() {
         const A = 1200 * 5 + 500e6 + 1e9, B = 500 * 5 + 2.5e9 + 250e6 + 2e9;
         await until(() => tab('Aria') && !/Loading/.test(tab('Aria').innerText) && !/Loading/.test(tab('Bo').innerText), 'the first lists');
         check(all('.as-tab').length === 7 && !q('#asChar') && !q('.as-chars'), 'a tab each');
-        press('Dee'); check(/Loading/.test(tab('Dee').innerText) && !q('.as-hero') && /Loading/.test(all('#mmain > .mnote').pop().innerText) && !/expired/.test(body()), 'still loading');
+        press('Dee'); check(/Loading/.test(tab('Dee').innerText) && !q('.as-hero') && /Loading/.test(all('#asResults > .mnote').pop().innerText) && !/expired/.test(body()), 'still loading');
         await until(() => { press('Aria'); return q('.as-hero-v') && total() === A; }, 'the wallet');
         window.release();
         await until(() => !/Loading/.test(tab('Dee').innerText), 'the last list');

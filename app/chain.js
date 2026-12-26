@@ -1103,10 +1103,12 @@
   // it, or only its own branch when the trunk is shared), ends {a, b}: where it meets each box and which way it
   // leaves, lab: where the label goes
   var TRUNK = 24, BEND_R = 6, BUB_R = 18;
-  function plan() {
+  function plan(moved) {
     var out = {}, cnt = {}, fan = {}, prefer = portrait() ? 'y' : 'x';
+    var nodes = {};
+    ch.n.forEach(function (n) { nodes[n.s] = n; });
     var geo = ch.l.map(function (l) {
-      var a = node(l.a), b = node(l.b);
+      var a = nodes[l.a], b = nodes[l.b];
       if (!a || !b) return null;
       var gx = Math.max(b.x - a.x - NODE_W, a.x - b.x - NODE_W), gy = Math.max(b.y - a.y - NODE_H, a.y - b.y - NODE_H);
       var dir = (prefer === 'x' ? gx : gy) >= GRID ? prefer : (prefer === 'x' ? gy : gx) >= GRID ? (prefer === 'x' ? 'y' : 'x') : '';
@@ -1121,7 +1123,8 @@
       fan[g.key] = (fan[g.key] || 0) + 1;
     });
     geo.forEach(function (g) {
-      if (!g) return;
+      // All links count towards shared trunks, but only moving branches need paths during a drag.
+      if (!g || moved && !moved[g.a.s] && !moved[g.b.s]) return;
       var lo = g.lo, hi = g.hi, r = {}, off = Math.min(TRUNK, g.gap / 2), pts, mine, e1, e2;
       if (g.dir === 'x') {
         var y1 = lo.y + NODE_H / 2, y2 = hi.y + NODE_H / 2, x1 = lo.x + NODE_W, x2 = hi.x, tx = g.atLo ? x1 + off : x2 - off;
@@ -1241,6 +1244,18 @@
     dropSigs(ch.g, m);
     store(); render();
     say(t('ch.sigOldDone', n), true);
+  }
+  function dragLinks(d) {
+    if (drag !== d) return;
+    var routes = plan(d.changed), links = {};
+    d.changed = null;
+    ch.l.forEach(function (l) { if (routes[l.id]) links[l.id] = l; });
+    function update(el) {
+      var id = el.dataset.l, l = links[id];
+      if (l) el.outerHTML = el.classList.contains('ch-link') ? linkSvg(l, routes[id]) : labelHtml(l, routes[id]);
+    }
+    $('chLinks').querySelectorAll('.ch-link').forEach(update);
+    $('chNodes').querySelectorAll('.ch-lab').forEach(update);
   }
   function redrawLinks() {
     var L = linksHtml();
@@ -1873,6 +1888,7 @@
   }
   function startPinch() {
     clearTimeout(press);
+    if (drag && drag.shifted) redrawLinks();
     drag = null; pan = null;
     var p = Object.keys(pts).map(function (k) { return pts[k]; }), b = $('chBoard'), r = b.getBoundingClientRect();
     var mx = (p[0].x + p[1].x) / 2 - r.left, my = (p[0].y + p[1].y) / 2 - r.top;
@@ -1907,14 +1923,24 @@
       if (!lead) return;
       var tx = e.altKey ? Math.max(0, Math.round((lead.x0 + dx) / 2) * 2) : snap(lead.x0 + dx);
       var ty = e.altKey ? Math.max(0, Math.round((lead.y0 + dy) / 2) * 2) : snap(lead.y0 + dy);
+      var current = node(lead.s);
+      if (!current || current.x === tx && current.y === ty) return;
+      var d = drag;
+      if (!d.changed) {
+        d.changed = {};
+        requestAnimationFrame(function () { dragLinks(d); });
+      }
+      d.shifted = true;
       drag.group.forEach(function (g) {
         var n = node(g.s);
         if (!n || g.lk) return;
-        n.x = Math.max(0, g.x0 + tx - lead.x0); n.y = Math.max(0, g.y0 + ty - lead.y0);
+        var x = Math.max(0, g.x0 + tx - lead.x0), y = Math.max(0, g.y0 + ty - lead.y0);
+        if (n.x === x && n.y === y) return;
+        d.changed[g.s] = true;
+        n.x = x; n.y = y;
         var el = $('chNodes').querySelector('.ch-node[data-s="' + g.s + '"]');
         if (el) { el.style.left = n.x + 'px'; el.style.top = n.y + 'px'; }
       });
-      redrawLinks();
     } else if (pan) {
       var bd = $('chBoard');
       if (!pan.moved && Math.abs(e.clientX - pan.sx) + Math.abs(e.clientY - pan.sy) > (e.pointerType === 'mouse' ? 4 : 8)) { pan.moved = true; pan.link = ''; clearTimeout(press); bd.classList.add('panning'); }
@@ -1945,9 +1971,9 @@
         select({ k: 'l', id: nl.id });
         return;
       }
-      if (e.type === 'pointercancel') return;
+      if (e.type === 'pointercancel') { if (d.shifted) render(); return; }
       if (d.add) { togglePick(d.id); return; }
-      if (d.moved && !d.lk) { store(); render(); return; }
+      if (d.moved && !d.lk) { if (d.shifted) { store(); render(); } return; }
       if (connectFrom && connectFrom !== d.id) { var l = addLink(connectFrom, d.id, 'hand'); connectFrom = 0; store(); select({ k: 'l', id: l.id }); return; }
       if (!d.moved) select({ k: 'n', id: d.id });
       return;
@@ -2035,6 +2061,7 @@
       openMenu(x, y, boardAt(x, y));
       return;
     }
+    if (drag && drag.shifted) redrawLinks();
     drag = null; pan = null; box = null;
     var id = el ? +el.dataset.s : 0;
     if (el && multi.indexOf(id) < 0 && multi.length) { multi = []; render(); }
