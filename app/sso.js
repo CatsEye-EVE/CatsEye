@@ -190,7 +190,7 @@
   function timed(p, ms, ac) {
     var timer;
     return Promise.race([p, new Promise(function (_, no) {
-      timer = setTimeout(function () { if (ac) { try { ac.abort(); } catch (e) { /* done */ } } no(new Error('timeout')); }, ms || TIMEOUT_MS);
+      timer = setTimeout(function () { no(new Error('timeout')); if (ac) { try { ac.abort(); } catch (e) { /* done */ } } }, ms || TIMEOUT_MS);
     })]).then(function (v) { clearTimeout(timer); return v; }, function (e) { clearTimeout(timer); throw e; });
   }
   function post(path, form) {
@@ -445,6 +445,8 @@
     if (method === 'GET' && pendingReads.has(flight)) return pendingReads.get(flight);
     var used = '';
     var go = function (again) {
+      // A large body gets a fresh, longer deadline after the headers arrive.
+      var ac, bodyWait = 3 * (opt.timeout || TIMEOUT_MS);
       return token(id).then(function (at) {
         checkIdle();
         if (gen !== (generations[id] || 0)) throw new Error('login');
@@ -454,7 +456,8 @@
         // no-store: the answer is the character's own data, and this file keeps its own copy and ETag (above). The
         // browser's cache (the desktop app keeps one on disk) must never answer for ESI: an answer stored there, a
         // refusal (401) included, would come back for that page on every later try, through a new token or login
-        var ac = typeof AbortController === 'function' ? new AbortController() : null, o = { method: method, headers: h, cache: 'no-store' };
+        ac = typeof AbortController === 'function' ? new AbortController() : null;
+        var o = { method: method, headers: h, cache: 'no-store' };
         if (ac) o.signal = ac.signal;
         return timed(fetch(url, o), opt.timeout, ac);
       }).then(function (r) {
@@ -477,11 +480,11 @@
           var ra = +r.headers.get('retry-after') || 0, errs = r.headers.get('x-esi-error-limit-remain'), reset = +r.headers.get('x-esi-error-limit-reset') || 0;
           e.wait = Math.max(ra, errs != null && +errs < 20 ? reset : 0) * 1000;
           // ESI's own words ({"error": "..."}), short, for a tooltip
-          return r.text().then(function (x) { try { x = JSON.parse(x).error || x; } catch (er) { /* plain text */ } e.detail = String(x || '').slice(0, 120); },
-            function () { /* no body */ }).then(function () { throw e; });
+          return timed(r.text(), bodyWait, ac).then(function (x) { try { x = JSON.parse(x).error || x; } catch (er) { /* plain text */ } e.detail = String(x || '').slice(0, 120); },
+            function () { /* no body, or one that never ends: the status says enough */ }).then(function () { throw e; });
         }
         if (r.status === 204) return { body: null, expires: exp, pages: 1, left: left };
-        return r.json().then(function (body) {
+        return timed(r.json(), bodyWait, ac).then(function (body) {
           checkIdle();
           if (gen !== (generations[id] || 0)) throw new Error('login');
           if (method === 'GET') cache[key] = { body: body, etag: r.headers.get('etag'), expires: exp, pages: pages };

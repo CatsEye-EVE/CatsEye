@@ -178,3 +178,33 @@ test('a growing journal retries once and keeps partial fees without claiming cov
     assert.equal(w.fees.length, stable ? 3 : 2);
   }
 });
+
+test('ESI stops stalled success and error bodies and releases the read for retry', async () => {
+  for (const status of [200, 503]) {
+    let signal, calls = 0;
+    const S = loadSso((url, o) => {
+      if (calls++) return res(200, [7]);
+      signal = o.signal;
+      const r = res(status);
+      r.json = r.text = () => new Promise((resolve, reject) => {
+        const guard = setTimeout(() => reject(new Error('body still waiting')), 500);
+        signal.addEventListener('abort', () => { clearTimeout(guard); reject(new Error('aborted')); });
+      });
+      return r;
+    });
+    const readPage = () => S.esi('/characters/5/assets/', { timeout: 20 });
+    await assert.rejects(readPage(), (e) => status === 200 ? e.message === 'timeout' : e.status === 503);   // a refusal keeps its status
+    assert.ok(signal.aborted);
+    assert.deepEqual((await readPage()).body, [7]);
+    assert.equal(calls, 2);
+  }
+});
+
+test('a large ESI body can take longer than the header timeout', async () => {
+  const S = loadSso(() => {
+    const r = res(200);
+    r.json = () => new Promise(resolve => setTimeout(() => resolve([7]), 45));
+    return r;
+  });
+  assert.deepEqual((await S.esi('/characters/5/assets/', { timeout: 30 })).body, [7]);
+});
