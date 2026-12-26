@@ -280,8 +280,11 @@
     return out;
   }
   function oldest(list, k) { var m = Infinity; for (var i = 0; i < list.length; i++) if (list[i][k] < m) m = list[i][k]; return m; }
+  function freshRows() {
+    if (st && !(now() <= st.pruneAt)) prune();
+  }
   function prune() {
-    var cut = now() - KEEP_MS, n = st.rows.length, g = st.gk.length, f = st.fw.length, a = st.ak.length, h = st.fh.length;
+    var t = now(), cut = t - KEEP_MS, n = st.rows.length, g = st.gk.length, f = st.fw.length, a = st.ak.length, h = st.fh.length;
     st.rows = st.rows.filter(function (r) { return r[2] >= cut; });
     if (st.rows.length !== n) { st.ids = {}; st.rows.forEach(function (r) { st.ids[r[1]] = 1; }); }
     st.gk = st.gk.filter(function (r) { return r[2] >= cut - GANK_PAIR_MS; });
@@ -289,12 +292,17 @@
     st.fw = st.fw.filter(function (r) { return r[2] >= cut; });
     if (st.fw.length !== f) { st.fids = {}; st.fw.forEach(function (r) { st.fids[r[1]] = 1; }); }
     if (a > AK_MAX || (a && oldest(st.ak, 2) < cut)) {
-      st.ak = keepRows(st.ak, cut, now());
+      st.ak = keepRows(st.ak, cut, t);
       if (st.ak.length > AK_MAX) st.ak = st.ak.sort(function (p, q) { return q[2] - p[2]; }).slice(0, AK_MAX);
       if (st.ak.length !== a) { st.aids = {}; st.ak.forEach(function (r) { st.aids[r[1]] = 1; }); }
     }
-    var fcut = now() - FOLLOW_MS;
+    var fcut = t - FOLLOW_MS;
     if (h && oldest(st.fh, 1) < fcut) { st.fh = st.fh.filter(function (x) { return x[1] >= fcut; }); st.hids = {}; st.fh.forEach(function (x) { st.hids[hitKey(x)] = 1; }); }
+    // An older chain can change when another kill crosses the hour or its oldest hits six hours.
+    st.pruneAt = Math.min(oldest(st.rows, 2) + KEEP_MS, oldest(st.gk, 2) + KEEP_MS + GANK_PAIR_MS,
+      oldest(st.fw, 2) + KEEP_MS, oldest(st.fh, 1) + FOLLOW_MS);
+    st.ak.forEach(function (r) { st.pruneAt = Math.min(st.pruneAt, r[2] + (r[2] >= cut ? KEEP_MS : HOLD_MS)); });
+    if (st.ak.length !== a || st.fh.length !== h) st.trails = null;
     return st.rows.length !== n || st.gk.length !== g || st.fw.length !== f || st.ak.length !== a || st.fh.length !== h;
   }
   function changed() { prune(); store(); if (o.onChange) o.onChange(); }
@@ -307,11 +315,11 @@
     if (h && !st.gids[h[1]] && h[2] >= cut - GANK_PAIR_MS) { st.gids[h[1]] = 1; st.gk.push(h); hit = true; }
     if (m && !st.fids[m[1]] && m[2] >= cut) { st.fids[m[1]] = 1; st.fw.push(m); hit = true; }
     var k = o.all && o.all() ? akRow(d) : null;
-    if (k && !st.aids[k[1]] && k[2] >= now() - HOLD_MS) { st.aids[k[1]] = 1; st.ak.push(k); hit = true; }
+    if (k && !st.aids[k[1]] && k[2] >= now() - HOLD_MS) { st.aids[k[1]] = 1; st.ak.push(k); st.trails = null; hit = true; }
     var w = o.watch ? o.watch() : null;
     if (w) followHits(d, w).forEach(function (x) {
       if (st.hids[hitKey(x)] || x[1] < now() - FOLLOW_MS) return;
-      st.hids[hitKey(x)] = 1; st.fh.push(x); hit = true;
+      st.hids[hitKey(x)] = 1; st.fh.push(x); st.trails = null; hit = true;
     });
     return hit;
   }
@@ -613,10 +621,16 @@
     if (!fwdBusy) fwdAt = st.headRetry || 0;
     pump();
   }
-  function rows() { if (st) prune(); return st ? st.rows : []; }
-  function fwRows() { if (st) prune(); return st ? st.fw : []; }
-  function kills() { if (st) prune(); return st ? st.ak : []; }
-  function hits() { if (st) prune(); return st ? st.fh : []; }
+  function rows() { freshRows(); return st ? st.rows : []; }
+  function fwRows() { freshRows(); return st ? st.fw : []; }
+  function kills() { freshRows(); return st ? st.ak : []; }
+  function hits() { freshRows(); return st ? st.fh : []; }
+  // The snapshot itself identifies this revision, including a reload from another tab.
+  function trailSnapshot() {
+    if (!st) return { hits: [], kills: [] };
+    freshRows();
+    return st.trails || (st.trails = { hits: st.fh, kills: st.ak });
+  }
   // ganks of the last hour, oldest first
   function currentGanks() {
     var cut = now() - KEEP_MS;
@@ -624,13 +638,13 @@
   }
   function ganks() {
     if (!st) return [];
-    prune();
+    freshRows();
     return currentGanks();
   }
   // All four layers use the same feed revision, pruning its lists only once.
   function snapshot() {
     if (!st) return { rows: [], ganks: [], fw: [], kills: [] };
-    prune();
+    freshRows();
     return { rows: st.rows, ganks: currentGanks(), fw: st.fw, kills: st.ak };
   }
   // A backward read can extend the history, never its end. Only a forward
@@ -647,7 +661,7 @@
       err: s.err, until: s.until > t ? s.until : 0, on: on, leader: leader };
   }
 
-  return { init: init, snapshot: snapshot, start: start, stop: stop, poke: poke, rows: rows, ganks: ganks, fwRows: fwRows, kills: kills, hits: hits, status: status,
+  return { init: init, snapshot: snapshot, trailSnapshot: trailSnapshot, start: start, stop: stop, poke: poke, rows: rows, ganks: ganks, fwRows: fwRows, kills: kills, hits: hits, status: status,
     row: row, hsRow: hsRow, fwRow: fwRow, akRow: akRow, followHits: followHits, gankRows: gankRows, addDone: addDone, gapsBelow: gapsBelow,
     keepRows: keepRows, KEEP_MS: KEEP_MS, FOLLOW_MS: FOLLOW_MS, CHAIN_GAP: CHAIN_GAP, HOLD_MS: HOLD_MS };
 });

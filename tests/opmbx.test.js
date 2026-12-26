@@ -436,3 +436,31 @@ test('neighbouring ids: only where ids were counted up, and what the join dates 
   assert.strictEqual(M.nearSign(a, [[1000167, T]]), '', 'the corporation of new characters says nothing');
   assert.strictEqual(M.nearSign([], null), '');
 });
+
+test('name, owner and final passes share one meeting index and rescore only changed pilots', () => {
+  const c = { builds: 0, scores: 0 };
+  c.self = c;
+  vm.runInNewContext(read('app/opmbx.js')
+    .replace('var byKm = new Map();', 'builds++; var byKm = new Map();')
+    .replace('var A = on.get(p.a)', 'scores++; var A = on.get(p.a)'), c);
+  const kms = synth(), opts = { analysis: {}, full: { 1001: 0, 1002: 0 } };
+  const fresh = () => ({ ...opts, analysis: undefined });
+  assert.deepStrictEqual(j(c.WCMbx.pairChars(kms, opts)), j(M.pairChars(kms.slice(), fresh())));
+  const first = c.scores;
+  opts.lossOnly = [1001, 1002].map((id, i) => ({ ...kms[i], killmail_id: 90000 + i, victim: { character_id: id } }));
+  opts.names = { 1001: 'Pilot One' };
+  opts.owners = { 1001: { born: 100 } };
+  const check = () => {
+    const rep = c.WCMbx.report(kms, opts), expected = M.report(kms.slice(), fresh());
+    assert.deepStrictEqual(j([rep, ...rep.on]), j([expected, ...expected.on]));
+    return rep.pairs;
+  };
+  const pairs = check();
+  const touching = ids => pairs.filter(p => ids.includes(p.a) || ids.includes(p.b)).length;
+  opts.names[1002] = 'Pilot Two';
+  opts.owners[1002] = { born: 102 };
+  check();
+  assert.equal(c.builds, 1);
+  assert.equal(first, pairs.length);
+  assert.equal(c.scores, first + touching([1001, 1002]) + touching([1002]));
+});

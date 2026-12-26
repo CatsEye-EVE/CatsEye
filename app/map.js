@@ -1849,7 +1849,8 @@
     ctx.globalAlpha = 1;
     if (fwMode) mapLayers.fwOverlay(P, rad, visible, state, fwFight);
     var liveTags = [];
-    if (liveOn()) mapLayers.liveOverlay(P, rad, vis, liveTags, state, war, gangSel, flash, follows);
+    if (liveOn()) mapLayers.liveOverlay(P, rad, vis, liveTags, state, war, gangSel, flash, follows,
+      follows.length && window.WCFeed && window.WCFeed.trailSnapshot());
     mapLayers.pilot(P, rad, vis, liveTags, meSys(), me.name);
 
     // avoided systems
@@ -2858,7 +2859,9 @@
     if (gcFeedT) return;
     gcFeedT = setTimeout(function () { gcFeedT = 0; gcFeedAt = Date.now(); gcFeed(); }, Math.max(0, gcFeedAt + GC_FEED_GAP - Date.now()));
   }
-  function gcShown() { if (!document.hidden && gcHidden) { gcHidden = false; gcChanged(-1); } }
+  function gcShown() {
+    if (!document.hidden && gcHidden) { gcHidden = false; renderWar(); gcChanged(-1); }
+  }
   function gcChanged(i) {
     clearTimeout(gcTimer);
     gcTimer = setTimeout(function () {
@@ -3154,6 +3157,10 @@
     if (rows.length || follows.length) loadShips();
     fightAlerts(now);
     followAlerts(now);
+    if (document.hidden) { gcHidden = true; return; }
+    renderWar();
+  }
+  function renderWar() {
     renderLive(); renderFollow(); renderLivePop();
     var c = $('warCount'), n = war.fights.filter(function (b) { return b.active; }).length;
     if (c) { c.textContent = n; c.hidden = !(n && state.layers.kills); }
@@ -3389,6 +3396,7 @@
     renderLivePop();
   }
   function renderLivePop() {
+    if (document.hidden) { gcHidden = true; return; }
     var box = $('livePop');
     if (!box) return;
     if (popSys < 0 || !state.layers.kills) { box.hidden = true; box.innerHTML = ''; popSys = -1; return; }
@@ -3476,6 +3484,7 @@
 
   // ---- live card ----
   function renderLive() {
+    if (document.hidden) { gcHidden = true; return; }
     var box = $('liveBox');
     if (!box) return;
     var act = war.fights.filter(function (b) { return b.active; }).length;
@@ -3608,18 +3617,17 @@
   }
   /* where a tracked id was seen: follow hits (every attacker checked, 24 h) plus the kept kill rows
      (top attackers only), oldest first: [{km, t, sys, role, n, ship, isk}] */
-  function followTrail(id) {
+  function followTrail(id, feed) {
     if (!window.WCFeed) return [];
-    var H = window.WCFeed.hits(), K = window.WCFeed.kills(), last = function (l, i) { return l.length ? l[0][i] + '/' + l[l.length - 1][i] : ''; };
-    var key = [H.length, last(H, 0), K.length, last(K, 1)].join(' ');
-    if (key !== trails.key) trails = { key: key, by: {} };   // read once for each state of the feed, however many are tracked
-    return trails.by[id] || (trails.by[id] = readTrail(id));
+    feed = feed || window.WCFeed.trailSnapshot();
+    if (feed !== trails.key) trails = { key: feed, by: {} };
+    return trails.by[id] || (trails.by[id] = readTrail(id, feed));
   }
   var trails = { key: null, by: {} };
-  function readTrail(id) {
+  function readTrail(id, feed) {
     var out = {}, add = function (km, tm, sys, role, n, ship, isk) { if (!out[km]) out[km] = { km: km, t: tm, sys: sys, role: role, n: n, ship: ship, isk: isk }; };
-    window.WCFeed.hits().forEach(function (h) { if (h[3] === id) add(h[0], h[1], h[2], h[4], h[5], h[6], h[7]); });
-    window.WCFeed.kills().forEach(function (r) {
+    feed.hits.forEach(function (h) { if (h[3] === id) add(h[0], h[1], h[2], h[4], h[5], h[6], h[7]); });
+    feed.kills.forEach(function (r) {
       if (r[6].indexOf(id) >= 0) add(r[1], r[2], r[3], 2, 1, r[4], r[5]);
       else {
         var n = r[8].filter(function (a) { return a[0] === id || a[1] === id || a[2] === id; }).length;
@@ -3629,6 +3637,7 @@
     return Object.keys(out).map(function (k) { return out[k]; }).sort(function (a, b) { return a.t - b.t; });
   }
   function renderFollow() {
+    if (document.hidden) { gcHidden = true; return; }
     var list = $('followList');
     if (!list) return;
     if (document.activeElement && document.activeElement.classList.contains('fo-color') && list.contains(document.activeElement)) return;

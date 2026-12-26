@@ -57,12 +57,15 @@
     }
     return d + (a.length - i) + (b.length - j) <= 1;
   }
-  function stem(name) { return String(name || '').toLowerCase().replace(/[\s._-]*(\d+|[ivx]+|alt|jr|sr)$/i, '').replace(/[^a-z]/g, ''); }
+  // a name takes part in hundreds of pairs: what is made of it is kept
+  function once(f) { var m = new Map(); return function (x) { var v = m.get(x); if (v === undefined) { if (m.size > 5000) m.clear(); m.set(x, v = f(x)); } return v; }; }
+  var stem = once(function (name) { return String(name || '').toLowerCase().replace(/[\s._-]*(\d+|[ivx]+|alt|jr|sr)$/i, '').replace(/[^a-z]/g, ''); });
+  var plain = once(function (name) { return String(name).toLowerCase().replace(/[^a-z0-9]/g, ''); });
   function similarNames(x, y) {
     if (!x || !y) return false;
     var a = stem(x), b = stem(y);
     if (a.length > 2 && a === b) return true;
-    var p = x.toLowerCase().replace(/[^a-z0-9]/g, ''), q = y.toLowerCase().replace(/[^a-z0-9]/g, '');
+    var p = plain(x), q = plain(y);
     return p.length >= 4 && q.length >= 4 && lev1(p, q);
   }
   // one name inside the other: the shorter (6+ letters and digits) is the longer with one run of 1 to 6 taken out,
@@ -71,7 +74,7 @@
   // 90% of the pairs similarNames finds; none of 331 review-set friends matched.
   function nameInside(x, y) {
     if (!x || !y) return false;
-    var s = String(x).toLowerCase().replace(/[^a-z0-9]/g, ''), l = String(y).toLowerCase().replace(/[^a-z0-9]/g, ''), t;
+    var s = plain(x), l = plain(y), t;
     if (s.length > l.length) { t = s; s = l; l = t; }
     var d = l.length - s.length, p = 0, q = 0;
     if (s.length >= 6 && d >= 1 && d <= 6) {
@@ -91,19 +94,20 @@
   // unlike names and 66% and 75% by the rules above (2,599 pairs, one vote for each beginning). Common first words are no worse.
   var START = 5;
   function nameStart(x, y) {
-    var a = String(x || '').toLowerCase().replace(/[^a-z0-9]/g, ''), b = String(y || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+    var a = plain(x || ''), b = plain(y || '');
     return a.length > START && b.length > START && a.slice(0, START) === b.slice(0, START) && !similarNames(x, y) && !nameInside(x, y);
   }
   // ... or one whole word of four letters and more in both, wherever it stands: 52% of 607 such pairs who fly together
   // (one vote for each word). Words on 30 and more of 38,000 fighting pilots are left out: 35%, whoever wears them.
   var COMMON = new Set(('citizen lord alex john dark captain hawk black jack shadow dragon minmatar star king zero gallente mining agent team ' +
     'miss white maximus morgan knight amarr little mercenary nova killer caldari jove capsuleer').split(' '));
+  var ownWords = once(function (s) { return String(s || '').toLowerCase().split(/[^a-z0-9]+/).filter(function (v) { return v.length >= 4 && !/^\d+$/.test(v) && !COMMON.has(v); }); });
   function nameWord(x, y) {
-    var w = function (s) { return String(s || '').toLowerCase().split(/[^a-z0-9]+/).filter(function (v) { return v.length >= 4 && !/^\d+$/.test(v) && !COMMON.has(v); }); }, b = w(y);
-    return w(x).some(function (v) { return b.indexOf(v) >= 0; }) && !similarNames(x, y) && !nameInside(x, y);
+    var b = ownWords(y);
+    return ownWords(x).some(function (v) { return b.indexOf(v) >= 0; }) && !similarNames(x, y) && !nameInside(x, y);
   }
   function nameKin(x, y) { return nameStart(x, y) || nameWord(x, y); }
-  function nameStyle(n) { return String(n || '').replace(/[0-9]+/g, '9').replace(/[a-z]+/g, 'a').replace(/[A-Z]+/g, 'A'); }
+  var nameStyle = once(function (n) { return String(n || '').replace(/[0-9]+/g, '9').replace(/[a-z]+/g, 'a').replace(/[A-Z]+/g, 'A'); });
   function sameStyle(x, y) { var a = nameStyle(x); return !!x && !!y && a === nameStyle(y) && !COMMON_STYLES.has(a); }
   // a 64-bit difference hash of a portrait (RGBA bytes, as canvas ImageData gives them): grey means of a 9x8 grid,
   // one bit per neighbour pair, "left is brighter"; 16 hex digits
@@ -375,11 +379,8 @@
   }
   function r2(v) { return Math.round(v * 100) / 100; }
 
-  // who is on which killmail, and who met whom on how many. An analysis needs it twice, before and after the names are
-  // known (pairChars, report): the second time for the same killmails it is the one made before
-  var lastMeet = null;
-  function meet(kms, lossOnly) {
-    if (lastMeet && lastMeet.kms === kms && lastMeet.lossOnly === lossOnly && lastMeet.n === kms.length && lastMeet.nl === (lossOnly || []).length) return lastMeet;
+  // One meeting index for the name lookup, owner lookup and final estimate.
+  function meet(kms) {
     var seen = new Set(), on = new Map();
     var list = (kms || []).filter(function (k) {
       if (!k || !k.killmail_id || !k.killmail_time || seen.has(k.killmail_id) || (k.zkb && k.zkb.npc)) return false;
@@ -392,17 +393,6 @@
       att.forEach(function (a) { put(a.character_id, { k: k.killmail_id, t: t, s: s, ship: a.ship_type_id, corp: a.corporation_id, ally: a.alliance_id, loss: false, n: n, weapon: a.weapon_type_id, dmg: a.damage_done || 0 }); });
       var v = k.victim || {};
       if (v.character_id) put(v.character_id, { k: k.killmail_id, t: t, s: s, ship: v.ship_type_id, corp: v.corporation_id, ally: v.alliance_id, loss: true, n: 1, na: n, items: v.items });
-    });
-    // opts.lossOnly: loss pages read only for the died-together sign. The victim's row is kept but marked (so), and it
-    // counts neither as a shared killmail nor in the coupling: an alt is never on its main's own loss, so these
-    // losses would only dilute the coupling of the few characters whose loss pages were read.
-    (lossOnly || []).forEach(function (k) {
-      var v = (k && k.victim) || {};
-      if (!k || !k.killmail_id || !k.killmail_time || !v.character_id || seen.has(k.killmail_id) || (k.zkb && k.zkb.npc)) return;
-      seen.add(k.killmail_id);
-      if (!on.has(v.character_id)) on.set(v.character_id, []);
-      on.get(v.character_id).push({ k: k.killmail_id, t: Date.parse(k.killmail_time) / 1000, s: k.solar_system_id, ship: v.ship_type_id, corp: v.corporation_id,
-        ally: v.alliance_id, loss: true, n: 1, na: (k.attackers || []).filter(function (a) { return a.character_id; }).length, so: true, items: v.items });
     });
     // candidate pairs: together on MIN_SHARED+ killmails that are not big fleet fights
     var byKm = new Map();
@@ -436,12 +426,36 @@
       }
     });
     pairs.forEach(function (p, key) { if (p.km.length < MIN_SHARED) pairs.delete(key); });
-    return (lastMeet = { kms: kms || [], n: (kms || []).length, lossOnly: lossOnly, nl: (lossOnly || []).length, on: on, byKm: byKm, pairs: pairs });
+    return { seen: seen, on: on, byKm: byKm, pairs: pairs };
   }
   function build(kms, opts) {
     var group = (opts && opts.group) || function () { return 0; };
     var names = (opts && opts.names) || {}, owners = (opts && opts.owners) || {}, full = (opts && opts.full) || {};
-    var m = meet(kms, opts && opts.lossOnly), on = m.on, byKm = m.byKm, pairs = m.pairs;
+    var cache = opts && opts.analysis, m = (cache && cache.meet) || meet(kms);
+    var on = m.on, byKm = m.byKm, pairs = m.pairs, seen = m.seen, lossOnly = opts && opts.lossOnly;
+    // opts.lossOnly: loss pages read only for the died-together sign. The victim's row is kept but marked (so), and it
+    // counts neither as a shared killmail nor in the coupling: an alt is never on its main's own loss, so these
+    // losses would only dilute the coupling of the few characters whose loss pages were read.
+    (lossOnly || []).forEach(function (k) {
+      var v = (k && k.victim) || {};
+      if (!k || !k.killmail_id || !k.killmail_time || !v.character_id || seen.has(k.killmail_id) || (k.zkb && k.zkb.npc)) return;
+      seen.add(k.killmail_id);
+      if (!on.has(v.character_id)) on.set(v.character_id, []);
+      on.get(v.character_id).push({ k: k.killmail_id, t: Date.parse(k.killmail_time) / 1000, s: k.solar_system_id, ship: v.ship_type_id, corp: v.corporation_id,
+        ally: v.alliance_id, loss: true, n: 1, na: (k.attackers || []).filter(function (a) { return a.character_id; }).length, so: true, items: v.items });
+    });
+    // During deepen, names and owner records arrive by id and loss rows are appended once.
+    var changed = new Set();
+    if (cache) {
+      cache.meet = m;
+      if (!cache.inputs) cache.inputs = new Map();
+      on.forEach(function (rows, id) {
+        var was = cache.inputs.get(id);
+        if (was && was.name === names[id] && was.owner === owners[id] && was.n === rows.length) return;
+        changed.add(id);
+        cache.inputs.set(id, { name: names[id], owner: owners[id], n: rows.length });
+      });
+    }
     // what a pair needs of each of its two characters, worked out once for each: first and last time seen, rows by time,
     // the times of their killmails that are not big fleet fights, whether they lost a ship, whether they only fly support
     var facts = new Map(), byTime = function (x, y) { return x.t - y.t; };
@@ -461,6 +475,7 @@
     var self = function (x) { return x; }, timeOf = function (r) { return r.t; };
     var out = [];
     pairs.forEach(function (p) {
+      if (cache && !changed.has(p.a) && !changed.has(p.b)) { out.push(p.result); return; }
       var A = on.get(p.a), B = on.get(p.b), oA = of(p.a), oB = of(p.b);
       // coupling only over the time both characters play: a new alt of an old main is on most of the main's kills since
       var from = Math.max(oA.from, oB.from) - 3600, to = Math.min(oA.to, oB.to) + 3600;
@@ -526,6 +541,7 @@
         days: p.days.size, systems: p.sys.size, split: split, lossSync: lossSync, syncDays: syncDays.size, follows: follows, nameSet: nameSet, joins: f.joinSync ? joinTimes(oa.joins, ob.joins) : 0, out: [fa, fb], f: fr,
         sync: sync, twin: oA.lost && oB.lost ? twinOf(A, B) : { days: 0, n: 0, same: 0, ok: false }, kin: nameKin(names[p.a], names[p.b]),   // for altsOf only: the score and the groups are as they were tuned
         km: p.km.slice(-5), splitKm: splitKm, syncKm: syncKm });
+      if (cache) p.result = out[out.length - 1];
     });
     out.sort(function (x, y) { return y.score - x.score; });
     return { pairs: out, on: on, byKm: byKm };
@@ -623,7 +639,6 @@
 
   function report(kms, opts) {
     var b = build(kms, opts), pairs = b.pairs, byKm = b.byKm;
-    lastMeet = null;   // megabytes, and not needed after the report
     var edge = new Map(pairs.map(function (p) { return [p.a + ':' + p.b, p]; }));
     var groups = prune(attach(mergeMade(cluster(pairs, THRESH.low), pairs, (opts && opts.names) || {}, opts && opts.owners), pairs, edge), edge);
     var players = groups.map(function (m) {

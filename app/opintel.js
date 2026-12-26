@@ -670,6 +670,7 @@
       if (got.full) opts.full = got.full;
       if (r.kind === 'character') r.risk = risk(r.id, kms, got.losses, st, opts);
       var ids = wanted(r, function (ty) { return !!ships.rows[ty]; }, function (id) { return !!(c.sysLink && c.sysLink(id)); });
+      opts.analysis = {};   // keep the index only through estimate
       var pc = M ? M.pairChars(all, opts) : [], seen = {};
       ids = ids.concat(pc).filter(function (x) { return !seen[x] && (seen[x] = 1); }).slice(0, 1000);
       opts.names = r.names; opts.lossOnly = got.losses;
@@ -689,7 +690,7 @@
         return more.length ? Promise.all([owners(c, more), named(c, r, more)]).then(function (g) { Object.keys(g[0] || {}).forEach(function (x) { o[x] = g[0][x]; }); return o; }) : o;
       });
       return Promise.all([named(c, r, ids), own]).then(function (g) {
-        if (M) { if (g[1]) { opts.owners = g[1]; r.mbxOwn = Object.keys(g[1]).length; } estimate(M, r, all, first, opts); if (c.debug) c.debug(all, opts); }
+        if (M) { if (g[1]) { opts.owners = g[1]; r.mbxOwn = Object.keys(g[1]).length; } estimate(M, r, all, first, opts); delete opts.analysis; if (c.debug) c.debug(all, opts); }
         return neighbours(c, r, st, near, opts, all);
       }).then(function () {
         return Promise.all([altPages(c, r, all, opts.full || {}), mainFacts(c, r, opts.owners || {})]).then(function (y) { return y[0]; });

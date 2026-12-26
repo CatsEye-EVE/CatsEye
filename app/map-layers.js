@@ -244,7 +244,7 @@
       }
       ctx.globalAlpha = 1; ctx.lineCap = 'butt';
     }
-    function liveOverlay(P, rad, vis, tags, state, war, gangSel, flash, follows) {
+    function liveOverlay(P, rad, vis, tags, state, war, gangSel, flash, follows, feed) {
       var now = Date.now(), tnow = performance.now(), anim = false, huge = false;
       ctx.save();
       if (state.layers.kills) {
@@ -281,7 +281,7 @@
         ctx.globalAlpha = 1;
       } else Object.keys(flash).forEach(function (key) { delete flash[key]; });
       follows.forEach(function (fo) {
-        var tr = followTrail(fo.id);
+        var tr = followTrail(fo.id, feed);
         if (tr.length) trail(P, tr.map(function (h) { return byId[h.sys]; }).slice(-TRAIL_MAX), fo.c || FOLLOWC, false, false, vis, tags, fo.name);
       });
       ctx.restore();
