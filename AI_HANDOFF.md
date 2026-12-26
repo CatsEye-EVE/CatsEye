@@ -2179,6 +2179,26 @@ Owner, 16:18 Korean time, with a picture of the owner window: "이거 왜 마지
   - es: El análisis de corporaciones y alianzas muestra quién lucha siempre a su lado. / La guía se abre por temas, tiene buscador y cubre más. / Se leen con más precisión los papeles de las naves logísticas y de guerra electrónica T1 y de la Zarmazd, la guerra de facciones del lado pirata y los gankeos en highsec.
   - fr: L’analyse des corporations et alliances montre qui combat toujours à leurs côtés. / Le guide s’ouvre sujet par sujet, avec une recherche et davantage de contenu. / Les rôles des vaisseaux logistiques et de guerre électronique T1 et du Zarmazd, la guerre de factions côté pirate et les ganks en highsec sont lus plus précisément.
 - Release: asked whether to put all of this out as 5.18.0 and to merge the sitemap of `/d/` with it, the owner answered "5.18.0 배포". One version and one patch entry for this and the entry above.
+- Live since 2026-12-26 on the web, as Release v5.18.0 (09:31 UTC, 14 files) and in the desktop builds; tests, Discord message and patch notice succeeded. The root site went out with it (`d7340fd`): `/sitemap.xml` answers and `robots.txt` names both. On the live site in Chromium, nothing replaced: map (1280 px), guide list, a topic opened alone, back and search, LP store page, `/d/` and the analysis form (390 px, ko), battle report page (1280 px, en), no page errors, nothing past the edge. `tools/live-check.js`: all 23 lines pass. Not tried there: a finished analysis, which needs an EVE login; Safari, a real phone, the installed app.
+- Next: hand both sitemaps to Search Console, Naver, Bing and Yandex again. The Abyss and explorer marks were asked for afterwards, see below.
+
+## 2026-12-26: marks for Abyss runners and explorers (on the work branch, not released)
+
+- Asked whether to add the two marks measured before, the owner answered "카드 두 개 추가".
+- `aby` and `explo` in `pve()` (`app/opcombat.js`), drawn by `app/opintel.js` as records (solid line), with a line in the report and a note on how they were tested; in the guide topic on role cards; seven languages. In a local scan they stand with each pilot, not with the group, like the other marks of that kind.
+- Rules, both 2 or more in 120 days: a ship lost in the Abyss with NPCs alone on the killmail; a ship lost elsewhere with a data or relic analyzer fitted, any hull. The report also says how many of those carried exploration loot.
+- Measured on 1,686,669 ships lost in 180 days, the first 120 against the next 60 (179,645 pilots): Abyss 19.0% again with the mark (3,446 pilots), 1.2% of all; exploration 26.9% (12,915), 4.7%. The number of such losses decides, not their share of all losses.
+- Systems from 34000000 on are the tutorial's, not the Abyss: 1,352 civilian Asteros were lost there to NPCs. They count for neither mark.
+- Checked: the code and the measured rule agree on all 33,453 losses of four days. Whole suite 1,346: 1,344 passed, 2 skipped. Seen in Chromium at 390 px in Korean and German with the public records of two pilots, nothing past the edge. Not tried: Safari, a real phone, the installed app.
+- Prepared for the patch notes:
+  - ko: 파일럿 분석에 어비설 러너와 탐사꾼 표시가 생겼어요.
+  - en: Pilot analysis marks Abyss runners and explorers.
+  - ru: В анализе пилота появились метки для тех, кто ходит в Бездну, и исследователей.
+  - ja: パイロット分析に、アビサルランナーと探検家の印が付きます。
+  - de: Die Pilotenanalyse kennzeichnet Abyss-Runner und Erkunder.
+  - es: El análisis de pilotos marca a los corredores del Abismo y a los exploradores.
+  - fr: L’analyse de pilote signale les coureurs des Abysses et les explorateurs.
+- Release: asked whether to put this out as 5.19.0 now, the owner answered "다음에 모아서". It waits on the work branch and goes out with the next batch; the lines above are ready for its patch entry.
 
 ### 2026-12-26 — Claude — The website as an app: an install entry in the app menu (branch claude/nifty-cerf-r4k8m3, not released)
 - A player asked whether Cat's Eye can be installed "as a Windows app" and showed the Start menu, "Recently added". That is a website installed by the browser (PWA), not a setup file. The site could be installed that way already; nothing on it said so. Owner: "버튼 추가해".
