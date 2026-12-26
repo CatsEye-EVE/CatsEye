@@ -7,12 +7,11 @@
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.18.0 · Leitfaden nach Themen, Verbündete in der Gruppenanalyse, DED- und Mission-Runner](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.18.0)**
+**[5.19.0 · Webkarte als App installieren, Abyss-Runner und Erkunder, Ecke für Fraktionsschiffe](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.19.0)**
 
-- Leitfaden: Von 47 Themen öffnet sich nur das gewählte, und die Suche umfasst den ganzen Text. Neu erklärt sind LP-Rechner, PI-Gewinn, Wiederaufbereitung, Abgleich zwischen Geräten und Alarme.
-- Die Analyse von Corporations und Allianzen findet Gruppen, die ständig auf derselben Seite kämpfen. Silver zeigt, wie viele es sind, Ruby welche und wie viele Piloten es mit ihnen meist sind, Obsidian auch ihre Schiffe, Capitals, Logistik und ein gemeinsames Wurmloch.
-- Die Pilotenanalyse markiert wahrscheinliche DED- und Mission-Runner anhand der Ladung verlorener Schiffe und der NPCs auf Killmails. Das beste AT-Ergebnis einer Allianz steht nur noch bei Piloten, die selbst im Turnier geflogen sind.
-- Genauere Analyse: T1-Logistik- und EWAR-Schiffe wie die Osprey sowie Zarmazd und Rodiva zählen in ihrer echten Rolle. Fraktionskrieg für das Angel Cartel und die Guristas wird erkannt, Highsec-Ganks und Verluste an CONCORD werden getrennt genannt. „Awoxing“ heißt jetzt „Schoss auf eigene Seite“, denn ein Beweis für Verrat ist es nicht.
+- Webkarte: Im Menü „Desktop-App“ oben gibt es „Als App installieren“. In Chrome und Edge legt es die Karte ohne Download im Startmenü, im Dock oder auf dem Startbildschirm ab, und sie öffnet sich in einem eigenen Fenster. In Firefox und Safari erscheint der Eintrag nicht.
+- Die Pilotenanalyse kennzeichnet Abyss-Runner, die im Abyss Schiffe an NPCs verloren haben, und Erkunder, die Schiffe mit Daten- oder Reliktanalysator verloren haben. Nötig sind mindestens zwei solche Verluste in den letzten 120 Tagen.
+- Schiffssymbole: Fraktionsschiffe, denen die Markierung fehlte, etwa Vehement und Vigilant, tragen jetzt dieselbe grüne Ecke wie Marineschiffe. Eine Vehement sieht damit nicht mehr wie eine Moros aus.
 <!-- release:end -->
 
 Kostenlose Karte und Routenplaner für EVE Online, im Browser oder als Desktop-App. Eine Route zeigt gleich die Gatecamps und Roaming-Gangs auf ihr. Sprungwege für Capitals halten dort, wo man andocken kann, Thera und Turnur bieten den kürzeren Weg, wenn es einen gibt, und vor dem Transport stehen die fünf Handelshubs nebeneinander.

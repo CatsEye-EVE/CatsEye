@@ -7,12 +7,11 @@
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.18.0 · Guía por temas, aliados en el análisis de grupos, corredores de DED y misiones](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.18.0)**
+**[5.19.0 · El mapa web como aplicación, corredores del Abismo y exploradores, marca de facción](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.19.0)**
 
-- Guía: solo se abre el tema que elijas de los 47, y el buscador abarca todo el texto. Hay temas nuevos sobre la calculadora de PL, el beneficio de PI, el reprocesado, la sincronización entre dispositivos y las alertas.
-- El análisis de corporaciones y alianzas encuentra los grupos que siempre luchan en el mismo bando. Silver muestra cuántos son, Ruby cuáles y cuántos pilotos suelen ser con ellos, Obsidian también sus naves, capitales, logística y un agujero de gusano compartido.
-- El análisis de pilotos marca a los probables corredores de DED y de misiones por la carga de las naves perdidas y los PNJ de los killmails. El mejor resultado de una alianza en el AT solo aparece en pilotos que participaron en el torneo.
-- Análisis más preciso: las naves logísticas y de guerra electrónica T1, como la Osprey, y la Zarmazd y la Rodiva cuentan en su papel real. Se reconoce la guerra de facciones con el Cártel de los Ángeles y los Guristas, y los gankeos en highsec y las pérdidas ante CONCORD se indican aparte. «Awoxeo» pasa a ser «Disparó a su bando», porque no prueba una traición.
+- Mapa web: el menú «App de escritorio» de arriba tiene «Instalar como aplicación». En Chrome o Edge añade el mapa al menú Inicio, al Dock o a la pantalla de inicio sin descargar ningún archivo, y se abre en su propia ventana. En Firefox y Safari no aparece.
+- El análisis de pilotos marca a los corredores del Abismo, que perdieron naves ante PNJ en el Abismo, y a los exploradores, que perdieron naves con un analizador de datos o reliquias. Hacen falta dos o más pérdidas así en los últimos 120 días.
+- Iconos de naves: las naves de facción que no tenían marca, como la Vehement y la Vigilant, llevan ahora la misma esquina verde que las naves de la Armada, y una Vehement ya no parece una Moros.
 <!-- release:end -->
 
 Mapa y planificador de rutas gratuito para EVE Online, en el navegador o como app de escritorio. Al trazar una ruta ves los gatecamps y gangs en roaming que hay en ella. Los saltos de capitales paran donde puedes atracar, Thera y Turnur ofrecen el camino corto cuando lo hay, y antes de transportar comparas los cinco hubs comerciales lado a lado.

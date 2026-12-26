@@ -2227,3 +2227,4 @@ Owner, 16:18 Korean time, with a picture of the owner window: "이거 왜 마지
   - de: Symbole von Fraktionsschiffen, denen die Markierung fehlte, etwa die Vehement, tragen jetzt dieselbe grüne Ecke wie Marineschiffe.
   - es: Los iconos de naves de facción que no tenían marca, como la Vehement, llevan ahora la misma esquina verde que las naves de la Armada.
   - fr: Les icônes de vaisseaux de faction sans marque, comme le Vehement, portent désormais le même coin vert que les vaisseaux de la Marine.
+- Release: told that both this and the install entry waited for the weekly release and that a word would put them out earlier, the owner answered "배포해". The marks for Abyss runners and explorers go with it, as decided there ("다음에 모아서"). 5.19.0, one version and one patch entry for the three.

@@ -7,12 +7,11 @@
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.18.0 · Guide par sujet, alliés dans l’analyse des groupes, coureurs de DED et de missions](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.18.0)**
+**[5.19.0 · La carte web en application, coureurs des Abysses et explorateurs, coin des vaisseaux de faction](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.19.0)**
 
-- Guide : seul le sujet choisi parmi 47 s’ouvre, et la recherche couvre tout le texte. De nouveaux sujets expliquent le calculateur de PL, les gains de PI, le retraitement, la synchronisation entre appareils et les alertes.
-- L’analyse des corporations et alliances trouve les groupes qui combattent toujours du même côté. Silver indique combien ils sont, Ruby lesquels et le nombre habituel de pilotes avec eux, Obsidian aussi leurs vaisseaux, capitaux, logistique et un trou de ver partagé.
-- L’analyse de pilote signale les probables coureurs de DED et de missions d’après la cargaison des vaisseaux perdus et les PNJ des killmails. Le meilleur résultat d’une alliance à l’AT n’apparaît que pour les pilotes qui ont eux-mêmes volé au tournoi.
-- Analyse plus précise : les vaisseaux logistiques et de guerre électronique T1 comme l’Osprey, ainsi que le Zarmazd et la Rodiva, comptent dans leur vrai rôle. La guerre de factions pour le Cartel angel et les Guristas est reconnue, et les ganks en highsec et les pertes face à CONCORD sont indiqués à part. « Awoxing » devient « Tir sur son camp », car ce n’est pas une preuve de trahison.
+- Carte web : le menu « App de bureau » en haut propose « Installer comme application ». Dans Chrome ou Edge, la carte s’ajoute au menu Démarrer, au Dock ou à l’écran d’accueil sans fichier à télécharger, et s’ouvre dans sa propre fenêtre. Firefox et Safari ne l’affichent pas.
+- L’analyse de pilote signale les coureurs des Abysses, qui y ont perdu des vaisseaux face aux PNJ, et les explorateurs, qui ont perdu des vaisseaux équipés d’un analyseur de données ou de reliques. Il faut au moins deux pertes de ce type dans les 120 derniers jours.
+- Icônes de vaisseaux : les vaisseaux de faction sans marque, comme le Vehement et le Vigilant, portent désormais le même coin vert que les vaisseaux de la Marine. Un Vehement ne ressemble plus à un Moros.
 <!-- release:end -->
 
 Carte et planificateur d’itinéraires gratuits pour EVE Online, dans le navigateur ou en app de bureau. Un itinéraire montre tout de suite les gatecamps et les gangs en roaming sur son chemin. Les sauts de capitaux s’arrêtent là où l’on peut docker, Thera et Turnur proposent le chemin court quand il existe, et les cinq hubs commerciaux se comparent côte à côte avant un transport.

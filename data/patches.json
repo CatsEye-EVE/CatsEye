@@ -2,6 +2,29 @@
  "v": 1,
  "patches": [
   {
+   "v": "5.19.0",
+   "date": "2026-12-26",
+   "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.19.0",
+   "title": {
+    "ko": "웹 지도를 앱으로 설치, 어비설 러너·탐사꾼 표시, 팩션 함선 표식",
+    "en": "Install the web map as an app, Abyss runners and explorers marked, faction ship corners",
+    "ru": "Веб-карта как приложение, метки Бездны и исследователей, уголок у фракционных кораблей",
+    "ja": "Web版をアプリとしてインストール、アビサルランナーと探検家の表示、勢力艦船の印",
+    "de": "Webkarte als App installieren, Abyss-Runner und Erkunder, Ecke für Fraktionsschiffe",
+    "es": "El mapa web como aplicación, corredores del Abismo y exploradores, marca de facción",
+    "fr": "La carte web en application, coureurs des Abysses et explorateurs, coin des vaisseaux de faction"
+   },
+   "text": {
+    "ko": "· 웹 지도: 위쪽 \"앱 받기\" 메뉴에 \"앱으로 설치\"가 생겼습니다. 크롬이나 엣지에서 누르면 파일을 받지 않고 시작 메뉴나 홈 화면에 넣을 수 있고, 별도 창으로 열립니다. 파이어폭스와 사파리에서는 나오지 않습니다.\n· 파일럿 분석: 어비설에서 NPC에게 배를 잃은 적이 있으면 어비설 러너, 데이터·유물 분석기를 단 배를 잃은 적이 있으면 탐사꾼으로 표시합니다. 최근 120일에 2척 이상일 때 붙습니다.\n· 함선 아이콘: 베헤멘트, 비질런트처럼 표식이 빠져 있던 팩션 함선에도 해군 함선과 같은 초록 모서리 표식이 나옵니다. 이제 베헤멘트가 모로스와 구분됩니다.",
+    "en": "· Web map: the \"Desktop app\" menu at the top has \"Install as an app\". In Chrome or Edge it puts the map in your Start menu, Dock or home screen with no file to download, and it opens in its own window. Firefox and Safari do not show it.\n· Pilot analysis marks Abyss runners, who lost ships to NPCs in the Abyss, and explorers, who lost ships with a data or relic analyzer fitted. It takes two or more such losses in the last 120 days.\n· Ship icons: faction ships that came without a mark, such as the Vehement and the Vigilant, now carry the same green corner as navy ships, so a Vehement no longer looks like a Moros.",
+    "ru": "· Веб-карта: в меню «Приложение» наверху появился пункт «Установить как приложение». В Chrome и Edge он добавляет карту в меню «Пуск», Dock или на главный экран без скачивания файла, и она открывается в отдельном окне. В Firefox и Safari этого пункта нет.\n· Анализ пилота отмечает тех, кто ходит в Бездну и терял там корабли от НПС, и исследователей, терявших корабли с анализатором данных или реликтов. Нужно не меньше двух таких потерь за последние 120 дней.\n· Значки кораблей: фракционные корабли, на которых не было метки, например Vehement и Vigilant, теперь отмечены тем же зелёным уголком, что и корабли флота. Vehement больше не спутать с Moros.",
+    "ja": "· Web版マップ: 上部の「アプリ」メニューに「アプリとしてインストール」を追加しました。ChromeやEdgeなら、ファイルをダウンロードせずにスタートメニューやホーム画面に追加でき、専用ウインドウで開きます。FirefoxとSafariには表示されません。\n· パイロット分析: アビサルでNPCに艦船を失ったパイロットをアビサルランナー、データ・遺物アナライザーを付けた艦船を失ったパイロットを探検家として表示します。直近120日に2隻以上の場合に付きます。\n· 艦船アイコン: VehementやVigilantなど、印が付いていなかった勢力艦船にも、海軍艦船と同じ緑の角の印が付きます。VehementとMorosを見分けられるようになりました。",
+    "de": "· Webkarte: Im Menü „Desktop-App“ oben gibt es „Als App installieren“. In Chrome und Edge legt es die Karte ohne Download im Startmenü, im Dock oder auf dem Startbildschirm ab, und sie öffnet sich in einem eigenen Fenster. In Firefox und Safari erscheint der Eintrag nicht.\n· Die Pilotenanalyse kennzeichnet Abyss-Runner, die im Abyss Schiffe an NPCs verloren haben, und Erkunder, die Schiffe mit Daten- oder Reliktanalysator verloren haben. Nötig sind mindestens zwei solche Verluste in den letzten 120 Tagen.\n· Schiffssymbole: Fraktionsschiffe, denen die Markierung fehlte, etwa Vehement und Vigilant, tragen jetzt dieselbe grüne Ecke wie Marineschiffe. Eine Vehement sieht damit nicht mehr wie eine Moros aus.",
+    "es": "· Mapa web: el menú «App de escritorio» de arriba tiene «Instalar como aplicación». En Chrome o Edge añade el mapa al menú Inicio, al Dock o a la pantalla de inicio sin descargar ningún archivo, y se abre en su propia ventana. En Firefox y Safari no aparece.\n· El análisis de pilotos marca a los corredores del Abismo, que perdieron naves ante PNJ en el Abismo, y a los exploradores, que perdieron naves con un analizador de datos o reliquias. Hacen falta dos o más pérdidas así en los últimos 120 días.\n· Iconos de naves: las naves de facción que no tenían marca, como la Vehement y la Vigilant, llevan ahora la misma esquina verde que las naves de la Armada, y una Vehement ya no parece una Moros.",
+    "fr": "· Carte web : le menu « App de bureau » en haut propose « Installer comme application ». Dans Chrome ou Edge, la carte s’ajoute au menu Démarrer, au Dock ou à l’écran d’accueil sans fichier à télécharger, et s’ouvre dans sa propre fenêtre. Firefox et Safari ne l’affichent pas.\n· L’analyse de pilote signale les coureurs des Abysses, qui y ont perdu des vaisseaux face aux PNJ, et les explorateurs, qui ont perdu des vaisseaux équipés d’un analyseur de données ou de reliques. Il faut au moins deux pertes de ce type dans les 120 derniers jours.\n· Icônes de vaisseaux : les vaisseaux de faction sans marque, comme le Vehement et le Vigilant, portent désormais le même coin vert que les vaisseaux de la Marine. Un Vehement ne ressemble plus à un Moros."
+   }
+  },
+  {
    "v": "5.18.0",
    "date": "2026-12-26",
    "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.18.0",
