@@ -2499,7 +2499,7 @@
     cleanWhere: cleanWhere, hereList: hereList, HERE_MS: HERE_MS, HERE_MAX: HERE_MAX,
     cleanPasses: cleanPasses, addPasses: addPasses, massBy: massBy, autoMass: autoMass, PASS_MAX: PASS_MAX, MASS_VAR: MASS_VAR, shipCounts: shipCounts,
     parseSigs: parseSigs, mergeSigs: mergeSigs, layout: layout, sizeOf: sizeOf, isWormholeMove: isWormholeMove, kindOf: kindOf,
-    mergeChain: mergeChain, mergeFile: mergeFile, fromFile: fromFile, fromRoom: fromRoom, unnamed: unnamed, addPasses: addPasses, MAX_LINKS: MAX_LINKS, TOMB_MAX: TOMB_MAX, SKEW_MS: SKEW_MS, undoInto: undoInto, massLeft: massLeft, shipFit: shipFit, touch: touch, capTimes: capTimes, NODE_G: NODE_G, LINK_G: LINK_G,
+    mergeChain: mergeChain, mergeFile: mergeFile, fromFile: fromFile, fromRoom: fromRoom, unnamed: unnamed, MAX_LINKS: MAX_LINKS, TOMB_MAX: TOMB_MAX, SKEW_MS: SKEW_MS, undoInto: undoInto, massLeft: massLeft, shipFit: shipFit, touch: touch, capTimes: capTimes, NODE_G: NODE_G, LINK_G: LINK_G,
     tunnelsOf: tunnelsOf, linkMap: linkMap, waysFrom: waysFrom, clean: clean, snap: snap, GRID: GRID, spotAt: spotAt, boardCtx: boardCtx, ctlRows: ctlRows, boardItems: boardItems, trimUndos: trimUndos, UNDO_MAX: UNDO_MAX, UNDO_AGE: UNDO_AGE, UNDO_CHARS: UNDO_CHARS,
     closesAt: closesAt, EOL_MS: EOL_MS, EOL2_MS: EOL2_MS,
     foundAt: foundAt, closedSigs: closedSigs, markClosed: markClosed, oldSigs: oldSigs, dropSigs: dropSigs, countIds: countIds, SIG_OLD_MS: SIG_OLD_MS, SIG_WH_MS: SIG_WH_MS,

@@ -474,8 +474,8 @@
         if (!r.ok) {
           var e = new Error('ESI ' + r.status); e.status = r.status; e.left = left;
           // how long ESI asks us to hold off (Retry-After, or the error limit's reset when few errors are left)
-          var ra = +r.headers.get('retry-after') || 0, left = r.headers.get('x-esi-error-limit-remain'), reset = +r.headers.get('x-esi-error-limit-reset') || 0;
-          e.wait = Math.max(ra, left != null && +left < 20 ? reset : 0) * 1000;
+          var ra = +r.headers.get('retry-after') || 0, errs = r.headers.get('x-esi-error-limit-remain'), reset = +r.headers.get('x-esi-error-limit-reset') || 0;
+          e.wait = Math.max(ra, errs != null && +errs < 20 ? reset : 0) * 1000;
           // ESI's own words ({"error": "..."}), short, for a tooltip
           return r.text().then(function (x) { try { x = JSON.parse(x).error || x; } catch (er) { /* plain text */ } e.detail = String(x || '').slice(0, 120); },
             function () { /* no body */ }).then(function () { throw e; });

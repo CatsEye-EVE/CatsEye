@@ -240,8 +240,8 @@
      with score100 >= 63 (score 3) flew a capital again within 2 weeks 48-52% of the time they were seen (any pilot: 5-6%).
      Show kinds with the client's group names (app ship table, e.g. Korean 드레드노트, 포스 악실리아) and dates with the year.
      A capital that never lands a hit is not on killmails, so FAX pilots are under-counted (seen mostly when lost). */
-  var CAP = { 30: 'titan', 659: 'super', 547: 'carrier', 485: 'dread', 1538: 'fax', 4594: 'lancer' };
-  var CAP_W = { dread: 3, fax: 3, lancer: 2.5, carrier: 1.5, super: 4, titan: 5 };
+  var CAP = { 30: 'titan', 659: 'super', 547: 'carrier', 485: 'dread', 1538: 'fax', 4594: 'lancer', 5120: 'cmdcar' };   // 5120: command carriers, capitals of late 2026
+  var CAP_W = { dread: 3, fax: 3, lancer: 2.5, carrier: 1.5, cmdcar: 1.5, super: 4, titan: 5 };
   var CAP_DECAY = 30, CAP_HOLE = 10, CAP_HOLE_DAYS = 180;
   /* scores shown out of 100: 100 x (1 - exp(-score / 3)) */
   function to100(s) { return Math.round(100 * (1 - Math.exp(-s / 3))); }
@@ -440,7 +440,7 @@
   }
   // titans, force auxiliaries and haulers go by the hull, over the model, which has them under capital, logi and other
   // (owner, 2026-12-23). A hauler lost with a cyno fitted was there to light it
-  var BY_HULL = { 30: 'titan', 1538: 'fax', 28: 'hauler', 380: 'hauler', 1202: 'hauler', 513: 'hauler', 902: 'hauler' };
+  var BY_HULL = { 30: 'titan', 1538: 'fax', 5120: 'command', 28: 'hauler', 380: 'hauler', 1202: 'hauler', 513: 'hauler', 902: 'hauler' };
   function hullRole(v, types) {
     var r = BY_HULL[types.group(v.ship_type_id)];
     return r === 'hauler' && (v.items || []).some(function (it) { return it.flag >= 11 && it.flag <= 34 && types.group(it.item_type_id) === 658; }) ? 'cyno' : r;

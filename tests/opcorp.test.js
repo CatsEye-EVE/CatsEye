@@ -35,6 +35,33 @@ test('the facts of a group: two periods, regions, hours, and the record against 
 });
 
 const flat = (f) => Array.from({ length: 24 }, (_, i) => f(i));
+// owner, 2026-12-26: "A콥이 꼭 A콥 혼자만 다니는게 아니다보니, 동맹 콥이랑 교전을 거의 같이 자주하는경우 ... 이런것도 보정해서 정보를 제공해주면 좋을듯?"
+const HOLE = 31000777, PAL = 98000801, PAL_A = 99000801, NOW_AND_THEN = 98000802, SHIPS = { 1: 25, 2: 485, 3: 832, 4: 29 }, grpOf = (ty) => SHIPS[ty] || 0;
+test('who fights beside them: the groups of the same side, how often, what they bring, and the size of the whole side', () => {
+  const mine = (p) => p.corporation_id === OWN, l = [];
+  for (let d = 1; d <= 20; d++) {
+    const at = TO - d * DAY + 12 * HOUR, all = [us(11, 1), us(12, 1)];
+    if (d % 4) all.push(man(21, PAL, PAL_A, 1), man(22, PAL + 5, PAL_A, d % 8 === 1 ? 2 : 3), man(23, PAL, PAL_A, 1), man(24, PAL, PAL_A, 4));   // 15 of 20 fights
+    if (d % 5 < 2) all.push(man(31, NOW_AND_THEN, 0, 1));                 // 8 of 20
+    if (d <= 4) all.push(man(41, 98000803, 0, 1));                        // too few
+    if (d <= 10) all.push(man(51, 98000804, 0, 1));                       // shot at, and lost ships to them in the same fights
+    all.push(man(61, 1000125, 0, 1), { faction_id: 500021, ship_type_id: 1 });
+    l.push(kill(at, d % 2 ? HOLE : 30000142, man(700 + d, 98000900), all)); if (d <= 10) l.push(kill(at + 6e4, d % 2 ? HOLE : 30000142, man(51, 98000804), [us(11, 1)]));
+  }
+  l.push(kill(TO - 3 * DAY, 30000142, us(11), [man(21, PAL, PAL_A)]), kill(TO - 100 * DAY, 30000142, foe(1), [us(11), man(21, PAL, PAL_A)]), kill(TO - 2 * DAY, 30000142, foe(1), [man(21, PAL, PAL_A)]));
+  const m = K.mates(l.concat(l[0]), mine, TO, grpOf); assert.strictEqual(m.n, 20, 'losses, older killmails and killmails without them are no fights'); assert.ok(l.every((k) => k.zkb));
+  deq(m.l.map((x) => [x[0], x[1], x[2], x[3]]), [['a' + PAL_A, 15, 15, 4], ['c' + NOW_AND_THEN, 8, 8, 1]], 'the alliance as one, a corporation without one by itself; NPCs, the shot and the seldom are out');
+  deq([m.own, m.alone, m.cap], [[2, 2], 2, [0, 3]]); assert.ok(m.all[0] >= 6 && m.all[1] >= 7); assert.strictEqual(m.logi[0], 0); assert.strictEqual(m.logi[1], 12);
+  const [p, q] = m.l; deq(p[5].map((x) => x[0]), [1, 3, 2], 'their ships, no capsules'); deq([p[6], p[7], p[8]], [3, 12, [HOLE, 10]], 'in how many fights with capitals and logistics, and the wormhole they meet in'); deq(p[9], 0); assert.strictEqual(q[8][0], HOLE);
+  assert.strictEqual(K.mates(l.slice(0, 5), mine, TO, grpOf), null, 'too few fights to say anything');
+  assert.strictEqual(K.matesFor(m, 0), null); const r = K.matesFor(m, 1); deq(r.l.map((x) => [x[0], x[1], x[5], x[6], x[7], x[8]]), m.l.map((x) => [x[0], x[1], [], 0, 0, 0])); assert.ok(!('cap' in r) && !('logi' in r)); deq(r.all, m.all); assert.strictEqual(K.matesFor(m, 2), m);
+  const many = Object.assign({}, m, { l: Array.from({ length: 8 }, () => p) }); assert.strictEqual(K.matesFor(many, 1).l.length, 3);
+});
+test('the own alliance of a corporation is named as such and is never taken for the shot side', () => {
+  const l = []; for (let d = 1; d <= 12; d++) l.push(kill(TO - d * DAY, 30000142, foe(1), [us(11), man(21, OWN + 1, OWN_A, 1)]), kill(TO - d * DAY + 6e4, 30000142, man(9, OWN + 2, OWN_A), [us(11), man(21, OWN + 1, OWN_A, 1)]));
+  const m = K.mates(l, (p) => p.corporation_id === OWN, TO, grpOf); deq(m.l.map((x) => [x[0], x[1], x[9]]), [['a' + OWN_A, 12, 1]]); deq([m.own[0], m.all[0], m.alone], [1, 2, 0]);
+});
+
 test('a main region has moved only in a large group and by enough; thin hours go over midnight', () => {
   const x = (a, b, r) => ({ n: [a, b], d: 60, r, h: flat(() => 0), l: flat(() => 0), f: [], c: [] });
   const moved = K.change(x(800, 400, [[FORGE, 600, 80], [DELVE, 80, 280]]), null);
@@ -68,9 +95,9 @@ function panel(o) {
   const ctx = { console, setTimeout, clearTimeout, URL, document: { activeElement: null }, WC_SHIPS: box.WC_SHIPS }, on = {}, asked = [], loaded = [], store = o.store || {};
   ctx.globalThis = ctx.self = ctx.window = ctx; vm.createContext(ctx); ['app/oprisk.js', 'app/opmbx.js', 'app/opintel.js'].forEach((f) => vm.runInContext(read(f), ctx));
   const el = { innerHTML: '', querySelector: () => null, querySelectorAll: () => [], addEventListener: (k, f) => { (on[k] = on[k] || []).push(f); } };
-  const page = (p) => (new RegExp('^allianceID/' + FOE + '/$').test(p) ? theirs : new RegExp('^corporationID/' + OWN + '/$').test(p) ? ourPages : []);
+  const page = (p) => (new RegExp('^allianceID/' + FOE + '/$').test(p) ? o.pages || theirs : new RegExp('^corporationID/' + OWN + '/$').test(p) ? ourPages : []);
   ctx.WCOpIntel.mount(el, { t, num: String, lang: () => 'en', ago: () => 'now', when: String, sysLink: () => 'x', sysRegion: region, regionName: (id) => ({ [FORGE]: 'The Forge', [DELVE]: 'Delve' })[id], portrait: () => Promise.resolve(null), loadShips: () => Promise.resolve(),
-    loadScript: (f) => { loaded.push(f); vm.runInContext(read(f), ctx); return Promise.resolve(); }, site: () => Promise.reject(new Error('HTTP 404')),
+    loadScript: (f) => { loaded.push(f); vm.runInContext(read(f), ctx); return Promise.resolve(); }, fileWait: 200, site: () => Promise.reject(new Error('HTTP 404')),
     sso: { current: () => ({ id: 900, name: 'Reader' }), member: () => (o.tier ? { until: '', tier: o.tier } : false), onMember() {} },
     load: (k, d) => (k in store ? JSON.parse(store[k]) : d), save: (k, v) => { store[k] = JSON.stringify(v); }, esiGet: () => Promise.resolve({ ticker: 'TICK' }),
     esiPost: (p, ids) => Promise.resolve(/affiliation/.test(p) ? [Object.assign({ character_id: 900 }, o.own || { corporation_id: OWN, alliance_id: OWN_A })] : ids.map((id) => ({ id, name: NAMES[id] || 'Pilot ' + id }))),
@@ -96,6 +123,17 @@ test('Ruby reads what changed, Obsidian and VIP the record too; Silver keeps eve
   assert.ok(o.loaded.includes('app/opcorp.js') && !read('map.html').includes('opcorp.js'), 'loaded with the first analysis of a group, not with the page');
 });
 
+test('who fights beside them, on the page: Silver learns how many, Ruby the names and the size, Obsidian what each brings', async () => {
+  const pal = (n) => Array.from({ length: n }, (_, i) => man(800 + i, PAL, PAL_A, i ? RAVEN : 19720)), pages = theirs.map((k) => ({ ...k, attackers: k.attackers.concat(pal(6), k.killmail_id % 3 ? [man(900, NOW_AND_THEN, 0, RIFTER)] : []) }));
+  NAMES[PAL_A] = 'Quiet Harbour'; NAMES[NOW_AND_THEN] = 'Lamp Oil Traders';
+  const s = panel({ pages }), r = panel({ pages, tier: 'Ruby' }), o = panel({ pages, tier: 'Obsidian' }); for (const p of [s, r, o]) await p.foe(); const [hs, hr, ho] = [s, r, o].map((p) => p.el.innerHTML);
+  assert.ok(!cards(hs).includes('pal')); deq([s.kept().cover.pal, s.kept().cover.palx], [{ n: 2 }, { n: 2 }]); assert.match(hs, /Who fights beside them[^]*What each ally brings/); assert.ok(!/Size with allies/.test(hs)); assert.ok(!('mates' in s.kept()), 'what lies behind it is not kept');
+  assert.match(card(hr, 'pal'), /gem gem-ruby[^]*Usually <b>12<\/b> of their own in a fight, <b>19<\/b> with everyone beside them/); assert.match(card(hr, 'pal'), /Quiet Harbour[^]*nearly always[^]*Lamp Oil Traders/); assert.ok(!/opc-pal-h|ights with capitals/.test(hr)); deq([r.kept().cover.pal, r.kept().cover.palx], [undefined, { n: 2 }]);
+  assert.match(hr, /Size with allies[^]*usually 19[^]*own pilots usually 12/); assert.match(card(ho, 'pal'), /Fights with capitals<\/span><span>0% → <b>100%<\/b>/); assert.match(card(ho, 'pal'), /opc-pal-h[^]*Raven/); assert.match(card(ho, 'pal'), /fights with capitals: \d+/);
+  assert.match(card(ho, 'pal'), /4,?048 corporations and alliances/); const lone = panel({ tier: 'Ruby' }); await lone.foe(); assert.match(card(lone.el.innerHTML, 'pal'), /No group fights beside them regularly/); assert.ok(!/Size with allies/.test(lone.el.innerHTML));
+  const S = {}; vm.runInNewContext(read('app/opshare.js'), Object.assign(S, { window: S })); assert.ok(!/Harbour|Lamp/.test(JSON.stringify(S.WCOpShare.pack(o.kept(), { tier: 'Obsidian', alts: 5 }))), 'a link to share holds none of it');
+});
+
 test('the own corporation is read once a day', async () => {
   const store = {}, a = panel({ tier: 'Obsidian', store }), n = (p) => p.asked.filter((x) => x === 'corporationID/' + OWN + '/').length;
   await a.foe(); assert.strictEqual(n(a), 1); const kept = JSON.parse(store.opiCorp); assert.strictEqual(kept.k, 'c' + OWN); assert.ok(JSON.stringify(kept).length < 6000);
@@ -118,9 +156,10 @@ test('what a kept report shows again is what its tier read; a link to share hold
 });
 
 test('the texts stand in seven languages, every build carries the file, and the figures told are those measured', () => {
-  const src = read('app/opcorp.js') + read('app/opintel.js'), used = new Set([...src.matchAll(/'(opc\.[a-zA-Z0-9]+)'/g)].map((m) => m[1])); NEW.forEach((k) => { used.add('opi.s.' + k); used.add('opi.q.' + k); });
+  const src = read('app/opcorp.js') + read('app/opintel.js') + read('app/opgroup.js'), used = new Set([...src.matchAll(/'(opc\.[a-zA-Z0-9]+)'/g)].map((m) => m[1])); NEW.forEach((k) => { used.add('opi.s.' + k); used.add('opi.q.' + k); });
   assert.ok(used.size > 25); used.forEach((k) => assert.strictEqual((TX[k] || []).filter(Boolean).length, 7, k)); Object.keys(TX).filter((k) => /^opc\./.test(k)).forEach((k) => assert.ok(used.has(k), k + ' is not used'));
   assert.ok(webFiles().includes('app/opcorp.js')); ['.github/workflows/pages.yml', '.github/workflows/build.yml'].forEach((f) => assert.ok(read(f).includes('app/opcorp.js'), f));
+  deq(K.MATES_TEST, { groups: 4048, size: [0.16, 0.8], again: [0.68, 0.94] });
   deq(K.TEST, { moved: [0.34, 0.09], add: 0.47, drop: 0.29, stay: 0.54, quiet: [0.08, 0.13] });
 });
 

@@ -146,8 +146,8 @@
   }
   function count(list, key) { var m = {}; list.forEach(function (x) { m[key(x)] = (m[key(x)] || 0) + 1; }); return top(m); }
   function round(v) { return Math.round(v * 1000) / 1000; }
-  var SEAT = { 30: 'titan', 485: 'capital', 4594: 'capital', 547: 'capital', 659: 'capital', 1538: 'fax', 28: 'hauler', 380: 'hauler', 1202: 'hauler', 513: 'hauler', 902: 'hauler' };
-  var CAPS = { 485: 'dread', 4594: 'lancer', 547: 'carrier', 659: 'super', 30: 'titan', 1538: 'fax', 898: 'blops' };
+  var SEAT = { 30: 'titan', 485: 'capital', 4594: 'capital', 547: 'capital', 659: 'capital', 5120: 'capital', 1538: 'fax', 28: 'hauler', 380: 'hauler', 1202: 'hauler', 513: 'hauler', 902: 'hauler' };
+  var CAPS = { 485: 'dread', 4594: 'lancer', 547: 'carrier', 659: 'super', 30: 'titan', 1538: 'fax', 5120: 'cmdcar', 898: 'blops' };
 
   // ---------- the site's own files: every killmail of a large group in the last 90 days ----------
   // zKillboard hands out 200 killmails at a time, a few hours of a large alliance. The site build (tools/build_groups.js)
@@ -290,6 +290,7 @@
     h += a ? tile(T('opg.main'), hull(a.main, 24), esc(T('opg.fleets', N(a.fleets), N(a.days)) + ' · ' + T('opg.last', U.ymd(a.last)))) : tile(T('opg.main'), esc(T('opi.in.unsure')), esc(T('opg.noDoc')));
     h += free && r.found && r.found.fcs ? tile(T('opg.fc'), esc(T('opi.sh.fcs', N(r.found.fcs))), '<span class="opi-tag tier-name tier-ruby">' + esc(T('opi.sh.from')) + '</span>') : tile(T('opg.fc'), f ? pilot(f) : esc(T('opg.noFcS')), f ? esc(T('opg.fcN', mon, N(f.n), N(f.days))) + tag(f.level) : '');
     if (g.fleets) h += tile(T('opg.size'), esc(T('opg.people', N(g.med))), esc(T('opg.max', N(g.max))));
+    var pal = r.more && r.more.pal; if (pal && pal.l.length) h += tile(T('opc.palTile'), esc(T('opg.people', N(pal.all[0]))), esc(T('opc.palOnly', N(pal.own[0]))));   // app/opcorp.js: the group with those who come along
     var p = (r.hours && [r.hours.peak, r.hours.share]) || g.peak;
     if (p) h += tile(T('opg.time') + ' (' + T('opi.eve') + ')', esc(U.hours3(p[0])), esc(T('opg.timeS', pct(p[1]))));
     h += '</div>';

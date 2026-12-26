@@ -295,7 +295,7 @@
   // (deeper()). Drawn and checked in the browser, from public files: it keeps the tiers apart, it does not keep a secret
   // WORTH: what the table says of the three, the numbers of WCGroup.TEST and DOCS and of PERKS in
   // app/intel-alerts.js (a test compares them)
-  var TIERS = ['Silver', 'Ruby', 'Obsidian'], WORTH = { groups: 126, fleets: 5433, named: [0.22, 0.33, 0.39], other: [0.02, 0.04, 0.07], docs: [2, 4, 6], near: [3, 10, 20], track: [50, 100, 200] }, LOCAL = 3;
+  var TIERS = ['Silver', 'Ruby', 'Obsidian'], WORTH = { groups: 126, fleets: 5433, named: [0.22, 0.33, 0.39], other: [0.02, 0.04, 0.07], docs: [2, 4, 6], mates: [0, 3, 8], near: [3, 10, 20], track: [50, 100, 200] }, LOCAL = 3;
   // VIP: whom the owner puts on the list by hand, without ISK: everything Obsidian has, in gold (owner, 2026-12-23: "VIP는
   // 옵시디언/루비 모든 기능을 다 해제해야지"). A mark (r.vip), not a tier of the table
   function vip(m) { return !!m && m.tier === 'VIP'; }
@@ -327,7 +327,7 @@
   // Another browser, a private window or cleared site data starts anew: nothing short of a server can see that
   // Pilots and groups are counted apart (owner, 2026-12-23: three pilots, one corporation or alliance)
   // opiUsed: {character id: {d: day, l: [target key]}}; up to 5.0.2 a bare day, which counts as one pilot
-  var LIMIT = { pilot: 3, group: 1 }, KEEP = 6, spent = {};   // spent: the count in memory, where the browser keeps nothing
+  var LIMIT = { pilot: 3, group: 1 }, HELD = 6, spent = {};   // HELD: reports of today kept on the device for one login; spent: the count in memory, where the browser keeps nothing
   function targetKey(x) { return x.kind + x.id; }
   function usedBy(c, now) {
     var d = day(now), out = [];
@@ -551,10 +551,12 @@
   // r.more: what the reader's tier shows. r.cover: of the rest only how much there is
   function members(c, r, ships, level) {
     var K = root.WCCorp, t = r.grp && r.grp.turn, x = r.facts, C = {}, D = {};
-    delete r.facts; if (r.grp) delete r.grp.turn;
+    var pal = r.mates; delete r.facts; delete r.mates; if (r.grp) delete r.grp.turn;
     if (r.kind === 'character' || !r.grp || !K) return Promise.resolve(r);
     var chg = K.change(x, t), k = (r.kind === 'alliance' ? 'a' : 'c') + r.id;
     if (chg && level >= 1) D.chg = chg; else if (K.news(chg)) C.chg = { n: K.news(chg) };
+    if (pal && level >= 1) D.pal = K.matesFor(pal, level); else if (pal && pal.l.length) C.pal = { n: pal.l.length };
+    if (pal && pal.l.length && level < 2) C.palx = { n: pal.l.length };   // what each brings, and those after the third
     return ownGroup(c).then(function (own) {
       if (!own) return null;
       if (own.key === k || own.ally === k) { if (level >= 2) D.self = K.self(x, r.grp); else if (x) C.self = 1; return null; }
@@ -589,6 +591,7 @@
     r.fights.wide = file ? file.fights : w.fights.n; r.fights.wideK = file ? file.kf : w.fights.kf;
     r.wide = { n: grp.n, from: grp.from, to: Math.max(grp.to, r.to || 0) };
     if (root.WCCorp) r.facts = file ? file.x : root.WCCorp.facts(read, function (p) { return !!p && p[side] === r.id; }, r.at || Date.now(), got.region, whole(once((Array.isArray(kms) ? kms : []).concat(got.pages))));
+    if (root.WCCorp) r.mates = file ? file.y : root.WCCorp.mates(once((Array.isArray(kms) ? kms : []).concat(got.pages)), function (p) { return !!p && p[side] === r.id; }, r.at || Date.now(), function (ty) { return ships.group(ty) || 0; });
     grp.lv = level || 0;
     return stayed(c, r, grp, side).then(function () {
       if (level !== 2) r.found = { docs: grp.named, fcs: grp.fcs.length, steady: grp.steady };
@@ -1108,7 +1111,7 @@
   /* Roles shown as neon marks, the surest first. fc: the Monitor, a hull only fleet commanders fly (all-time record of the
      pilot, the killmails read for an alt). media: a channel in their own bio. titan, super, lancer, capital (dreadnoughts and
      carriers), fax: used lately, each on its own (capitalProfile). cyno: fitted on 2+ losses and 30% of them, or on one when a third of the sorties look like it. dic, blops,
-     jf, gank, smart: by the hull, the weapon or CONCORD on the killmails (KEEP). Then one role by lost fits and hulls when it is a
+     jf, gank, smart: by the hull, the weapon or CONCORD on the killmails (ROLE_MIN). Then one role by lost fits and hulls when it is a
      third of the sorties, one word on the size of the fights (solo, skirm, fleet), camp when half of the kills outside wormholes are
      at stargates, ded, mis: 2+ ships lost in the last 120 days that show a deadspace complex or a mission, and rat, mine: 3+ lost
      while ratting or mining (pve in app/opcombat.js).
@@ -1116,7 +1119,7 @@
      1,349 of them, the first 42 days against the rest: marked solo, 48% of the later kills were alone (others 8%); skirm, 73%
      with 2 to 9 pilots (34%); fleet, 53% with 30+ (14%); dic, 41% of the later sorties (3%); blops, 27% (1%); smart, 16% of the
      later days (1%); gank, 88% lost a ship to CONCORD again (3%). why, when given, takes what each mark stands on: [kind, n, of]. */
-  var KEEP = { dic: [3, 0.2], blops: [3, 0.1], smart: [2, 0.2], gank: 3, solo: [5, 1 / 3], skirm: [10, 0.75], fleet: [10, 0.5], camp: [10, 0.5] };
+  var ROLE_MIN = { dic: [3, 0.2], blops: [3, 0.1], smart: [2, 0.2], gank: 3, solo: [5, 1 / 3], skirm: [10, 0.75], fleet: [10, 0.5], camp: [10, 0.5] };
   // what stands on the killmails or in the pilot's own words; the other marks are estimates and drawn with a broken line
   var FIRM = { fc: 1, media: 1, tube: 1, at: 1, capital: 1, titan: 1, 'super': 1, lancer: 1, fax: 1, cyno: 1, dic: 1, blops: 1, bomber: 1, jf: 1, hauler: 1, gank: 1, smart: 1, solo: 1, skirm: 1, fleet: 1, mine: 1 };
   var MONITOR = 45534, FLAG = 1972, PVE_KINDS = ['ded', 'mis', 'rat', 'mine'];
@@ -1137,7 +1140,7 @@
       r.fcLog = o;
     }).catch(function () { /* the all-time totals decide */ });
   }
-  var CAPS = { titan: [30], 'super': [659], lancer: [4594], capital: [485, 547], fax: [1538] };
+  var CAPS = { titan: [30], 'super': [659], lancer: [4594], capital: [485, 547, 5120], fax: [1538] };
   function lastIn(kms, id, types, gs) {
     return kms.reduce(function (t, k) { return k.killmail_time > t && [k.victim || {}].concat(k.attackers || []).some(function (a) { return a.character_id === id && gs.indexOf(types.group(a.ship_type_id)) >= 0; }) ? k.killmail_time : t; }, '').slice(0, 10);
   }
@@ -1165,7 +1168,7 @@
     }
     var sorties = (id === more.id && more.S) || CB.sorties(CB.records(kms, id, types)), gone = id === more.id && more.st ? (more.st.groups || {})[902] : null;
     var hulls = function (gs) { return sorties.filter(function (x) { return gs.indexOf(types.group(x.hull)) >= 0; }).length; };
-    var add = function (k, n, of, kind) { var R = KEEP[k]; if (n >= R[0] && n >= R[1] * of) { out.push(k); W[k] = [kind, n, of]; return true; } return false; };
+    var add = function (k, n, of, kind) { var R = ROLE_MIN[k]; if (n >= R[0] && n >= R[1] * of) { out.push(k); W[k] = [kind, n, of]; return true; } return false; };
     var T = CB.traces(every, id, types), N = T.k;
     var f = M && M.roles ? M.roles(every, id, { group: types.group }) : { roles: [], losses: 0 }, sh = {};
     ((roles && roles.shares) || []).forEach(function (x) { sh[x.role] = x.share; });
@@ -1173,7 +1176,7 @@
     add('blops', hulls([898]), sorties.length, 'sortie');
     var dic = add('dic', hulls([541, 894]), sorties.length, 'sortie');
     if (T.jf || (gone && gone.shipsLost)) { out.push('jf'); W.jf = ['jf', (gone && gone.shipsLost) || T.jf]; }
-    if (T.gank >= KEEP.gank) { out.push('gank'); W.gank = ['gank', T.gank]; }
+    if (T.gank >= ROLE_MIN.gank) { out.push('gank'); W.gank = ['gank', T.gank]; }
     add('smart', T.smart || 0, T.all || 0, 'smart');
     var skip = ['dps', 'other', 'capital', 'titan', 'fax', 'cyno'].concat(dic ? 'tackle' : [], out.indexOf('jf') >= 0 ? 'hauler' : [], out.indexOf('blops') >= 0 ? 'covert' : []);
     var main = Object.keys(sh).filter(function (k) { return skip.indexOf(k) < 0 && sh[k] >= 1 / 3; }).sort(function (a, b) { return sh[b] - sh[a]; })[0];
@@ -1526,7 +1529,7 @@
   // what kind of answer each section gives: ai = a model trained and tested on killmails, est = hand-set rules checked
   // against known cases or a later period, rec = records (zKillboard and the killmails, counted and arranged); the badge and colour say which
   var KIND = { gsum: 'est', gdoc: 'est', gfc: 'est', gcore: 'rec', insight: 'ai', risk: 'ai', alts: 'est', cap: 'est', fly: 'est', fight: 'est', rel: 'est', holes: 'est',
-    self: 'rec', atk: 'rec', chg: 'rec', vs: 'rec', skill: 'rec', hours: 'rec', style: 'rec', ships: 'rec', with: 'rec', fleet: 'rec', fits: 'rec', recent: 'rec', known: 'rec' };
+    self: 'rec', atk: 'rec', pal: 'est', chg: 'rec', vs: 'rec', skill: 'rec', hours: 'rec', style: 'rec', ships: 'rec', with: 'rec', fleet: 'rec', fits: 'rec', recent: 'rec', known: 'rec' };
   // empty: nothing to say here; reportHtml puts these last, so they leave no holes between the full ones
   // help: how the card was worked out, folded behind a "?" whose label says what it explains (owner: no loose notes)
   function sec(key, body, empty, help) {
@@ -1925,7 +1928,7 @@
     if (I) { if (!I._k) { I._k = {}; I.t.forEach(function (row, k) { I._k[row[0]] = k; }); } var k = I._k[ty]; if (k != null) return (N && N[l] && N[l][k]) || I.n[k]; }
     return (CUR && CUR.names[ty]) || '#' + ty;
   }
-  var CAPG = { titan: 30, super: 659, carrier: 547, dread: 485, fax: 1538, lancer: 4594, blops: 898 };
+  var CAPG = { titan: 30, super: 659, carrier: 547, dread: 485, fax: 1538, lancer: 4594, cmdcar: 5120, blops: 898 };
   function kindName(ships, k) { var l = S.c.nameLang ? S.c.nameLang() : S.c.lang(); return ships.groupName(CAPG[k], l) || k; }
   function slotsHtml(mods) {
     var by = { high: [], mid: [], low: [], rig: [] };
@@ -2037,7 +2040,7 @@
     var l = savedAll(S.c).filter(function (x) { return x.day === w[1]; }), k = targetKey(r), i = l.findIndex(function (x) { return x.who === w[0] && targetKey(x.r) === k; }), x = { who: w[0], day: w[1], r: r };
     if (i >= 0) l[i] = x; else l.push(x);
     var mine = l.filter(function (y) { return y.who === w[0]; });
-    if (mine.length > KEEP) l.splice(l.indexOf(mine[0]), 1);
+    mine.slice(0, Math.max(0, mine.length - HELD)).forEach(function (y) { l.splice(l.indexOf(y), 1); });   // the oldest go: a member's day of reports filled the browser's store
     S.c.save('opiLast', l);
   }
   function fitsHtml(r, ships) {
@@ -2703,7 +2706,7 @@
       head('opi.tb.gLook') + ring + row('opi.tb.promo', [0, 1, 1]) +
       head('sso.sync') + row('opi.tb.sync', [0, 1, 1]) +
       head('opi.tb.gPilot') + row('opi.tb.fly', FLY.map(function (n) { return T('opi.tb.upto', n); })) + row('opi.tb.foes', [0, 1, 1]) + row('opi.tb.help', [0, 0, 1]) + row('opi.tb.altd', [0, 0, 1]) +
-      head('opi.tb.gGroup') + row('opi.tb.docs', WORTH.docs.map(function (n) { return T('opi.tb.upto', n); })) + row('opi.tb.fcs', [0, 1, 1]) + row('opi.tb.chg', [0, 1, 1]) + row('opi.tb.fits', [0, 0, T('opi.tb.upto', FLY_G)]) + row('opi.tb.core', [0, 0, 1]) + row('opi.tb.vs', [0, 0, 1]) + row('opi.tb.self', [0, 0, 1]) +
+      head('opi.tb.gGroup') + row('opi.tb.docs', WORTH.docs.map(function (n) { return T('opi.tb.upto', n); })) + row('opi.tb.fcs', [0, 1, 1]) + row('opi.tb.pal', WORTH.mates.map(function (n) { return n ? T('opi.tb.upto', n) : 0; })) + row('opi.tb.chg', [0, 1, 1]) + row('opi.tb.fits', [0, 0, T('opi.tb.upto', FLY_G)]) + row('opi.tb.core', [0, 0, 1]) + row('opi.tb.palX', [0, 0, 1]) + row('opi.tb.vs', [0, 0, 1]) + row('opi.tb.self', [0, 0, 1]) +
       head('opi.tb.gMap') + row('opi.tb.near', WORTH.near.map(function (n, i) { return i ? T('opi.tb.upJ', n) : T('jumps', n); })) + row('opi.tb.track', WORTH.track.map(function (n) { return T('opi.tb.upto', n); })) + row('opi.tb.far', [0, 1, 1]) + row('opi.tb.many', [0, 0, 1]) +
       head('act.title') + row('opi.tb.reg', [0, 1, 1]) +
       '</tbody></table><p>' + esc(T('opi.tb.grow')) + '</p><p class="note">' + esc(T('opi.tb.test', fmtN(WORTH.groups), fmtN(WORTH.fleets), pct(WORTH.named[0]), pct(WORTH.named[1]), pct(WORTH.named[2]), pct(WORTH.other[0]), pct(WORTH.other[1]), pct(WORTH.other[2]))) + '</p><p class="note">' + esc(T('opi.tb.note')) + '</p>' + howTo(0) + '</details>';
@@ -2716,16 +2719,16 @@
       return n > 0 && need > at ? '<div class="opi-cv-' + TIERS[need].toLowerCase() + '"><p>' + gem(TIERS[need], 13) + '<b>' + esc(T(key)) + '</b>' + (plus === null ? '' : '<span class="num">' + (plus || '') + esc(fmtN(n)) + '</span>') + '</p><ul class="opi-cv" aria-hidden="true">' + l.join('') + '</ul></div>' : '';
     };
     var D = WORTH.docs, more = function (lv) { return Math.min(f.docs, D[lv]) - D[lv - 1]; };   // how many more each tier names
-    var h = box(1, 'opi.s.gdoc', more(1), 0, '+') + box(1, 'opi.tb.fcs', f.fcs, 1) + box(1, 'opi.s.chg', C.chg ? C.chg.n : 0, 0) +
-      box(2, 'opi.s.gdoc', more(2), 0, '+') + box(2, 'opi.s.gcore', f.steady, 1) + box(2, 'opi.s.vs', C.vs ? C.vs.n : 0, 0) + box(2, 'opi.s.self', C.self ? 3 : 0, 0, null);
+    var h = box(1, 'opi.s.gdoc', more(1), 0, '+') + box(1, 'opi.tb.fcs', f.fcs, 1) + box(1, 'opi.s.pal', C.pal ? C.pal.n : 0, 0) + box(1, 'opi.s.chg', C.chg ? C.chg.n : 0, 0) +
+      box(2, 'opi.s.gdoc', more(2), 0, '+') + box(2, 'opi.s.gcore', f.steady, 1) + box(2, 'opc.palX', C.palx ? C.palx.n : 0, 0) + box(2, 'opi.s.vs', C.vs ? C.vs.n : 0, 0) + box(2, 'opi.s.self', C.self ? 3 : 0, 0, null);
     return h && '<div class="opi-cvs">' + h + '</div>';
   }
   // what the higher tiers show of this corporation or alliance: how many were found, without a name. Nothing found: said, so
   // that nobody gives ISK for an empty page
   function moreHtml(r) {
-    var f = r.found, C = r.cover || {}, at = Math.max(0, TIERS.indexOf(r.model)), up = TIERS.slice(at + 1).join(' · '), has = S.c ? tierOf(gate(S.c, Date.now()).free) : 0, some = f && (f.docs || f.fcs || C.chg || C.vs || C.self);
+    var f = r.found, C = r.cover || {}, at = Math.max(0, TIERS.indexOf(r.model)), up = TIERS.slice(at + 1).join(' · '), has = S.c ? tierOf(gate(S.c, Date.now()).free) : 0, some = f && (f.docs || f.fcs || C.chg || C.pal || C.palx || C.vs || C.self);
     if (!f || !up || (at && !some)) return '';
-    if (!at && some && f.docs <= WORTH.docs[0] && !f.fcs && !C.chg) { at = 1; up = TIERS[2]; }   // Ruby would add nothing here, and is not offered
+    if (!at && some && f.docs <= WORTH.docs[0] && !f.fcs && !C.chg && !C.pal) { at = 1; up = TIERS[2]; }   // Ruby would add nothing here, and is not offered
     var h = '<section class="opi-sec opi-more"><h4><span>' + esc(T('opi.moreHead', up)) + '</span><span class="opi-tag">' + esc(T('opi.moreTag')) + '</span></h4>';
     if (!some) return h + '<p class="note">' + esc(T('opi.moreNone', up)) + '</p></section>';
     h += '<p>' + esc(T('opi.moreFound', fmtN(f.docs), fmtN(f.fcs), fmtN(f.steady))) + '</p>' + groupCovers(f, at, C) + '<ul class="opi-moreL">' +

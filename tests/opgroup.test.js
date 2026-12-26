@@ -205,7 +205,8 @@ test('who lives in a wormhole: the group there most days and seldom elsewhere, a
 
 test('the comparison table says what the test of the doctrines found and what members get on the map', () => {
   const P = require('../app/intel-alerts.js').PERKS;
-  deq(O.WORTH, { groups: G.TEST.groups, fleets: G.TEST.fleets, named: G.TEST.read.map((x) => x.named), other: G.TEST.read.map((x) => x.other), docs: G.DOCS, near: P.map((x) => x.near), track: P.map((x) => x.follow) });
+  const K = require('../app/opcorp.js');
+  deq(O.WORTH, { groups: G.TEST.groups, fleets: G.TEST.fleets, named: G.TEST.read.map((x) => x.named), other: G.TEST.read.map((x) => x.other), docs: G.DOCS, mates: K.MATES, near: P.map((x) => x.near), track: P.map((x) => x.follow) });
 });
 
 test('a pilot report asks for none of it', async () => {

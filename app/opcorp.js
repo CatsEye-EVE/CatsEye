@@ -1,7 +1,7 @@
-/* What the members' cards of a corporation or alliance go by: what changed in the last 30 days (Ruby), the record of the
-   reader's own corporation against the one looked up, and the report on the own corporation (both Obsidian).
-   Loaded by app/opintel.js with the first analysis of a group, and by tools/build_groups.js, which keeps facts() of every
-   large group in its file (x), worked out by this code. From public killmails of 90 days; rules only, no names or ids.
+/* What the members' cards of a corporation or alliance go by: who fights beside them and how large the whole side is, what
+   changed in the last 30 days (Ruby), the record of the reader's own corporation against the one looked up, and the report
+   on the own corporation (both Obsidian). Loaded by app/opintel.js with the first analysis of a group, and by
+   tools/build_groups.js, which keeps facts() and mates() of every large group in its file (x, y), worked out by this code. From public killmails of 90 days; rules only, no names or ids.
    window.WCCorp in a page, module.exports in Node. */
 (function (root) {
   'use strict';
@@ -58,6 +58,64 @@
     var top = function (i) { return Object.keys(reg).filter(function (r) { return reg[r][i]; }).sort(function (a, b) { return reg[b][i] - reg[a][i] || a - b; }).slice(0, REGS); };
     var both = top(1).concat(top(0)).filter(function (r, i, a) { return a.indexOf(r) === i; });
     return { v: 1, to: to, n: n, d: Math.max(0, Math.round((cut - from) / DAY)), r: both.map(function (r) { return [+r, reg[r][0], reg[r][1]]; }), h: h, l: l, f: rows(F), c: rows(C) };
+  }
+
+  // ---------- who fights beside them ----------
+  /* A corporation seldom comes alone: those who share a wormhole or a staging system bring the same neighbours every time
+     (owner, 2026-12-26). mates() finds those groups in the killmails of 90 days and counts the whole side beside the group's
+     own pilots. A fight is one system without half an hour's break in which the group killed something; a group that lost a
+     ship to them in that fight was no friend in it. Named: in SHARE of the fights and more, FEWEST at least, on DAYS days.
+     Tested over 28 days after the 90 days before 2026-11-27, 4,048 corporations and alliances with ten fights and more
+     (MATES_TEST). size: how often the usual number of pilots told was within half to double of the number that then came,
+     from the group's own pilots alone, and from the whole side. again: the groups seen beside them in a fifth of the later
+     fights and more, of those named "often" and of those "nearly always".
+     -> {v, n fights, own [usual, one fight in ten has more], all the same for the whole side, alone: fights without anybody
+     else, cap and logi [fights with one of the group's own, of the whole side], l: [[group, fights, days, usual pilots, last day,
+     [[hull, pilots]], fights with their capitals, with their logistics, [wormhole, days there] or 0, 1 the group's own alliance]]} */
+  var GAP = 30 * 60000, MATES_MIN = 10, FEWEST = 5, DAYS = 3, SHARE = 0.3, MOST = 0.6, MATES = [0, 3, 8];   // named: Silver, Ruby, Obsidian
+  var MATES_TEST = { groups: 4048, size: [0.16, 0.8], again: [0.68, 0.94] };
+  var CAPITAL = { 30: 1, 485: 1, 547: 1, 659: 1, 1538: 1, 4594: 1, 5120: 1 }, LOGI = { 832: 1, 1527: 1, 1538: 1 }, NO_HULL = { 0: 1, 29: 1, 31: 1, 237: 1 };
+  function mates(kms, mine, to, group) {
+    var from = to - SPAN, dup = {}, open = {}, F = [], home = '', T = {}, cap = [0, 0], logi = [0, 0], alone = 0, size = [[], []];
+    var usual = function (a) { a.sort(function (p, q) { return p - q; }); var m = a.length >> 1; return a.length % 2 ? a[m] : Math.round((a[m - 1] + a[m]) / 2); }, high = function (a) { return a[Math.floor(0.9 * (a.length - 1))]; };
+    kms.map(function (k) { return { k: k, t: Date.parse(k.killmail_time) }; }).filter(function (x) { return x.t >= from && x.t < to; }).sort(function (a, b) { return a.t - b.t; }).forEach(function (x) {
+      var k = x.k, sys = k.solar_system_id, f, us;
+      if (dup[k.killmail_id] || (k.zkb && k.zkb.npc) || mine(k.victim)) return;
+      us = (k.attackers || []).filter(function (p) { return p.character_id && mine(p); });
+      if (!us.length) return;
+      dup[k.killmail_id] = 1; f = open[sys];
+      if (!f || x.t - f.end > GAP) { f = open[sys] = { sys: sys, start: x.t, own: {}, g: {}, dead: {} }; F.push(f); }
+      f.end = x.t; f.dead[keyOf(k.victim)] = 1;
+      us.forEach(function (p) { f.own[p.character_id] = p.ship_type_id; if (p.alliance_id) home = 'a' + p.alliance_id; });
+      k.attackers.forEach(function (p) { var g = p.character_id && !mine(p) ? keyOf(p) : ''; if (g) (f.g[g] = f.g[g] || {})[p.character_id] = p.ship_type_id; });
+    });
+    if (F.length < MATES_MIN) return null;
+    F.forEach(function (f) {
+      var ships = function (m) { return Object.keys(m).map(function (id) { return group(m[id]); }); }, any = function (l, set) { return l.some(function (g) { return set[g]; }); };
+      var own = ships(f.own), c = any(own, CAPITAL), l = any(own, LOGI), n = own.length, c2 = c, l2 = l;
+      Object.keys(f.g).forEach(function (g) {
+        if (f.dead[g] && g !== home) return;
+        var m = f.g[g], s = ships(m), o = T[g] = T[g] || { n: 0, d: {}, p: [], last: 0, h: {}, cap: 0, logi: 0, hole: {} }, d = Math.floor(f.start / DAY), gc = any(s, CAPITAL), gl = any(s, LOGI);
+        n += s.length; o.n++; o.d[d] = 1; o.p.push(s.length); o.last = Math.max(o.last, d); c2 = c2 || gc; l2 = l2 || gl;
+        if (gc) o.cap++; if (gl) o.logi++;
+        if (f.sys >= 31e6 && f.sys < 32e6) (o.hole[f.sys] = o.hole[f.sys] || {})[d] = 1;
+        Object.keys(m).forEach(function (id) { if (!NO_HULL[group(m[id])]) o.h[m[id]] = (o.h[m[id]] || 0) + 1; });
+      });
+      size[0].push(own.length); size[1].push(n); if (n === own.length) alone++;
+      if (c) cap[0]++; if (c2) cap[1]++; if (l) logi[0]++; if (l2) logi[1]++;
+    });
+    var L = Object.keys(T).filter(function (g) { var o = T[g]; return o.n >= FEWEST && Object.keys(o.d).length >= DAYS && o.n >= SHARE * F.length; });
+    L.sort(function (a, b) { return T[b].n - T[a].n || (a < b ? -1 : 1); });
+    return { v: 1, n: F.length, own: [usual(size[0]), high(size[0])], all: [usual(size[1]), high(size[1])], alone: alone, cap: cap, logi: logi,
+      l: L.slice(0, MATES[2]).map(function (g) {
+        var o = T[g], hole = Object.keys(o.hole).map(function (s) { return [+s, Object.keys(o.hole[s]).length]; }).sort(function (a, b) { return b[1] - a[1]; })[0];
+        return [g, o.n, Object.keys(o.d).length, usual(o.p), o.last, Object.keys(o.h).sort(function (a, b) { return o.h[b] - o.h[a] || a - b; }).slice(0, 4).map(function (ty) { return [+ty, o.h[ty]]; }), o.cap, o.logi, hole && hole[1] >= DAYS ? hole : 0, g === home ? 1 : 0];
+      }) };
+  }
+  // what a tier keeps of it: Ruby three groups and the size of the whole side, Obsidian all of them and what each brings
+  function matesFor(m, level) {
+    if (!m || !level) return null;
+    return level >= 2 ? m : { v: 1, n: m.n, own: m.own, all: m.all, alone: m.alone, l: m.l.slice(0, MATES[1]).map(function (x) { return x.slice(0, 5).concat([[], 0, 0, 0, x[9]]); }) };
   }
 
   // ---------- readings ----------
@@ -167,16 +225,33 @@
     var s = r.more && r.more.self;
     return !s || !s.foes.length ? '' : U.secT('atk', 2, '<ul class="opi-alts opi-bats">' + s.foes.map(function (x) { return '<li><span class="opi-bat-h"><span>' + U.gLink(x.g) + '</span>' + lastSeen(U, x) + '</span>' + U.duel('', x.k, x.l, U.fmtN) + '</li>'; }).join('') + '</ul>', false, [U.T('opc.atkHow')]);
   }
-  function view(r, U) { return [selfCard(r, U), attackCard(r, U), changeCard(r, U), versusCard(r, U)].filter(Boolean); }
+  function matesCard(r, U) {
+    var m = r.more && r.more.pal, T = U.T, esc = U.esc, N = U.fmtN, part = function (v) { return v ? U.esc(U.pct(v / m.n)) : '0%'; };   // pct() says less than 1% of nothing too
+    if (!m) return '';
+    var help = [T('opc.palHow', N(m.n), N(FEWEST), N(DAYS), U.pct(SHARE), U.pct(MOST)), T('opc.palTest', N(MATES_TEST.groups), U.pct(MATES_TEST.size[0]), U.pct(MATES_TEST.size[1]), U.pct(MATES_TEST.again[1]), U.pct(MATES_TEST.again[0]))];
+    var h = U.lead('<span>' + (m.l.length ? T('opc.palLead', '<b>' + N(m.own[0]) + '</b>', '<b>' + N(m.all[0]) + '</b>') : esc(T('opc.pal0'))) + '</span>');
+    var turn = function (a, b) { return a + ' → <b>' + b + '</b>'; };
+    h += '<ul class="opg-facts">' + fact(U, 'opc.palBig', turn(N(m.own[1]), esc(T('opc.palN', N(m.all[1]))))) + fact(U, 'opc.palAlone', part(m.alone) + ' <span class="note">' + esc(T('opi.holeN', N(m.alone))) + '</span>') +
+      (m.cap ? fact(U, 'opc.palCap', turn(part(m.cap[0]), part(m.cap[1]))) + fact(U, 'opc.palLogi', turn(part(m.logi[0]), part(m.logi[1]))) : '') + '</ul>';
+    if (m.l.length) h += '<div class="fac-sub">' + esc(T('opc.palWho')) + '</div><ul class="opc-pals">' + m.l.map(function (x) {
+      var s = x[1] / m.n;
+      return '<li style="--s:' + Math.round(s * 100) + '%"><p><span class="opc-pal-n">' + U.gLink(x[0]) + '</span><b class="num">' + U.pct(s) + '</b></p><p class="note"><span class="opi-tag' + (s >= MOST ? ' opc-pal-m' : '') + '">' + esc(T(s >= MOST ? 'opc.palMost' : 'opc.palOften')) + '</span>' + (x[9] ? ' <span class="opi-tag">' + esc(T('opc.palHome')) + '</span>' : '') +
+        ' ' + esc(T('opc.palRow', N(x[1]), N(x[2]), N(x[3]), U.md(x[4] * DAY))) + '</p>' + (x[5].length ? '<p class="opc-pal-h">' + x[5].map(function (y) { return U.hull(y[0]); }).join('') + '</p>' : '') +
+        (x[6] || x[7] || x[8] ? '<p class="note">' + [x[6] && esc(T('opc.palC', N(x[6]))), x[7] && esc(T('opc.palL', N(x[7]))), x[8] && U.sysHtml(x[8][0]) + ' ' + esc(T('opc.palHole', N(x[8][1])))].filter(Boolean).join(' · ') + '</p>' : '') + '</li>';
+    }).join('') + '</ul>';
+    return U.secT('pal', 1, h, false, help);
+  }
+  function view(r, U) { return [selfCard(r, U), attackCard(r, U), matesCard(r, U), changeCard(r, U), versusCard(r, U)].filter(Boolean); }
   // what is to be named: groups by their keys ('a…', 'c…'), systems and hulls
   function ids(r) {
     var m = r.more || {}, g = [], sys = [], hulls = [], k = function (x) { if (x && g.indexOf(x) < 0) g.push(x); };
     if (m.vs) { k(m.vs.own.key); k(m.vs.own.ally); [m.vs.rec, m.vs.all].forEach(function (x) { if (x) sys.push(x.sys); }); }
     if (m.self) m.self.foes.forEach(function (x) { k(x.g); sys.push(x.sys); });
+    if (m.pal) m.pal.l.forEach(function (x) { k(x[0]); if (x[8]) sys.push(x[8][0]); x[5].forEach(function (y) { hulls.push(y[0]); }); });
     if (m.chg && m.chg.turn) m.chg.turn.add.concat(m.chg.turn.drop).forEach(function (d) { hulls.push(d.main); });
     return { groups: g, sys: sys, hulls: hulls };
   }
 
-  root.WCCorp = { facts: facts, span: span, part: part, together: together, regions: regions, change: change, news: news, versus: versus, self: self, rowOf: rowOf, known: known, view: view, ids: ids, twin: twin, TEST: TEST, QUIET: QUIET, HOLES: HOLES, SPAN: SPAN };
+  root.WCCorp = { facts: facts, mates: mates, matesFor: matesFor, MATES: MATES, MATES_TEST: MATES_TEST, span: span, part: part, together: together, regions: regions, change: change, news: news, versus: versus, self: self, rowOf: rowOf, known: known, view: view, ids: ids, twin: twin, TEST: TEST, QUIET: QUIET, HOLES: HOLES, SPAN: SPAN };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.WCCorp;
 })(typeof window !== 'undefined' ? window : globalThis);

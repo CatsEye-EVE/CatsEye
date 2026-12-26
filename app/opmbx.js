@@ -830,7 +830,7 @@
   }
 
   // ---------- fight roles of one pilot from their own killmails ----------
-  var DROP_GROUPS = new Set([30, 659, 547, 485, 1538, 4594, 883]);   // titan, super, carrier, dread, FAX, lancer, rorqual
+  var DROP_GROUPS = new Set([30, 659, 547, 485, 1538, 4594, 5120, 883]);   // titan, super, carrier, dread, FAX, lancer, command carrier, rorqual
   var BLOPS = 898, DROP_MAX = 40;
   var CYNO_HULLS = new Set([833, 830, 834, 898, 25, 28, 237]);       // force recon, covert ops, bomber, black ops, T1 frigate, T1 industrial, corvette
   var TACKLE_HULLS = new Set([831, 541, 894]);                       // interceptor, interdictor, heavy interdictor

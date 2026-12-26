@@ -23,8 +23,8 @@
   // decryptors, artifacts, sleeper parts, unknown components, atavum (groups 333, 754, 530, 732-735, 1304, 528, 880, 1314, 4821)
   var ANALYZER = set('3581,22175,22177,30832,30834,41533,41534,49791,85750,93912');
   var LOOT = set('11496,20110,20114-20115,20171-20172,20410-20421,20423-20425,21073-21082,21084-21089,21568-21572,21584-21596,21719-21733,23128-23177,25588-25625,25887,28867,30744-30747,34201-34208,34540-34549,34551-34560,34575,36902,42226,52309,54970-54972,78886-78887,81051,85316');
-  // role marks by hull group: [mark, groups, least kills with it, least share of the kills] (as KEEP in app/opintel.js)
-  var MARKS = [['titan', set('30'), 1, 0], ['super', set('659'), 1, 0], ['capital', set('485,547'), 1, 0], ['fax', set('1538'), 1, 0],
+  // role marks by hull group: [mark, groups, least kills with it, least share of the kills] (as ROLE_MIN in app/opintel.js)
+  var MARKS = [['titan', set('30'), 1, 0], ['super', set('659'), 1, 0], ['capital', set('485,547,5120'), 1, 0], ['fax', set('1538'), 1, 0],
     ['blops', set('898'), 3, 0.1], ['dic', set('541,894'), 3, 0.2], ['bomber', set('834'), 3, 0.2], ['logi', set('832,1527'), 3, 0.2]], MARK_MAX = 4;
 
   function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }

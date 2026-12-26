@@ -1666,7 +1666,6 @@
   }
   function fit() { fitTo(S.map(function (s) { return s.i; }), 24); }
   // Jita in the middle at a zoom that shows the trade lanes around it (button under the zoom, map menu)
-  var JITA = 30000142;
   function jitaIdx() { for (var n = 0; n < S.length; n++) if (S[n].id === JITA) return n; return -1; }
   function centerJita() { var j = jitaIdx(); if (j < 0) return; view.k = 6; centerOn(j, 6); }
   function centerOn(i, k) {
