@@ -1149,16 +1149,16 @@
      carriers), fax: used lately, each on its own (capitalProfile). cyno: fitted on 2+ losses and 30% of them, or on one when a third of the sorties look like it. dic, blops,
      jf, gank, smart: by the hull, the weapon or CONCORD on the killmails (ROLE_MIN). Then one role by lost fits and hulls when it is a
      third of the sorties, one word on the size of the fights (solo, skirm, fleet), camp when half of the kills outside wormholes are
-     at stargates, ded, mis: 2+ ships lost in the last 120 days that show a deadspace complex or a mission, and rat, mine: 3+ lost
-     while ratting or mining (pve in app/opcombat.js).
+     at stargates, ded, mis, aby, explo: 2+ ships lost in the last 120 days that show a deadspace complex, a mission, the Abyss or an
+     analyzer fitted, and rat, mine: 3+ lost while ratting or mining (pve in app/opcombat.js).
      The shares were set on 75 days of public killmails (2026-10-09 to 12-22, 1,999 random pilots with 10+ sorties) and tried on
      1,349 of them, the first 42 days against the rest: marked solo, 48% of the later kills were alone (others 8%); skirm, 73%
      with 2 to 9 pilots (34%); fleet, 53% with 30+ (14%); dic, 41% of the later sorties (3%); blops, 27% (1%); smart, 16% of the
      later days (1%); gank, 88% lost a ship to CONCORD again (3%). why, when given, takes what each mark stands on: [kind, n, of]. */
   var ROLE_MIN = { dic: [3, 0.2], blops: [3, 0.1], smart: [2, 0.2], gank: 3, solo: [5, 1 / 3], skirm: [10, 0.75], fleet: [10, 0.5], camp: [10, 0.5] };
   // what stands on the killmails or in the pilot's own words; the other marks are estimates and drawn with a broken line
-  var FIRM = { fc: 1, media: 1, tube: 1, at: 1, capital: 1, titan: 1, 'super': 1, lancer: 1, fax: 1, cyno: 1, dic: 1, blops: 1, bomber: 1, jf: 1, hauler: 1, gank: 1, smart: 1, solo: 1, skirm: 1, fleet: 1, mine: 1 };
-  var MONITOR = 45534, FLAG = 1972, PVE_KINDS = ['ded', 'mis', 'rat', 'mine'];
+  var FIRM = { fc: 1, media: 1, tube: 1, at: 1, capital: 1, titan: 1, 'super': 1, lancer: 1, fax: 1, cyno: 1, dic: 1, blops: 1, bomber: 1, jf: 1, hauler: 1, gank: 1, smart: 1, solo: 1, skirm: 1, fleet: 1, mine: 1, aby: 1, explo: 1 };
+  var MONITOR = 45534, FLAG = 1972, PVE_KINDS = ['ded', 'mis', 'aby', 'explo', 'rat', 'mine'];
   // Every killmail of the pilot in or with a Monitor (owner, 2026-12-23: "모니터 타고 몇번 출격했었다 이런게 있어야하지않나"): one
   // request of a few rows. The pages read otherwise reach back some hundred killmails, the all-time totals name ten hulls.
   function monitorLog(c, r) {
@@ -1745,13 +1745,14 @@
     if (mk) { h += '<div class="fac-sub">' + esc(T('opi.mk.t')) + '</div><ul class="opi-mks">' + mk + '</ul>'; help.push(T('opi.mk.note')); }
     var pv = r.duet && r.duet.pve, PV = root.WCCombat && root.WCCombat.PVE;
     if (pv && PV && PVE_KINDS.some(function (k) { return pv[k]; })) {
-      ['rat', 'ded', 'mis', 'mine'].forEach(function (k) {
+      ['rat', 'ded', 'mis', 'aby', 'explo', 'mine'].forEach(function (k) {
         var y = pv[k]; if (!y) return;
-        h += '<div class="fac-sub">' + esc(T('opi.pv.' + k + 'L', fmtN(y.n), PV.days)) + (k !== 'mine' ? ' <span class="opi-tag opi-guess">' + esc(T('opi.est')) + '</span>' : '') + '</div><div class="opi-tags">' +
+        h += '<div class="fac-sub">' + esc(T('opi.pv.' + k + 'L', fmtN(y.n), PV.days)) + (!FIRM[k] ? ' <span class="opi-tag opi-guess">' + esc(T('opi.est')) + '</span>' : '') + '</div><div class="opi-tags">' +
           y.hulls.slice(0, 5).map(function (x) { return '<span class="opi-tag">' + esc(shipName(ships, x[0])) + ' <b>' + fmtN(x[1]) + '</b></span>'; }).join('') + '</div><p class="note">' + (y.by || []).map(function (n, i) { return n ? esc(T('opi.pv.by.' + k + i, fmtN(n))) + ' · ' : ''; }).join('') +
-          esc(T('opi.pv.last', dayS(new Date(y.last * 1000).toISOString()))) + ' · ' + sysHtml(y.sys) + '</p>';
+          esc(T('opi.pv.last', dayS(new Date(y.last * 1000).toISOString()))) + (y.sys ? ' · ' + sysHtml(y.sys) : '') + '</p>';
       });
       if (pv.ded || pv.mis) help.push(T('opi.pv.site', PV.days, PV.site, fmtN(PV.siteTested), PV.ahead, pct1(PV.ded.marked), pct1(PV.ded.base), pct1(PV.mis.marked), pct1(PV.mis.base)));
+      if (pv.aby || pv.explo) help.push(T('opi.pv.run', PV.days, PV.site, fmtN(PV.runTested), PV.ahead, pct1(PV.aby.marked), pct1(PV.aby.base), pct1(PV.explo.marked), pct1(PV.explo.base)));
       if (pv.rat || pv.mine) help.push(T('opi.pv.note', PV.days, PV.mark, fmtN(PV.tested), PV.ahead, pct(PV.rat.marked), pct(PV.rat.base), pct(PV.mine.marked), pct(PV.mine.base)));
     }
     if (r.fc) h += '<p class="opi-hint">' + esc(T('opi.fc')) + '</p>';

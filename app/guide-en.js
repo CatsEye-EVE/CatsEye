@@ -386,6 +386,7 @@
         '<b>What they fly</b>: cards such as <b>LOGI</b>, <b>Tackle</b>, <b>EWAR</b>, <b>Command Burst</b> and <b>Capital</b> come from the ships on their killmails. <b>Dictor / HIC</b> starts at 20% of the sorties, <b>Black Ops</b> at 10%.',
         '<b>Ratter, Miner</b>: judged by lost ships. NPCs such as pirates or Sleepers on the killmail count as ratting, a fitted harvester as mining. It takes 3 or more in 120 days, and ships that came to hunt a ratter, for example with a scrambler, are left out.',
         '<b>DED runner, Mission runner</b>: overseer’s effects or a complex gate key in the hold of a lost ship point to DED sites, an NPC or item found only in missions to missions. It takes 2 or more in 120 days.',
+        '<b>Abyss runner, Explorer</b>: a ship lost to NPCs in the Abyss counts for the first, a lost ship with a data or relic analyzer fitted for the second. It takes 2 or more in 120 days.',
         '<b>Gate camper</b>: half or more of the kills outside wormholes were at gates. It can also be somebody who often fights at gates while roaming.',
         '<b>AT pilot</b>: only for pilots whose name is on a killmail of an Alliance Tournament match. Being in an alliance that took part is not enough.'],
       tip: 'Many of these traces exist only when a ship is lost, so a missing card does not mean the pilot never does it. The evidence and how often it was right are in the report under <b>What the role cards stand on</b>.',

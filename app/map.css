@@ -2948,6 +2948,8 @@ button.fit-aim:focus-visible { outline: 1px solid var(--accent); outline-offset:
 .opi-n-fleet { --n: #a9c3de; --i: polygon(0 55%,14% 55%,14% 88%,22% 88%,22% 25%,36% 25%,36% 88%,43% 88%,43% 0,57% 0,57% 88%,64% 88%,64% 25%,78% 25%,78% 88%,86% 88%,86% 55%,100% 55%,100% 100%,0 100%); }
 .opi-n-ded { --n: #d9a8ff; --i: polygon(0 0,34% 0,100% 50%,34% 100%,0 100%,52% 50%); }
 .opi-n-mis { --n: #b9d987; --i: polygon(14% 0,95% 0,74% 31%,95% 62%,34% 62%,34% 100%,14% 100%); }
+.opi-n-aby { --n: #8fdcff; --i: polygon(0 0,30% 0,50% 52%,70% 0,100% 0,62% 100%,38% 100%); }
+.opi-n-explo { --n: #a8f0c0; --i: polygon(28% 0,56% 0,80% 24%,80% 52%,74% 62%,100% 88%,88% 100%,62% 74%,52% 80%,28% 80%,0 56%,0 24%); }
 .opi-n-rat { --n: #ffb59e; --i: polygon(50% 5%,100% 95%,0 95%); }
 .opi-n-mine { --n: #9fd0ff; --i: polygon(0 45%,50% 8%,100% 45%,85% 58%,60% 38%,60% 100%,40% 100%,40% 38%,15% 58%); }
 .opi-n-main, .opi-n-tackle, .opi-n-logi, .opi-n-command, .opi-n-ewar, .opi-n-covert, .opi-n-dps, .opi-n-camp, .opi-n-rat, .opi-n-ded, .opi-n-mis { border-style: dashed; box-shadow: none; text-shadow: none; }

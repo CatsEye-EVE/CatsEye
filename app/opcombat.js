@@ -506,6 +506,16 @@
      next 60: complexes 17.5% with the mark (553), 5.3% with one loss, 0.5% of all; missions 23.2% (2,127), 7.4%, 1.0%.
      NPC types from CCP's static data of 2026-12-17. A range holds nothing else but numbers without a type: an anchored bubble or a
      control tower is an attacker without a pilot too, and some of their numbers lie between those of the NPCs. */
+  /* ---- who runs the Abyss, and who explores (owner, 2026-12-26: "카드 두 개 추가") ----
+     aby: a ship lost in the Abyss with NPCs alone on the killmail; with a pilot on it, it was a fight of players. explo: a ship lost
+     elsewhere with a data or relic analyzer fitted, whatever the hull; loot: of those, with finds of such sites in the hold (the list
+     of app/localact.js). The systems from 34000000 on are not the Abyss but the tutorial's: all 1,352 ships lost there in 180 days
+     were civilian Asteros, 1,148 pilots, none with an analyzer fitted. Two in 120 days make the mark, as above.
+     Of 179,645 pilots who lost a ship in 120 days to 2026-10-26, these lost another the same way in the next 60: Abyss 19.0% with the
+     mark (3,446), 7.8% with one loss, 1.2% of all; exploration 26.9% (12,915), 10.5%, 4.7%. The share of such losses among all of a
+     pilot changes little (22 to 30%), so their number decides. */
+  PVE.aby = { base: 0.012, marked: 0.19 }; PVE.explo = { base: 0.047, marked: 0.269 }; PVE.runTested = 179645;
+  var ABYSS = 32e6, TUTORIAL = 34e6, ANALYZER = 538, LOOT = spans('11496,20110,20114-20115,20171-20172,20410-20421,20423-20425,21073-21082,21084-21089,21568-21572,21584-21596,21719-21733,23128-23177,25588-25625,25887,28867,30744-30747,34201-34208,34540-34549,34551-34560,34575,36902,42226,52309,54970-54972,78886-78887,81051,85316');
   PVE.site = 2; PVE.siteTested = 178523; PVE.ded = { base: 0.005, marked: 0.175 }; PVE.mis = { base: 0.01, marked: 0.232 };
   var EFFECTS = [19400, 19422], KEYS = spans('17826-17827,17853-17856,17892,17904-17907,17910,17985-17990,17995,17998,19585-19586,19954,20103,25304');
   var ERRAND = spans('2074,2076,3814,11742,16630,20456-20458,22796,28260,29229,30975,32408');
@@ -552,26 +562,32 @@
   }
   /* kms: killmails of the pilot, NPC-only ones too; a lost deployable carries its owner in k.gear (app/opintel.js) */
   function pve(kms, charId, types, now) {
-    var seen = {}, lost = [], mtu = [], shots = [], out = { rat: null, mine: null, ded: null, mis: null };
+    var seen = {}, lost = [], mtu = [], shots = [], out = { rat: null, mine: null, ded: null, mis: null, aby: null, explo: null };
     (kms || []).forEach(function (k) {
       var v = (k && k.victim) || {}, t = k && Date.parse(k.killmail_time) / 1000;
       if (!t || seen[k.killmail_id] || t > now || t < now - PVE.days * 86400 - 3600) return;
       seen[k.killmail_id] = 1;
       if (k.gear === charId) { if (TRACTOR[v.ship_type_id]) mtu.push([t, k.solar_system_id]); return; }
-      if (v.character_id === charId && v.ship_type_id && !NOT_LOST[types.group(v.ship_type_id)] && !(k.solar_system_id >= 32e6) && t >= now - PVE.days * 86400) lost.push([t, k]);
+      if (v.character_id === charId && v.ship_type_id && !NOT_LOST[types.group(v.ship_type_id)] && !(k.solar_system_id >= TUTORIAL) && t >= now - PVE.days * 86400) lost.push([t, k]);
       else if (v.ship_type_id && types.group(v.ship_type_id) !== 29 && v.character_id && (k.attackers || []).some(function (a) { return a.character_id === charId; })) shots.push([t, k.solar_system_id]);
     });
     var near = function (list, t, k) { return list.some(function (m) { return m[1] === k.solar_system_id && Math.abs(m[0] - t) <= 3600; }); };
     lost.sort(function (a, b) { return a[0] - b[0]; }).forEach(function (x) {
-      var k = x[1], fit = (k.victim.items || []).filter(function (it) { return it.flag >= 11 && it.flag <= 34; }), has = function (g, t) { return fit.some(function (it) { return g[types.group(it.item_type_id)] || (t && t[it.item_type_id]); }); };
-      var rats = (k.attackers || []).some(function (a) { return !a.character_id && RATS[a.faction_id] && !INSURGENTS[a.corporation_id]; });
-      var kind = has(HARVEST, HARVEST_T) ? 'mine' : NO_RATTER[types.group(k.victim.ship_type_id)] ? '' : near(mtu, x[0], k) || (rats && !has(TACKLE_FIT) && !near(shots, x[0], k) && !bare(k.victim, types)) ? 'rat' : '';
       var put = function (kind) {
         var o = out[kind] = out[kind] || { n: 0, hulls: {} };
         o.n++; o.hulls[k.victim.ship_type_id] = (o.hulls[k.victim.ship_type_id] || 0) + 1; o.last = x[0]; o.sys = k.solar_system_id;
         return o;
       };
+      var k = x[1];
+      if (k.solar_system_id >= ABYSS) { if (!(k.attackers || []).some(function (a) { return a.character_id; })) put('aby').sys = 0; return; }   // the place says nothing: it is gone
+      var fit = (k.victim.items || []).filter(function (it) { return it.flag >= 11 && it.flag <= 34; }), has = function (g, t) { return fit.some(function (it) { return g[types.group(it.item_type_id)] || (t && t[it.item_type_id]); }); };
+      var rats = (k.attackers || []).some(function (a) { return !a.character_id && RATS[a.faction_id] && !INSURGENTS[a.corporation_id]; });
+      var kind = has(HARVEST, HARVEST_T) ? 'mine' : NO_RATTER[types.group(k.victim.ship_type_id)] ? '' : near(mtu, x[0], k) || (rats && !has(TACKLE_FIT) && !near(shots, x[0], k) && !bare(k.victim, types)) ? 'rat' : '';
       if (kind) put(kind);
+      if (fit.some(function (it) { return types.group(it.item_type_id) === ANALYZER; })) {
+        var e = put('explo'), found = (k.victim.items || []).some(function (it) { return it.flag === 5 && [it].concat(it.items || []).some(function (y) { return within(LOOT, y.item_type_id); }); });
+        e.by = [((e.by && e.by[0]) || 0) + (found ? 1 : 0)];
+      }
       if (kind === 'mine') return;
       // beside ratting, not in its place: the chances of PVE.rat were fitted with these losses among them
       var on = siteOf(k, !NO_RATTER[types.group(k.victim.ship_type_id)], has(TACKLE_FIT));
@@ -580,7 +596,7 @@
         var o = put(s); o.by = on[s].map(function (n, i) { return n + ((o.by && o.by[i]) || 0); });
       });
     });
-    ['rat', 'mine', 'ded', 'mis'].forEach(function (kind) {
+    Object.keys(out).forEach(function (kind) {
       var o = out[kind], i = 0;
       if (!o) return;
       if (PVE[kind].p) { while (i + 1 < PVE.steps.length && o.n >= PVE.steps[i + 1]) i++; o.p = PVE[kind].p[i]; }

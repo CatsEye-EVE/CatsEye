@@ -386,6 +386,7 @@
         '<b>Was er fliegt</b>: Karten wie <b>LOGI</b>, <b>Tackle</b>, <b>EWAR</b>, <b>Kommandosalven</b> und <b>Capital</b> kommen von den Schiffen auf den Killmails. <b>Dictor / HIC</b> gibt es ab 20% der Einsätze, <b>Black Ops</b> ab 10%.',
         '<b>Ratter, Miner</b>: nach verlorenen Schiffen. NPCs wie Piraten oder Sleeper auf dem Killmail zählen als Ratting, ein eingebauter Abbaustrahler als Mining. Nötig sind 3 oder mehr in 120 Tagen; Schiffe, die Ratter jagen, etwa mit Scrambler, zählen nicht.',
         '<b>DED-Runner, Mission-Runner</b>: Overseer-Effekte oder ein Torschlüssel eines Komplexes im Frachtraum eines verlorenen Schiffs deuten auf DED, ein NPC oder Gegenstand, den es nur in Missionen gibt, auf Missionen. Nötig sind 2 oder mehr in 120 Tagen.',
+        '<b>Abyss-Runner, Erkunder</b>: Ein im Abyss an NPCs verlorenes Schiff zählt für die erste Karte, ein verlorenes Schiff mit Daten- oder Reliktanalysator für die zweite. Nötig sind 2 oder mehr in 120 Tagen.',
         '<b>Gatecamper</b>: Mindestens die Hälfte der Kills außerhalb von Wurmlöchern fiel an Gates. Es kann auch jemand sein, der beim Roamen oft an Gates kämpft.',
         '<b>AT-Pilot</b>: nur für Piloten, deren Name auf einem Killmail eines Allianzturnier-Matchs steht. Mitglied einer teilnehmenden Allianz zu sein, genügt nicht.'],
       tip: 'Viele Spuren entstehen nur beim Verlust eines Schiffs. Fehlt eine Karte, heißt das also nicht, dass der Pilot es nie tut. Belege und Trefferquote stehen im Bericht unter <b>Worauf die Rollen beruhen</b>.',
