@@ -1337,7 +1337,31 @@ button.btn-do:hover:not(:disabled), #opiGo:hover:not(:disabled) { border-color: 
 .intel-bar { height: 4px; background: var(--line-soft); }
 .intel-bar i { display: block; height: 100%; background: var(--muted); }
 .intel-row .num { text-align: right; font-variant-numeric: tabular-nums; }
-.intel-where { margin: 2px 0 0 41px; font-size: calc(12px * var(--fz)); }
+.intel-list { container-type: inline-size; }
+.intel-more { margin: 2px 0 0 41px; display: grid; gap: 2px; font-size: calc(12px * var(--fz)); }
+.intel-more:empty { display: none; }
+/* what groups and pilots mostly do and fly (app/localact.js): beside the name where there is room, else under it */
+.la-g, .la-sub { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px; min-width: 0; }
+.la-w { color: var(--ink); font-weight: 600; overflow-wrap: anywhere; }
+.la-w.is-dim { color: var(--muted); font-weight: 400; }
+.la-pilots { margin-top: 12px; font-size: calc(12px * var(--fz)); container-type: inline-size; }
+.la-pilots .opi-neon { font-size: calc(11px * var(--fz)); }
+.la-list { list-style: none; margin: 6px 0; padding: 0; }
+.la-p { display: grid; grid-template-columns: 32px minmax(0, 1fr); gap: 8px; align-items: start; padding: 6px 0; border-top: 1px solid var(--line-soft); }
+.la-p:first-child { border-top: 0; }
+.la-who { min-width: 0; display: grid; gap: 3px; overflow-wrap: anywhere; }
+.la-top { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 7px; min-width: 0; }
+.la-top .opi-neons { margin: 0; }
+.la-logo { display: block; }
+.la-none { overflow-wrap: anywhere; }
+@container (min-width: 640px) {
+  .intel-list > li { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 0 14px; align-items: start; }
+  .intel-more { margin: 0; min-height: 20px; align-content: center; }
+}
+@container (min-width: 700px) {
+  .la-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 20px; align-items: start; }
+  .la-p:nth-child(2) { border-top: 0; }
+}
 .intel-same { margin-top: 10px; font-size: calc(12px * var(--fz)); display: flex; flex-direction: column; gap: 3px; }
 .intel-seen { margin-top: 10px; font-size: calc(12px * var(--fz)); display: flex; flex-direction: column; gap: 3px; }
 /* combat analysis of a whole local list (app/oplocal.js): dangerous, active, quiet */
@@ -3135,6 +3159,21 @@ html[data-theme="light"] .opi-n-main, html[data-theme="light"] .opi-n-tackle, ht
 .gk-mode { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin-top: 8px; color: var(--muted); font-size: calc(12px * var(--fz)); }
 .gk-mode .seg { margin: 0; }
 @media (pointer: coarse) { .gk-mode .seg button { min-height: 40px; padding-inline: 14px; } }
+/* one line for each kind of abyssal module: its name, the grades with what each counts as, the module it counts as */
+.gk-abs { margin-top: 10px; }
+.gk-ab { display: grid; grid-template-columns: minmax(0, 15em) auto minmax(0, 1fr); align-items: center; gap: 4px 10px; margin-top: 6px; font-size: calc(12px * var(--fz)); }
+.gk-abs > .note { margin-top: 8px; }
+.gk-abn { color: var(--ink); overflow-wrap: anywhere; }
+.gk-ab .seg { margin: 0; justify-self: start; }
+.gk-ab .seg button { min-width: 6.5em; }
+.gk-gp { display: block; font-size: calc(11px * var(--fz)); font-variant-numeric: tabular-nums; }
+.gk-abm { color: var(--muted); overflow-wrap: anywhere; }
+@media (pointer: coarse) { .gk-ab .seg button { min-height: 40px; } }
+@media (max-width: 720px) {
+  .gk-ab { grid-template-columns: minmax(0, 1fr); gap: 3px; margin-top: 10px; }
+  .gk-ab .seg { display: flex; justify-self: stretch; }
+  .gk-ab .seg button { flex: 1; min-width: 0; padding-inline: 4px; }
+}
 .gk-head > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .gk-name { color: var(--ink); font-size: calc(14px * var(--fz)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .gk-cargo select { padding: 4px 8px; font: calc(12.5px * var(--fz)) var(--num); color: var(--text); background: var(--sunk); border: 1px solid var(--line); border-radius: var(--radius); }

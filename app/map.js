@@ -3846,7 +3846,8 @@
 
   // ---------- local intel: pasted character names -> corporation and alliance (ESI, public endpoints) ----------
   // groups by alliance (corporation without one, NPC corporations together), names seen on camp or gank killmails
-  // of the last hour, and the systems where the three largest groups kill most lately (zKillboard stats)
+  // of the last hour, and the systems where the largest groups kill most lately (zKillboard stats): three at once, up to
+  // eight as app/localact.js reads on, which also says what groups and pilots mostly do and fly
   var ESI_INTEL = 'https://esi.evetech.net', ESI_DATE = '?compatibility_date=2026-11-19';   // same date as app/live.js
   var intel = { busy: false, res: null, err: '', where: {}, from: 0 };   // from: when a shared list was made
   function intelNames(text) {   // one name a line; chat lines '[ time ] Name > text' give the speaker
@@ -3885,6 +3886,7 @@
   // Job identity invalidates late callbacks, including background group/risk
   // lookups. Clearing or replacing a list must not block the new lookup.
   function clearIntel() {
+    if (intelAct) intelAct.stop();
     intel = { busy: false, res: null, err: '', where: {}, from: 0 };
     risk = { busy: false, res: null, ids: [], err: '' };
     renderIntel(); intelDone();
@@ -3934,8 +3936,18 @@
       intel.where = {};
       intel.res.groups.filter(function (g) { return g.kind !== 'npc'; }).slice(0, 3).forEach(intelWhere);
     }).catch(function (e) { job.res = null; job.err = String((e && e.message) || e); }).then(function () {
-      if (job === intel) { intel.busy = false; renderIntel(); intelDone(); }
+      if (job === intel) { intel.busy = false; renderIntel(); intelDone(); if (intel.res) intelActs(job); }
     });
+  }
+  // what groups and pilots mostly do and fly (app/localact.js), read by itself once the list is there
+  var intelAct = null;
+  function intelActs(job) {
+    (window.WCLocalAct ? Promise.resolve() : loadScript('app/localact.js')).then(function () {
+      if (!intelAct) intelAct = window.WCLocalAct.view({ t: t, num: num, lang: function () { return lang; }, nameLang: nl, zk: zkApi, loadShips: loadShips,
+        el: function () { return $('intelOut'); }, redraw: renderIntel, where: function (g) { if (!intel.where[g.key]) intelWhere(g); },
+        mine: function () { return (window.WCSSO ? window.WCSSO.chars().map(function (c) { return c.name; }) : []).concat(load('intelMe', [])); } });
+      if (job === intel) intelAct.start(intel.res);
+    }).catch(function () { /* the list stands without it */ });
   }
   function fitCtx() {   // also what app/opfit.js gets
     return Object.assign(opiCtx(), { mine: function () { return window.WCSSO ? window.WCSSO.chars().map(function (c) { return c.name; }) : []; },
@@ -4115,9 +4127,10 @@
       var logo = g.kind === 'npc' ? '<span class="intel-logo"></span>' : '<img class="intel-logo" src="https://images.evetech.net/' + (g.kind === 'alliance' ? 'alliances/' : 'corporations/') + (+g.id) + '/logo?size=32" width="20" height="20" alt="" loading="lazy">';
       return '<li><div class="intel-row"><span class="sw-inline" style="background:' + color + '"' + coalTip + '></span>' + logo + '<span class="intel-name"' + coalTip + '>' + name +
         (utilOn && g.kind !== 'npc' ? ' <button type="button" class="link opi-go" data-opi="' + esc(g.kind + ':' + g.id) + '" title="' + esc(t('opi.goTip')) + '">' + esc(t('opi.run')) + '</button>' : '') + '</span>' +
-        '<span class="intel-bar"><i style="width:' + Math.max(4, Math.round(g.chars.length / max * 100)) + '%"></i></span><span class="num">' + g.chars.length + '</span></div>' + where + '</li>';
+        '<span class="intel-bar"><i style="width:' + Math.max(4, Math.round(g.chars.length / max * 100)) + '%"></i></span><span class="num">' + g.chars.length + '</span></div><div class="intel-more">' + (intelAct ? intelAct.groupHtml(g) : '') + where + '</div></li>';
     }).join('') + '</ul>';
     if (r.groups.length > 15) h += '<p class="note">' + esc(t('gc.more', r.groups.length - 15)) + '</p>';
+    if (intelAct) h += intelAct.pilotsHtml();
     h += sameHtml(r);
     if (canRefresh()) h += riskHtml(r);
     if (window.WCFeed && (state.layers.gatecamp || alertWatch())) {
@@ -4128,7 +4141,10 @@
     } else {
       h += '<p class="note">' + esc(t('intel.feedOff')) + '</p>';
     }
+    var open = {}, name = function (d) { return d.dataset.k || d.querySelector('summary').textContent; };
+    [].forEach.call(out.querySelectorAll('details'), function (d) { open[name(d)] = d.open; });
     out.innerHTML = h;
+    [].forEach.call(out.querySelectorAll('details'), function (d) { if (open[name(d)] != null) d.open = open[name(d)]; });   // an answer that comes in does not fold an open note
   }
   // ---------- fight analysis from the client's game logs (app/pvplog.js); files stay on the device ----------
   var pvp = { logs: [], fights: [], battles: [], skipped: [], busy: false, open: '', shared: '' };
@@ -9065,7 +9081,7 @@
         $('intelIn').addEventListener('input', clearIntel);
         $('intelLink').addEventListener('click', function () { intelLink(this); });
       }
-      $('intelOut').addEventListener('click', function (e) { var o = e.target.closest('[data-opi]'); if (e.target.closest('[data-risk-run]')) riskRun(); else if (o) opiGo(o); });
+      $('intelOut').addEventListener('click', function (e) { var o = e.target.closest('[data-opi]'); if (intelAct && intelAct.click(e.target)) return; if (e.target.closest('[data-risk-run]')) riskRun(); else if (o) opiGo(o); });
       $('bmAlert').addEventListener('change', function () { setAlert(this.checked); });
       renderBm();
       if (window.WCFeed) window.WCFeed.init({ keep: function (id) { var i = byId[id]; return i != null && campable(S[i]); },

@@ -2076,6 +2076,27 @@ Owner, 16:18 Korean time, with a picture of the owner window: "이거 왜 마지
 - `toResult()` in `app/util.js`: follows the result each time it grows, for 15 seconds at most, and stops when the page is touched. Wide windows are not affected.
 - `scan-share-browser.test.js` now loads the ship data late; it fails with the code of 5.15.0. Whole suite passed, 2 skipped. Looked at on the live pages with only this file replaced, 390 and 1300 px.
 - Asked whether it should go out as 5.15.1 to the site and the app, the owner answered "응 ㄱㄱ", outside the weekly rhythm.
+
+### 2026-12-26 — Claude — What the people of a local list mostly do and fly (not released)
+- Owner: the lookup alone should say beside each entry what they mostly do ("웜홀라이프~", "주로 탐사~", "주로 자살퍽치기") and which ships they fly; the 분석 button stays for the detail. Exploration is to be read from the fits of lost ships: a data or relic analyzer fitted, and what is in the hold.
+- New `app/localact.js`, used by `/d/` (`app/localintel.js`) and the full app (`app/map.js`), loaded once a list is there; without it the list is as before. It reads zKillboard's statistics one request at a time: the three largest groups, up to eight when two or more of the list are in them, then 20 pilots in turn across the groups; a button reads the next 20. About 24 requests for 33 pilots, one a second, kept 15 minutes. The user's own characters and their group are not asked for.
+- `judge()` works on the last 90 days, all time below three records. Suicide ganking: at least three kills and 5 % of them in ganks, mostly highsec. Faction warfare from half of the kills. Otherwise the space with half or more, or "several regions". Whoever mostly loses ships: mining or hauling by the hulls lost, marked as an estimate.
+- Exploration takes one more request, only for pilots who mostly lose exploration hulls: two or more lost ships and at least a third of them with an analyzer fitted; loot in the hold is counted beside it. A hull alone never says "exploration" (a cyno Buzzard came out right).
+- Rules tried on about 75 recorded pilots and groups. Known limits: a freighter killed by a war target counts as no gank; big null blocs with a wormhole wing read "several regions" or their main space.
+- What goes to zKillboard (character and group IDs, no names) is said in `intel.privacy`, the guides and the README, in seven languages. An answer coming in no longer folds an open note.
+- Tests: new `localact.test.js`, one more in `localintel.test.js`. Whole suite passed, 2 skipped. Seen in Chromium with recorded answers at 390, 1200 and 1400 px, and with the real services on `/d/`.
+- No version and no patch note yet: the release waits for the owner.
+
+### 2026-12-26 — Claude — Grades for abyssal modules in the gank check (not released)
+- Owner: "퍽치기쪽에 어비셜 아이템 때문에 가치판단을 못하는경우가 많아서 … 텍투 급인지 팩션급인지 오피서급인지 를 선택하게 해주고 반영하면". Until now one abyssal module left out its value and withheld the rating, and only English names starting with "Abyssal" were known: "50MN Abyssal Microwarpdrive", every localized name and the mutated drones ended among the unknown lines.
+- `tools/build_tank.py` now also reads `dynamicItemAttributes.jsonl` and writes `WC_TANK.x`: 97 kinds with their names in seven languages and the types a mutaplasmid makes them from, as Tech II, faction (deadspace with it) and officer. The rest of `data/tank.js` is byte for byte as before (SDE 2026-12-17); the Pages build renews it.
+- In the gank check each kind gets one line with the grades it can have and what each would count as; "all" sets every kind, taking the next grade below where one is missing. The chosen grade counts as the module in the middle of it by Jita sell price (the cheaper of two), in price and in stats, and the page names that module. Grades with nothing on sale say "no price".
+- Nobody's choice, no rating: the box asks for it. The choice (`gankAby`, saved on the device and in the backup beside the fit) belongs to the ship, the name of the fit and its abyssal modules; another fit is asked again.
+- Pyfa writes the original module's name, so its exports are priced without a question, as before. The hauling calculator still holds back its value with an abyssal module, now naming the module itself.
+- A choice on the page (grade or destroyer mode) asks for prices again when the last ones are over five minutes old; before, the rating could disappear on a click.
+- Tests: `gank.test.js` (table, grades, prices, stats), `haul-report.test.js`, `appraisal-browser.test.js` (choice, keyboard, one fit only; desktop and phone width). Seen in Chromium with live Jita prices at 390 and 1280 px, Korean and English.
+- No version and no patch note yet: goes out with the local intel change above when the owner says so.
+
 - Live since 2026-12-25 19:57 UTC: web, 14 files of the release, Discord message, patch notice; every run on main succeeded. On the live site in Chromium, nothing replaced: a link opened on `/d/` at 390 px (ko, de) and 1300 px, and pasted into the full app at 390 px, shows the result at once. `tools/live-check.js` passes all 23 lines. Not tried: Safari, a real phone, the installed app.
 
 ### 2026-12-26 — Claude — LP ranking says how much can be sold a day (branch claude/gifted-galileo-6qno3q, not released)

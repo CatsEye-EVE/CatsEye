@@ -160,6 +160,19 @@ function parentPage() {
     put('#gkIn', '[Badger, x]\n\nTritanium x1000');
     await until(() => /Badger|뱃져|バジャー/i.test(q('#dpCard').textContent) && d.querySelectorAll('#dpCard table').length, 'gank result');
     check(d.documentElement.scrollWidth <= innerWidthOf(), 'gank page wider than the screen');
+    // abyssal modules: no verdict before a grade is chosen, the choice stays with this fit only
+    const FITS = ['one', 'two'].map((n) => '[Vargur, ' + n + ']\nAbyssal Gyrostabilizer\nAbyssal Gyrostabilizer\nAbyssal Warp Scrambler\n\nLight Mutated Drone x5');
+    const grade = (id, g) => q('[data-gkaby="' + id + '"][data-g="' + g + '"]'), judged = () => d.querySelectorAll('#gkOut td .gk-v').length;
+    put('#gkIn', FITS[0]);
+    await until(() => grade(49730, 'off') && /10/.test(grade(49730, 'off').textContent), 'a price on every grade');
+    check(!judged() && q('.gk-abq').textContent === T('gr.aby', 8) && d.querySelectorAll('.gk-ab').length === 4 && !grade(47732, 'off'), 'asked first');
+    grade('all', 'off').click();
+    check(judged() === 5 && !q('.gk-abq') && grade('all', 'off').getAttribute('aria-checked') === 'true' && grade(47732, 'fac').getAttribute('aria-checked') === 'true', 'one for all');
+    grade(49730, 'off').focus(); grade(49730, 'off').dispatchEvent(new w.KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+    check(d.activeElement === grade(49730, 't2') && grade(49730, 't2').getAttribute('aria-checked') === 'true' && !d.querySelector('[data-gkaby="all"][aria-checked="true"]') && judged() === 5, 'by keyboard');
+    check(d.documentElement.scrollWidth <= innerWidthOf(), 'grades wider than the screen');
+    put('#gkIn', FITS[1]); await until(() => q('.gk-abq') && !judged(), 'another fit is asked again');
+    put('#gkIn', FITS[0]); await until(() => judged() === 5 && !q('.gk-abq') && grade(49730, 't2').getAttribute('aria-checked') === 'true', 'the fit it was chosen for keeps it');
 
     // the wormhole tables and the planetary calculator on their own
     for (const [file, name, ready] of [['/wormholes.html', 'util.whReference', () => d.querySelectorAll('#wrOut table').length], ['/pi.html', 'util.pi', () => d.querySelectorAll('#dpCard select').length > 1]]) {

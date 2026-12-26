@@ -96,10 +96,10 @@ test('load: trips from the hold, and none claimed while a volume is unknown', ()
 
 test('trade: fees, lines without a price at one end, thin orders and mutated items', () => {
   const fee = { tax: 0.04, broker: 0.015 }, from = { 1: { sell: 100, sellVol: 5 }, 2: { sell: 50, sellVol: 99 } }, to = { 1: { buy: 150, sell: 200, buyVol: 99 } };
-  const cargo = [{ type: 1, n: 4 }, { type: 1, n: 6 }, { type: 2, n: 1 }, { type: 9, n: 1, aby: 1 }];
+  const cargo = [{ type: 1, n: 4 }, { type: 1, n: 6 }, { type: 2, n: 1 }, { type: 9, n: 1, aby: 47408 }];
   const quick = H.trade(cargo, from, to, fee, 'buy');
   assert.deepEqual([quick.cost, quick.revenue, quick.lines], [1000, 1440, 1]);
-  assert.deepEqual([quick.missing.sort(), quick.thin], [[2, 9], [1]]);
+  assert.deepEqual([quick.missing.sort((a, b) => a - b), quick.thin], [[2, 47408], [1]]);
   assert.ok(Math.abs(H.trade(cargo, from, to, fee, 'sell').revenue - 2000 * 0.945) < 1e-9);
   const r = H.build(input({ earn: 'trade', trade: H.trade([{ type: 2, n: 1 }], from, to, fee, 'buy') }));
   assert.equal(r.profit, null, 'nothing priced at both ends: no profit, not zero');

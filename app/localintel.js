@@ -1,6 +1,6 @@
 /* Local intel for the D-scan page (catseye-eve.github.io/d/, app/dscan-page.js): who is in a pasted local list, by
-   alliance and corporation, where the largest groups kill most lately, and the optional Lancer and jump freighter
-   check. It answers on that page itself; the full app keeps its own copy in app/map.js (intelRun, renderIntel),
+   alliance and corporation, where the largest groups kill most lately, what groups and pilots mostly do and fly
+   (app/localact.js), and the optional Lancer and jump freighter check. It answers on that page itself; the full app keeps its own copy in app/map.js (intelRun, renderIntel),
    which adds the map, the camp feed and the pilot analysis. Affiliations come from public ESI, the rest from
    zKillboard, one request at a time. Nothing is stored. */
 (function (root) {
@@ -113,16 +113,28 @@
         D.t.forEach(function (r) { shipG[r[0]] = D.g[r[1]][0]; });
       }, function () { shipG = {}; });
     }
-    function clear() { job = null; if (box) box.innerHTML = ''; done(null); }
+    // what they mostly do and fly (app/localact.js), read by itself once the list is there; without that file the list is as before
+    var act = null;
+    function acts(me) {
+      (root.WCLocalAct ? Promise.resolve() : api.loadScript('app/localact.js')).then(function () {
+        if (!act) act = root.WCLocalAct.view({ t: t, num: api.num, lang: api.lang, nameLang: api.nameLang, el: function () { return box; }, redraw: render, loadShips: ships,
+          zk: function (url) { return zk(url.replace(ZK, '')).catch(function (e) { if (e && e.none) e.stop = false; throw e; }); },
+          where: function (g) { if (job && !job.where[g.key]) where(job, g); },
+          mine: function () { return (api.mine ? api.mine() : []).concat(api.load ? api.load('intelMe', []) : []); } });
+        if (me === job) act.start(me.res);
+      }).catch(function () { /* the list stands without it */ });
+    }
+    function clear() { job = null; if (act) act.stop(); if (box) box.innerHTML = ''; done(null); }
     function run(names, from) {
       if (job && job.busy && job.key === names.join('\n')) return;
       var me = job = { busy: true, key: names.join('\n'), from: from || 0, res: null, err: '', where: {}, risk: null };
+      if (act) act.stop();
       render(); done(null);
       lookup(net, names).then(function (r) {
         me.res = r; me.busy = false;
         if (me !== job) return;
         r.groups.filter(function (g) { return g.kind !== 'npc'; }).slice(0, WHERE).forEach(function (g) { where(me, g); });
-        render(); done(r);
+        render(); done(r); acts(me);
       }).catch(function (e) { me.busy = false; me.err = String((e && e.message) || e); if (me === job) render(); });
     }
     function where(me, g) {
@@ -200,18 +212,20 @@
         '<ul class="intel-list">' + r.groups.slice(0, GROUPS).map(function (g) {
           var logo = g.kind === 'npc' ? '<span class="intel-logo"></span>' : '<img class="intel-logo" src="https://images.evetech.net/' + g.kind + 's/' + (+g.id) + '/logo?size=32" width="20" height="20" alt="" loading="lazy">';
           return '<li><div class="intel-row"><span></span>' + logo + '<span class="intel-name">' + (g.kind === 'npc' ? esc(t('intel.npc')) : link(g.kind, g.id, g.name) + (api.analyse ? ' <button type="button" class="link opi-go" data-opi="' + esc(g.kind + ':' + g.id) + '" title="' + esc(t('opi.goTip')) + '">' + esc(t('opi.run')) + '</button>' : '')) + '</span>' +
-            '<span class="intel-bar"><i style="width:' + Math.max(4, Math.round(g.chars.length / max * 100)) + '%"></i></span><span class="num">' + g.chars.length + '</span></div>' + whereHtml(job.where[g.key]) + '</li>';
+            '<span class="intel-bar"><i style="width:' + Math.max(4, Math.round(g.chars.length / max * 100)) + '%"></i></span><span class="num">' + g.chars.length + '</span></div><div class="intel-more">' + (act ? act.groupHtml(g) : '') + whereHtml(job.where[g.key]) + '</div></li>';
         }).join('') + '</ul>' + (r.groups.length > GROUPS ? note(t('gc.more', r.groups.length - GROUPS)) : '') +
-        (r.ids.length ? riskHtml(r) : '') + tip(t('intel.note') + ' ' + t('risk.note', RISK_MAX));
+        (act ? act.pilotsHtml() : '') + (r.ids.length ? riskHtml(r) : '') + tip(t('intel.note') + ' ' + t('risk.note', RISK_MAX));
     }
     function render() {
       if (!box) return;
-      var open = [].map.call(box.querySelectorAll('details'), function (d) { return d.open; });
+      var open = {}, name = function (d) { return d.dataset.k || d.querySelector('summary').textContent; };
+      [].forEach.call(box.querySelectorAll('details'), function (d) { open[name(d)] = d.open; });
       box.innerHTML = '<div class="intel-out">' + html() + '</div>';
-      [].forEach.call(box.querySelectorAll('details'), function (d, k) { d.open = !!open[k]; });   // an answer that comes in does not fold an open note
+      [].forEach.call(box.querySelectorAll('details'), function (d) { if (open[name(d)] != null) d.open = open[name(d)]; });   // an answer that comes in does not fold an open note
     }
     return {
       mount: function (el) { box = el; box.addEventListener('click', function (e) {
+        if (act && act.click(e.target)) return;
         var b = e.target.closest('[data-opi]'), g = b && job && job.res && job.res.groups.filter(function (x) { return x.kind + ':' + x.id === b.dataset.opi; })[0];
         if (e.target.closest('[data-lc-risk]')) riskRun(); else if (g && api.analyse) api.analyse({ kind: g.kind, id: g.id, name: g.name });
       }); },

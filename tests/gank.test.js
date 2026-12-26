@@ -159,16 +159,62 @@ test('a freighter with 5B in the hold is a target in 0.5', () => {
   assert.strictEqual(empty.bands[0].verdict, 'v1');
 });
 
-test('abyssal modules count as the T2 module of their kind, Pyfa mutation blocks are skipped', () => {
-  const p = G.parseFit('[Vargur, test]\nAbyssal Damage Control\nAbyssal Gyrostabilizer [1]\nAbyssal Shield Extender\n\n' +
-    '[1] Gyrostabilizer II\n  Unstable Gyrostabilizer Mutaplasmid\n  damageMultiplier 1.13, speed 0.89\n', lookup);
-  assert.deepStrictEqual(p.mods.map((m) => [m.type, !!m.aby]), [[lookup('Damage Control II'), true], [lookup('Gyrostabilizer II'), true]]);
-  assert.deepStrictEqual(p.unknown, ['Abyssal Shield Extender']);
-  const w = G.worth(p, () => 1e6);
-  assert.strictEqual(w.aby, 2);
-  assert.strictEqual(w.mods, 0);
-  // the abyssal damage control still counts toward the tank
-  close(tankOf('[Obelisk, x]\nAbyssal Damage Control\n').h.res[0], 0.402);
+const aby = (n) => { const x = T.x.find((r) => r[1].some((y) => y.toLowerCase() === String(n).trim().toLowerCase())); return x ? x[0] : lookup(n); };
+const parse = (fit) => G.parseFit(fit, aby, null, T);
+
+test('abyssal modules are known by every name in every language and count as the T2 module of their kind until graded', () => {
+  const p = parse('[Vargur, my ship]\nAbyssal Damage Control\nAbyssal Gyrostabilizer [1]\n50MN Abyssal Microwarpdrive\n어비설 자이로 안정기\n' + T.x.find((r) => r[0] === 47702)[1][3] + '\nAbyssal Nonsense\n\nLight Mutated Drone x5\n\n' +
+    '[1] Gyrostabilizer II\n  Unstable Gyrostabilizer Mutaplasmid\n  damageMultiplier 1.13, speed 0.89\n');
+  assert.deepStrictEqual(p.mods.map((m) => [m.type, m.aby]), [[lookup('Damage Control II'), 52227], [lookup('Gyrostabilizer II'), 49730], [lookup('50MN Microwarpdrive II'), 47408], [lookup('Gyrostabilizer II'), 49730], [lookup('Stasis Webifier II'), 47702]]);
+  assert.strictEqual(p.title, 'my ship');
+  assert.deepStrictEqual(p.unknown, ['Abyssal Nonsense']);
+  assert.deepStrictEqual(G.abyKinds(p).slice(0, 3), [{ id: 52227, n: 1 }, { id: 49730, n: 2 }, { id: 47408, n: 1 }]);
+  assert.deepStrictEqual(G.abyKinds(p).pop(), { id: 60478, n: 5 });
+  const w = G.worth(p, () => 1e6, T, I);
+  assert.deepStrictEqual([w.mods, w.cargo, w.aby, w.unpriced], [0, 0, p.mods.length + 5, 0], 'no value before somebody says how good they are');
+  close(G.calc(T, parse('[Obelisk, x]\nAbyssal Damage Control\n')).tank.h.res[0], 0.402);
+  assert.strictEqual(G.assess(T, parse('[Obelisk, x]\nAbyssal Damage Control\n'), GANKERS(), () => 1e6, 5e9).bands[0].verdict, null);
+});
+const GANKERS = () => G.PRESETS.map((p) => G.gankerOf(T, p, lookup)).map((g) => { g.cost = 20e6; return g; });
+
+test('a chosen grade counts with the price and the stats of the module in the middle of it', () => {
+  const off = T.x.find((r) => r[0] === 52227)[4], price = (id) => (off.includes(id) ? (off.indexOf(id) + 1) * 1e9 : 1e6);   // eight officer damage controls
+  assert.deepStrictEqual(G.middle([5, 6, 7, 8], (id) => (id === 8 ? null : id * 10)), [6, 60]);
+  assert.deepStrictEqual(G.middle([5, 6, 7, 8], (id) => id * 10), [6, 60], 'of two in the middle the cheaper one');
+  assert.strictEqual(G.middle([5, 6], () => null), null);
+  const p = G.graded(T, parse('[Obelisk, x]\nAbyssal Damage Control\n\nAbyssal Damage Control x2\n'), { 52227: 'off' }, price);
+  assert.strictEqual(p.mods[0].type, off[3]);
+  const w = G.worth(p, price, T, I);
+  assert.deepStrictEqual([w.mods, w.cargo, w.aby, w.unpriced], [4e9, 8e9, 0, 0]);
+  assert.ok(G.calc(T, p).tank.h.res[0] < 0.402, 'an officer damage control holds more than a T2 one');
+  const r = G.assess(T, p, GANKERS(), price, 0);
+  assert.ok(r.bands[0].verdict); assert.strictEqual(r.loot, 6e9);
+  // back to open, and to another grade
+  assert.deepStrictEqual([G.graded(T, p, {}, price).mods[0].type, G.worth(p, price, T, I).aby], [lookup('Damage Control II'), 3]);
+  assert.strictEqual(G.worth(G.graded(T, p, { 52227: 't2' }, price), price, T, I).mods, 1e6);
+  // none of the grade on sale: said as a missing price, not as nothing
+  assert.deepStrictEqual([G.worth(G.graded(T, p, { 52227: 'off' }, () => null), () => null, T, I)].map((x) => [x.aby, x.mods, x.unpriced > 0]), [[0, 0, true]]);
+});
+
+test('kinds with fewer grades: one for all takes the next below, a single grade needs no choice', () => {
+  const row = (id) => T.x.find((r) => r[0] === id);
+  assert.deepStrictEqual(G.gradesOf(row(47732)), ['t2', 'fac'], 'no officer warp scrambler');
+  assert.deepStrictEqual(['t2', 'fac', 'off'].map((g) => G.nearest(row(47732), g)), ['t2', 'fac', 'fac']);
+  assert.deepStrictEqual(['t2', 'fac', 'off'].map((g) => G.nearest(row(56313), g)), ['t2', 't2', 'off'], 'no faction siege module');
+  assert.deepStrictEqual(G.graded(T, parse('[Hulk, x]\nAbyssal Modulated Strip Miner\n'), {}, () => 1e6).mods.map((m) => m.grade), ['t2']);
+});
+
+test('the abyssal table: seven names, only things with a market price, no name that stands for something else', () => {
+  assert.ok(T.x.length >= 97);
+  const known = new Set(I.t.map((r) => r[0]));
+  T.x.forEach((r) => {
+    assert.strictEqual(r[1].length, 7); assert.ok(r[1].every(Boolean)); assert.ok(G.gradesOf(r).length, String(r[0]));
+    r.slice(2, 5).forEach((l) => l.forEach((id) => assert.ok(known.has(id), r[0] + ' ' + id)));
+    r[1].forEach((n) => assert.ok(!lookup(n), n));
+  });
+  const all = T.x.find((r) => r[0] === 49730);   // gyrostabilizer
+  assert.deepStrictEqual(Array.from(all[2]), [lookup('Gyrostabilizer II')]);
+  assert.ok(all[3].includes(lookup('Republic Fleet Gyrostabilizer')) && all[4].includes(lookup("Tobias' Modified Gyrostabilizer")));
 });
 
 test('security status: loss per attack and the tags that win it back', () => {

@@ -125,7 +125,7 @@ Character records stay on your device. By default the online counter sends a tem
 |---|---|---|
 | ESI, EVE-Scout, EVE Ref, zKillboard, Fuzzwork, this repository | Requests for public game data | On open and on refresh |
 | ESI (Fenris) | Character names pasted into D-scan & local intel | When a local list is pasted (with auto-check off, only when you press Check local) |
-| zKillboard | Character IDs from D-scan & local intel, up to 60 | Only when you press the Lancer and jump freighter check |
+| zKillboard | IDs of up to 8 groups and 20 pilots of a pasted local list | When a local list is looked up, to show what they mostly do and fly; more pilots only when you press Check more or the Lancer and jump freighter check (up to 60) |
 | ESI (Fenris), zKillboard | The name typed into Pilot & corp analysis · IDs of the analyzed pilot and the characters flying along or named in a bio, IDs of the pilots in a local list | When you run Pilot & corp analysis or the local threat check (login needed). With both a local list and a d-scan pasted, up to 15 pilots to match them with ships |
 | Cat's Eye report store (Cloudflare) | The pilot and what you report about them, your character ID, the date and what the public records showed · an EVE login that only confirms your name | Only when you press Send in Report, under a pilot's analysis |
 | Cat's Eye store for short links (Cloudflare) | The summary on the first page of an analysis, or the ship and object types, numbers and distance bands of a d-scan and the names on a local list, and the time, kept for 365 days · no login, nothing about who made it | Only when you press Copy short link or Share as a short link, or open such a link |
@@ -134,7 +134,7 @@ Character records stay on your device. By default the online counter sends a tem
 | Public MQTT relay | One random number every 30 seconds for the online counter, and every 3 minutes the same number with the page language, the Cat's Eye version and web or app | While the page is open; click the counter to switch it off |
 | Public MQTT relay | Your drawings, encrypted | Only while you are in a shared room |
 | Public MQTT relay | Your chain, encrypted: systems, links, signatures and the names you gave · online pilots’ names, IDs, locations and ships | Only while Share in room is on in a shared room |
-| CCP image server (images.evetech.net) | Requests for ship pictures and alliance and corporation logos | When D-scan & local intel shows results |
+| CCP image server (images.evetech.net) | Requests for ship pictures, pilot portraits and alliance and corporation logos | When D-scan & local intel shows results |
 | CCP static data (sde.evetech.net) | ID of a ship type, a system or a celestial | When the chain counts the mass of a ship that jumped, My assets lists something in a wormhole, or a 3D replay opens |
 | GitHub (raw.githubusercontent.com), or this site when that fails | A request for the list of banners and notices, and their pictures | On open and every 15 minutes |
 | This site (GitHub Pages) | A request for the patch notes file | The first time you open Patch notes |
@@ -174,7 +174,7 @@ Using Cat's Eye on stream or in a video? The logos, a Twitch panel, OBS overlays
 | Fenris static data | Map, names, NPC stations, agents |
 | Fenris image server | Item icons, ship pictures, alliance and corporation logos |
 | EVE Ref | Daily killmail archives |
-| zKillboard | Gate camps, ganks, militia fights, kill times, where groups in local kill most, Lancer and jump freighter history of pilots in local, pilot and corp analysis and the local threat check |
+| zKillboard | Gate camps, ganks, militia fights, kill times, where groups in local kill most, what groups and pilots in local mostly do and fly, Lancer and jump freighter history of pilots in local, pilot and corp analysis and the local threat check |
 | EVE-Scout | Turnur and Thera links and signatures, used with permission |
 | Fuzzwork | Hub price summaries |
 | Electus Matari's Pochven entry manual | C729 exit candidates |

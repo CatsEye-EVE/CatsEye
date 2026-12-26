@@ -164,7 +164,7 @@
     t: t, lang: function () { return lang; }, nameLang: function () { return nameLang || lang; },   // as in the full app: '' follows the page's language
     num: num, load: load, save: save, loadScript: loadScript,
     typeNames: typeNames, canLocal: function () { return true; }, runLocal: runLocal, clearLocal: clearLocal, localBusy: function () { return lcWait || !!(local && local.busy()); },
-    fit: fitApi, queue: queue,
+    fit: fitApi, queue: queue, mine: mine,
     esiGet: function (path) { return window.WCNet.publicJson(ESI + path + ESI_DATE); },
     opi: function (el) { return fights().then(function (f) { return f.opi(el); }); }, threat: function () { return fights().then(function (f) { return f.ctx; }); }, analyse: function (g) { window.WCUtil.analyse(g); },
     localDone: function (r) { window.WCUtil.localReady(r); },   // app/localintel.js: a list has been looked up (null: cleared, or a new one asked for)

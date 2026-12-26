@@ -102,7 +102,7 @@
   }
 
   // ---------- load ----------
-  // cargo: [{type, n, aby}], vol(type) -> m3 or null
+  // cargo: [{type, n, aby: its own type when it is an abyssal module, without a market price}], vol(type) -> m3 or null
   function load(cargo, cap, vol) {
     var m3 = 0, unknown = [];
     cargo.forEach(function (c) {
@@ -116,7 +116,7 @@
   // A line missing a price at either end is left out of both sums, so the difference stays a real one.
   function trade(cargo, from, to, fee, mode) {
     var need = {}, out = { cost: 0, revenue: 0, profit: 0, lines: 0, missing: [], thin: [] };
-    cargo.forEach(function (c) { if (!c.aby) need[c.type] = (need[c.type] || 0) + c.n; else if (out.missing.indexOf(c.type) < 0) out.missing.push(c.type); });
+    cargo.forEach(function (c) { if (!c.aby) need[c.type] = (need[c.type] || 0) + c.n; else if (out.missing.indexOf(c.aby) < 0) out.missing.push(c.aby); });
     Object.keys(need).forEach(function (id) {
       var n = need[id], a = from[id], b = to[id], net = mode === 'sell' ? 1 - fee.tax - fee.broker : 1 - fee.tax;
       var buyAt = a && a.sell, sellAt = b && (mode === 'sell' ? b.sell : b.buy);
