@@ -60,7 +60,7 @@ test('the button copies a short message whose link shows the same first page, wi
   await q.O.shared(await util.unpack(p.tok));
   const h = q.el.innerHTML; assert.strictEqual(head(h), head(p.el.innerHTML)); assert.strictEqual(page1(h), page1(p.el.innerHTML));
   assert.match(h, /Second One/); assert.match(h, /data-opi-shfull/); assert.match(h, /Needs an EVE login/); assert.match(h, /gem-mark" title="Obsidian"/);
-  assert.deepStrictEqual(q.asked.slice(before), ['app/opshare.js'], 'nothing is asked of zKillboard or ESI'); assert.ok(!/undefined|NaN|\[object/.test(h + p.said));
+  assert.deepStrictEqual(q.asked.slice(before), ['app/opshare.js'], 'nothing is asked of zKillboard or ESI'); assert.ok(!/undefined|NaN|\[object/.test((h + p.said).split(p.tok).join('')));   // the token is any letters
 });
 
 test('the names around it follow the reader’s language, hours stay EVE time', async () => {
