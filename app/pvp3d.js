@@ -1373,7 +1373,7 @@
       // the kill card: the ship's render, who flew it, what it cost and what fell out of it
       card.className = 'r3-card s' + (k.s === 1 ? 1 : 0);
       var pic = renders.images.get(k.ship);
-      var mt = pic && a.isNavy && a.isNavy(k.ship) && a.metaTag ? a.metaTag(k.ship, 96) : '';
+      var mt = pic && a.metaOf && a.metaOf(k.ship) === 4 && a.metaTag ? a.metaTag(k.ship, 96) : '';
       card.innerHTML = (mt ? '<span class="mt-w">' + mt + '</span>' : '') +
         '<div><span class="r3-card-k">' + a.esc(a.t('r3.down')) + ' · ' + a.esc(a.clock(k.t)) + '</span>' +
         '<b>' + a.esc(a.ship(k.ship)) + '</b><span>' + a.esc(a.name(k.c) || '?') + '</span>' +

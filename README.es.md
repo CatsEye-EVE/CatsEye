@@ -7,12 +7,9 @@
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.18.0 · Guía por temas, aliados en el análisis de grupos, corredores de DED y misiones](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.18.0)**
+**[5.19.1 · Corregido: página en blanco con algunos bloqueadores de anuncios](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.19.1)**
 
-- Guía: solo se abre el tema que elijas de los 47, y el buscador abarca todo el texto. Hay temas nuevos sobre la calculadora de PL, el beneficio de PI, el reprocesado, la sincronización entre dispositivos y las alertas.
-- El análisis de corporaciones y alianzas encuentra los grupos que siempre luchan en el mismo bando. Silver muestra cuántos son, Ruby cuáles y cuántos pilotos suelen ser con ellos, Obsidian también sus naves, capitales, logística y un agujero de gusano compartido.
-- El análisis de pilotos marca a los probables corredores de DED y de misiones por la carga de las naves perdidas y los PNJ de los killmails. El mejor resultado de una alianza en el AT solo aparece en pilotos que participaron en el torneo.
-- Análisis más preciso: las naves logísticas y de guerra electrónica T1, como la Osprey, y la Zarmazd y la Rodiva cuentan en su papel real. Se reconoce la guerra de facciones con el Cártel de los Ángeles y los Guristas, y los gankeos en highsec y las pérdidas ante CONCORD se indican aparte. «Awoxeo» pasa a ser «Disparó a su bando», porque no prueba una traición.
+- Con algunos bloqueadores de anuncios la página del mapa podía quedarse en blanco. Está corregido y ya no hace falta una excepción para este sitio. Gracias a quien encontró la causa.
 <!-- release:end -->
 
 Mapa y planificador de rutas gratuito para EVE Online, en el navegador o como app de escritorio. Al trazar una ruta ves los gatecamps y gangs en roaming que hay en ella. Los saltos de capitales paran donde puedes atracar, Thera y Turnur ofrecen el camino corto cuando lo hay, y antes de transportar comparas los cinco hubs comerciales lado a lado.

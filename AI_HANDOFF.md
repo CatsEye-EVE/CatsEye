@@ -2179,6 +2179,73 @@ Owner, 16:18 Korean time, with a picture of the owner window: "이거 왜 마지
   - es: El análisis de corporaciones y alianzas muestra quién lucha siempre a su lado. / La guía se abre por temas, tiene buscador y cubre más. / Se leen con más precisión los papeles de las naves logísticas y de guerra electrónica T1 y de la Zarmazd, la guerra de facciones del lado pirata y los gankeos en highsec.
   - fr: L’analyse des corporations et alliances montre qui combat toujours à leurs côtés. / Le guide s’ouvre sujet par sujet, avec une recherche et davantage de contenu. / Les rôles des vaisseaux logistiques et de guerre électronique T1 et du Zarmazd, la guerre de factions côté pirate et les ganks en highsec sont lus plus précisément.
 - Release: asked whether to put all of this out as 5.18.0 and to merge the sitemap of `/d/` with it, the owner answered "5.18.0 배포". One version and one patch entry for this and the entry above.
+- Live since 2026-12-26 on the web, as Release v5.18.0 (09:31 UTC, 14 files) and in the desktop builds; tests, Discord message and patch notice succeeded. The root site went out with it (`d7340fd`): `/sitemap.xml` answers and `robots.txt` names both. On the live site in Chromium, nothing replaced: map (1280 px), guide list, a topic opened alone, back and search, LP store page, `/d/` and the analysis form (390 px, ko), battle report page (1280 px, en), no page errors, nothing past the edge. `tools/live-check.js`: all 23 lines pass. Not tried there: a finished analysis, which needs an EVE login; Safari, a real phone, the installed app.
+- Next: hand both sitemaps to Search Console, Naver, Bing and Yandex again. The Abyss and explorer marks were asked for afterwards, see below.
+
+## 2026-12-26: marks for Abyss runners and explorers (on the work branch, not released)
+
+- Asked whether to add the two marks measured before, the owner answered "카드 두 개 추가".
+- `aby` and `explo` in `pve()` (`app/opcombat.js`), drawn by `app/opintel.js` as records (solid line), with a line in the report and a note on how they were tested; in the guide topic on role cards; seven languages. In a local scan they stand with each pilot, not with the group, like the other marks of that kind.
+- Rules, both 2 or more in 120 days: a ship lost in the Abyss with NPCs alone on the killmail; a ship lost elsewhere with a data or relic analyzer fitted, any hull. The report also says how many of those carried exploration loot.
+- Measured on 1,686,669 ships lost in 180 days, the first 120 against the next 60 (179,645 pilots): Abyss 19.0% again with the mark (3,446 pilots), 1.2% of all; exploration 26.9% (12,915), 4.7%. The number of such losses decides, not their share of all losses.
+- Systems from 34000000 on are the tutorial's, not the Abyss: 1,352 civilian Asteros were lost there to NPCs. They count for neither mark.
+- Checked: the code and the measured rule agree on all 33,453 losses of four days. Whole suite 1,346: 1,344 passed, 2 skipped. Seen in Chromium at 390 px in Korean and German with the public records of two pilots, nothing past the edge. Not tried: Safari, a real phone, the installed app.
+- Prepared for the patch notes:
+  - ko: 파일럿 분석에 어비설 러너와 탐사꾼 표시가 생겼어요.
+  - en: Pilot analysis marks Abyss runners and explorers.
+  - ru: В анализе пилота появились метки для тех, кто ходит в Бездну, и исследователей.
+  - ja: パイロット分析に、アビサルランナーと探検家の印が付きます。
+  - de: Die Pilotenanalyse kennzeichnet Abyss-Runner und Erkunder.
+  - es: El análisis de pilotos marca a los corredores del Abismo y a los exploradores.
+  - fr: L’analyse de pilote signale les coureurs des Abysses et les explorateurs.
+- Release: asked whether to put this out as 5.19.0 now, the owner answered "다음에 모아서". It waits on the work branch and goes out with the next batch; the lines above are ready for its patch entry.
+
+### 2026-12-26 — Claude — The website as an app: an install entry in the app menu (branch claude/nifty-cerf-r4k8m3, not released)
+- A player asked whether Cat's Eye can be installed "as a Windows app" and showed the Start menu, "Recently added". That is a website installed by the browser (PWA), not a setup file. The site could be installed that way already; nothing on it said so. Owner: "버튼 추가해".
+- `map.html`, `app/map.js` (`pwaAsk`, `pwaCan`, `initInstall`), `app/map.css`, three texts in `app/i18n.js` (`dl.pwa`, `dl.pwaP`, `dl.pwaHow`): "Install as an app" stands second in the menu behind "Desktop app", first on Android. It opens the browser's own dialog. Chrome hands that dialog over only after a click and about half a minute on the site, and not once the app is installed; until then the entry says where the browser keeps its own button.
+- Shown in Chrome, Edge and other Chromium browsers. Not in Firefox and Safari, which have no such dialog, not in pages inside another app, not in the installed app, not in the desktop app.
+- No setup file (NSIS) was built. The exe stays portable.
+- Tests: `tests/install-app.test.js` new; the whole suite passed. In a windowed Chrome 159 on Linux, on the live page with this script, the real event came and the dialog "Install app, Cat's Eye" opened. Menu looked at in Korean at 1440 px and as Android at 390 px, in German at 390 px. Not tried: Windows and its Start menu, Edge, a real phone, finishing the installation.
+- Prepared for the patch notes:
+  - ko: 웹 지도의 "앱 받기"에 "앱으로 설치"가 생겼습니다. 크롬이나 엣지에서 누르면 파일을 받지 않고 시작 메뉴나 홈 화면에 넣을 수 있습니다.
+  - en: The "Desktop app" menu on the website has "Install as an app". In Chrome or Edge it puts the map in your Start menu, Dock or home screen, with no file to download.
+  - ru: В меню «Приложение» на сайте появился пункт «Установить как приложение». В Chrome и Edge он добавляет карту в меню «Пуск», Dock или на главный экран без скачивания файла.
+  - ja: Web版の「アプリ」メニューに「アプリとしてインストール」を追加しました。ChromeやEdgeなら、ファイルをダウンロードせずにスタートメニューやホーム画面に追加できます。
+  - de: Im Menü „Desktop-App“ der Website gibt es „Als App installieren“. In Chrome und Edge legt es die Karte ohne Download im Startmenü, im Dock oder auf dem Startbildschirm ab.
+  - es: El menú «App de escritorio» de la web tiene «Instalar como aplicación». En Chrome o Edge añade el mapa al menú Inicio, al Dock o a la pantalla de inicio sin descargar ningún archivo.
+  - fr: Le menu « App de bureau » du site propose « Installer comme application ». Dans Chrome ou Edge, la carte s’ajoute au menu Démarrer, au Dock ou à l’écran d’accueil, sans fichier à télécharger.
+
+### 2026-12-26 — Claude — The green corner on faction hulls too (branch claude/nifty-cerf-r4k8m3, not released)
+- Owner, with a picture of a fight report and of the Vehement in the game: "이거 팩션 베헤멘트 (모로스같이생긴거) 팩션에도 저 해군이랑 같은 초록색에 동그라미 해줘". This closes what the entry on 5.8.0 left open.
+- The game marks navy and faction hulls (SDE meta group 4) alike. The image server leaves the corner out of 52 of the 117 faction hulls: Vehement, Vigilant, Phantasm, Komodo and others, so a Vehement looked like a Moros. `.mt-fac` now has the same drawn corner as `.mt-navy` in `app/map.css`; the shared picture (`app/pvpreport.js`) and the kill card of the replay (`app/pvp3d.js`) ask for meta group 4 instead of navy. Labels stay "Navy" and "Faction". Tech I, II and III are as before.
+- Tests: `tests/ship-meta.test.js` with the Vehement; the whole suite passed. Looked at in Chromium with real icons: 16 to 70 px, a made-up fight report and its shared picture. Not looked at: the replay's kill card, a real phone, the installed app.
+- Prepared for the patch notes:
+  - ko: 베헤멘트처럼 표식이 빠져 있던 팩션 함선 아이콘에도 해군 함선과 같은 초록 모서리 표식이 나옵니다.
+  - en: Faction ship icons that came without a mark, such as the Vehement, now carry the same green corner as navy ships.
+  - ru: Значки фракционных кораблей, на которых не было метки, например Vehement, теперь отмечены тем же зелёным уголком, что и корабли флота.
+  - ja: Vehementなど、印が付いていなかった勢力艦船のアイコンにも、海軍艦船と同じ緑の角の印が付きます。
+  - de: Symbole von Fraktionsschiffen, denen die Markierung fehlte, etwa die Vehement, tragen jetzt dieselbe grüne Ecke wie Marineschiffe.
+  - es: Los iconos de naves de facción que no tenían marca, como la Vehement, llevan ahora la misma esquina verde que las naves de la Armada.
+  - fr: Les icônes de vaisseaux de faction sans marque, comme le Vehement, portent désormais le même coin vert que les vaisseaux de la Marine.
+- Release: told that both this and the install entry waited for the weekly release and that a word would put them out earlier, the owner answered "배포해". The marks for Abyss runners and explorers go with it, as decided there ("다음에 모아서"). 5.19.0, one version and one patch entry for the three.
+- Found while testing the release: `tests/opshare.test.js` failed in about one minute of forty, on 5.18.0 as well. It looks for made-up pilot numbers (5000 to 5011) in the whole link, and the time in it, 1798285500000 for example, held one by chance. The test leaves the time out now and checks that it would see a number elsewhere. The app was right.
+- **5.19.0 is out** (2026-12-26, Release v5.19.0 at 11:53 UTC, 14 files; `4d1be37`): the install entry, the green corner on faction hulls, the marks for Abyss runners and explorers. Web, tests, desktop builds, patch notice and Discord message succeeded; the five installers and the web pack match their checksums. On the live site in a windowed Chrome, nothing replaced: version 5.19.0, the entry in the menu and the browser's dialog behind it (Korean 1440 px, English 500 px), the corner's style, no page errors. Not tried there: a finished analysis with the new marks, which needs an EVE login; Windows itself, Edge, Safari, a real phone, the update inside an installed app.
+- Next: the page on PLEX and Omega sales (`claude/bold-cori-cqcpaj`) was made on 5.18.0 and waits for the owner. It becomes 5.20.0, not 5.19.0, and has to take main in first.
+
+### 2026-12-26 — Claude — An ad blocker emptied the whole page (branch claude/nifty-cerf-r4k8m3, not released)
+- Reported by a player on Discord after 5.19.0: only a white screen in Chrome, the map as usual in another browser. They found it themselves: a blocker, and `ad-on` on `<html>` with `display: none`. Owner passed it on ("라는군").
+- True: `html.ad-on` came with the banner at the bottom edge of phones (c1f2a82, 2026-12-24), and `app/promo.js` sets it at every width. A rule that hides `.ad-on` hides everything; a site's own styles cannot undo it. Reproduced on the live site with that one rule: nothing left but the background. The rule itself is not in today's EasyList, AdGuard base, List-KR or uBlock lists, so it is one of the reporter's own blocker, which we do not know by name.
+- The class is `foot-room` now. `wcmap:adOn` and the `--ad-*` sizes stay, blockers do not look at them. New `tests/blocker-names.test.js`: no class or id of ours may read like an ad (ad, ads, banner, sponsor and the like).
+- Seen in Chromium on the built site with `.ad-on` and 26,409 general rules of EasyList and AdGuard hidden: page and banner there at 1200 and 390 px, nothing of ours hit. Not tried: the reporter's blocker.
+- Prepared for the patch notes:
+  - ko: 광고 차단 확장 프로그램을 쓰면 화면이 통째로 비어 보일 수 있던 문제를 고쳤습니다.
+  - en: With some ad blockers the whole page could stay blank. Fixed.
+  - ru: С некоторыми блокировщиками рекламы страница могла оставаться пустой. Исправлено.
+  - ja: 一部の広告ブロッカーを使うと画面全体が空白になることがある問題を修正しました。
+  - de: Mit manchen Werbeblockern konnte die ganze Seite leer bleiben. Das ist behoben.
+  - es: Con algunos bloqueadores de anuncios la página entera podía quedarse en blanco. Corregido.
+  - fr: Avec certains bloqueurs de publicité, la page entière pouvait rester vide. C’est corrigé.
+- Release: asked whether to put it out at once, the owner answered "5.19.1 배포해". 5.19.1, this fix alone.
 
 ### 2026-12-26 — Claude — What PLEX and Omega sales were worth, a page in Tools (branch claude/bold-cori-cqcpaj, not released)
 - Owner, with a link to the sale list of CEVE-History: "이브 할인정보인데 우리도 도구탭에 만들어볼까? 근데 데이터가져올순있어? 이걸 당시 시세를 대입해서 환율이랑 해서 실제체감가를 적어두면 엄청날듯?", then "환율은 우리나라만 해당되는거니까 일반적인 내용으로 1차로 넣고, 2차로 각 언어별 환율을 적용시킬 수 있으면 적용시켜보는건 어떨까?". The release is asked separately.
@@ -2197,3 +2264,4 @@ Owner, 16:18 Korean time, with a picture of the owner window: "이거 왜 마지
 - The pictures agree with the list: 12 months 2,700 and 24 months 4,950 PLEX on sale, 1, 3 and 6 months at 500, 1,200 and 2,100.
 - Sources added to the licence page and the seven READMEs. `tools/live-check.js` warns when prices, rates or the store reading get old.
 - Tests: new `tests/sale.test.js` (arithmetic, list, file, builder) and `tests/sale-browser.test.js` (Korean 1440 px, German 390 px, made-up sales). Whole suite 1,356: 1,354 passed, 2 skipped. Seen in Chromium in all seven languages between 360 and 1440 px, dark and light: nothing past the edge, no page errors. Not tried: Safari, a real phone, the installed app, and the builder on the GitHub runner (the Bank of Russia may refuse it; then the last rate is carried on for ten days and Russian falls back to dollars).
+- Release: asked whether to put it out, the owner answered "지금 버전 확인하고, 다음버전 5.19.2 로 배포해". 5.19.0 and 5.19.1 had gone out in the meantime, so main was merged first. 5.19.2 is the owner's number, not the 5.20.0 the entry on 5.19.0 expected.

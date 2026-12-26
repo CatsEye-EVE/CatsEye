@@ -4409,7 +4409,7 @@
     return { t: t, esc: esc, num: num, dur: dur, clock: pvpApi.clock, km: kmLink,
       isk: function (v) { return iskShort(v); },
       // the game's hull class bracket and Tech II / faction corner mark for a ship (data/ships.js)
-      gradeName: U.gradeName || null, isNavy: U.isNavy || null, brk: U.brkOf || null, metaOf: U.metaOf || null, metaTag: U.metaTag || null,
+      gradeName: U.gradeName || null, brk: U.brkOf || null, metaOf: U.metaOf || null, metaTag: U.metaTag || null,
       when: fightWhen, eve: eveWhen,
       name: function (id) { return id ? nameFor(id) : ''; },
       group: function (g) { return nameFor(g.al || g.co); },
@@ -8150,8 +8150,8 @@
       if (reg.active) reg.active.postMessage({ warm: urls, page: location.href.split('#')[0] });
     }).catch(function () { /* no worker: the browser cache still applies */ });
   }
-  // web only: desktop app menu (Windows, macOS, Linux) with the visitor's system first; Windows and macOS resolve the
-  // file from releases/latest on click, Linux opens the release page (.deb or AppImage)
+  // web only: desktop app menu (Windows, macOS, Linux) with the visitor's system first and this page as an app after it;
+  // Windows and macOS resolve the file from releases/latest on click, Linux opens the release page (.deb or AppImage)
   var dlRel = null;
   function dlOs() {
     var p = String((navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || '') + ' ' + navigator.userAgent;
@@ -8166,6 +8166,28 @@
       if (!u) dlRel = null;
       return u && u.toLowerCase().indexOf(('https://github.com/' + repo + '/releases/download/').toLowerCase()) === 0 ? u : null;
     });
+  }
+  // Chrome, Edge and their relatives install the web page as an app of its own (Start menu, Dock, home screen). They hand
+  // over their dialog with this event, but only after a click and about half a minute on the site, and not once it is
+  // installed: until then the menu entry says where the browser keeps its own button
+  var pwaAsk = null;
+  window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); pwaAsk = e; });
+  function pwaCan() {
+    if (window.matchMedia('(display-mode: standalone)').matches) return false;   // this window is that app
+    var brands = ((navigator.userAgentData && navigator.userAgentData.brands) || []).map(function (b) { return b.brand; }).join();
+    return !!pwaAsk || (/Chromium/.test(brands) && !/WebView/.test(brands));
+  }
+  function initInstall(menu, close) {
+    var btn = $('dlPwa'), text = $('dlPwaText');
+    if (/android/i.test(navigator.userAgent)) menu.insertBefore(btn, menu.firstChild);   // the files are for computers
+    btn.addEventListener('click', function () {
+      var ask = pwaAsk;
+      if (!ask) { btn.classList.add('how'); text.textContent = t('dl.pwaHow'); return; }
+      pwaAsk = null;   // the browser takes each event once
+      close();
+      ask.prompt();
+    });
+    return function () { btn.hidden = !pwaCan(); btn.classList.remove('how'); text.textContent = t('dl.pwaP'); };
   }
   // the ? button: the guide, and the questions beside it
   function initHelp() {
@@ -8190,7 +8212,8 @@
     if (mine) { menu.insertBefore(mine, menu.firstChild); mine.classList.add('mine'); }
     menu.querySelectorAll('[data-os]').forEach(function (a) { a.href = page; });
     box.hidden = false;
-    var open = function (on) { menu.hidden = !on; btn.setAttribute('aria-expanded', String(on)); };
+    var open = function (on) { if (on) fresh(); menu.hidden = !on; btn.setAttribute('aria-expanded', String(on)); };
+    var fresh = initInstall(menu, function () { open(false); });
     btn.addEventListener('click', function () { open(menu.hidden); });
     document.addEventListener('click', function (e) { if (!menu.hidden && !box.contains(e.target)) open(false); });
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !menu.hidden) { open(false); btn.focus(); } });

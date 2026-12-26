@@ -8,12 +8,9 @@ English · [한국어](README.ko.md) · [日本語](README.ja.md) · [Русск
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.18.0 · Guide by topic, allies in group analysis, DED and mission runners marked](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.18.0)**
+**[5.19.1 · Fixed: a blank page with some ad blockers](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.19.1)**
 
-- Guide: only the topic you pick out of 47 opens, and a search covers the whole text. New topics explain the LP calculator, PI profit, reprocessing, sync between devices and alerts.
-- Corporation and alliance analysis finds the groups that keep fighting on the same side. Silver shows how many there are, Ruby which ones and the usual number of pilots with them included, Obsidian also their ships, capitals, logistics and a shared wormhole.
-- Pilot analysis marks likely DED runners and mission runners, judged by the cargo of lost ships and the NPCs on killmails. An alliance's best AT result is shown only for pilots who flew in the tournament.
-- More accurate analysis: tech 1 logistics and e-war ships such as the Osprey, and the Zarmazd and Rodiva, count in their real role. Faction warfare for the Angel Cartel and the Guristas is recognised, and highsec gank kills and losses to CONCORD are named separately. "Awoxing" is now "Shot own side", since it is no proof of betrayal.
+- With some ad blockers the whole map page could stay blank. That is fixed, and an exception you made for this site is no longer needed. Thanks to the player who tracked it down.
 <!-- release:end -->
 
 Cat's Eye is a free EVE Online map and route planner, in your browser or as a desktop app. Plot a route and the gate camps and roaming gangs on it show up with it. Capital jumps stop where you can dock, Thera and Turnur offer the shorter way when there is one, and the five trade hubs sit side by side before you haul. Built by a capsuleer, for capsuleers.

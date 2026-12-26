@@ -21,6 +21,8 @@ const kill = (d, by) => ({ killmail_id: n++, killmail_time: at(d), solar_system_
 const lossOf = (c, d) => ({ killmail_id: n++, killmail_time: at(d, 2), solar_system_id: 30002537, victim: { character_id: c, corporation_id: 98000001, ship_type_id: 22456, items: [] }, attackers: [att(8000 + n, 17715, 98200000)], zkb: { totalValue: 87654321 } });
 const kills = Array.from({ length: 30 }, (_, i) => kill(i * 2 + 1, [att(ME, i % 3 ? 22456 : 29990), att(ALT, 11987)].concat(i % 2 ? [att(9001, 11999)] : []))), lost = [3, 9, 15].map((d) => lossOf(ME, d));
 const FLEET = Array.from({ length: 12 }, (_, i) => 5000 + i), DOC = 12005, MONITOR = 45534;
+// whether a link names one of them; the time it was made is left out, since 1798285500000 holds a 5000 as well
+const names = (o) => { const s = JSON.stringify(Array.isArray(o) ? o.map((v, i) => (i === 2 ? 0 : v)) : { ...o, at: 0 }); return [DOC, MONITOR, ...FLEET].some((c) => s.includes(String(c))) || FLEET.some((c) => s.includes('Pilot ' + c)); };
 const fleet = (d) => ({ killmail_id: n++, killmail_time: at(d), solar_system_id: 30002537, victim: { character_id: 1, corporation_id: 2, ship_type_id: 587 }, zkb: { totalValue: 1e8 }, attackers: FLEET.map((c, i) => ({ character_id: c, corporation_id: 98000001, alliance_id: US, ship_type_id: i ? DOC : MONITOR, damage_done: 5 })) });
 const fleets = [1, 2, 3, 4].map(fleet);
 
@@ -70,7 +72,7 @@ test('the names around it follow the reader’s language, hours stay EVE time', 
 test('a link of a corporation or alliance holds how many doctrines and FCs were found, never which', async () => {
   const p = await sent(alliance, { tier: OBS }), raw = JSON.stringify(await util.unpack(p.tok));
   assert.match(p.el.innerHTML, /opi-s-gfc/, 'the sender sees them');
-  assert.ok(!raw.includes(String(DOC)) && !raw.includes(String(MONITOR)) && !FLEET.some((c) => raw.includes(String(c)) || raw.includes('Pilot ' + c)), raw);
+  assert.ok(!names(JSON.parse(raw)), raw); assert.ok(names([1, 0, 0, 0, 'x', DOC]) && names([1, 0, 0, 0, 'x', FLEET[3]]), 'it would be seen');
   assert.ok(!/Pilot 5\d\d\d/.test(p.said)); assert.match(p.said, /Main doctrine 1 found · Likely FC \d+ found/); assert.ok(p.tok.length < 300, p.tok.length);
   const q = app({}); await q.O.shared(JSON.parse(raw)); const h = q.el.innerHTML;
   assert.match(h, /tier-name tier-ruby">from Ruby</); assert.ok(!/Pilot 5\d\d\d/.test(h)); assert.match(h, /id="opiTiers"/, 'what the tiers show is one click away'); assert.match(h, /Uses 1 of the 1 corp/);
@@ -127,7 +129,7 @@ test('the short link is a plain address; whoever opens it sees risk, next sortie
 
 test('a short link of an alliance counts doctrines and FCs and names none', async () => {
   const p = await brief(alliance, { tier: OBS }), q = app({}); assert.ok(p.url.length <= 80, p.url.length);
-  const r = JSON.stringify(p.ctx.WCOpShare.open(p.tok)); assert.ok(!r.includes(String(DOC)) && !r.includes(String(MONITOR)) && !FLEET.some((c) => r.includes(String(c))), r);
+  const r = p.ctx.WCOpShare.open(p.tok); assert.ok(!names(r), JSON.stringify(r));
   await q.O.shared(p.tok); await until(() => /Test Alliance/.test(q.el.innerHTML)); const h = q.el.innerHTML;
   assert.match(text(h), /1 found/); assert.match(h, /tier-name tier-ruby">from Ruby</); assert.ok(!/Pilot 5\d\d\d/.test(h)); assert.match(h, /T_T/);
 });
