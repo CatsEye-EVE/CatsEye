@@ -126,6 +126,10 @@ test('texts in seven languages, and the page is built and packed with the others
   const src = read('app/sale.js'), keys = new Set([...src.matchAll(/'((?:sale|util)\.[\w.]+)'/g)].map((m) => m[1]));
   for (const k of [...keys, 'util.home.sale']) assert.ok(T[k] && T[k].length === 7 && T[k].every(Boolean), k);
   for (const k of Object.keys(T).filter((x) => /^sale\./.test(x))) assert.ok(keys.has(k), k + ' is used nowhere');
+  // owner, 2026-12-26: "10억 이란 표현 안써.. M B T 단위로 맞춰줘"
+  for (const k of Object.keys(T).filter((x) => /^sale\./.test(x))) for (const s of T[k]) assert.doesNotMatch(s, /억|億|[mb]illi|иллиард|млрд|Mrd|\bMd\b|millones/, k);
+  for (const k of Object.keys(T)) assert.doesNotMatch(JSON.stringify(T[k][0]) || '', /\d(?:천만|백만|억)/, k);
+  assert.doesNotMatch(read('app/guide-ko.js'), /\d(?:천만|백만|억)/); assert.doesNotMatch(read('app/map.js'), /'억'/);
   assert.match(read('map.html'), /<template id="saleSource"><script src="app\/sale\.js/);
   for (const f of ['.github/workflows/build.yml', 'desktop-map/scripts/prepare-web.js']) assert.ok(read(f).includes('app/sale.js'), f);
   assert.match(read('.github/workflows/pages.yml'), /python3 tools\/build_sales\.py \|\| echo/); assert.match(read('app/map.js'), /saleSrc: siteData\('sales'\)/);

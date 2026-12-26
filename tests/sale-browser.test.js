@@ -48,10 +48,10 @@ function parentPage() {
     step = 'order'; q('[data-salesort="v"]').click(); check(first() === '-,cheapest,now-on,dear-dollar', first()); check(d.activeElement === q('[data-salesort="v"]'), 'the focus stays'); q('[data-salesort="d"]').click();
 
     step = 'chart'; const svg = q('.sl-ch svg'), tip = q('.sl-tip'); check(tip.hidden && all('.sl-ch circle').length === 4, 'four marks');
-    svg.focus(); svg.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true, cancelable: true })); check(!tip.hidden && /5[.,]000[.,]000/.test(tip.textContent), 'the newest by key: ' + tip.textContent);
+    svg.focus(); svg.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true, cancelable: true })); check(!tip.hidden && /5[.,]00M ISK/.test(tip.textContent), 'the newest by key: ' + tip.textContent);
     svg.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); check(tip.hidden, 'and away');
     const m = all('.sl-ch circle:not(.u)')[1].getBoundingClientRect(); svg.dispatchEvent(new w.PointerEvent('pointermove', { clientX: m.x + m.width / 2 + 3, clientY: m.y + m.height / 2, pointerType: 'mouse', bubbles: true }));
-    check(!tip.hidden && /8[.,]000[.,]000/.test(tip.textContent), 'the mark under the pointer: ' + tip.textContent); check(tip.getBoundingClientRect().right <= w.innerWidth, 'the note stays inside');
+    check(!tip.hidden && /8[.,]00M ISK/.test(tip.textContent), 'the mark under the pointer: ' + tip.textContent); check(tip.getBoundingClientRect().right <= w.innerWidth, 'the note stays inside');
 
     step = 'another pack'; put('[data-sale="pack"]', '500'); check(first() === 'cheapest' && saved().pack === 500, first());
     step = 'dollars'; put('[data-sale="pack"]', '1000'); put('[data-sale="cur"]', 'USD'); check(saved().cur === 'USD' && all('#slTable thead th').length === 5 && !/[₩€]/.test(q('#slOut').textContent), 'dollars only, without a rate');
@@ -60,7 +60,7 @@ function parentPage() {
 
     step = 'Omega'; q('[data-saleview="omega"]').click(); check(saved().view === 'omega' && first() === 'omega' && all('.sl-ch rect').length === 1, 'the other list');
     // 3,600 PLEX at 40 dollars for 1,000: 12 dollars a month, as much as 144 dollars a year; on the sale 2,700 PLEX: 9
-    check(/2[.,]700 PLEX/.test(q('#slTable').textContent) && new RegExp(ko ? '₩9,000' : '4,50\\s€').test(q('#slTable').textContent), q('#slTable tbody').textContent);
+    check(/2[.,]700 PLEX/.test(q('#slTable').textContent) && /1[.,]80B ISK/.test(q('#slTable').textContent) && new RegExp(ko ? '₩9,000' : '4,50\\s€').test(q('#slTable').textContent), q('#slTable tbody').textContent);
     check(d.documentElement.scrollWidth <= w.innerWidth, 'nothing past the edge');
     check(!errors.length, errors.join(', '));
     out.textContent = 'SALE_RESULT PASS';

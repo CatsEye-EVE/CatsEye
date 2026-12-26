@@ -129,7 +129,10 @@
     var d = c === 'KRW' || c === 'JPY' ? 0 : c === 'RUB' && v >= 100 ? 0 : 2;
     return new Intl.NumberFormat(api.lang(), { style: 'currency', currency: c, currencyDisplay: c === 'USD' ? 'narrowSymbol' : 'symbol', minimumFractionDigits: d, maximumFractionDigits: d }).format(v);
   }
-  function isk(v) { return api.num(Math.round(v)) + ' ISK'; }
+  function isk(v) {   // 5.26M, 1.18B: ISK in M, B and T in every language, as players write it
+    var u = v >= 999.995e9 ? [1e12, 'T'] : v >= 999.995e6 ? [1e9, 'B'] : [1e6, 'M'];
+    return new Intl.NumberFormat(api.lang(), { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(v / u[0]) + u[1] + ' ISK';
+  }
   function rate(v) { return new Intl.NumberFormat(api.lang(), { maximumSignificantDigits: 5 }).format(v); }
   function pc(v) { return new Intl.NumberFormat(api.lang(), { style: 'percent', maximumFractionDigits: v % 1 > .05 && v % 1 < .95 && v < 20 ? 1 : 0 }).format(v / 100); }
   function date(d, o) { return new Intl.DateTimeFormat(api.lang(), Object.assign({ timeZone: 'UTC' }, o || { year: 'numeric', month: 'short', day: 'numeric' })).format(ms(d)); }

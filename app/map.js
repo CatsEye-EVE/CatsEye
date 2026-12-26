@@ -2947,7 +2947,7 @@
   }
   var war = { fights: [], gangs: [], bySys: {}, big: [], at: 0 }, warTimer = 0, warLast = 0, flash = {};
   var follows = [], followSet = null, followAlert = false, fightAlert = false, fightMin = { s: 30, i: 20e9 };
-  var ISK_UNIT = { ko: [1e8, '억'], ja: [1e8, '億'], ru: [1e9, ' млрд'], de: [1e9, ' Mrd.'], es: [1e6, ' M'], fr: [1e9, ' Md'] };
+  var ISK_UNIT = { ja: [1e8, '億'], ru: [1e9, ' млрд'], de: [1e9, ' Mrd.'], es: [1e6, ' M'], fr: [1e9, ' Md'] };
   function iskAmount(v) {   // threshold label in the language's own unit, without "ISK"
     var u = ISK_UNIT[lang] || [1e9, 'B'];
     return num(Math.round(v / u[0])) + u[1];
