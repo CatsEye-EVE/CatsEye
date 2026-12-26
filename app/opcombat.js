@@ -416,22 +416,26 @@
      table 61.5%, hull model 82.0%, with the pilot's own fits 88.7%. */
   var R_CAP = { 485: 1, 4594: 1, 547: 1, 659: 1, 30: 1 }, R_OTHER = { 29: 1, 31: 1, 28: 1, 380: 1, 1202: 1, 513: 1, 902: 1, 463: 1, 543: 1, 883: 1, 941: 1, 1022: 1, 5087: 1, 4902: 1, 1283: 1 };
   var R_WEAPON = { 53: 1, 55: 1, 74: 1, 506: 1, 507: 1, 508: 1, 509: 1, 510: 1, 511: 1, 771: 1, 524: 1, 1245: 1, 1673: 1, 1674: 1, 1986: 1, 4060: 1, 72: 1, 862: 1 };
-  var R_REMOTE = { 325: 1, 41: 1, 1697: 1, 1698: 1, 2018: 1, 585: 1 }, R_EWAR = { 201: 1, 208: 1, 291: 1, 379: 1 }, R_TACKLE = { 52: 1, 589: 1, 899: 1 };
+  // A ship carries one mutadaptive remote repairer at most, so one of them is logistics already on a hull without guns, and on
+  // a logistics ship or cruiser without the Triglavian gun: the Zarmazds and Rodivas lost had small smartbombs against drones
+  // or a civilian gun, to be on the killmail, beside it (118 losses: 12 called logistics before, all of them now)
+  function oneRep(one, w, tri, hg) { return one > 0 && (!w || (!tri && (hg === 832 || hg === 26))); }
+  var MUTA = 2018, TRI_GUN = 1986, R_REMOTE = { 325: 1, 41: 1, 1697: 1, 1698: 1, 2018: 1, 585: 1 }, R_EWAR = { 201: 1, 208: 1, 291: 1, 379: 1 }, R_TACKLE = { 52: 1, 589: 1, 899: 1 };
   var R_SMALL = { 25: 1, 831: 1, 324: 1, 420: 1, 1305: 1, 541: 1, 894: 1, 893: 1, 1534: 1, 830: 1, 834: 1 };
   function fitRole(items, hg, types) {
     if (R_CAP[hg]) return 'capital';
     if (R_OTHER[hg]) return 'other';
     if (hg === 834) return 'bomber';
-    var w = 0, rem = 0, cmd = 0, ew = 0, tk = 0, cyno = 0, probe = 0, cloak = 0, mods = 0;
+    var w = 0, rem = 0, one = 0, tri = 0, cmd = 0, ew = 0, tk = 0, cyno = 0, probe = 0, cloak = 0, mods = 0;
     (items || []).forEach(function (it) {
       if (!(it.flag >= 11 && it.flag <= 34)) return;
       var g = types.group(it.item_type_id); mods++;
-      if (R_WEAPON[g]) w++; if (R_REMOTE[g]) rem++; if (g === 1770) cmd++; if (R_EWAR[g]) ew++; if (R_TACKLE[g]) tk++;
+      if (R_WEAPON[g]) w++; if (R_REMOTE[g]) rem++; if (g === MUTA) one++; if (g === TRI_GUN) tri++; if (g === 1770) cmd++; if (R_EWAR[g]) ew++; if (R_TACKLE[g]) tk++;
       if (g === 658) cyno++; if (g === 481) probe++; if (g === 330) cloak++;
     });
     if (!mods) return null;
     if (cyno) return 'cyno';
-    if (rem >= 2) return 'logi';
+    if (rem >= 2 || oneRep(one, w, tri, hg)) return 'logi';
     if (cmd) return 'command';
     if (ew >= 2) return 'ewar';
     if ((probe || cloak) && w <= 1) return 'covert';
@@ -441,6 +445,8 @@
   // titans, force auxiliaries and haulers go by the hull, over the model, which has them under capital, logi and other
   // (owner, 2026-12-23). A hauler lost with a cyno fitted was there to light it
   var BY_HULL = { 30: 'titan', 1538: 'fax', 5120: 'command', 28: 'hauler', 380: 'hauler', 1202: 'hauler', 513: 'hauler', 902: 'hauler' };
+  // the model was fitted when two remote repairers made a logistics ship, so it calls these two damage dealers (89% and 83%)
+  var BY_TYPE = { 49713: 'logi', 49712: 'logi' };   // Zarmazd, Rodiva
   function hullRole(v, types) {
     var r = BY_HULL[types.group(v.ship_type_id)];
     return r === 'hauler' && (v.items || []).some(function (it) { return it.flag >= 11 && it.flag <= 34 && types.group(it.item_type_id) === 658; }) ? 'cyno' : r;
@@ -456,9 +462,9 @@
     });
     var R = model.roles, sum = R.map(function () { return 0; }), byOwn = 0, more = {};
     S.forEach(function (s) {
-      var p, h = own[s.hull] || BY_HULL[types.group(s.hull)];
+      var p, h = own[s.hull] || BY_TYPE[s.hull] || BY_HULL[types.group(s.hull)];
       if (h && R.indexOf(h) < 0) { more[h] = (more[h] || 0) + 1 / S.length; if (own[s.hull]) byOwn++; return; }
-      if (own[s.hull]) { p = R.map(function (r) { return r === own[s.hull] ? 1 : 0; }); byOwn++; }
+      if (h) { p = R.map(function (r) { return r === h ? 1 : 0; }); if (own[s.hull]) byOwn++; }
       else p = model.hull[s.hull] || model.group[types.group(s.hull)] || R.map(function (r) { return r === 'dps' ? 1 : 0; });
       p.forEach(function (x, i) { sum[i] += x / S.length; });
     });
@@ -597,14 +603,14 @@
   var T_HULL = { 831: ['tackle'], 541: ['tackle', 'dic'], 894: ['tackle', 'dic'], 832: ['logi'], 1527: ['logi'], 833: ['ewar'], 906: ['ewar'], 893: ['ewar'], 834: ['bomber'], 898: ['blops'], 830: ['scout'],
     28: ['haul'], 380: ['haul'], 1202: ['haul'], 513: ['haul'], 902: ['haul', 'jf'] };
   function fitTraces(v, types) {
-    var w = 0, rem = 0, ew = 0, tk = 0, probe = 0, out = [], cmd = 0, cy = 0;
+    var w = 0, rem = 0, one = 0, tri = 0, ew = 0, tk = 0, probe = 0, out = [], cmd = 0, cy = 0;
     (v.items || []).forEach(function (it) {
       if (!(it.flag >= 11 && it.flag <= 34)) return;
       var g = types.group(it.item_type_id);
-      if (R_WEAPON[g]) w++; if (R_REMOTE[g]) rem++; if (R_EWAR[g]) ew++; if (R_TACKLE[g]) tk++; if (g === 481) probe++; if (g === BURST) cmd++; if (g === CYNO_FIT && it.flag >= 27) cy++;
+      if (R_WEAPON[g]) w++; if (R_REMOTE[g]) rem++; if (g === MUTA) one++; if (g === TRI_GUN) tri++; if (R_EWAR[g]) ew++; if (R_TACKLE[g]) tk++; if (g === 481) probe++; if (g === BURST) cmd++; if (g === CYNO_FIT && it.flag >= 27) cy++;
     });
     if (tk && R_SMALL[types.group(v.ship_type_id)]) out.push('tackle');
-    if (cmd) out.push('boost'); if (rem >= 2) out.push('logi'); if (ew >= 2) out.push('ewar'); if (cy) out.push('cyno'); if (probe && w <= 1) out.push('scout');
+    if (cmd) out.push('boost'); if (rem >= 2 || oneRep(one, w, tri, types.group(v.ship_type_id))) out.push('logi'); if (ew >= 2) out.push('ewar'); if (cy) out.push('cyno'); if (probe && w <= 1) out.push('scout');
     return out;
   }
   // G: data/gates.js. Whether a killmail happened at a stargate: zKillboard names the nearest object, which can be far away

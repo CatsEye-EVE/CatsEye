@@ -57,6 +57,11 @@ test('who fights beside them: the groups of the same side, how often, what they 
   assert.strictEqual(K.matesFor(m, 0), null); const r = K.matesFor(m, 1); deq(r.l.map((x) => [x[0], x[1], x[5], x[6], x[7], x[8]]), m.l.map((x) => [x[0], x[1], [], 0, 0, 0])); assert.ok(!('cap' in r) && !('logi' in r)); deq(r.all, m.all); assert.strictEqual(K.matesFor(m, 2), m);
   const many = Object.assign({}, m, { l: Array.from({ length: 8 }, () => p) }); assert.strictEqual(K.matesFor(many, 1).l.length, 3);
 });
+test('an Osprey or an Exequror beside them is logistics as well, though its group says cruiser', () => {
+  const l = [], g = (ty) => (ty === 620 || ty === 621 ? 26 : grpOf(ty)); for (let d = 1; d <= 12; d++) l.push(kill(TO - d * DAY, 30000142, foe(1), [us(11, 1), man(21, PAL, PAL_A, d % 3 ? 620 : 621)]));
+  const run = () => K.mates(l, (p) => p.corporation_id === OWN, TO, g), old = globalThis.WCRisk;
+  try { globalThis.WCRisk = require('../app/oprisk.js'); const m = run(); deq([m.l[0][7], m.logi], [8, [0, 8]]); delete globalThis.WCRisk; deq(run().logi, [0, 0], 'without the table the groups alone, and no error'); } finally { if (old) globalThis.WCRisk = old; else delete globalThis.WCRisk; }
+});
 test('the own alliance of a corporation is named as such and is never taken for the shot side', () => {
   const l = []; for (let d = 1; d <= 12; d++) l.push(kill(TO - d * DAY, 30000142, foe(1), [us(11), man(21, OWN + 1, OWN_A, 1)]), kill(TO - d * DAY + 6e4, 30000142, man(9, OWN + 2, OWN_A), [us(11), man(21, OWN + 1, OWN_A, 1)]));
   const m = K.mates(l, (p) => p.corporation_id === OWN, TO, grpOf); deq(m.l.map((x) => [x[0], x[1], x[9]]), [['a' + OWN_A, 12, 1]]); deq([m.own[0], m.all[0], m.alone], [1, 2, 0]);

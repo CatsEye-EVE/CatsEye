@@ -92,10 +92,11 @@
     if (F.length < MATES_MIN) return null;
     F.forEach(function (f) {
       var ships = function (m) { return Object.keys(m).map(function (id) { return group(m[id]); }); }, any = function (l, set) { return l.some(function (g) { return set[g]; }); };
-      var own = ships(f.own), c = any(own, CAPITAL), l = any(own, LOGI), n = own.length, c2 = c, l2 = l;
+      var reps = function (m, l) { return any(l, LOGI) || !!(root.WCRisk && root.WCRisk.roleOf && Object.keys(m).some(function (id) { return root.WCRisk.roleOf(m[id]) === 'logi'; })); };
+      var own = ships(f.own), c = any(own, CAPITAL), l = reps(f.own, own), n = own.length, c2 = c, l2 = l;
       Object.keys(f.g).forEach(function (g) {
         if (f.dead[g] && g !== home) return;
-        var m = f.g[g], s = ships(m), o = T[g] = T[g] || { n: 0, d: {}, p: [], last: 0, h: {}, cap: 0, logi: 0, hole: {} }, d = Math.floor(f.start / DAY), gc = any(s, CAPITAL), gl = any(s, LOGI);
+        var m = f.g[g], s = ships(m), o = T[g] = T[g] || { n: 0, d: {}, p: [], last: 0, h: {}, cap: 0, logi: 0, hole: {} }, d = Math.floor(f.start / DAY), gc = any(s, CAPITAL), gl = reps(m, s);
         n += s.length; o.n++; o.d[d] = 1; o.p.push(s.length); o.last = Math.max(o.last, d); c2 = c2 || gc; l2 = l2 || gl;
         if (gc) o.cap++; if (gl) o.logi++;
         if (f.sys >= 31e6 && f.sys < 32e6) (o.hole[f.sys] = o.hole[f.sys] || {})[d] = 1;

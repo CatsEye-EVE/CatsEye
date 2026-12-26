@@ -24,6 +24,7 @@
     29: 'other', 31: 'other', 28: 'hauler', 380: 'hauler', 1202: 'hauler', 513: 'hauler', 902: 'hauler', 463: 'other', 543: 'other',
     883: 'other', 941: 'other', 1022: 'other', 5087: 'other', 4902: 'other', 1283: 'other'
   };
+  function byHull(ty) { return (root.WCRisk && root.WCRisk.roleOf && root.WCRisk.roleOf(ty)) || ''; }   // tech 1 logistics and e-war
   var ROLES = ['dps', 'tackle', 'logi', 'command', 'ewar', 'bomber', 'capital', 'titan', 'fax', 'covert', 'hauler', 'other'];
   var FLAG_CRUISER = 1972, LOW_DATA = 20, DAY = 864e5;
   var SMALL_FIGHT = 9;   // pilots attacking on a killmail: the small fight the risk estimate counts too (app/oprisk.js SMALL)
@@ -118,11 +119,16 @@
   // fights in the shape of zKillboard's stats (labels and the weekday x hour grid), so the same code reads either
   // awox labels say a friend was among the shooters of that killmail, which in a big battle is stray fire of anyone's:
   // counted here only when the pilot's own group shot a ship of its own corporation or alliance in a small fight
-  // one pilot against one in high sec is a duel, not awoxing: a third of all such kills, 1% of them haulers or miners
-  var UNARMED = { 28: 1, 380: 1, 1202: 1, 513: 1, 902: 1, 463: 1, 543: 1, 1283: 1, 941: 1, 883: 1, 4902: 1 };
+  // one pilot against one in high sec is a duel, not awoxing: a third of all such kills, 1% of them haulers or miners.
+  // Nor is it a betrayal by itself, so the tag says only what happened: of 5,196 pilots who shot a fitted combat ship of
+  // their own side 4% were in another corporation 30 days later, of all pilots 6%. Ships blown up on agreement are left out where the
+  // killmail shows it: nothing fitted, a corvette or a shuttle, and gank ships of friends that CONCORD was shooting as well
+  var CONCORD = 1000125, UNARMED = { 28: 1, 380: 1, 1202: 1, 513: 1, 902: 1, 463: 1, 543: 1, 1283: 1, 941: 1, 883: 1, 4902: 1 };
   function ownShot(k, mine, group) {
     var v = k.victim, at = k.attackers || [], n = headcount(k), pod = v.ship_type_id === 670 || v.ship_type_id === 33328;
     if (n === 1 && ((k.zkb && k.zkb.labels) || []).indexOf('loc:highsec') >= 0 && !UNARMED[group(v.ship_type_id)]) return false;
+    var g = group(v.ship_type_id), bare = Array.isArray(v.items) && !v.items.some(function (i) { return i.flag >= 11 && i.flag <= 34; });
+    if (g === 31 || g === 237 || bare || at.some(function (a) { return a.corporation_id === CONCORD; })) return false;
     return !pod && n <= 9 && at.some(function (a) { return mine(a) && ((v.corporation_id >= 98e6 && a.corporation_id === v.corporation_id) || (!!v.alliance_id && a.alliance_id === v.alliance_id)); });
   }
   function asStats(F, mine, group) {
@@ -156,6 +162,34 @@
     return out;
   }
 
+  // ---------- faction warfare ----------
+  // Everybody enlisted with a militia has its faction on their killmails, the two pirate ones included. zKillboard's labels
+  // of the war are only for kills of one empire's militia by the other's, so a pilot of the Angels or the Guristas (a quarter
+  // of all militia pilots in December 2026) had none. Being enlisted is no style yet: highsec gankers enlist too, and one in
+  // seven of the others hardly meets another militia, so the tag goes by the fights against one.
+  // rows: the newest killmails first. [faction, killmails with it, of, killmails against another militia]
+  var MILITIA = { 500001: 1, 500002: 1, 500003: 1, 500004: 1, 500010: 1, 500011: 1 }, MIL_LAST = 50, MIL_MIN = 5;
+  function militia(rows, mine) {
+    var last = rows.slice(0, MIL_LAST), by = {}, foe = {}, newest = 0, best, fac = function (p) { return p && p.character_id && MILITIA[p.faction_id] ? p.faction_id : 0; };
+    last.forEach(function (k, i) {
+      var seen = {}, at = k.attackers || [], vf = fac(k.victim), lost = mine(k.victim);
+      [k.victim].concat(at).forEach(function (p) { if (mine(p) && fac(p)) seen[p.faction_id] = 1; });
+      Object.keys(seen).forEach(function (f) {
+        by[f] = (by[f] || 0) + 1; if (!i) newest = +f;
+        if (lost ? at.some(function (p) { return fac(p) && fac(p) !== +f; }) : vf && vf !== +f) foe[f] = (foe[f] || 0) + 1;
+      });
+    });
+    best = top(by, 1)[0];
+    return best && best[1] >= MIL_MIN && best[1] / last.length >= 0.5 && newest === +best[0] ? [+best[0], best[1], last.length, foe[best[0]] || 0] : null;
+  }
+  // kills that say little about a fight: ships caught in high sec before CONCORD came, and the gank ships it destroyed
+  // afterwards, which are flown to be lost. [share of the kills, ships lost to CONCORD, share of the losses]
+  function ganks(st) {
+    var D = 'shipsDestroyed', L = 'shipsLost', kd = +st.shipsDestroyed || 0, kl = +st.shipsLost || 0, a = kd ? lab(st, 'ganked', D) / kd : 0, n = lab(st, 'concord', L);
+    var r = [a >= 0.3 && kd >= LOW_DATA ? Math.round(a * 1000) / 1000 : 0, n >= 10 && n / kl >= 0.2 ? n : 0, kl ? Math.round(n / kl * 1000) / 1000 : 0];
+    return r[0] || r[1] ? r : null;
+  }
+
   // ---------- the whole report: plain data, so it can be kept for the day and tested without a page ----------
   // ships: { group(type) -> SDE groupID or 0 }
   var GROUP_HOURS = 500;
@@ -186,7 +220,7 @@
         });
       });
       var fresh = Math.exp(-Math.max(0, now - f.start) / (45 * DAY));   // small and recent fights say most about who flies with whom
-      Object.keys(small).forEach(function (ty) { var g = group(+ty); add(small[ty] ? flown : fleetFlown, ty); add(roles, ROLE[g] || 'dps', w); if (g === FLAG_CRUISER) flag++; });
+      Object.keys(small).forEach(function (ty) { var g = group(+ty); add(small[ty] ? flown : fleetFlown, ty); add(roles, byHull(+ty) || ROLE[g] || 'dps', w); if (g === FLAG_CRUISER) flag++; });
       Object.keys(seenC).forEach(function (id2) { add(withC, id2, seenC[id2] * fresh); add(cN, id2); });
       // several sides shoot the same ships in a big brawl: a group that lost ships to the pilot's side in this fight was
       // no friend in it (research analysis/blob/friends-rule.js: enemies among the groups named 45% -> 35% for big-fleet pilots)
@@ -215,6 +249,8 @@
     var ps = asStats(F, mine, group), cs = KF.length >= MIN_FIGHTS ? ps : st, hs = F.length >= MIN_HOURS ? ps : st;
     // a large group's newest page is a few hours, so its clock is zKillboard's own count of late, when that has enough
     if (kind !== 'character' && acts(st) >= GROUP_HOURS) hs = st;
+    var mil = militia(newest, mine), sty = styles(cs), fw = sty.filter(function (x) { return x[0] === 'fw'; })[0];
+    if (mil && fw) fw[1] = Math.max(fw[1], mil[3] / mil[2]); else if (mil && mil[3] / mil[2] >= 0.2) sty.push(['fw', mil[3] / mil[2]]);
     var share = function (x) { return [+x[0], Math.round(x[1] / (KF.length || 1) * 1000) / 1000]; };
     var info = st.info || {};
     var labs = function (from, list, f) { return list.map(function (k) { return lab(from, k, f); }); };
@@ -241,7 +277,7 @@
       // fights: read, with a kill, with the pilot's kills in big battles and those that were only a tag; all: the same
       // share over zKillboard's all-time kills
       fights: { n: F.length, kf: KF.length, by: cs === ps, hours: hs === ps, big: big, tag: tag, all: sum(allGang) ? (allGang[5] + allGang[6]) / sum(allGang) : 0 },
-      skill: skill(st, kind, now), hours: hours(hs.activity), styles: styles(cs),
+      skill: skill(st, kind, now), hours: hours(hs.activity), styles: sty, mil: mil, gk: ganks(st),
       tz: TZS.map(function (x, i) { return [x[1], tzD[i] + tzL[i]]; }), gang: gangOf(cs, 'shipsDestroyed'),
       space: SPACE.map(function (s, i) { return [s, spD[i]]; }),
       roles: rolesTop, fc: kind === 'character' && KF.length >= 5 && (cmd / mineN >= 0.25 || flag >= 3),
@@ -583,7 +619,7 @@
     ['withC', 'withG', 'systems', 'space', 'roles', 'flown', 'fleetFlown', 'lost', 'fleet'].forEach(function (k) { if (w[k]) r[k] = w[k]; });
     // sizes and style: of zKillboard's labels the archive cannot give the ganks and the faction war, those stay the page's
     if (file ? file.kf >= MIN_FIGHTS : w.fights.by) {
-      var page = (r.styles || []).filter(function (x) { return file && (x[0] === 'gank' || x[0] === 'fw'); });
+      var page = (r.styles || []).filter(function (x) { return file && (x[0] === 'gank' || x[0] === 'fw') && !w.styles.some(function (y) { return y[0] === x[0]; }); });
       r.gang = w.gang; r.styles = w.styles.concat(page); r.fights.by = true;
     }
     // the clock is zKillboard's own count when that has enough (analyze)
@@ -1656,6 +1692,8 @@
     if (s.danger != null) more.push(T('opi.danger', s.danger));
     if (s.gang) more.push(T('opi.avgGang', s.gang));
     if (more.length) h += '<p class="note">' + esc(more.join(' · ')) + '</p>';
+    if (r.gk && r.gk[0]) h += '<p class="note">' + esc(T('opi.gk.kill', pct(r.gk[0]))) + '</p>';
+    if (r.gk && r.gk[1]) h += '<p class="note">' + esc(T('opi.gk.loss', fmtN(r.gk[1]), pct(r.gk[2]))) + '</p>';
     return sec(k ? 'risk' : 'skill', h, false, [k && T('opi.riskHelp'), k && T('opi.relWhy', fmtN(k.w + k.x + k.lo), r.to ? ago(r.to) : '—') + ' · ' + T('opi.riskNote', Math.round(k.err * 100)), T('opi.gradeNote')]);
   }
   function hoursHtml(r) {
@@ -1684,11 +1722,13 @@
   }
   function styleHtml(r, ships) {
     var h = r.styles.length ? '<div class="opi-tags">' + r.styles.map(function (x) { return '<span class="opi-tag">' + esc(T('opi.st.' + x[0])) + ' <b>' + pct(x[1]) + '</b></span>'; }).join('') + '</div>' : '';
+    if (r.mil) h += '<p class="note">' + esc(T('opi.mil', T('opi.mil.' + r.mil[0]), fmtN(r.mil[2]), fmtN(r.mil[1]), fmtN(r.mil[3]))) + '</p>';
     var g = r.gang, gt = sum(g), F = r.fights || {}, help = [], sz = r.ins && r.ins.next && r.ins.next.size, r0 = r.duet && r.duet.roles && r.duet.roles.shares[0];
     if (sz && r0) h = lead(esc(T('opi.ld.style', T('opi.r.' + r0.role), pct(r0.share), T('opi.sz' + sz.indexOf(Math.max.apply(null, sz)))))) + h;
     if (gt) h += '<div class="fac-sub">' + esc(F.by ? T('opi.gangF', fmtN(F.wideK || F.kf)) : T('opi.gang')) + '</div>' + rows(g.map(function (v, i) { return [i, v]; }), function (x) { return esc(x[0] ? GANG_TXT[x[0]] : T('opi.solo1')); });
     // how much of what was read are kills in big battles, and only tags: a fact the reader can weigh
     if (r.kind === 'character' && F.big && F.big / (r.kills || 1) >= 0.1) help.push(T('opi.bigNote', fmtN(r.kills), fmtN(F.big), pct(F.big / r.kills), fmtN(F.tag)));
+    if (r.styles.some(function (x) { return x[0] === 'awox'; })) help.push(T('opi.ownNote'));
     var sp = r.space.filter(function (x) { return x[1]; });
     if (sp.length) h += '<div class="fac-sub">' + esc(T(F.by ? 'opi.spaceF' : 'opi.space')) + '</div>' + rows(sp.sort(function (a, b) { return b[1] - a[1]; }), function (x) { return esc(T('opi.sp.' + x[0])); });
     var dr = r.duet && r.duet.roles;

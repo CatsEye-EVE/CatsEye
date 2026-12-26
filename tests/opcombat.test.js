@@ -257,6 +257,16 @@ test('role from a lost fit and role shares over sorties', () => {
   assert.deepStrictEqual([b.shares[0].role, b.ownFit], ['cyno', 2], 'the pilot\'s own fit wins');
 });
 
+test('one mutadaptive repairer makes a logistics ship of a Zarmazd or a Rodiva, never of a Vedmak or a Leshak with its gun', () => {
+  const C = load(['app/opcombat.js']).WCCombat, MUTA = 47700, GUN = 47800, BOMB = 3977, CIV = 3640, G = { 49713: 832, 49712: 26, 47270: 26, 47271: 27, [MUTA]: 2018, [GUN]: 1986, [BOMB]: 72, [CIV]: 53 };
+  const ty = { group: (t) => G[t] || 0, cat: () => 6 }, fit = (...l) => l.map((t, i) => ({ flag: 27 + i, item_type_id: t })), role = (hull, ...l) => C.fitRole(fit(...l), G[hull], ty);
+  assert.deepStrictEqual([role(49713, MUTA), role(49713, BOMB, MUTA), role(49712, CIV, MUTA), role(47270, GUN, MUTA), role(47270, GUN), role(47271, GUN, MUTA)], ['logi', 'logi', 'logi', 'dps', 'dps', 'dps']);
+  const model = { roles: ['dps', 'logi'], hull: { 49713: [0.9, 0.1] }, group: {} };
+  assert.deepStrictEqual(j(C.pilotRoles([], 1, [{ hull: 49713 }], ty, model).shares), [{ role: 'logi', share: 1 }], 'the hull says it when none was lost');
+  const day = (d, hull, l) => km(d, '2026-12-0' + d + 'T20:00:00Z', 30000142, { character_id: 1, ship_type_id: hull, items: fit(...l) }, [{ character_id: 2, ship_type_id: 587 }]);
+  assert.strictEqual(C.traces([day(1, 49712, [BOMB, MUTA]), day(2, 47270, [GUN, MUTA])], 1, ty).logi, 1);
+});
+
 test('titans, force auxiliaries and haulers are roles of their own, by the hull; a hauler lost with a cyno lit it', () => {
   const C = load(['app/opcombat.js']).WCCombat, G = { 11567: 30, 37604: 1538, 648: 28, 20185: 513, 12729: 1202, 19720: 485, 28646: 658, 587: 25 };
   const ty = { group: (t) => G[t] || 0, cat: () => 6 }, S = (l) => l.map((hull) => ({ hull }));

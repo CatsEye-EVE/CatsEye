@@ -49,6 +49,14 @@ test('fleets of the same ships on several days are a doctrine, with its usual ma
   assert.ok(g.docs[0].ev.length === 3 && g.docs[0].ev[0].t > g.docs[0].ev[1].t, 'the latest fights as evidence');
 });
 
+test('tech 1 logistics and jammers of a fleet are shown as such, though their ship group says cruiser', () => {
+  const OSPREY = 620, BLACKBIRD = 632, CARACAL = 621, g26 = (ty) => ([OSPREY, BLACKBIRD, CARACAL].includes(ty) ? 26 : group(ty));
+  const t1 = (ago) => kill(NOW - ago * DAY, 30000004, line(12, CARACAL).concat(line(2, OSPREY, 40), line(1, BLACKBIRD, 60)));
+  const g = G.read([1, 3, 6, 9].map(t1), mine, g26, NOW);
+  deq(g.docs.map((d) => [d.main, d.roles]), [[CARACAL, { dps: 0.8, logi: 0.133, ewar: 0.067 }]]);
+  deq(g.roles.logi.map((x) => [x[0], x[1]]), [[140, 4], [141, 4]]); deq(g.roles.ewar.map((x) => [x[0], x[1]]), [[160, 4]]);
+});
+
 test('small groups: five pilots make a fleet when there are few of ten', () => {
   const g = G.read([1, 3, 8].map((d) => kill(NOW - d * DAY, 7, line(6, CERB))), mine, group, NOW);
   deq([g.min, g.fleets, g.docs.length], [5, 3, 1]);

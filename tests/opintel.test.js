@@ -140,6 +140,11 @@ test('one big battle is one fight: 60 tags in it do not outweigh ten small fight
   const mate = { character_id: 7200, corporation_id: 71, alliance_id: 100, ship_type_id: 11393 }, meA = { character_id: ME, corporation_id: 10, alliance_id: 100, ship_type_id: 11186 };
   const duel = (v, l) => O.analyze('character', ME, STATS, list.concat([km(4101, at(12, 9, 5), Object.assign({}, mate, v), [meA], { zkb: { totalValue: 1e7, npc: false, labels: [l] } })]), NOW, ships, 0).styles.some((x) => x[0] === 'awox');
   deq([duel({}, 'loc:highsec'), duel({ ship_type_id: 648 }, 'loc:highsec'), duel({}, 'loc:nullsec')], [false, true, true]);
+  // blown up on agreement: nothing fitted, a corvette or a shuttle, a friend's gank ship under fire from CONCORD
+  const fit = [{ flag: 27, item_type_id: 2889 }], shipsN = { group: (ty) => (ty === 601 ? 237 : ships.group(ty)) };
+  const staged = (v, more) => O.analyze('character', ME, STATS, list.concat([km(4103, at(12, 9, 5), Object.assign({}, mate, v), [meA].concat(more || []))]), NOW, shipsN, 0).styles.some((x) => x[0] === 'awox');
+  deq([staged({ items: fit }), staged({ items: [{ flag: 5, item_type_id: 34 }] }), staged({ items: [] }), staged({ ship_type_id: 601, items: fit }), staged({ items: fit }, [{ corporation_id: 1000125, ship_type_id: 0 }])], [true, false, false, false, false]);
+  assert.ok(O.render(own, cx).includes('opi.ownNote') && !O.render(stray, cx).includes('opi.ownNote'), 'what the tag does not mean is said beside it');
   // rats and guns on the killmail are no gang: alone with four of them is still alone
   const npcs = [1, 2, 3, 4].map(() => ({ faction_id: 500010, ship_type_id: 11393, damage_done: 5 }));
   const lone = O.analyze('character', ME, STATS, list.concat([km(4102, at(18, 9, 5), { character_id: 7201, corporation_id: 72, ship_type_id: 11393 }, [meA].concat(npcs))]), NOW, ships, 0);
@@ -310,6 +315,29 @@ test('fighting style tags come from the share of kills by gang size and place', 
   deq(O.styles({}), []);
 });
 
+test('faction warfare goes by the militia on the pilot\'s killmails: zKillboard labels no kill of the Angels or the Guristas', () => {
+  const at = (n, fac, mine, foe) => Array.from({ length: n }, (_, i) => km(100 * fac % 7919 + i, new Date(NOW - (i + (mine || 0)) * 3 * 3600e3).toISOString(), { character_id: 50 + i, corporation_id: 50, ship_type_id: 11393, faction_id: foe === undefined || i < foe ? 500002 : undefined },
+    [{ character_id: ME, corporation_id: 10, alliance_id: 100, ship_type_id: 22466, faction_id: fac || undefined }]));
+  const run = (kms) => O.analyze('character', ME, STATS, kms, NOW, ships), tag = (r) => j(r.styles).filter((x) => x[0] === 'fw');
+  const a = run(at(12, 500011)); deq(a.mil, [500011, 12, 12, 12]); deq(tag(a), [['fw', 1]]);
+  const idle = run(at(12, 500003, 0, 1)); deq(idle.mil, [500003, 12, 12, 1]); deq(tag(idle), [], 'enlisted, but the fights are others: highsec gankers do that');
+  deq(run(at(12, 500002)).mil, [500002, 12, 12, 0], 'their own militia is no enemy');
+  assert.strictEqual(run(at(12, 0)).mil, null); assert.strictEqual(run(at(4, 500011)).mil, null, 'four killmails are too few');
+  const left = run(at(6, 0).concat(at(12, 500010, 6))); assert.strictEqual(left.mil, null, 'the newest killmails are without it: they left');
+  assert.strictEqual(run(at(12, 500021)).mil, null, 'no militia');
+});
+
+test('a ganker: how many kills were highsec ganks and how many losses went to CONCORD stands beside the skill estimate', () => {
+  const st = (g, c) => Object.assign({}, STATS, { labels: Object.assign({}, STATS.labels, { ganked: { shipsDestroyed: g }, concord: { shipsLost: c } }) }), gk = (g, c) => O.analyze('character', ME, st(g, c), KMS, NOW, ships).gk;
+  deq(gk(450, 62), [0.75, 62, 0.62]); deq(gk(450, 0), [0.75, 0, 0]); deq(gk(0, 30), [0, 30, 0.3]);
+  assert.strictEqual(gk(100, 5), null);
+});
+
+test('tech 1 logistics and e-war hulls have their role in a report without the hull model', () => {
+  const t = { group: (ty) => ({ 625: 26, 632: 26, 621: 26 })[ty] || 0 }, one = (ship, i) => km(900 + i, new Date(NOW - i * 5 * 3600e3).toISOString(), { character_id: 60, corporation_id: 60, ship_type_id: 11393 }, [{ character_id: ME, corporation_id: 10, ship_type_id: ship }]);
+  deq(O.analyze('character', ME, STATS, [625, 632, 621].map(one), NOW, t).roles.map((x) => x[0]).sort(), ['dps', 'ewar', 'logi']);
+});
+
 test('names: exact ESI names, tickers from zKillboard search, groups first for a capitalised ticker', () => {
   assert.strictEqual(O.clean('  [GORYN] '), 'GORYN');
   assert.strictEqual(O.clean('<FRT>'), 'FRT');
@@ -471,10 +499,10 @@ test('every analysis text is in all seven languages with the same placeholders',
   const twice = [];
   for (const m of src.matchAll(/^ {4}'(opi\.[^']+)': \[(.*)\],$/gm)) { if (rows[m[1]]) twice.push(m[1]); rows[m[1]] = m[2]; }
   deq(twice, [], 'no key is defined twice (the later row would win)');
-  const prefixes = ['opi.pv.', 'opi.pv.by.', 'opi.n.', 'opi.nb.', 'opi.pl.', 'opi.why.', 'opi.alv.', 'opi.s.', 'opi.r.', 'opi.k.', 'opi.v.', 'opi.sp.', 'opi.kind.', 'opi.st.', 'opi.f.', 'opi.fr.', 'opi.lord', 'opi.home', 'opi.tier', 'opi.rw.', 'opi.rel.', 'opi.rb', 'opi.slot.', 'opi.tank.', 'opi.fl.', 'opi.relL.', 'opi.q.', 'opi.sz', 'opi.py.', 'opi.tr.', 'opi.dir.', 'opi.at.', 'opi.mk.'];
+  const prefixes = ['opi.mil.', 'opi.pv.', 'opi.pv.by.', 'opi.n.', 'opi.nb.', 'opi.pl.', 'opi.why.', 'opi.alv.', 'opi.s.', 'opi.r.', 'opi.k.', 'opi.v.', 'opi.sp.', 'opi.kind.', 'opi.st.', 'opi.f.', 'opi.fr.', 'opi.lord', 'opi.home', 'opi.tier', 'opi.rw.', 'opi.rel.', 'opi.rb', 'opi.slot.', 'opi.tank.', 'opi.fl.', 'opi.relL.', 'opi.q.', 'opi.sz', 'opi.py.', 'opi.tr.', 'opi.dir.', 'opi.at.', 'opi.mk.'];
   const used = [...js.matchAll(/'(opi\.[A-Za-z0-9.-]+)'/g)].map((m) => m[1]).filter((k) => !prefixes.includes(k));
   deq([...new Set(used)].filter((k) => !rows[k]), [], 'every key used is defined');
-  const dyn = { 'opi.s.': ['skill', 'risk', 'hours', 'style', 'ships', 'with', 'alts', 'fight', 'insight', 'cap', 'fits', 'fly', 'fleet', 'group', 'rel', 'holes', 'recent', 'known'],
+  const dyn = { 'opi.mil.': ['500001', '500002', '500003', '500004', '500010', '500011'], 'opi.s.': ['skill', 'risk', 'hours', 'style', 'ships', 'with', 'alts', 'fight', 'insight', 'cap', 'fits', 'fly', 'fleet', 'group', 'rel', 'holes', 'recent', 'known'],
     'opi.q.': ['skill', 'risk', 'hours', 'style', 'ships', 'with', 'alts', 'fight', 'insight', 'cap', 'fits', 'fly', 'fleet', 'group', 'rel', 'holes', 'src', 'limit', 'big', 'doc'],
     'opi.lord': ['0', '1', '2', 'x'], 'opi.home': ['1', '2'], 'opi.sz': ['0', '1', '2', '3', '4'], 'opi.dir.': ['up', 'down', 'flat'], 'opi.py.': ['ind', 'small', 'cruiser', 'big', 'cap', 'struct', 'pod'],
     'opi.tr.': ['win', 'solo', 'gang', 'blob', 'grow', 'final', 'dmg', 'dic', 'inty', 'ewar', 'logi', 'boost', 'bomber', 'blops', 't3c', 'cap', 'frig', 'up', 'ind', 'pcap', 'struct', 'pod', 'capup', 'blopsup', 'busy', 'home', 'hulls', 'clock'],

@@ -12,6 +12,8 @@
   var SUPPORT = 0.4, SAME = 0.45;                           // the weight of a support hull, and the likeness that makes two fleets one doctrine
   var PILOTS = 10, FEW = 5, ENOUGH = 8;                     // a fleet: 10 of the group's own pilots; 5 when there are fewer than 8 such fleets
 
+  // tech 1 logistics and e-war hulls (app/oprisk.js): for who does what; which fleets are one doctrine goes by the groups alone, as tested
+  function byHull(ty) { var R = root.WCRisk; return (R && R.roleOf && R.roleOf(+ty)) || ''; }
   function median(a) { if (!a.length) return 0; var s = a.slice().sort(function (p, q) { return p - q; }), m = s.length >> 1; return s.length % 2 ? s[m] : Math.round((s[m - 1] + s[m]) / 2); }
   // a year of fights is too long a list for Math.max.apply
   function most(a) { return a.reduce(function (m, v) { return Math.max(m, v); }, 0); }
@@ -211,7 +213,7 @@
       var ty = f.pilots[id], o = who[id] = who[id] || { n: 0, d: {}, hull: {}, role: {}, last: 0 }, g = group(ty);
       o.n++; o.d[day(f.start)] = 1; o.last = Math.max(o.last, f.start);
       if (ty) o.hull[ty] = (o.hull[ty] || 0) + 1;
-      if (ty && S[ty] < LINE && ROLE[g] && g !== FLAG) o.role[ROLE[g]] = (o.role[ROLE[g]] || 0) + 1;
+      var job = byHull(ty) || ROLE[g]; if (ty && S[ty] < LINE && job && g !== FLAG) o.role[job] = (o.role[job] || 0) + 1;
     }); });
     var ids = Object.keys(who), nd = function (o) { return Object.keys(o.d).length; };
     var core = ids.filter(function (id) { return nd(who[id]) >= 2; }).sort(function (a, b) { return nd(who[b]) - nd(who[a]) || who[b].n - who[a].n; });
@@ -236,7 +238,7 @@
       from: file ? file.from : F.length ? least(F.map(function (f) { return f.start; })) : 0, to: F.length ? most(F.map(function (f) { return f.end; })) : 0,
       med: median(sizes), max: most(sizes), peak: peak(L), pilots: ids.length, steady: ids.filter(function (id) { return nd(who[id]) >= 3; }).length,
       docs: docs.map(function (d) {
-        var roles = {}; d.hulls.forEach(function (x) { var k = ROLE[group(x[0])] || 'dps'; if (k !== 'logi' && k !== 'fax' && (x[0] === d.main || x[1] >= LINE)) k = 'dps';   // command ships are the damage of some doctrines
+        var roles = {}; d.hulls.forEach(function (x) { var k = byHull(x[0]) || ROLE[group(x[0])] || 'dps'; if (k !== 'logi' && k !== 'fax' && (x[0] === d.main || x[1] >= LINE)) k = 'dps';   // command ships are the damage of some doctrines
           roles[k] = round((roles[k] || 0) + x[1]); });
         return { main: d.main, share: round(d.mainShare), fleets: d.fleets, days: d.days, first: d.first, last: d.last, med: d.med, max: d.max, level: level(d.fleets, d.days), peak: peak(d.list),
           hulls: d.hulls.filter(function (x) { return x[1] >= 0.015; }).slice(0, 8).map(function (x) { return [x[0], round(x[1]), round(x[2])]; }), roles: roles,
