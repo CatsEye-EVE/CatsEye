@@ -183,6 +183,9 @@
 | Electus Matari의 포치벤 진입 안내 | C729 출구 후보 |
 | EVE University 위키 | 포치벤 특성 |
 | verite.space(StarFleetCommander 정리) | 핵심 얼라를 매일 맞추는 코얼리전 지도 |
+| EVE 스토어와 EVE 뉴스 | PLEX·오메가 할인의 가격과 날짜 |
+| 유럽중앙은행(frankfurter.dev), 러시아 중앙은행 | 할인 체감가의 환율 |
+| CEVE-History (MRD-E) | PLEX·오메가 할인 목록 대조 |
 
 모두 고맙습니다.
 

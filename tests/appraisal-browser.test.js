@@ -186,7 +186,7 @@ function parentPage() {
     // the full app: menu order, the windows beside it, the tool inside the market
     await open('/map.html#utab-ap');
     await until(() => q('#apIn'), 'tool in the app');
-    check([...d.querySelectorAll('#utilNav [data-upage]')].map((b) => b.dataset.upage).join() === 'pi,re,ore,opi,dscan,pvp,act,lp,gank,haul,field,priv,lic', 'menu order');
+    check([...d.querySelectorAll('#utilNav [data-upage]')].map((b) => b.dataset.upage).join() === 'pi,re,ore,opi,dscan,pvp,act,lp,sale,gank,haul,field,priv,lic', 'menu order');
     check(!q('#mkt').hidden && q('#util').hidden && q('#mktAp #apIn') && w.WCMktView.pageKey() === 'b:ap' && q('[data-view="mkt"]').getAttribute('aria-selected') === 'true', 'the appraisal is a page of the market');
     const base = location.origin + '/';
     check([...d.querySelectorAll('#utilNav .unav-ext')].map((a) => a.href.replace(base, '')).join() === 'pi.html,map.html?tool=pvp,gank.html', 'own windows');

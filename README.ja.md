@@ -183,6 +183,9 @@ Web版での新しいログインはタブを閉じると終わります。デ�
 | anoik.is | ワームホールのスタティック |
 | Wormhole Site Guide（Rykki Atruin、Karr、Grubu NiminensonによるGoogleシート） | スリーパーサイト: ウェーブ、トリガー、ブルールート、ガス・鉱石の価値 |
 | verite.space（StarFleetCommander 作成） | 中核アライアンスを毎日合わせる連合マップ |
+| EVE StoreとEVEニュース | PLEXとオメガのセールの価格と日付 |
+| 欧州中央銀行(frankfurter.dev)、ロシア銀行 | セールの実質価格で使う為替レート |
+| CEVE-History (MRD-E) | PLEXとオメガのセール一覧の照合 |
 
 皆さんに感謝します。
 

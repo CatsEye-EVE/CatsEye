@@ -1,0 +1,90 @@
+// PLEX and Omega sales (app/sale.js) in Chrome, wide in Korean and on a phone in German, with made-up sales: the currency of
+// the language, packs and terms, the marks of the chart with the pointer and the keys, the order of the list, and what is kept.
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const http = require('node:http');
+const os = require('node:os');
+const exec = require('node:util').promisify(require('node:child_process').execFile);
+const { read, ROOT } = require('./helpers');
+const chrome = ['/usr/bin/google-chrome', '/opt/google/chrome/chrome'].find((f) => fs.existsSync(f));
+
+// days around today, so that one sale is on
+const DAY = 864e5, back = (n) => new Date(Date.now() - n * DAY).toISOString().slice(0, 10);
+const SALES = { v: 1, at: back(0) + 'T00:00', cur: ['KRW', 'EUR'], list: { plex: [[back(400), { 1000: 50, 500: 25 }]], oc: [[back(400), { 12: 144 }]], op: [[back(400), { 12: 3600 }]] },
+  days: [[back(400), 5e6, 1000, 0.5], [back(300), 5e6, 1000, 0.5], [back(200), 4e6, 2000, 0.5], [back(100), 8e6, 1000, 0.5], [back(2), 5e6, 1000, 0.5]],
+  sales: [{ k: 'plex', s: back(2), e: back(-5), p: { 1000: 20 }, n: 'now-on' }, { k: 'plex', s: back(100), e: back(95), p: { 1000: 20, 500: 10 }, n: 'cheapest' }, { k: 'plex', s: back(200), e: back(195), p: { 1000: 20 }, n: 'dear-dollar' },
+    { k: 'plex', s: back(300), e: back(295), p: { 1000: 90 }, n: '', u: 1 }, { k: 'op', s: back(100), e: back(95), p: { 12: 2700 }, n: 'omega' }] };
+
+function parentPage() {
+  const frame = document.querySelector('iframe'), out = document.getElementById('result'), lang = location.pathname.slice(1), ko = lang === 'ko', errors = [];
+  let w, d, step = '';
+  const q = (s) => d.querySelector(s), all = (s) => [...d.querySelectorAll(s)];
+  const check = (v, label) => { if (!v) throw Error(step + ': ' + label); };
+  const tick = () => new Promise((ok) => { const x = new XMLHttpRequest(); x.onloadend = ok; x.open('GET', '/app/map.css'); x.send(); });
+  const until = async (f, label) => { for (let i = 0; i < 1200; i++) { if (f()) return; await tick(); await new Promise((ok) => setTimeout(ok, 10)); } throw Error(step + ': waited for ' + label); };
+  const put = (sel, v) => { const e = q(sel); e.value = v; e.dispatchEvent(new w.Event('change', { bubbles: true })); };
+  const saved = () => JSON.parse(localStorage.getItem('wcmap:saleCfg'));
+  const first = () => all('#slTable tbody tr').map((r) => { const a = r.querySelector('a'); return a ? a.getAttribute('href').split('/').pop() : '-'; }).join();
+  const open = async () => {
+    await new Promise((r) => { frame.onload = r; frame.src = 'about:blank'; });
+    await new Promise((r) => { frame.onload = r; frame.src = '/map.html#utab-sale'; });
+    w = frame.contentWindow; d = frame.contentDocument; w.addEventListener('error', (e) => errors.push(e.message));
+    await until(() => q('#slTable tbody tr') && q('.sl-ch svg'), 'the page');
+    d.querySelectorAll('dialog[open]').forEach((x) => x.close());
+  };
+  (async () => {
+    localStorage.setItem('wcmap:lang', JSON.stringify(lang)); localStorage.setItem('wcmap:salesSrc', '"/data/sales.json"');
+    step = 'first look'; await open();
+    // now 40 dollars for 1,000 PLEX at 5M: 8 dollars, 8,000 won, 4 euros. The cheapest is 5 dollars; the 90% one is not confirmed and does not count
+    const text = q('#slOut').textContent;
+    check(ko ? /₩8,000/.test(text) && /₩5,000/.test(text) : /4,00\s€/.test(text) && /2,50\s€/.test(text), 'the currency of the language: ' + text.slice(0, 200));
+    check(q('[data-sale="cur"]').value === (ko ? 'KRW' : 'EUR') && first() === 'now-on,cheapest,dear-dollar,-', 'newest first: ' + first());
+    check(all('#slTable .sl-low a').map((a) => a.getAttribute('href').split('/').pop()).join() === 'cheapest', 'the cheapest is marked'); check(q('#slTable .sl-on'), 'the running one too');
+    check(d.documentElement.scrollWidth <= w.innerWidth, 'nothing past the edge');
+
+    step = 'order'; q('[data-salesort="v"]').click(); check(first() === '-,cheapest,now-on,dear-dollar', first()); check(d.activeElement === q('[data-salesort="v"]'), 'the focus stays'); q('[data-salesort="d"]').click();
+
+    step = 'chart'; const svg = q('.sl-ch svg'), tip = q('.sl-tip'); check(tip.hidden && all('.sl-ch circle').length === 4, 'four marks');
+    svg.focus(); svg.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true, cancelable: true })); check(!tip.hidden && /5[.,]000[.,]000/.test(tip.textContent), 'the newest by key: ' + tip.textContent);
+    svg.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); check(tip.hidden, 'and away');
+    const m = all('.sl-ch circle:not(.u)')[1].getBoundingClientRect(); svg.dispatchEvent(new w.PointerEvent('pointermove', { clientX: m.x + m.width / 2 + 3, clientY: m.y + m.height / 2, pointerType: 'mouse', bubbles: true }));
+    check(!tip.hidden && /8[.,]000[.,]000/.test(tip.textContent), 'the mark under the pointer: ' + tip.textContent); check(tip.getBoundingClientRect().right <= w.innerWidth, 'the note stays inside');
+
+    step = 'another pack'; put('[data-sale="pack"]', '500'); check(first() === 'cheapest' && saved().pack === 500, first());
+    step = 'dollars'; put('[data-sale="pack"]', '1000'); put('[data-sale="cur"]', 'USD'); check(saved().cur === 'USD' && all('#slTable thead th').length === 5 && !/[₩€]/.test(q('#slOut').textContent), 'dollars only, without a rate');
+    await open(); check(q('[data-sale="cur"]').value === 'USD', 'kept');
+    step = 'own currency again'; put('[data-sale="cur"]', ko ? 'KRW' : 'EUR'); check(saved().cur === '', 'goes with the language');
+
+    step = 'Omega'; q('[data-saleview="omega"]').click(); check(saved().view === 'omega' && first() === 'omega' && all('.sl-ch rect').length === 1, 'the other list');
+    // 3,600 PLEX at 40 dollars for 1,000: 12 dollars a month, as much as 144 dollars a year; on the sale 2,700 PLEX: 9
+    check(/2[.,]700 PLEX/.test(q('#slTable').textContent) && new RegExp(ko ? '₩9,000' : '4,50\\s€').test(q('#slTable').textContent), q('#slTable tbody').textContent);
+    check(d.documentElement.scrollWidth <= w.innerWidth, 'nothing past the edge');
+    check(!errors.length, errors.join(', '));
+    out.textContent = 'SALE_RESULT PASS';
+  })().catch((e) => { out.textContent = 'SALE_RESULT FAIL ' + e.message + ' ' + errors.join(', '); });
+}
+
+test('PLEX and Omega sales in Chrome, desktop and phone', { skip: !chrome && !process.env.GITHUB_ACTIONS ? 'needs Chrome on the Linux runner' : false, timeout: 120000 }, async (t) => {
+  assert.ok(chrome, 'Chrome not installed');
+  const server = http.createServer((req, res) => {
+    const file = new URL(req.url, 'http://localhost').pathname.slice(1);
+    const send = (type, data) => { res.writeHead(200, { 'Content-Type': type, 'Cache-Control': 'no-store' }); res.end(data); };
+    if (file === 'ko' || file === 'de') return send('text/html; charset=utf-8', '<!doctype html><output id="result"></output><iframe ' + (file === 'ko' ? 'width="1440" height="900"' : 'width="390" height="844"') + ' style="border:0"></iframe><script>(' + parentPage.toString() + ')()</script>');
+    if (file === 'data/sales.json') return send('application/json', JSON.stringify(SALES));
+    if (file === 'map.html') return send('text/html; charset=utf-8', read(file).replace(/connect-src [^;]+;/, "connect-src 'self';").replace(/img-src [^;]+;/, "img-src 'self' data: blob:;"));
+    if (/^(app|data)\/[\w.-]+\.(js|css)$/.test(file) && file !== 'app/sw.js' && fs.existsSync(path.join(ROOT, file))) return send(file.endsWith('.js') ? 'application/javascript; charset=utf-8' : 'text/css', read(file));
+    res.writeHead(404); res.end();
+  });
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  t.after(() => server.close());
+  await Promise.all(['ko', 'de'].map(async (lang) => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'catseye-sale-'));
+    t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+    const { stdout } = await exec(chrome, ['--headless', '--disable-background-networking', '--no-first-run', '--user-data-dir=' + dir, '--window-size=1500,1000', '--virtual-time-budget=60000', '--dump-dom', 'http://127.0.0.1:' + server.address().port + '/' + lang], { timeout: 80000, maxBuffer: 4000000 });
+    const result = stdout.match(/SALE_RESULT ([^<]+)/);
+    assert.ok(result, lang + ': missing test result ' + stdout.slice(-260)); assert.equal(result[1].trim(), 'PASS', lang);
+  }));
+});

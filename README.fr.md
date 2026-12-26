@@ -184,6 +184,9 @@ Vous utilisez Cat's Eye en stream ou en vidéo ? Les logos, un panneau Twitch, d
 | anoik.is | Statics des trous de ver |
 | Wormhole Site Guide (feuille Google de Rykki Atruin, Karr et Grubu Niminenson) | Sites dormeurs : vagues, déclencheurs, butin bleu, valeur du gaz et du minerai |
 | verite.space (StarFleetCommander) | Carte des coalitions sur laquelle les alliances principales sont recalées chaque jour |
+| EVE Store et actualités EVE | Prix et dates des promos PLEX et Oméga |
+| Banque centrale européenne (frankfurter.dev), Banque de Russie | Taux de change de la page des promos |
+| CEVE-History (MRD-E) | Liste des promos PLEX et Oméga, pour comparaison |
 
 Merci à eux tous.
 

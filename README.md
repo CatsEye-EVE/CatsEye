@@ -185,6 +185,9 @@ Using Cat's Eye on stream or in a video? The logos, a Twitch panel, OBS overlays
 | anoik.is | Wormhole statics |
 | Wormhole Site Guide (Google sheet by Rykki Atruin, Karr and Grubu Niminenson) | Sleeper sites: waves, triggers, blue loot, gas and ore values |
 | verite.space (StarFleetCommander) | Coalition map the core alliances are matched to every day |
+| EVE Store and EVE news | Prices and dates of PLEX and Omega sales |
+| European Central Bank (frankfurter.dev), Bank of Russia | Exchange rates on the page of past sales |
+| CEVE-History (MRD-E) | List of PLEX and Omega sales, for comparison |
 
 Thanks to all of them.
 

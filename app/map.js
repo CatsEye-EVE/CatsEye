@@ -1109,7 +1109,7 @@
     // #mkt=<type id>: an item's market page, as pi.html links it
     var it = /^#mkt=(\d{1,9})$/.exec(hash);
     if (it && market) { setView('mkt', { page: 'i:' + it[1] }); return true; }
-    var utility = /^#utab-(dscan|opi|ap|gank|haul|pi|pvp|act|field|wh|re|ore|lp|priv|lic)(?:-(st|list|sites|fx|jump))?$/.exec(hash);
+    var utility = /^#utab-(dscan|opi|ap|gank|haul|pi|pvp|act|field|wh|re|ore|lp|sale|priv|lic)(?:-(st|list|sites|fx|jump))?$/.exec(hash);
     if (utilOn && utility && (!utility[2] || utility[1] === 'wh')) {
       if (utility[1] !== 'ap') setView('util');   // the appraisal is a page of the market
       window.WCUtil.go(utility[1], utility[2]);
@@ -6655,7 +6655,7 @@
       openAppraisal: function () { setView('mkt', { page: 'b:ap' }); },
       openTool: function (p) { setView('util', p); },
       openAgents: soloTool ? null : openAgents,
-      agentList: agentList, divisions: function () { return sysInfo ? sysInfo.dv.map(function (n) { return tr(n); }) : ['–', '–', '–']; }, lpRankSrc: siteData('lprank'),
+      agentList: agentList, divisions: function () { return sysInfo ? sysInfo.dv.map(function (n) { return tr(n); }) : ['–', '–', '–']; }, lpRankSrc: siteData('lprank'), saleSrc: siteData('sales'),
       account: sso, accountFail: ssoFail,   // the logged-in characters, for the points on the LP page
       activity: canRefresh() && !soloTool ? activity : null,   // sector activity (app/activity.js): board and detail page
       opi: function (el) {   // pilot and corporation analysis (app/opintel.js), loaded with the first visit of its page

@@ -132,6 +132,16 @@ const checks = [
     need(age < 5, 'newest trades ' + d.day + ' are ' + age.toFixed(1) + ' days old');
     return 'trades to ' + d.day + ', ' + d.s.length + ' stores';
   } },
+  { name: 'PLEX and Omega sales on the site', run: async () => {
+    const r = await get(SITE + 'data/sales.json'), d = r.body;
+    need(r.status === 200 && d && Array.isArray(d.days) && Array.isArray(d.sales) && d.list, 'no sales data (HTTP ' + r.status + ')');
+    const last = d.days[d.days.length - 1], age = (Date.now() - Date.parse(last[0] + 'T00:00:00Z')) / DAY, none = d.cur.filter((c, i) => !(last[i + 2] > 0));
+    need(d.days.length >= 250 && d.sales.length >= 90, d.days.length + ' days, ' + d.sales.length + ' sales');
+    need(age < 5, 'newest PLEX price ' + last[0] + ' is ' + age.toFixed(1) + ' days old');
+    need(!none.length, 'no exchange rate for ' + none.join(', '));
+    need(d.shop && (Date.now() - Date.parse(d.shop.at + 'Z')) / DAY < 2, 'the store was not read for two days: ' + (d.shop && d.shop.at));
+    return 'prices to ' + last[0] + ', store read ' + d.shop.at;
+  } },
   { name: 'Group files on the site', run: async () => {   // analysis of a corporation or alliance, and the region detail
     const r = await get(SITE + 'grp/index.json'), g = await get(SITE + 'grp/regions.json'), d = r.body, v = g.body;
     need(r.status === 200 && d && d.a && d.c, 'no list of groups (HTTP ' + r.status + ')');

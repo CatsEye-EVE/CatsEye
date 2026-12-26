@@ -3344,6 +3344,66 @@ html.cw-root, .cw-body { height: auto; min-height: 100%; overflow: auto; backgro
 #apBody > .ht-dl { margin: 4px 0; }
 .mtabs .ct { margin-left: 6px; color: var(--dim); font-weight: 400; font-variant-numeric: tabular-nums; }
 @media (pointer: coarse) { .ap-set .check { min-height: 36px; } .ap-range { min-height: 32px; } }
+/* PLEX and Omega sales (app/sale.js); its two mark colours are told apart by colour-blind eyes on every theme's cards */
+.util-page[data-page="sale"] { max-width: 1120px; }
+.sl { --sl-a: #3f86ea; --sl-b: #ce871b; }
+html[data-theme="light"] .sl { --sl-a: #2c68c8; --sl-b: #a55b00; }
+.sl #slOut { display: flex; flex-direction: column; gap: 18px; min-width: 0; margin-top: 12px; }
+.sl #slOut section { min-width: 0; }
+.sl h3 { margin: 0 0 4px; color: var(--ink); font-size: calc(14px * var(--fz)); font-weight: 600; }
+.sl .pi-set { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 560px; }
+.sl-leg { display: flex; flex-wrap: wrap; gap: 2px 16px; margin: 0 0 6px; color: var(--muted); font-size: calc(12px * var(--fz)); }
+.sl-leg span { display: inline-flex; align-items: center; gap: 6px; }
+.sl-leg i { flex: none; width: 9px; height: 9px; border-radius: 50%; background: var(--sl-a); }
+.sl-leg .l { width: 16px; height: 2px; border-radius: 0; background: var(--muted); }
+.sl-leg .b { width: 8px; height: 8px; border-radius: 0; background: var(--sl-b); transform: rotate(45deg); }
+.sl-leg .u { box-sizing: border-box; background: none; border: 2px solid var(--sl-a); }
+.sl-ch { position: relative; height: 320px; }
+.sl-ch svg { position: absolute; inset: 0; display: block; width: 100%; height: 100%; touch-action: pan-y; }
+.sl-ch svg:focus-visible { outline: 1px solid var(--accent); }
+.sl-ch text { fill: var(--muted); font-size: 12px; font-family: var(--ui); font-variant-numeric: tabular-nums; }
+.sl-ch .pk { fill: var(--ink); font-weight: 600; }
+.sl-ch .g { stroke: var(--line-soft); }
+.sl-ch .l { fill: none; stroke: var(--muted); stroke-width: 2; stroke-linejoin: round; }
+.sl-ch :is(circle, rect) { stroke: var(--bg2); stroke-width: 2; }
+.sl-ch .a { fill: var(--sl-a); }
+.sl-ch .b { fill: var(--sl-b); }
+.sl-ch .n { fill: var(--ink); }
+.sl-ch .a.u { fill: var(--bg2); stroke: var(--sl-a); }
+.sl-ch .b.u { fill: var(--bg2); stroke: var(--sl-b); }
+.sl-ch .cr line { stroke: var(--muted); }
+.sl-tip { position: absolute; z-index: 2; pointer-events: none; display: flex; flex-direction: column; gap: 1px; padding: 6px 10px; border: 1px solid var(--line2); border-radius: var(--radius); background: var(--raised2); color: var(--muted); font-size: calc(12px * var(--fz)); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.sl-tip b { color: var(--ink); font-size: calc(15px * var(--fz)); }
+.sl-cal { width: 100%; table-layout: fixed; border-collapse: separate; border-spacing: 2px; font-size: calc(12px * var(--fz)); font-variant-numeric: tabular-nums; }
+.sl-cal th { color: var(--muted); font-weight: 400; text-align: center; padding: 2px 0; }
+.sl-cal tr > :first-child { width: 40px; text-align: start; }
+.sl-cal td { height: 28px; padding: 0; text-align: center; color: var(--dim); background: var(--sunk); border-radius: 2px; }
+.sl-cal thead td, .sl-cal .x { background: none; }
+.sl-cal .v { color: var(--ink); font-weight: 600; background: color-mix(in srgb, var(--sl-a) var(--v), var(--bg2)); }
+.sl-t a { color: var(--link); }
+.sl-t th:first-child { text-align: start; }
+.sl-t .sl-v b { color: var(--ink); }
+.sl-t .sl-low { background: color-mix(in srgb, var(--good) 8%, transparent); }
+.sl-on { border-color: color-mix(in srgb, var(--good) 60%, transparent); color: var(--good); }
+.sl #slAll { margin-top: 8px; }
+.sl #slHow { margin-top: 14px; }
+/* a narrow page (by its own width, the menu may stand beside it): when, how much off and what it came to on the first line of
+   a row, the numbers behind it on the second; the three headings that sort stay as buttons above the list */
+@container (max-width: 647px) {
+  .sl .sl-t.mc, .sl .sl-t.mc > :is(thead, tbody) { display: block; width: 100%; }
+  .sl .sl-t.mc tr { display: flex; flex-wrap: wrap; align-items: baseline; gap: 3px 12px; padding: 8px 6px; border-bottom: 1px solid var(--line-soft); }
+  .sl .sl-t.mc tr::after { content: ""; order: 10; flex: 0 0 100%; height: 0; }
+  .sl .sl-t.mc :is(th, td) { display: block; padding: 0; border: 0; background: none; white-space: normal; text-align: start; }
+  .sl .sl-t.mc thead th:not(:has(button)) { display: none; }
+  .sl .sl-t.mc td[data-l]::before { content: attr(data-l); display: block; color: var(--dim); font-size: calc(11px * var(--fz)); font-weight: 400; }
+  .sl .sl-t.mc td.cnum { order: 11; }
+  .sl .sl-t.mc td.cname { flex: 1 1 40%; }
+  .sl .sl-t.mc td.sl-off { order: 1; }
+  .sl .sl-t.mc td.sl-v { order: 2; min-width: 72px; text-align: end; }
+  .sl-ch { height: 260px; }
+  .sl-cal { border-spacing: 1px; font-size: calc(11px * var(--fz)); }
+  .sl-cal tr > :first-child { width: 32px; }
+}
 /* reprocessing and compressed ore (app/refine.js): the answer first, on its own line, with the ways compared under it */
 .rf-set { min-width: 0; }
 .rf-common { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }

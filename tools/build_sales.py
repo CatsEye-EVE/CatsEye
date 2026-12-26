@@ -1,0 +1,247 @@
+#!/usr/bin/env python3
+"""What PLEX and Omega sales were worth (app/sale.js): every sale with the PLEX price and the exchange rates of its day.
+
+    python3 tools/build_sales.py [--out data/sales.json] [--live https://catseye-eve.github.io/CatsEye/data/sales.json]
+
+tools/sales.json is the list kept by hand: sales checked against the official notices, and nothing worked out from them.
+The page does the arithmetic: (dollars for a pack / PLEX in it) / (ISK a PLEX traded at that day) x 1,000,000,000.
+
+Sources
+- PLEX, average price of a day: ESI market history of the global PLEX market (13 months in one answer); older days from
+  EVE Ref's daily files, FILL of them in one build at most. Before the global market The Forge had the trade: whichever
+  of the two traded more that day counts.
+- Exchange rates against the dollar: European Central Bank through frankfurter.dev; the rouble, which the ECB stopped
+  quoting in March 2022, from the Bank of Russia. A day without a rate takes the last one before it, GAP days back at most.
+- The EVE Store's page: list price and price asked of every pack. A discount that no sale of the list covers is added by
+  itself ("a": 1) and carried on in the live copy until the list has it. The New Eden Store has no page outside the game,
+  so its sales come from the list only.
+
+Only days that are missing are asked for, so most builds send one request or none. A source that does not answer leaves
+what the live copy or the one in the repository has.
+
+Output
+  {"v": 1, "at": "YYYY-MM-DDTHH:MM" of the build, "cur": [currency, ...],
+   "list": {"plex": [["YYYY-MM-DD" (from this day), {pack: dollars}], ...], "oc": [[day, {months: dollars}], ...], "op": [[day, {months: PLEX}], ...]},
+   "sales": [as in tools/sales.json, newest first; one the store's page showed has "a": 1 and "t": the last day it was seen],
+   "days": [["YYYY-MM-DD", ISK for a PLEX, units of cur[0] for a dollar, ...], ...]   oldest first: every Monday since the
+           first price list, the first day of every sale and of every price list, and the newest day,
+   "shop": {"at": "YYYY-MM-DDTHH:MM", "plex": {pack: [list, asked]}, "oc": {months: [list, asked]}}}   dollars
+"""
+import argparse
+import bz2
+import csv
+import datetime as dt
+import html
+import io
+import json
+import re
+import sys
+import urllib.request
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from build_activity import load, store  # noqa: E402
+from killers import read_url  # noqa: E402
+
+ROOT = Path(__file__).resolve().parent.parent
+LIVE = 'https://catseye-eve.github.io/CatsEye/data/sales.json'
+UA = 'market-prices/1.0'
+PLEX, GLOBAL, FORGE = 44992, 19000001, 10000002
+ESI = f'https://esi.evetech.net/latest/markets/{GLOBAL}/history/?type_id={PLEX}'
+EVEREF = 'https://data.everef.net/market-history/{y}/market-history-{d}.csv.bz2'
+ECB = 'https://api.frankfurter.dev/v1/{a}..{b}?base=USD&symbols={c}'
+CBR = 'https://www.cbr.ru/scripts/XML_dynamic.asp?date_req1={a}&date_req2={b}&VAL_NM_RQ=R01235'
+SHOP = 'https://store.eveonline.com/'
+CUR = ['KRW', 'JPY', 'EUR', 'RUB', 'GBP', 'AUD', 'CAD', 'CNY']
+FILL, GAP, SHOP_HOURS = 20, 10, 3
+DAY = dt.timedelta(days=1)
+
+# dollars and PLEX asked without a sale. 2022: eveonline.com/news/view/plex-and-omega-price-changes;
+# 2025: eveonline.com/news/view/value-over-fomo-omega-you-and-store-clean-up
+LIST = {
+    'plex': [['2022-05-17', {'500': 24.99, '1000': 44.99, '1500': 64.99, '3000': 124.99, '6000': 239.99, '12000': 419.99, '20000': 649.99}],
+             ['2025-07-25', {'500': 25, '1000': 45, '1500': 65, '3000': 125, '6000': 240, '12000': 420, '20000': 650}]],
+    'oc': [['2022-05-17', {'1': 19.99, '3': 47.98, '6': 86.95, '12': 149.9, '24': 270.99}],
+           ['2025-07-25', {'1': 20, '3': 48, '6': 84, '12': 144, '24': 264}]],
+    'op': [['2022-05-17', {'1': 500, '3': 1200, '6': 2100, '12': 3600, '24': 6600}]],
+}
+
+
+def fetch(url, timeout=60):
+    return read_url(urllib.request.Request(url, headers={'User-Agent': UA}), timeout)[0]
+
+
+def day(s):
+    return dt.date.fromisoformat(s)
+
+
+def wanted(sales, last):
+    """the days the page needs, up to the newest one there is a price for"""
+    first = day(LIST['plex'][0][0])
+    out = {last} | {day(x[0]) for v in LIST.values() for x in v} | {day(s['s']) for s in sales}
+    d = first + DAY * (-first.weekday() % 7)
+    while d <= last:
+        out.add(d)
+        d += DAY * 7
+    return sorted(d for d in out if first <= d <= last)
+
+
+def traded(rows):
+    """average price in the market that traded more that day; rows: [(units, average)]"""
+    rows = [r for r in rows if r[0] > 0 and r[1] > 0]
+    return round(max(rows)[1]) if rows else None
+
+
+def esi():
+    return {r['date']: round(r['average']) for r in json.loads(fetch(ESI)) if r.get('average', 0) > 0}
+
+
+def everef(d):
+    text = bz2.decompress(fetch(EVEREF.format(y=d.year, d=d))).decode('utf-8')
+    return traded([(int(r['volume']), float(r['average'])) for r in csv.DictReader(io.StringIO(text))
+                   if r['type_id'] == str(PLEX) and r['region_id'] in (str(GLOBAL), str(FORGE))])
+
+
+def ecb(a, b):
+    """{currency: {day: rate}}"""
+    out = {}
+    for d, r in json.loads(fetch(ECB.format(a=a, b=b, c=','.join(c for c in CUR if c != 'RUB'))))['rates'].items():
+        for c, v in r.items():
+            if c in CUR and v > 0:
+                out.setdefault(c, {})[d] = v
+    return out
+
+
+def cbr(a, b):
+    """{day: roubles for a dollar} of the Bank of Russia's answer (windows-1251, decimal comma)"""
+    return roubles(fetch(CBR.format(a=a.strftime('%d/%m/%Y'), b=b.strftime('%d/%m/%Y'))).decode('windows-1251'))
+
+
+def roubles(text):
+    out = {}
+    for d, m, y, body in re.findall(r'<Record Date="(\d\d)\.(\d\d)\.(\d{4})"[^>]*>(.*?)</Record>', text, re.S):
+        n, v = re.search(r'<Nominal>(\d+)<', body), re.search(r'<Value>([\d,.\s]+)<', body)
+        if n and v:
+            out[f'{y}-{m}-{d}'] = round(float(re.sub(r'\s', '', v.group(1)).replace(',', '.')) / int(n.group(1)), 4)
+    return out
+
+
+def rate(table, d):
+    """the rate of a day, or the last one before it"""
+    for k in range(GAP + 1):
+        v = table.get((d - DAY * k).isoformat())
+        if v:
+            return v
+    return None
+
+
+def shop(text):
+    """{'plex': {pack: [list, asked]}, 'oc': {months: [list, asked]}} from the store's front page. Omega is priced by the month there."""
+    out = {'plex': {}, 'oc': {}}
+    for title, body in re.findall(r'_title">([^<]{3,160})</div>(.{0,2400}?)</a>', text, re.S):
+        title = html.unescape(title)
+        p, o = re.match(r'([\d,]+) PLEX\b', title), re.match(r'(\d+) Months? Omega\b', title)
+        v, was = re.search(r'<data[^>]*\bvalue="([\d.]+)"', body), re.search(r'strikeThrough">\s*\$([\d,.]+)', body)
+        if not v or not (p or o) or '$' not in body:
+            continue
+        ask = float(v.group(1))
+        full = float(was.group(1).replace(',', '')) if was else ask
+        n = p.group(1).replace(',', '') if p else o.group(1)
+        k, times = ('plex', 1) if p else ('oc', int(n))
+        if n in LIST[k][-1][1] and 0 < ask <= full:
+            out[k].setdefault(n, [round(full * times, 2), round(ask * times, 2)])
+    return out
+
+
+def spotted(auto, found, sales, today):
+    """The sales only the store's page showed, with today's reading. auto: those of the last build, found: shop(), sales: the list."""
+    out, t = [dict(s) for s in auto], today.isoformat()
+    for k, packs in found.items():
+        off = {n: round(100 * (1 - ask / full), 1) for n, (full, ask) in packs.items() if ask < full * .995}
+        if not off:
+            continue
+        run = [s for s in out if s['k'] == k and s['p'] == off and day(s['t']) >= today - DAY * 2]
+        if run:
+            run[0]['t'] = t
+        else:
+            out.append({'k': k, 's': t, 'e': '', 'p': off, 'n': '', 'a': 1, 't': t})
+    # the list has it now: the same kind, on a day both were on
+    return [s for s in out if not any(x['k'] == s['k'] and x['s'] <= s['t'] and (x['e'] or x['s']) >= s['s'] for x in sales)]
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument('--out', default=str(ROOT / 'data' / 'sales.json'))
+    ap.add_argument('--live', default=LIVE, help='address or file of the copy that is live; "" for none')
+    args = ap.parse_args()
+    now = dt.datetime.now(dt.timezone.utc)
+    today, stamp = now.date(), now.strftime('%Y-%m-%dT%H:%M')
+    sales = json.loads((ROOT / 'tools' / 'sales.json').read_text(encoding='utf-8'))['sales']
+    olds = [d for d in (load(args.live) if args.live else {}, load(ROOT / 'data' / 'sales.json')) if d.get('v') == 1 and d.get('days')]
+    olds.sort(key=lambda d: d['at'], reverse=True)
+
+    price, fx = {}, {c: {} for c in CUR}
+    for d in reversed(olds):
+        for r in d['days']:
+            price[r[0]] = r[1]
+            fxs = dict(zip(d['cur'], r[2:]))
+            for c in CUR:
+                if fxs.get(c):
+                    fx[c][r[0]] = fxs[c]
+    have = {r[0] for d in olds for r in d['days']}
+
+    was = olds[0].get('shop') if olds else None
+    auto = [s for s in (olds[0]['sales'] if olds else []) if s.get('a')]
+    found = was
+    if not was or now - dt.datetime.fromisoformat(was['at'] + '+00:00') >= dt.timedelta(hours=SHOP_HOURS):
+        try:
+            got = shop(fetch(SHOP).decode('utf-8'))
+            if len(got['plex']) < 5:
+                raise ValueError(f'{len(got["plex"])} PLEX packs on the page')
+            found = {'at': stamp, **got}
+            for k in ('plex', 'oc'):
+                for n, (full, _) in got[k].items():
+                    if full != LIST[k][-1][1][n]:
+                        print(f'store: {k} {n} is ${full} without a sale, the list says ${LIST[k][-1][1][n]}', file=sys.stderr)
+            auto = spotted(auto, got, sales, today)
+        except Exception as e:   # noqa: BLE001 - the last reading stays
+            print(f'store: {e!r}', file=sys.stderr)
+    every = sorted(sales + auto, key=lambda s: (s['s'], s['k']), reverse=True)
+
+    # the day that ended is out about 11:05 UTC
+    due = today - DAY * (1 if now.hour >= 11 else 2)
+    last = max((day(d) for d in price), default=due)
+    if last < due or any(d.isoformat() not in price for d in wanted(every, last)):
+        try:
+            price.update(esi())
+            last = max(day(d) for d in price)
+        except Exception as e:   # noqa: BLE001
+            print(f'ESI: {e!r}', file=sys.stderr)
+    for d in [d for d in wanted(every, last) if d.isoformat() not in price][-FILL:]:
+        try:
+            v = everef(d)
+            if v:
+                price[d.isoformat()] = v
+        except Exception as e:   # noqa: BLE001 - one day less
+            print(f'EVE Ref {d}: {e!r}', file=sys.stderr)
+    days = [d for d in wanted(every, last) if d.isoformat() in price]
+
+    for what, read, curs in (('ECB', ecb, [c for c in CUR if c != 'RUB']), ('Bank of Russia', lambda a, b: {'RUB': cbr(a, b)}, ['RUB'])):
+        gone = [d for d in days if d.isoformat() not in have or any(d.isoformat() not in fx[c] for c in curs)]
+        if gone:
+            try:
+                for c, t in read(gone[0] - DAY * GAP, today).items():
+                    fx[c].update(t)
+            except Exception as e:   # noqa: BLE001
+                print(f'{what}: {e!r}', file=sys.stderr)
+
+    doc = {'v': 1, 'at': stamp, 'cur': CUR, 'list': LIST, 'sales': every,
+           'days': [[d.isoformat(), price[d.isoformat()]] + [rate(fx[c], d) for c in CUR] for d in days]}
+    if found:
+        doc['shop'] = found
+    store(args.out, doc)
+    print('sales', len(sales), 'from the store', len(auto), 'days', len(days), doc['days'][-1])
+
+
+if __name__ == '__main__':
+    main()

@@ -27,6 +27,8 @@ on:
       - 'tools/build_npc.py'
       - 'tools/build_lp.py'
       - 'tools/build_lprank.py'
+      - 'tools/build_sales.py'
+      - 'tools/sales.json'
       - 'tools/killers.py'
       - 'tools/build_groups.js'
       - 'tools/coal_verite.py'
@@ -192,6 +194,8 @@ jobs:
         run: test -s lp/offers.json && python3 tools/build_lprank.py --offers lp/offers.json --cache mh || echo "LP ranking data kept from the repository"
       - name: Sector activity (public killmail archive, starting from the counts that are live; kept when it fails)
         run: python3 tools/build_activity.py || echo "sector activity kept from the repository"
+      - name: PLEX and Omega sales with the PLEX price and exchange rates of their day (starting from the copy that is live; kept when it fails)
+        run: python3 tools/build_sales.py || echo "sales kept from the repository"
       - name: Notices and banners from the notice repository (the committed copy stays when it fails)
         run: python3 tools/pull_notice.py || echo "notices kept from the repository"
       - name: Identify the published release

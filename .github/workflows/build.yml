@@ -76,6 +76,7 @@ on:
       - 'app/refine.js'
       - 'app/lpstore.js'
       - 'app/lprank.js'
+      - 'app/sale.js'
       - 'data/lpstore.js'
       - 'data/reproc.js'
       - 'data/npc.js'
