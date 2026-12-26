@@ -2107,3 +2107,8 @@ Owner, 16:18 Korean time, with a picture of the owner window: "이거 왜 마지
 - Tests: `lprank.test.js` (`pace`), `links-browser.test.js` (row, opened row, a week of selling). Looked at with the site's data and today's market in Chromium: ko 1440 and 390 px, ru and de 360 px.
 - **Release: together with the work of another session** (branch `claude/sharp-curie-jd698i`: local intel with a line on what a group mainly does, and the choice of a grade for abyssal modules in the gank calculator; asked whether to wait for the second as well: "퍽치기 계산기도 같이"). Owner: "지금 다른세션에서 작업중인것과 합쳐서 한번에 내보내자". A 5.15.2 made here before that was taken back on the branch (reverted); the version is made after the merge, and the owner is asked before it goes to main.
 - The Reddit post on the ranking waits for that release: private repository WormholeCats, `docs/promo/reddit-2026-12-26-lp-ranking.md`.
+
+### 2026-12-26 — Claude — 5.16.0 put together, waiting for the owner (branch claude/gifted-galileo-6qno3q)
+- Holds the two entries above from `claude/sharp-curie-jd698i` (merged at `694be5e`) and the LP ranking. One version and one patch entry for all three.
+- Added on the way: the six translated READMEs still said that IDs from a local list go to zKillboard only at the press of the Lancer check; they now say what `README.md` says.
+- `claude/daily-users` (users per day in the owner window) is not in it: it also needs the report Worker pasted at Cloudflare.

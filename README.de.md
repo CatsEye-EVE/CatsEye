@@ -7,9 +7,11 @@
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.15.1 · Geteilte Links zeigen auf dem Handy gleich das Ergebnis](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.15.1)**
+**[5.16.0 · Lokal-Intel zeigt Tätigkeit und Schiffe, Gank-Rechner stuft Abyssal-Module ein](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.16.0)**
 
-- Auf dem Handy öffnet sich ein geteilter D-Scan- oder Lokal-Link jetzt gleich beim Ergebnis statt beim Textfeld. Herunterscrollen ist nicht mehr nötig.
+- Lokal-Intel: Nach dem Abfragen einer Liste steht neben Gruppen und Piloten, was sie meist tun (Wurmlöcher, Erkundung, Suicide-Ganking und mehr) und welche Schiffe sie meist fliegen. Erkundung wird an den Daten- und Reliktanalysatoren auf ihren verlorenen Schiffen erkannt. Dafür gehen die IDs von bis zu 8 Gruppen und 20 Piloten an zKillboard.
+- Gank-Risikorechner: Wähle, ob ein Abyssal-Modul etwa T2-, Fraktions- oder Offiziersstufe hat, dann zählt der Jita-Preis dieser Stufe zum Wert und zur Einstufung.
+- LP-Rangliste: Du siehst, wie viel sich pro Tag etwa verkaufen lässt, wie viele Tage alles braucht und was das pro Tag bringt. Es ist eine Schätzung mit 20 % des Tageshandels für dich.
 <!-- release:end -->
 
 Kostenlose Karte und Routenplaner für EVE Online, im Browser oder als Desktop-App. Eine Route zeigt gleich die Gatecamps und Roaming-Gangs auf ihr. Sprungwege für Capitals halten dort, wo man andocken kann, Thera und Turnur bieten den kürzeren Weg, wenn es einen gibt, und vor dem Transport stehen die fünf Handelshubs nebeneinander.
@@ -124,7 +126,7 @@ Charakterdaten bleiben auf dem Gerät. Der Onlinezähler sendet standardmäßig 
 |---|---|---|
 | ESI, EVE-Scout, EVE Ref, zKillboard, Fuzzwork, dieses Repository | Abfragen öffentlicher Spieldaten | Beim Öffnen und beim Aktualisieren |
 | ESI (Fenris) | In D-Scan & Local-Intel eingefügte Charakternamen | Beim Einfügen einer Local-Liste (bei ausgeschalteter Automatik nur beim Klick auf Lokal prüfen) |
-| zKillboard | Charakter-IDs aus D-Scan & Local-Intel, bis zu 60 | Nur beim Klick auf die Lancer- und Sprung-Frachter-Prüfung |
+| zKillboard | IDs von bis zu 8 Gruppen und 20 Piloten einer eingefügten Local-Liste | Beim Abfragen einer Local-Liste, um zu zeigen, was sie meist tun und fliegen; weitere Piloten nur per Knopf oder bei der Lancer- und Sprung-Frachter-Prüfung (bis zu 60) |
 | ESI (Fenris), zKillboard | Der in die Piloten- & Corp-Analyse eingegebene Name · IDs des Piloten, seiner Mitflieger und der in Bios genannten Charaktere, IDs der Piloten in einer Local-Liste | Beim Start der Piloten- & Corp-Analyse oder des Local-Bedrohungschecks (Anmeldung nötig). Sind Local-Liste und D-Scan eingefügt, bis zu 15 Piloten für die Zuordnung zu Schiffen |
 | Meldungsspeicher von Cat's Eye (Cloudflare) | Der Pilot und was du über ihn meldest, deine Charakter-ID, das Datum und was die öffentlichen Aufzeichnungen ergaben · eine EVE-Anmeldung, die nur deinen Namen bestätigt | Nur wenn du unter der Analyse eines Piloten bei Melden auf Senden klickst |
 | Speicher für kurze Links von Cat's Eye (Cloudflare) | Die Kurzfassung von der ersten Seite einer Analyse oder die Typen, Zahlen und Entfernungsbereiche der Schiffe und Objekte eines D-Scans und die Namen einer Lokal-Liste, dazu die Zeit, 365 Tage lang · kein Login, nichts darüber, wer sie erstellt hat | Nur wenn du Kurzen Link kopieren oder Als kurzen Link teilen klickst oder einen solchen Link öffnest |
@@ -133,7 +135,7 @@ Charakterdaten bleiben auf dem Gerät. Der Onlinezähler sendet standardmäßig 
 | Öffentliches MQTT-Relay | Eine zufällige Nummer alle 30 Sekunden für den Online-Zähler, alle 3 Minuten dieselbe Nummer mit Seitensprache, Cat's-Eye-Version und Web oder App | Solange die Seite offen ist; ein Klick auf den Zähler schaltet es ab |
 | Öffentliches MQTT-Relay | Die eigenen Zeichnungen, verschlüsselt | Nur in einem geteilten Raum |
 | Öffentliches MQTT-Relay | Die eigene Kette, verschlüsselt: Systeme, Verbindungen, Signaturen und vergebene Namen · Namen, IDs, Standorte und Schiffe aktiver Piloten | Nur wenn in einem geteilten Raum „Im Raum teilen“ an ist |
-| Bildserver von CCP (images.evetech.net) | Abruf von Schiffsbildern und Logos von Allianzen und Corporations | Wenn D-Scan & Local-Intel Ergebnisse zeigt |
+| Bildserver von CCP (images.evetech.net) | Abruf von Schiffsbildern, Pilotenporträts und Logos von Allianzen und Corporations | Wenn D-Scan & Local-Intel Ergebnisse zeigt |
 | Statische Daten von CCP (sde.evetech.net) | ID eines Schiffstyps, eines Systems oder eines Himmelskörpers | Wenn die Kette die Masse eines gesprungenen Schiffs zählt, Meine Assets ein Wurmloch enthält oder eine 3D-Wiedergabe geöffnet wird |
 | GitHub (raw.githubusercontent.com), bei Fehler diese Seite | Abfrage der Liste von Bannern und Hinweisen und ihrer Bilder | Beim Öffnen und alle 15 Minuten |
 | Diese Seite (GitHub Pages) | Abfrage der Patchnotes-Datei | Beim ersten Öffnen der Patchnotes |
@@ -173,7 +175,7 @@ Nutzt du Cat's Eye im Stream oder im Video? Logos, ein Twitch-Panel, OBS-Overlay
 | Statische Daten von Fenris | Karte, Namen, NPC-Stationen, Agenten |
 | Fenris-Bildserver | Gegenstandssymbole |
 | EVE Ref | Tägliche Killmail-Archive |
-| zKillboard | Gatecamps, Ganks, Milizkämpfe, Uhrzeiten der Kills, wo Gruppen aus dem Local am meisten töten, Lancer- und Sprung-Frachter-Geschichte der Piloten im Local, Piloten- & Corp-Analyse und Local-Bedrohungscheck |
+| zKillboard | Gatecamps, Ganks, Milizkämpfe, Uhrzeiten der Kills, wo Gruppen aus dem Local am meisten töten, was Gruppen und Piloten im Local meist tun und fliegen, Lancer- und Sprung-Frachter-Geschichte der Piloten im Local, Piloten- & Corp-Analyse und Local-Bedrohungscheck |
 | EVE-Scout | Turnur- und Thera-Verbindungen und Signaturen, mit Erlaubnis |
 | Fuzzwork | Preisübersichten der Hubs |
 | Pochven-Einstiegshandbuch von Electus Matari | Kandidaten für C729-Ausgänge |

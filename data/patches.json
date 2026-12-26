@@ -2,6 +2,29 @@
  "v": 1,
  "patches": [
   {
+   "v": "5.16.0",
+   "date": "2026-12-26",
+   "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.16.0",
+   "title": {
+    "ko": "로컬 인텔에 주로 하는 활동과 함선, 퍽치기 계산기에 어비설 등급 선택",
+    "en": "Local intel shows what pilots mostly do and fly, gank risk counts abyssal modules",
+    "ru": "Разведка локала: занятия и корабли, калькулятор ганка: уровни абиссальных модулей",
+    "ja": "ローカル情報に主な活動と艦船、ガンク計算機にアビサルの等級",
+    "de": "Lokal-Intel zeigt Tätigkeit und Schiffe, Gank-Rechner stuft Abyssal-Module ein",
+    "es": "El intel de local muestra actividad y naves; el riesgo de gankeo, niveles abisales",
+    "fr": "Intel du local : activité et vaisseaux ; risque de gank : niveaux des modules abyssaux"
+   },
+   "text": {
+    "ko": "· 로컬 인텔: 명단을 붙여 넣고 조회하면 그룹과 파일럿 옆에 주로 하는 활동(웜홀, 탐사, 하이섹 자살 퍽치기 등)과 주로 타는 함선이 나옵니다. 탐사는 잃은 함선에 달린 데이터·유물 분석기로 판단합니다. 이를 위해 그룹 8곳과 파일럿 20명까지의 ID를 zKillboard로 보냅니다.\n· 퍽치기 위험도 계산기: 어비설 모듈이 T2급·팩션급·오피서급 중 어느 정도인지 고르면 그 등급의 지타 시세로 값과 위험 등급을 계산합니다.\n· LP 랭킹: 하루에 몇 개쯤 팔 수 있는지, LP를 다 바꾸면 파는 데 며칠 걸리고 하루에 얼마가 남는지 나옵니다. 하루 거래량의 20%만 판다고 본 어림값입니다.",
+    "en": "· Local intel: looking up a pasted list now shows beside groups and pilots what they mostly do (wormholes, exploration, suicide ganking and more) and which ships they mostly fly. Exploration is judged by the data and relic analyzers on the ships they lost. For this, the IDs of up to 8 groups and 20 pilots go to zKillboard.\n· Gank risk calculator: say whether an abyssal module is about Tech II, faction or officer grade, and the Jita price of that grade counts toward the value and the risk rating.\n· LP ranking: see about how many you can sell a day, how many days all of it takes and what that leaves a day. It is an estimate that counts 20% of a day's trade as yours.",
+    "ru": "· Разведка локала: после проверки списка рядом с группами и пилотами видно, чем они в основном заняты (червоточины, исследования, суицид-ганк и другое) и на каких кораблях чаще летают. Исследования определяются по анализаторам данных и артефактов на потерянных кораблях. Для этого ID до 8 групп и 20 пилотов отправляются на zKillboard.\n· Калькулятор риска ганка: укажите, к какому уровню ближе абиссальный модуль (T2, фракционный или офицерский), и цена этого уровня в Jita войдёт в стоимость и оценку риска.\n· Рейтинг LP: видно, сколько примерно можно продать за день, за сколько дней продаётся всё и сколько это приносит в день. Это оценка: на вас приходится 20% дневного объёма торгов.",
+    "ja": "· ローカル情報: 一覧を貼り付けて照会すると、グループとパイロットの横に主な活動（ワームホール、探検、自爆ガンクなど）とよく乗る艦船が出ます。探検は、失った艦船に付いていたデータ・遺物アナライザーで判断します。このため、最大8グループと20人のIDをzKillboardへ送信します。\n· ガンク危険度計算機: アビサルモジュールがT2級・ファクション級・オフィサー級のどれに近いかを選ぶと、その等級のJita相場で価値と危険度を計算します。\n· LPランキング: 1日に約何個売れるか、全部売るのに何日かかり、1日にいくら残るかが分かります。1日の取引量の20%を売ると見た目安です。",
+    "de": "· Lokal-Intel: Nach dem Abfragen einer Liste steht neben Gruppen und Piloten, was sie meist tun (Wurmlöcher, Erkundung, Suicide-Ganking und mehr) und welche Schiffe sie meist fliegen. Erkundung wird an den Daten- und Reliktanalysatoren auf ihren verlorenen Schiffen erkannt. Dafür gehen die IDs von bis zu 8 Gruppen und 20 Piloten an zKillboard.\n· Gank-Risikorechner: Wähle, ob ein Abyssal-Modul etwa T2-, Fraktions- oder Offiziersstufe hat, dann zählt der Jita-Preis dieser Stufe zum Wert und zur Einstufung.\n· LP-Rangliste: Du siehst, wie viel sich pro Tag etwa verkaufen lässt, wie viele Tage alles braucht und was das pro Tag bringt. Es ist eine Schätzung mit 20 % des Tageshandels für dich.",
+    "es": "· Intel de local: al consultar una lista, junto a grupos y pilotos se ve a qué se dedican sobre todo (agujeros de gusano, exploración, suicide ganking y más) y qué naves vuelan más. La exploración se reconoce por los analizadores de datos y reliquias de las naves que perdieron. Para ello, los ID de hasta 8 grupos y 20 pilotos se envían a zKillboard.\n· Calculadora de riesgo de gankeo: indica si un módulo abisal es más o menos de nivel T2, facción u oficial, y el precio de Jita de ese nivel contará en el valor y en el riesgo.\n· Clasificación de PL: muestra cuántas unidades puedes vender al día, cuántos días lleva venderlo todo y cuánto deja al día. Es una estimación que te asigna el 20% de lo que se negocia en un día.",
+    "fr": "· Intel du local : après la recherche d’une liste, on voit à côté des groupes et des pilotes ce qu’ils font surtout (trous de ver, exploration, suicide gank, etc.) et les vaisseaux qu’ils pilotent le plus. L’exploration se reconnaît aux analyseurs de données et de reliques des vaisseaux perdus. Pour cela, les identifiants de 8 groupes et 20 pilotes au plus sont envoyés à zKillboard.\n· Calculateur de risque de gank : indiquez si un module abyssal est plutôt de niveau T2, faction ou officier, et le prix de Jita de ce niveau comptera dans la valeur et le risque.\n· Classement des PL : on voit combien d’unités vendre par jour, combien de jours il faut pour tout vendre et ce que cela rapporte par jour. C’est une estimation qui vous attribue 20 % des échanges d’une journée."
+   }
+  },
+  {
    "v": "5.15.1",
    "date": "2026-12-25",
    "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.15.1",

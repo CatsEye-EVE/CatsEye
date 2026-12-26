@@ -8,9 +8,11 @@ English · [한국어](README.ko.md) · [日本語](README.ja.md) · [Русск
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.15.1 · Shared links open at the result on phones](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.15.1)**
+**[5.16.0 · Local intel shows what pilots mostly do and fly, gank risk counts abyssal modules](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.16.0)**
 
-- On a phone, a shared D-scan or local link now opens at the result instead of the text box. No more scrolling down to find it.
+- Local intel: looking up a pasted list now shows beside groups and pilots what they mostly do (wormholes, exploration, suicide ganking and more) and which ships they mostly fly. Exploration is judged by the data and relic analyzers on the ships they lost. For this, the IDs of up to 8 groups and 20 pilots go to zKillboard.
+- Gank risk calculator: say whether an abyssal module is about Tech II, faction or officer grade, and the Jita price of that grade counts toward the value and the risk rating.
+- LP ranking: see about how many you can sell a day, how many days all of it takes and what that leaves a day. It is an estimate that counts 20% of a day's trade as yours.
 <!-- release:end -->
 
 Cat's Eye is a free EVE Online map and route planner, in your browser or as a desktop app. Plot a route and the gate camps and roaming gangs on it show up with it. Capital jumps stop where you can dock, Thera and Turnur offer the shorter way when there is one, and the five trade hubs sit side by side before you haul. Built by a capsuleer, for capsuleers.
