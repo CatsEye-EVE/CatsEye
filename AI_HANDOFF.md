@@ -2194,3 +2194,16 @@ Owner, 16:18 Korean time, with a picture of the owner window: "이거 왜 마지
   - de: Im Menü „Desktop-App“ der Website gibt es „Als App installieren“. In Chrome und Edge legt es die Karte ohne Download im Startmenü, im Dock oder auf dem Startbildschirm ab.
   - es: El menú «App de escritorio» de la web tiene «Instalar como aplicación». En Chrome o Edge añade el mapa al menú Inicio, al Dock o a la pantalla de inicio sin descargar ningún archivo.
   - fr: Le menu « App de bureau » du site propose « Installer comme application ». Dans Chrome ou Edge, la carte s’ajoute au menu Démarrer, au Dock ou à l’écran d’accueil, sans fichier à télécharger.
+
+### 2026-12-26 — Claude — The green corner on faction hulls too (branch claude/nifty-cerf-r4k8m3, not released)
+- Owner, with a picture of a fight report and of the Vehement in the game: "이거 팩션 베헤멘트 (모로스같이생긴거) 팩션에도 저 해군이랑 같은 초록색에 동그라미 해줘". This closes what the entry on 5.8.0 left open.
+- The game marks navy and faction hulls (SDE meta group 4) alike. The image server leaves the corner out of 52 of the 117 faction hulls: Vehement, Vigilant, Phantasm, Komodo and others, so a Vehement looked like a Moros. `.mt-fac` now has the same drawn corner as `.mt-navy` in `app/map.css`; the shared picture (`app/pvpreport.js`) and the kill card of the replay (`app/pvp3d.js`) ask for meta group 4 instead of navy. Labels stay "Navy" and "Faction". Tech I, II and III are as before.
+- Tests: `tests/ship-meta.test.js` with the Vehement; the whole suite passed. Looked at in Chromium with real icons: 16 to 70 px, a made-up fight report and its shared picture. Not looked at: the replay's kill card, a real phone, the installed app.
+- Prepared for the patch notes:
+  - ko: 베헤멘트처럼 표식이 빠져 있던 팩션 함선 아이콘에도 해군 함선과 같은 초록 모서리 표식이 나옵니다.
+  - en: Faction ship icons that came without a mark, such as the Vehement, now carry the same green corner as navy ships.
+  - ru: Значки фракционных кораблей, на которых не было метки, например Vehement, теперь отмечены тем же зелёным уголком, что и корабли флота.
+  - ja: Vehementなど、印が付いていなかった勢力艦船のアイコンにも、海軍艦船と同じ緑の角の印が付きます。
+  - de: Symbole von Fraktionsschiffen, denen die Markierung fehlte, etwa die Vehement, tragen jetzt dieselbe grüne Ecke wie Marineschiffe.
+  - es: Los iconos de naves de facción que no tenían marca, como la Vehement, llevan ahora la misma esquina verde que las naves de la Armada.
+  - fr: Les icônes de vaisseaux de faction sans marque, comme le Vehement, portent désormais le même coin vert que les vaisseaux de la Marine.

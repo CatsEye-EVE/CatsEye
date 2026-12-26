@@ -757,8 +757,8 @@
             box(X, Y, S, S, 4, CARD.bg2);
             if (im) x.drawImage(im, X, Y, S, S);
             else txt(name.slice(0, 3), X + S/2, Y + 29, 14, CARD.muted, {align:'center',max:S-4});
-            if (a.isNavy && a.isNavy(t.ship)) {
-              // the game's green corner with the white ring, as .mt-navy in map.css
+            if (a.metaOf && a.metaOf(t.ship) === 4) {
+              // navy and faction: the game's green corner with the white ring, as .mt-navy in map.css
               x.fillStyle = '#13500e';
               x.beginPath(); x.moveTo(X, Y); x.lineTo(X + 16, Y); x.lineTo(X, Y + 16); x.closePath(); x.fill();
               x.strokeStyle = '#fff'; x.lineWidth = 1.3;

@@ -4409,7 +4409,7 @@
     return { t: t, esc: esc, num: num, dur: dur, clock: pvpApi.clock, km: kmLink,
       isk: function (v) { return iskShort(v); },
       // the game's hull class bracket and Tech II / faction corner mark for a ship (data/ships.js)
-      gradeName: U.gradeName || null, isNavy: U.isNavy || null, brk: U.brkOf || null, metaOf: U.metaOf || null, metaTag: U.metaTag || null,
+      gradeName: U.gradeName || null, brk: U.brkOf || null, metaOf: U.metaOf || null, metaTag: U.metaTag || null,
       when: fightWhen, eve: eveWhen,
       name: function (id) { return id ? nameFor(id) : ''; },
       group: function (g) { return nameFor(g.al || g.co); },
