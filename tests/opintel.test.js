@@ -248,6 +248,9 @@ test('losses at a deadspace complex or on a mission: by the hold and the NPCs on
   deq(of(lost(1, GILA, [GATE]), lost(2, GILA, [DAMSEL])), [0, [0, 2]], 'the plain gate key is one of missions'); deq(of(lost(1, BADGER, [DAMSEL])), [0, 0]);
   deq(of(lost(1, DRAMIEL, [], [npc(BURNER)], [SCRAM]), lost(2, KIRIN, [], [npc(BURNER)])), [0, [2, 0]], 'nobody else is shot by them: any hull and fit'); deq(of(lost(1, DRAMIEL, [], [npc(ROOKIE)])), [0, 0], 'the first fights of a new pilot');
   deq(of(lost(1, HULK, [DAMSEL, EFFECTS], [foe], [17482])), [0, 0], 'a miner'); deq(of(lost(1, GILA, [], [{ character_id: 9, ship_type_id: BURNER }])), [0, 0], 'a pilot is no NPC');
+  // bubbles, control towers and ships without a pilot are attackers as well, and some of their numbers lie between those of the NPCs
+  ctx.window = ctx; vm.runInContext(read('data/ships.js'), ctx);
+  for (const t of [12198, 12199, 12200, 12235, 12236, 16213, 33475, 35832].concat(j(ctx.WC_SHIPS.t).map((x) => x[0]))) { const p = CB.pve([lost(1, GILA, [], [foe, { corporation_id: 9, ship_type_id: t }])], ME, types, now); assert.ok(!p.ded && !p.mis, 'attacker ' + t); }
   for (const k of ['ded', 'mis']) assert.ok(P[k].marked > 20 * P[k].base);
   // the marks, from two on, and the lines with what they stand on
   ctx.WC_SHIPS = { g: [[26], [831], [25]], t: [[GILA, 0, 'Gila', 'Gila'], [11186, 1, 'Malediction', 'Malediction'], [DRAMIEL, 2, 'Dramiel', 'Dramiel']] };

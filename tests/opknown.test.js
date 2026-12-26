@@ -30,7 +30,7 @@ test('the card: channels with their page, the tournament of the alliance, no add
   assert.deepStrictEqual(j(W.about('character', 16, 79).at), { best: 8, name: 'XXII', n: 2, of: 5, own: false }, 'who flew there sees how the alliance did as well');
   assert.strictEqual(W.about('character', 14).list[0].src, ''); assert.strictEqual(W.about('alliance', 77).at.own, true);
   assert.deepStrictEqual(j(W.about('corporation', 11, 78)), { list: [], fc: false, flew: [], src: 'https://zkillboard.com/character/11/region/10000004/', to: '2026-12-23', at: null }, 'a corporation with the number of a pilot is no pilot');
-  const src = read('app/i18n.js'); ['opi.nb.tube', 'opi.k.chan', 'opi.k.post', 'opi.k.src', 'opi.at.1', 'opi.at.2', 'opi.at.3', 'opi.at.top', 'opi.at.out', 'opi.at.ally', 'opi.at.n', 'opi.at.q', 'opi.at.km', 'opi.at.flewQ', 'opi.nb.at', 'opi.mk.at'].forEach((k) => {
+  const src = read('app/i18n.js'); ['opi.nb.tube', 'opi.k.chan', 'opi.k.post', 'opi.k.src', 'opi.at.1', 'opi.at.2', 'opi.at.3', 'opi.at.top', 'opi.at.out', 'opi.at.ally', 'opi.at.n', 'opi.at.nA', 'opi.at.q', 'opi.at.km', 'opi.at.flewQ', 'opi.nb.at', 'opi.mk.at'].forEach((k) => {
     const m = src.split(`    '${k}': [`); assert.strictEqual(m.length, 2, k);
     const row = vm.runInNewContext('[' + m[1].slice(0, m[1].indexOf('],\n')) + ']'); assert.strictEqual(row.length, L.length, k); assert.ok(row.every(Boolean), k);
     const holes = row.map((x) => (x.match(/\{\d\}/g) || []).sort().join()); assert.ok(holes.every((x) => x === holes[0]), k);

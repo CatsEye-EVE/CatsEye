@@ -1492,7 +1492,7 @@
   function T(k) { return S.c.t.apply(null, arguments); }
   function fmtN(n) { return S.c.num ? S.c.num(n) : String(n); }
   function isk(v) { return S.c.isk ? S.c.isk(v) : String(Math.round(v)); }
-  function pct1(x) { return (x * 100).toFixed(1) + '%'; }
+  function pct1(x) { return fmtN(Math.round(x * 1000) / 10) + '%'; }
   function pct(x) { return x >= 0.995 ? '100%' : x < 0.005 ? '<1%' : Math.round(x * 100) + '%'; }
   // hours and dates the way each language writes them; the hours are EVE time in every language and
   // say so, so that everybody who reads a result or its picture means the same hour
@@ -2333,7 +2333,7 @@
     });
     if (F.length) log += '<p><span class="opi-tag opi-star">' + esc(T('opi.nb.at')) + '</span> <b>' + esc(T('opi.mk.at', fmtN(F.length), F[F.length - 1])) + '</b></p><p class="note">' + (F.length > 1 ? esc('AT ' + F.join(', ')) + ' · ' : '') + '<a class="zk" href="' + esc(K.src) + '" target="_blank" rel="noopener">' + esc(T('opi.at.km')) + ' ↗</a></p>';
     // the alliance's own result: in its report, and for its pilots only beside a tournament they flew in themselves (WCKnown.about)
-    if (A) log += '<p><span class="opi-tag opi-star">AT</span> <b>' + esc((A.own ? '' : T('opi.at.ally') + ' · ') + (A.best ? (A.best < 4 ? T('opi.at.' + A.best) : T('opi.at.top', A.best)) + ' (AT ' + A.name + ')' : T('opi.at.out'))) + '</b></p><p class="note">' + esc(T('opi.at.n', A.of, A.n)) + '</p>';
+    if (A) log += '<p><span class="opi-tag opi-star">AT</span> <b>' + esc((A.own ? '' : T('opi.at.ally') + ' · ') + (A.best ? (A.best < 4 ? T('opi.at.' + A.best) : T('opi.at.top', A.best)) + ' (AT ' + A.name + ')' : T('opi.at.out'))) + '</b></p><p class="note">' + esc(T(A.own ? 'opi.at.n' : 'opi.at.nA', A.of, A.n)) + '</p>';
     if (tags.length) help.push(T('opi.k.src', K.to));
     if (F.length) help.push(T('opi.at.flewQ', K.to));
     if (A && !A.own) help.push(T('opi.at.q'));
