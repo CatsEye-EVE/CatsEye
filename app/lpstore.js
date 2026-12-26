@@ -119,6 +119,7 @@
   function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function $(id) { return document.getElementById(id); }
   function few(n) { return n === 1 ? 1 : A().nf(n, 0); }
+  function daily(n) { return A().nf(n, n < 10 ? 1 : 0); }   // units traded in a day
   function whole(v) { return v == null ? '–' : A().nf(Math.round(v), 0); }
   function per(v) { return v == null ? '–' : A().nf(v, Math.abs(v) < 100 ? 1 : 0); }
   function store() { api.save('lpCfg', first ? Object.assign({}, cfg, { co: undefined }) : cfg); }   // a store nobody chose is not kept
@@ -360,7 +361,7 @@
       cell(t('lps.per'), '<b>' + per(r.per) + '</b><small title="' + esc(t(cfg.side === 'buy' ? 'pi.sellS' : 'pi.sellB')) + '">' + esc(t(cfg.side === 'buy' ? 'lps.asSell' : 'lps.asBuy', per(r.other))) + '</small>', r.per > 0 ? ' lps-per' : ' lps-per down') +
       (lp ? cell(t('lps.mine'), r.times ? whole(r.profit * r.can) + '<small>' + esc(t('lps.times', few(r.can))) + '</small>' : '–<small>' + esc(t('lps.short')) + '</small>') : '') +
       cell(t('lps.profit'), whole(r.profit)) + cell(t('lps.lp'), whole(r.lp) + (r.cost ? '<small>+ ' + whole(r.cost) + ' ISK</small>' : '')) +
-      cell(t('mkt.vol30'), r.vol == null ? '–' : A().nf(r.vol, r.vol < 10 ? 1 : 0)) + '</tr>' + (o ? '<tr class="rf-sub"><td colspan="' + (lp ? 6 : 5) + '">' + detail(r) + '</td></tr>' : '');
+      cell(t('mkt.vol30'), r.vol == null ? '–' : daily(r.vol)) + '</tr>' + (o ? '<tr class="rf-sub"><td colspan="' + (lp ? 6 : 5) + '">' + detail(r) + '</td></tr>' : '');
   }
   function stateLine() {
     var all = Object.keys(asked).length, m = A().marketName(cfg.hub);
@@ -404,7 +405,7 @@
   // ---------- the ranking, in its own file ----------
   // what app/lprank.js borrows from this page
   function lend() {
-    return { t: t, esc: esc, opts: opts, write: write, item: item, corpName: corpName, few: few, whole: whole, per: per, fees: fees, save: store, data: readTrades, when: api.when, openItem: api.openItem, openAgents: api.openAgents,
+    return { t: t, esc: esc, opts: opts, write: write, item: item, corpName: corpName, few: few, daily: daily, whole: whole, per: per, fees: fees, save: store, data: readTrades, when: api.when, openItem: api.openItem, openAgents: api.openAgents,
       agents: api.agentList, divisions: api.divisions, count: function (v) { return A().count(v); }, cfg: function () { return cfg; }, field: field, marketName: function () { return A().marketName(cfg.hub); },
       typing: function () { var n = document.activeElement; return !!(n && n.dataset && n.dataset.lr === 'lp' && n.value !== n.defaultValue); },
       hubs: function () { return A().HUBS.map(function (k) { return [k, A().marketName(k)]; }); }, openStore: function (co) { to(co); view('store'); } };

@@ -2077,3 +2077,9 @@ Owner, 16:18 Korean time, with a picture of the owner window: "이거 왜 마지
 - `scan-share-browser.test.js` now loads the ship data late; it fails with the code of 5.15.0. Whole suite passed, 2 skipped. Looked at on the live pages with only this file replaced, 390 and 1300 px.
 - Asked whether it should go out as 5.15.1 to the site and the app, the owner answered "응 ㄱㄱ", outside the weekly rhythm.
 - Live since 2026-12-25 19:57 UTC: web, 14 files of the release, Discord message, patch notice; every run on main succeeded. On the live site in Chromium, nothing replaced: a link opened on `/d/` at 390 px (ko, de) and 1300 px, and pasted into the full app at 390 px, shows the result at once. `tools/live-check.js` passes all 23 lines. Not tried: Safari, a real phone, the installed app.
+
+### 2026-12-26 — Claude — LP ranking shows how much of an item is traded in a day (branch claude/gifted-galileo-6qno3q)
+- Owner, while a Reddit post on the ranking was being prepared: "일 거래량이 같이 표시되면 좋을거같은데 어떻게생각해?", then "거래량 표시 만들기" and "응 표시까지 만들고 레딧글 다시준비하자".
+- `traded()` in `app/lprank.js`: units traded a day (28-day average of the hub's region, `data/lprank.json`) under the main item of each row and under every item of an opened row. There it also says how many days of trade the amount is, from 1.05 days on; with a fifth of a week as the limit it is never more than 1.4. No total for a corporation: units of different items do not add up. Nothing new is loaded and the order of the list is the same.
+- New words `lpr.vol`, `lpr.how6` in seven languages. `daily()` in `app/lpstore.js` writes the figure on both pages.
+- Tests: `links-browser.test.js` checks the row, the opened row and the 1.4 days. Looked at with the site's data and today's market in Chromium: ko 1440 and 390 px, ru and de 360 px.
