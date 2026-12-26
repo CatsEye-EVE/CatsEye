@@ -2,29 +2,6 @@
  "v": 1,
  "patches": [
   {
-   "v": "5.15.2",
-   "date": "2026-12-26",
-   "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.15.2",
-   "title": {
-    "ko": "LP 랭킹에 하루 거래량 표시",
-    "en": "LP ranking shows how much is traded a day",
-    "ru": "Рейтинг LP показывает дневной объём торгов",
-    "ja": "LPランキングに1日の取引量を表示",
-    "de": "LP-Rangliste zeigt, wie viel am Tag gehandelt wird",
-    "es": "La clasificación de PL muestra cuánto se negocia al día",
-    "fr": "Le classement des PL montre les échanges par jour"
-   },
-   "text": {
-    "ko": "· LP 랭킹에서 바꿀 품목이 하루에 몇 개 거래되는지 품목 이름 아래에 나옵니다. + 를 눌러 펼치면 품목마다 거래량이 나오고, 하루 거래량보다 많이 팔아야 하면 며칠치인지도 알려 줍니다.",
-    "en": "· The LP ranking shows under each item how many units are traded a day. Open a row with + to see it for every item, and how many days of trade your amount is when it is more than one day's.",
-    "ru": "· В рейтинге LP под предметом видно, сколько штук торгуется в день. Нажмите +, чтобы увидеть это для каждого предмета, а если продать нужно больше дневного объёма, то и за сколько дней он набирается.",
-    "ja": "· LPランキングで、交換する品目が1日に何個取引されるかを品目名の下に表示します。+ で開くと品目ごとの取引量が見え、1日の取引量より多く売る場合は何日分かも分かります。",
-    "de": "· Die LP-Rangliste zeigt unter jedem Gegenstand, wie viele Stück am Tag gehandelt werden. Mit + siehst du es für jeden Gegenstand, und wie viele Tage Handel deine Menge ausmacht, wenn es mehr als einer ist.",
-    "es": "· La clasificación de PL muestra bajo cada objeto cuántas unidades se negocian al día. Abre una fila con + para verlo en cada objeto, y cuántos días de ventas supone tu cantidad si pasa de uno.",
-    "fr": "· Le classement des PL montre sous chaque objet combien d’unités s’échangent par jour. Ouvrez une ligne avec + pour le voir pour chaque objet, et combien de jours de ventes représente votre quantité si elle dépasse un jour."
-   }
-  },
-  {
    "v": "5.15.1",
    "date": "2026-12-25",
    "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.15.1",

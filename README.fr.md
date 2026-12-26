@@ -7,9 +7,9 @@
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.15.2 · Le classement des PL montre les échanges par jour](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.15.2)**
+**[5.15.1 · Sur mobile, les liens partagés s’ouvrent sur le résultat](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.15.1)**
 
-- Le classement des PL montre sous chaque objet combien d’unités s’échangent par jour. Ouvrez une ligne avec + pour le voir pour chaque objet, et combien de jours de ventes représente votre quantité si elle dépasse un jour.
+- Sur mobile, un lien partagé de D-scan ou de local s’ouvre désormais sur le résultat et non sur la zone de texte. Plus besoin de faire défiler la page.
 <!-- release:end -->
 
 Carte et planificateur d’itinéraires gratuits pour EVE Online, dans le navigateur ou en app de bureau. Un itinéraire montre tout de suite les gatecamps et les gangs en roaming sur son chemin. Les sauts de capitaux s’arrêtent là où l’on peut docker, Thera et Turnur proposent le chemin court quand il existe, et les cinq hubs commerciaux se comparent côte à côte avant un transport.

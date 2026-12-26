@@ -7,9 +7,9 @@
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.15.2 · La clasificación de PL muestra cuánto se negocia al día](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.15.2)**
+**[5.15.1 · En el móvil, los enlaces compartidos se abren en el resultado](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.15.1)**
 
-- La clasificación de PL muestra bajo cada objeto cuántas unidades se negocian al día. Abre una fila con + para verlo en cada objeto, y cuántos días de ventas supone tu cantidad si pasa de uno.
+- En el móvil, un enlace compartido de D-scan o local se abre ahora en el resultado y no en el cuadro de texto. Ya no hace falta bajar para verlo.
 <!-- release:end -->
 
 Mapa y planificador de rutas gratuito para EVE Online, en el navegador o como app de escritorio. Al trazar una ruta ves los gatecamps y gangs en roaming que hay en ella. Los saltos de capitales paran donde puedes atracar, Thera y Turnur ofrecen el camino corto cuando lo hay, y antes de transportar comparas los cinco hubs comerciales lado a lado.

@@ -8,9 +8,9 @@ English · [한국어](README.ko.md) · [日本語](README.ja.md) · [Русск
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.15.2 · LP ranking shows how much is traded a day](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.15.2)**
+**[5.15.1 · Shared links open at the result on phones](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.15.1)**
 
-- The LP ranking shows under each item how many units are traded a day. Open a row with + to see it for every item, and how many days of trade your amount is when it is more than one day's.
+- On a phone, a shared D-scan or local link now opens at the result instead of the text box. No more scrolling down to find it.
 <!-- release:end -->
 
 Cat's Eye is a free EVE Online map and route planner, in your browser or as a desktop app. Plot a route and the gate camps and roaming gangs on it show up with it. Capital jumps stop where you can dock, Thera and Turnur offer the shorter way when there is one, and the five trade hubs sit side by side before you haul. Built by a capsuleer, for capsuleers.
