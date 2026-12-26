@@ -71,6 +71,12 @@ test('no more counts than the market takes in a week, and than the buy orders ta
   assert.equal(R.plan(shallow, [one], 1e5).rows[0].n, 3);
 });
 
+test('how fast it sells: a fifth of a day of trade a day, so a plan is never more than a week of it', () => {
+  near(R.pace([406, 21, 28, 1], 500).day, 81.2); near(R.pace([406, 21, 28, 1], 500).days, 500 / 81.2);
+  assert.deepEqual(R.pace(undefined, 5), { day: 0, days: 0 });
+  const p = R.plan(world({ hist: { 1: GOOD } }), [offer({})], 1e8); assert.ok(p.rows[0].n > 0 && R.pace(GOOD, p.rows[0].n).days <= 7 + 1e-9);
+});
+
 test('what an offer asks for has to be bought at a real price', () => {
   const o = offer({ type_id: 2, isk_cost: 100000, required_items: [{ type_id: 9, quantity: 2 }] }), hist = { 2: GOOD, 9: [1000, 50, 28, 1e5] };
   near(R.plan(world({ hist, sells: { 9: [{ p: 1e5, q: 1e6 }] } }), [o], 1000).isk, 1e6 - 1e5 - 2e5);

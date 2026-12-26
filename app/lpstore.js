@@ -120,6 +120,7 @@
   function $(id) { return document.getElementById(id); }
   function few(n) { return n === 1 ? 1 : A().nf(n, 0); }
   function daily(n) { return A().nf(n, n < 10 ? 1 : 0); }   // units traded in a day
+  function days(n) { return A().nf(n, n < 3 ? 1 : 0); }
   function whole(v) { return v == null ? '–' : A().nf(Math.round(v), 0); }
   function per(v) { return v == null ? '–' : A().nf(v, Math.abs(v) < 100 ? 1 : 0); }
   function store() { api.save('lpCfg', first ? Object.assign({}, cfg, { co: undefined }) : cfg); }   // a store nobody chose is not kept
@@ -405,7 +406,7 @@
   // ---------- the ranking, in its own file ----------
   // what app/lprank.js borrows from this page
   function lend() {
-    return { t: t, esc: esc, opts: opts, write: write, item: item, corpName: corpName, few: few, daily: daily, whole: whole, per: per, fees: fees, save: store, data: readTrades, when: api.when, openItem: api.openItem, openAgents: api.openAgents,
+    return { t: t, esc: esc, opts: opts, write: write, item: item, corpName: corpName, few: few, daily: daily, days: days, whole: whole, per: per, fees: fees, save: store, data: readTrades, when: api.when, openItem: api.openItem, openAgents: api.openAgents,
       agents: api.agentList, divisions: api.divisions, count: function (v) { return A().count(v); }, cfg: function () { return cfg; }, field: field, marketName: function () { return A().marketName(cfg.hub); },
       typing: function () { var n = document.activeElement; return !!(n && n.dataset && n.dataset.lr === 'lp' && n.value !== n.defaultValue); },
       hubs: function () { return A().HUBS.map(function (k) { return [k, A().marketName(k)]; }); }, openStore: function (co) { to(co); view('store'); } };

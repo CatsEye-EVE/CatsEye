@@ -64,6 +64,8 @@
     var isk = gross * (1 - W.tax - (W.side === 'sell' ? W.broker : 0)) - cost;
     return ok && isk >= gross * MARGIN ? { isk: isk, k: k } : null;
   }
+  // how fast n units sell when no more than SHARE of what is traded goes out in a day -> {day: units a day, days}
+  function pace(h, n) { var d = h ? h[0] * SHARE : 0; return { day: d, days: d > 0 ? n / d : 0 }; }
   // the points spent step by step on whatever leaves the most for a point at that moment
   // -> {isk, per (for each of all the points), left (points nothing takes), rows: [{o, type, bp, n, k, isk}], types: [every item a price was read for]}
   function plan(W, offers, lp) {
@@ -206,18 +208,20 @@
   }
   function texts() {
     $('lprBpT').textContent = t('lpr.bp');
-    $('lprHow').innerHTML = '<summary><b>' + u.esc(t('lpr.how')) + '</b></summary><ul>' + [t('lpr.how1', S.TRUST.days, S.TRUST.trades), t('lpr.how2'), t('lpr.how3', SHARE * 100), t('lpr.how4'), t('lpr.how5'), t('lpr.how6')].map(function (x) { return '<li>' + u.esc(x) + '</li>'; }).join('') + '</ul>';
+    $('lprHow').innerHTML = '<summary><b>' + u.esc(t('lpr.how')) + '</b></summary><ul>' + [t('lpr.how1', S.TRUST.days, S.TRUST.trades), t('lpr.how2'), t('lpr.how3', SHARE * 100), t('lpr.how4'), t('lpr.how5'), t('lpr.how6', SHARE * 100)].map(function (x) { return '<li>' + u.esc(x) + '</li>'; }).join('') + '</ul>';
     form();
   }
   function hires(c) { return c.n ? t(c.n === 1 ? 'lpr.ag1' : 'lpr.ag', u.few(c.n), c.sec.toFixed(1)) : agents.some(function (a) { return a.co === c.co; }) ? '' : t('lpr.noAg'); }
-  // how much of the item is traded in a day; n: what is to be sold, told in days once it is more than one day takes
-  function traded(type, n) {
-    var h = (D.h[cfg().hub] || {})[type], d = h && h[0] > 0 ? n / h[0] : 0;
-    return h ? t('lpr.vol', u.daily(h[0])) + (d >= 1.05 ? ' · ' + t('lps.days', u.daily(d)) : '') : '';
+  function about(n) { return u.daily(+n.toPrecision(2)); }
+  function sells(x, all) { var h = (D.h[cfg().hub] || {})[x.type], d = pace(h, 0).day; return d ? all ? t('lpr.volOf', about(d), u.daily(h[0]), SHARE * 100) : t('lpr.vol', about(d)) : ''; }
+  // under the profit: how long it takes to sell what the points give, and what that leaves a day
+  function time(p) {
+    var hist = D.h[cfg().hub] || {}, d = p.rows.reduce(function (m, x) { return Math.max(m, pace(hist[x.type], x.n).days); }, 0);
+    return '<small>' + u.esc(d <= 1.05 ? t('lpr.quick') : t('lpr.slow', u.days(d))) + '</small>' + (d <= 1.05 ? '' : '<small>' + u.esc(t('lpr.perDay', u.whole(+(p.isk / d).toPrecision(3)))) + '</small>');
   }
   function detail(r) {
     var p = r.plan, h = '<ul class="rf-out">' + p.rows.map(function (x) {
-      return '<li><div>' + u.item(x.type, x.bp) + '<small class="rf-why">' + u.esc(traded(x.type, x.n)) + '</small></div><span>×' + u.few(x.n) + '<small class="rf-why">' + u.esc(t('lps.times', u.few(x.k))) + '</small></span><span class="rf-isk">' + u.whole(x.isk) + '</span></li>';
+      return '<li><div>' + u.item(x.type, x.bp) + '<small class="rf-why">' + u.esc(sells(x, true)) + '</small></div><span>×' + u.few(x.n) + '<small class="rf-why">' + u.esc(t('lps.times', u.few(x.k))) + '</small></span><span class="rf-isk">' + u.whole(x.isk) + '</span></li>';
     }).join('') + '<li class="lps-sum"><b>' + u.esc(t('lpr.total')) + '</b><span></span><span class="rf-isk">' + u.whole(p.isk) + '</span></li></ul>';
     if (p.left > f().lp * 0.05) h += '<p class="note">' + u.esc(t('lpr.left', u.whole(p.left))) + '</p>';
     return h + '<ul class="lpr-co">' + r.corps.slice(0, all[r.i] ? r.corps.length : CORPS).map(function (c) {
@@ -229,8 +233,8 @@
     var o = !!open[r.i], c = r.corps[0], n = r.corps.length - 1, top = r.plan.rows[0], rest = r.plan.rows.length - 1, more = t('lps.more') + ': ' + u.corpName(c.co);
     return '<tr><td class="cname"><div class="rf-n"><button type="button" class="pi-more" data-lrmore="' + r.i + '" aria-expanded="' + o + '" aria-label="' + u.esc(more) + '">' + (o ? '−' : '+') + '</button><div><b class="lpr-n">' + (i + 1) + '. ' + u.esc(u.corpName(c.co)) + '</b>' +
       (n ? ' <span class="rf-x">' + u.esc(t(n === 1 ? 'lpr.also1' : 'lpr.also', n)) + '</span>' : '') + '<small class="rf-why">' + u.esc(hires(c)) + '</small></div></div></td>' +
-      '<td class="cnum lps-per" data-l="' + u.esc(t('lps.per')) + '"><b>' + u.per(r.plan.per) + '</b></td><td class="cnum" data-l="' + u.esc(t('lpr.total')) + '">' + u.whole(r.plan.isk) + '</td>' +
-      '<td class="lpr-top" data-l="' + u.esc(t('lpr.top')) + '">' + u.item(top.type, top.bp) + '<small>' + u.esc(traded(top.type, 0) + (rest ? ' · ' + t(rest === 1 ? 'lpr.rest1' : 'lpr.rest', rest) : '')) + '</small></td></tr>' +
+      '<td class="cnum lps-per" data-l="' + u.esc(t('lps.per')) + '"><b>' + u.per(r.plan.per) + '</b></td><td class="cnum" data-l="' + u.esc(t('lpr.total')) + '">' + u.whole(r.plan.isk) + time(r.plan) + '</td>' +
+      '<td class="lpr-top" data-l="' + u.esc(t('lpr.top')) + '">' + u.item(top.type, top.bp) + '<small>' + u.esc(sells(top) + (rest ? ' · ' + t(rest === 1 ? 'lpr.rest1' : 'lpr.rest', rest) : '')) + '</small></td></tr>' +
       (o ? '<tr class="rf-sub"><td colspan="4">' + detail(r) + '</td></tr>' : '');
   }
   function html() {
@@ -290,7 +294,7 @@
     else if (!state) { kept = null; look(job); paint(); }
   }
 
-  var pub = { unpack: unpack, plan: plan, hiring: hiring, pool: pool, rank: rank, walk: walk, SHARE: SHARE, WEEK: WEEK, MARGIN: MARGIN, init: init, show: show, texts: texts };
+  var pub = { unpack: unpack, plan: plan, hiring: hiring, pool: pool, rank: rank, walk: walk, pace: pace, SHARE: SHARE, WEEK: WEEK, MARGIN: MARGIN, init: init, show: show, texts: texts };
   if (node) module.exports = pub;
   root.WCLpRank = pub;
 }(typeof window !== 'undefined' ? window : globalThis));
