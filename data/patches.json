@@ -2,6 +2,29 @@
  "v": 1,
  "patches": [
   {
+   "v": "5.19.3",
+   "date": "2026-12-26",
+   "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.19.3",
+   "title": {
+    "ko": "할인 체감가: 결론부터, 스팀 가격까지",
+    "en": "What sales were worth: the answer first, now with Steam",
+    "ru": "Реальная цена скидок: сначала ответ, теперь и Steam",
+    "ja": "セールの実質価格: 結論を先に、Steamにも対応",
+    "de": "Was Angebote wert waren: erst die Antwort, jetzt mit Steam",
+    "es": "Lo que valió cada oferta: primero la respuesta, ahora con Steam",
+    "fr": "Ce que valait chaque promo : la réponse d’abord, Steam en plus"
+   },
+   "text": {
+    "ko": "· 할인 체감가를 열면 지금이 싼지, 얼마인지, 어디가 가장 싼지가 먼저 크게 나옵니다. EVE 스토어, 스팀, 뉴 에덴 스토어(NES)를 한자리에서 비교합니다.\n· 1B ISK에 든 돈, PLEX 시세, 환율을 한 그래프에 선으로 그립니다. 선마다 켜고 끌 수 있고 기간을 고를 수 있습니다. 달력은 할인율 대신 고른 팩의 실제 금액을 보여줍니다.\n· 오메가 화면에 \"PLEX를 미리 사 뒀다면\"이 생겼습니다. PLEX를 언제 사 뒀다가 NES 할인 때 썼으면 가장 쌌는지 볼 수 있습니다.\n· 고침: 유로와 파운드 금액이 환율로 환산돼 실제와 달랐습니다. 이제 EVE 스토어가 실제로 받는 가격을 씁니다.",
+    "en": "· \"What sales were worth\" now opens with the answer: whether now is cheap, how much it is, and where it is cheapest. The EVE Store, Steam and the New Eden Store (NES) are compared side by side.\n· One chart draws the money for 1B ISK, the PLEX price and the exchange rate as lines you can switch on and off, over the time you pick. The calendar shows real money for the chosen pack instead of the discount.\n· New in the Omega view: \"If you had bought the PLEX ahead\" shows when buying PLEX and keeping them for a NES sale would have been cheapest.\n· Fixed: amounts in euros and pounds were converted by the exchange rate and did not match. They are now the prices the EVE Store really asks.",
+    "ru": "· «Реальная цена скидок» теперь начинается с ответа: выгодно ли сейчас, сколько это стоит и где дешевле всего. EVE Store, Steam и New Eden Store (NES) сравниваются рядом.\n· На одном графике линиями показаны деньги за 1B ISK, цена PLEX и курс валюты; линии можно включать и выключать, а период выбирать. В календаре вместо процента скидки — реальная сумма для выбранного набора.\n· Новое в разделе Омеги: «Если бы PLEX купили заранее» показывает, когда выгоднее всего было купить PLEX и придержать их до скидки NES.\n· Исправлено: суммы в евро и фунтах пересчитывались по курсу и не совпадали с реальными. Теперь это цены, которые EVE Store берёт на самом деле.",
+    "ja": "· 「セールの実質価格」を開くと、今が安いか、いくらか、どこが最安かが最初に大きく表示されます。EVEストア、Steam、New Eden Store (NES)を並べて比べます。\n· 1B ISKあたりの金額、PLEX相場、為替レートを1つのグラフに線で描きます。線ごとに表示を切り替え、期間も選べます。カレンダーは割引率ではなく、選んだパックの実際の金額を表示します。\n· オメガの画面に「PLEXを先に買っておいた場合」を追加しました。PLEXをいつ買ってNESのセールまで取っておけば最も安かったかが分かります。\n· 修正: ユーロとポンドの金額が為替換算のため実際と違っていました。EVEストアが実際に請求する価格に直しました。",
+    "de": "· „Was Angebote wert waren“ beginnt jetzt mit der Antwort: ob es gerade günstig ist, wie viel es kostet und wo es am günstigsten ist. EVE Store, Steam und New Eden Store (NES) stehen nebeneinander.\n· Ein Diagramm zeigt das Geld für 1B ISK, den PLEX-Preis und den Wechselkurs als Linien, die sich ein- und ausschalten lassen, über den gewählten Zeitraum. Der Kalender zeigt statt des Rabatts den echten Betrag für das gewählte Paket.\n· Neu bei Omega: „Wenn man die PLEX vorher gekauft hätte“ zeigt, wann es am günstigsten gewesen wäre, PLEX zu kaufen und bis zu einem NES-Angebot aufzuheben.\n· Behoben: Beträge in Euro und Pfund waren nach Wechselkurs umgerechnet und stimmten nicht. Jetzt sind es die Preise, die der EVE Store wirklich verlangt.",
+    "es": "· «Lo que valió cada oferta» empieza ahora por la respuesta: si sale barato, cuánto cuesta y dónde es más barato. La EVE Store, Steam y la New Eden Store (NES) se comparan juntas.\n· Un solo gráfico dibuja el dinero por 1B ISK, el precio del PLEX y el tipo de cambio como líneas que puedes activar o quitar, en el periodo que elijas. El calendario muestra el importe real del paquete elegido en lugar del descuento.\n· Nuevo en Omega: «Si hubieras comprado los PLEX antes» muestra cuándo habría sido más barato comprar PLEX y guardarlos para una oferta de la NES.\n· Corregido: los importes en euros y libras se convertían al cambio y no coincidían. Ahora son los precios que cobra de verdad la EVE Store.",
+    "fr": "· « Ce que valait chaque promo » s’ouvre désormais sur la réponse : si c’est avantageux, combien cela coûte et où c’est le moins cher. L’EVE Store, Steam et le New Eden Store (NES) sont comparés côte à côte.\n· Un seul graphique trace l’argent pour 1B ISK, le cours du PLEX et le taux de change, en courbes à afficher ou masquer, sur la période choisie. Le calendrier montre le montant réel du pack choisi au lieu de la remise.\n· Nouveau côté Oméga : « Si vous aviez acheté les PLEX à l’avance » montre quand il aurait été le moins cher d’acheter des PLEX et de les garder pour une promo du NES.\n· Corrigé : les montants en euros et en livres étaient convertis au taux de change et ne correspondaient pas. Ce sont maintenant les prix réellement demandés par l’EVE Store."
+   }
+  },
+  {
    "v": "5.19.2",
    "date": "2026-12-26",
    "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.19.2",

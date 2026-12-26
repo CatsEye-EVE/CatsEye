@@ -7,11 +7,12 @@
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.19.2 · Was PLEX- und Omega-Angebote wirklich wert waren](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.19.2)**
+**[5.19.3 · Was Angebote wert waren: erst die Antwort, jetzt mit Steam](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.19.3)**
 
-- Neu unter Werkzeuge: „Was Angebote wert waren“. Alle PLEX- und Omega-Angebote seit Mai 2022 zum PLEX-Preis und Wechselkurs ihres Tages, als Betrag für 1B ISK oder für einen Monat Omega. So siehst du, ob das heutige Angebot besser ist als frühere und ob Omega mit Geld oder mit PLEX günstiger ist.
-- Beträge stehen in US-Dollar und in der Währung deiner Sprache, eine andere ist wählbar. Regionale Store-Preise, Steuern und Kartengebühren sind nicht enthalten.
-- Koreanische Texte schreiben ISK-Beträge jetzt in M, B und T.
+- „Was Angebote wert waren“ beginnt jetzt mit der Antwort: ob es gerade günstig ist, wie viel es kostet und wo es am günstigsten ist. EVE Store, Steam und New Eden Store (NES) stehen nebeneinander.
+- Ein Diagramm zeigt das Geld für 1B ISK, den PLEX-Preis und den Wechselkurs als Linien, die sich ein- und ausschalten lassen, über den gewählten Zeitraum. Der Kalender zeigt statt des Rabatts den echten Betrag für das gewählte Paket.
+- Neu bei Omega: „Wenn man die PLEX vorher gekauft hätte“ zeigt, wann es am günstigsten gewesen wäre, PLEX zu kaufen und bis zu einem NES-Angebot aufzuheben.
+- Behoben: Beträge in Euro und Pfund waren nach Wechselkurs umgerechnet und stimmten nicht. Jetzt sind es die Preise, die der EVE Store wirklich verlangt.
 <!-- release:end -->
 
 Kostenlose Karte und Routenplaner für EVE Online, im Browser oder als Desktop-App. Eine Route zeigt gleich die Gatecamps und Roaming-Gangs auf ihr. Sprungwege für Capitals halten dort, wo man andocken kann, Thera und Turnur bieten den kürzeren Weg, wenn es einen gibt, und vor dem Transport stehen die fünf Handelshubs nebeneinander.

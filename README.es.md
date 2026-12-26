@@ -7,11 +7,12 @@
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.19.2 · Lo que valió de verdad cada oferta de PLEX y Omega](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.19.2)**
+**[5.19.3 · Lo que valió cada oferta: primero la respuesta, ahora con Steam](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.19.3)**
 
-- Nuevo en Herramientas: «Lo que valió cada oferta». Todas las ofertas de PLEX y Omega desde mayo de 2022 con el precio del PLEX y el cambio de su día, como el dinero que costaba 1B ISK o un mes de Omega. Muestra si la oferta de hoy mejora las anteriores y si Omega sale más barata con dinero o con PLEX.
-- Los importes están en dólares y en la moneda de tu idioma; puedes elegir otra. No incluyen precios regionales de la tienda, impuestos ni comisiones de tarjeta.
-- Los textos en coreano escriben ahora los importes de ISK en M, B y T.
+- «Lo que valió cada oferta» empieza ahora por la respuesta: si sale barato, cuánto cuesta y dónde es más barato. La EVE Store, Steam y la New Eden Store (NES) se comparan juntas.
+- Un solo gráfico dibuja el dinero por 1B ISK, el precio del PLEX y el tipo de cambio como líneas que puedes activar o quitar, en el periodo que elijas. El calendario muestra el importe real del paquete elegido en lugar del descuento.
+- Nuevo en Omega: «Si hubieras comprado los PLEX antes» muestra cuándo habría sido más barato comprar PLEX y guardarlos para una oferta de la NES.
+- Corregido: los importes en euros y libras se convertían al cambio y no coincidían. Ahora son los precios que cobra de verdad la EVE Store.
 <!-- release:end -->
 
 Mapa y planificador de rutas gratuito para EVE Online, en el navegador o como app de escritorio. Al trazar una ruta ves los gatecamps y gangs en roaming que hay en ella. Los saltos de capitales paran donde puedes atracar, Thera y Turnur ofrecen el camino corto cuando lo hay, y antes de transportar comparas los cinco hubs comerciales lado a lado.

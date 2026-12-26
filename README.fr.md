@@ -7,11 +7,12 @@
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.19.2 · Ce que valaient vraiment les promos PLEX et Oméga](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.19.2)**
+**[5.19.3 · Ce que valait chaque promo : la réponse d’abord, Steam en plus](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.19.3)**
 
-- Nouveau dans Outils : « Ce que valait chaque promo ». Toutes les promos PLEX et Oméga depuis mai 2022 au cours du PLEX et au taux de change du jour, ramenées au prix de 1B ISK ou d’un mois d’Oméga. On voit si la promo du moment bat les précédentes et si l’Oméga revient moins cher en argent ou en PLEX.
-- Les montants sont en dollars et dans la devise de votre langue ; vous pouvez en choisir une autre. Les prix régionaux de la boutique, les taxes et les frais de carte ne sont pas compris.
-- Les textes coréens écrivent désormais les montants d’ISK en M, B et T.
+- « Ce que valait chaque promo » s’ouvre désormais sur la réponse : si c’est avantageux, combien cela coûte et où c’est le moins cher. L’EVE Store, Steam et le New Eden Store (NES) sont comparés côte à côte.
+- Un seul graphique trace l’argent pour 1B ISK, le cours du PLEX et le taux de change, en courbes à afficher ou masquer, sur la période choisie. Le calendrier montre le montant réel du pack choisi au lieu de la remise.
+- Nouveau côté Oméga : « Si vous aviez acheté les PLEX à l’avance » montre quand il aurait été le moins cher d’acheter des PLEX et de les garder pour une promo du NES.
+- Corrigé : les montants en euros et en livres étaient convertis au taux de change et ne correspondaient pas. Ce sont maintenant les prix réellement demandés par l’EVE Store.
 <!-- release:end -->
 
 Carte et planificateur d’itinéraires gratuits pour EVE Online, dans le navigateur ou en app de bureau. Un itinéraire montre tout de suite les gatecamps et les gangs en roaming sur son chemin. Les sauts de capitaux s’arrêtent là où l’on peut docker, Thera et Turnur proposent le chemin court quand il existe, et les cinq hubs commerciaux se comparent côte à côte avant un transport.

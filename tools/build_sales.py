@@ -245,7 +245,7 @@ def main():
             auto = spotted(auto, got, sales, today)
         except Exception as e:   # noqa: BLE001 - the last reading stays
             print(f'store: {e!r}', file=sys.stderr)
-    pipe = (olds[0].get('steam') if olds else None) or {'at': '', 'log': []}
+    pipe = next((d['steam'] for d in olds if d.get('steam')), {'at': '', 'log': []})
     if due(pipe['at'], now):
         got = {}
         for c, land in LANDS.items():

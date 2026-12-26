@@ -2268,7 +2268,7 @@ Owner, 16:18 Korean time, with a picture of the owner window: "이거 왜 마지
 - **5.19.2 is out** (2026-12-26, Release v5.19.2 at 13:36 UTC, 14 files; `ea4d357`). Web, tests, desktop builds, patch notice and Discord message succeeded. Whole suite after the merge 1,364: 1,362 passed, 2 skipped. On the live site in Chromium: version, page and both views in Korean 1440 px, English 1180 px and Russian 390 px, no page errors. The builder ran on the runner; the Bank of Russia was not asked there yet, since no day was missing. To look at on 2026-12-27: `data/sales.json` has a new day with a RUB rate.
 - Owner afterwards: "언제 플렉스를 현금으로 사서 몇달 뒤에 하는 NES 이벤트때 오메가 결제했으면 제일 효율이 좋았다 뭐 이런건 분석이 어렵나?". The data is there: every confirmed PLEX sale paired with the in-game Omega sales of the following 12 months. Answered with numbers, not built yet.
 
-### 2026-12-26 — Claude — The sales page answers first, with Steam, one chart of all lines and PLEX bought ahead (branch claude/bold-cori-cqcpaj, not released)
+### 2026-12-26 — Claude — The sales page answers first, with Steam, one chart of all lines and PLEX bought ahead (5.19.3)
 
 Owner, in this order: "미리 사 뒀다면 은 옵션이야, 기본은 딱 보여지는게 눈에 딱 들어와야해", "표기상 48%긴 한데 뭔가 1B 당 isk 는 큰 차이가 없는 그런게 되는거지?", "스팀에서 구매할때와 공홈에서 구매할때가 또 다르거든? … 업데이트 예약을 뭐 하루에 DT끝나고 한번 조회하기?", "게임 안 상점 이라는 표현보다는 뉴에덴스토어 NES", "plex가격과 환율 추이도 그래프에 넣어주고 필터 넣을수잇으면", "아니그냥 여러개 선을 그리면 되지plex선 환율선 해가지고".
 
@@ -2281,3 +2281,4 @@ Owner, in this order: "미리 사 뒀다면 은 옵션이야, 기본은 딱 보�
 - **Euros and pounds**: the EVE Store asks the same figure in euros as in dollars and 0.8 of it in pounds (notices of 2021 give all three; forums.eveonline.com/t/494478 of July 2025 for 144 dollars and 144 euros). The page converted them by the day's rate until now, which made it about 7% too cheap in euros. `FIXED` in `app/sale.js`. Whether Korea pays in won or dollars there is not known; the page says "환율로 계산".
 - Names: the New Eden Store is called "뉴 에덴 스토어(NES)" in Korean, "New Eden Store (NES)" elsewhere.
 - Checks: whole suite 1,367: 1,365 passed, 2 skipped. Pictures in Chromium in seven languages at 360/390 px and 1100 px, both views, no overflow and no page errors; light theme too. Not tried: Safari, a real phone, the builder's Steam request from the GitHub runner.
+- Release 5.19.3: the owner's "응 배포해" to the question whether to release it as 5.19.3. If the live copy has no Steam reading yet, the one in the repository is used, so the first build shows Steam even when it does not answer the runner. Suite before the release: 1,367 tests, 1,364 passed, 2 skipped, 1 failed (`map-browser`, empty browser output while six parts ran at once on four cores; passed three times out of three alone). Four parts at once are enough for this machine.

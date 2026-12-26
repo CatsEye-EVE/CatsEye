@@ -8,11 +8,12 @@ English · [한국어](README.ko.md) · [日本語](README.ja.md) · [Русск
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.19.2 · What PLEX and Omega sales were really worth](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.19.2)**
+**[5.19.3 · What sales were worth: the answer first, now with Steam](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.19.3)**
 
-- New in Tools: "What sales were worth". Every PLEX and Omega sale since May 2022 at the PLEX price and exchange rate of its day, as the money it took to get 1B ISK or one month of Omega. It shows whether today's sale beats the past ones, and whether Omega is cheaper with money or with PLEX.
-- Amounts are in US dollars and in the currency of your language; you can pick another one. Regional store prices, tax and card fees are not included.
-- Korean texts now write ISK amounts in M, B and T.
+- "What sales were worth" now opens with the answer: whether now is cheap, how much it is, and where it is cheapest. The EVE Store, Steam and the New Eden Store (NES) are compared side by side.
+- One chart draws the money for 1B ISK, the PLEX price and the exchange rate as lines you can switch on and off, over the time you pick. The calendar shows real money for the chosen pack instead of the discount.
+- New in the Omega view: "If you had bought the PLEX ahead" shows when buying PLEX and keeping them for a NES sale would have been cheapest.
+- Fixed: amounts in euros and pounds were converted by the exchange rate and did not match. They are now the prices the EVE Store really asks.
 <!-- release:end -->
 
 Cat's Eye is a free EVE Online map and route planner, in your browser or as a desktop app. Plot a route and the gate camps and roaming gangs on it show up with it. Capital jumps stop where you can dock, Thera and Turnur offer the shorter way when there is one, and the five trade hubs sit side by side before you haul. Built by a capsuleer, for capsuleers.
