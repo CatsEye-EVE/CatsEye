@@ -52,7 +52,7 @@ function setup(kind, v, files, opts) {
   const did = { spawned: [], opened: [], shown: [], quit: 0 };
   const up = U.makeUpdater({
     pubkey: opts && 'pubkey' in opts ? opts.pubkey : PUB, fetch: gh.fetch, headers: { 'User-Agent': 'test' }, version: '3.12.0', platform, arch: 'x64', packaged: kind !== 'dev', env, downloads, fs,
-    spawn: (p, args, o) => { did.spawned.push({ p, o }); return { unref() {} }; },
+    spawn: async (p, args, o) => { did.spawned.push({ p, o }); return { unref() { did.unref = true; } }; },
     openPath: async (p) => { did.opened.push(p); return ''; }, showItem: (p) => did.shown.push(p), quit: () => { did.quit++; }
   });
   return { up, dir, downloads, env, did, gh };
@@ -127,6 +127,7 @@ test('portable exe: new exe next to the old one, started, app quits', async (t) 
   assert.strictEqual(fs.readFileSync(env.PORTABLE_EXECUTABLE_FILE, 'utf8'), 'old');
   assert.ok(!fs.existsSync(dest + '.part'));
   assert.strictEqual(did.spawned[0].p, dest);
+  assert.strictEqual(did.unref, true);
   assert.strictEqual(did.spawned[0].o.env.PORTABLE_EXECUTABLE_FILE, undefined);
   assert.ok(steps.some((s) => s.stage === 'dl') && steps[steps.length - 1].stage === 'restart');
   t.mock.timers.tick(1000);

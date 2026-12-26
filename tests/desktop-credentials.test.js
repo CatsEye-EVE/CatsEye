@@ -174,3 +174,89 @@ test('expired 4.7.3 connections are cleared after migration and before the first
   assert.equal(urls.length,2);
   assert.ok(urls.every(url=>url.endsWith('/revoke')));
 });
+
+const pair=JSON.stringify({cur:51,chars:[{id:51},{id:52}]});
+
+test('failed encryption and writes keep saved logins and a later save retries',async t=>{
+  const {start,safeStorage,file}=setup(t);
+  await start().open({sso:pilot});
+  const desktop=bridge(start(),new Map());
+  await desktop.getLive();
+  const vault=desktop.credentials, encrypt=safeStorage.encryptStringAsync;
+  safeStorage.encryptStringAsync=async()=>{throw Error('denied');};
+  vault.setItem('wcmap:sso',pair);
+  assert.equal((await vault.flushed()).mode,'memory');
+  assert.equal((await start().open()).values.sso,pilot);
+  safeStorage.encryptStringAsync=encrypt;
+  // A failed addition never increased the number on disk.
+  fs.writeFileSync(file('sso')+'.'+process.pid+'.tmp','busy');
+  const next=pilot.replace('Test','Next');
+  vault.setItem('wcmap:sso',next);
+  assert.equal((await vault.flushed()).mode,'memory');
+  assert.equal((await start().open()).values.sso,pilot);
+  vault.setItem('wcmap:sso',next);
+  assert.equal((await vault.flushed()).mode,'protected');
+  assert.equal((await start().open()).values.sso,next);
+});
+
+test('failed partial logout discards the stale list only, and empty lists still delete',async t=>{
+  const {start,safeStorage}=setup(t);
+  await start().open({ssoRoom:pair,sso:pilot,dcHook:hook});
+  const store=start();
+  await store.open();
+  safeStorage.encryptStringAsync=async()=>{throw Error('denied');};
+  assert.equal((await store.save('ssoRoom',pilot)).mode,'memory');
+  assert.equal((await store.open()).values.ssoRoom,pilot);
+  await store.save('dcHook',hook);
+  assert.deepEqual((await start().open()).values,{sso:pilot,dcHook:hook});
+  await store.save('sso','{"chars":[]}');
+  assert.deepEqual((await start().open()).values,{dcHook:hook});
+});
+
+test('a list of the same length without a signed-out character does not leave that one on disk',async t=>{
+  const {start,safeStorage}=setup(t);
+  await start().open({ssoRoom:pair});
+  const store=start();
+  await store.open();
+  safeStorage.encryptStringAsync=async()=>{throw Error('denied');};
+  assert.equal((await store.save('ssoRoom',JSON.stringify({cur:51,chars:[{id:51},{id:53}]}))).mode,'memory');
+  assert.equal((await start().open()).values.ssoRoom,undefined);
+});
+
+function launch(lock,argv=[]) {
+  const events=[], app=new (require('node:events').EventEmitter)();
+  app.requestSingleInstanceLock=()=>{events.push('lock');return lock;};
+  app.releaseSingleInstanceLock=()=>events.push('release');
+  app.quit=()=>events.push('quit');
+  app.getPath=()=>os.tmpdir();
+  app.getVersion=()=>'5.19.3';
+  app.whenReady=()=>{events.push('ready');return new Promise(()=>{});};
+  const ipcMain={handle(){},on(){},once(){}};
+  const ctx={__dirname:os.tmpdir(),process:{argv,env:{},platform:'linux'},setTimeout(){},require:name=>{
+    if(name==='electron') return {app,ipcMain};
+    if(name==='child_process') return {spawn:()=>events.push('spawn')};
+    if(name==='./updater') return {makeUpdater:d=>d};
+    if(name==='./credentials') return {createStore:()=>({idle:async()=>{await Promise.resolve();events.push('idle');}})};
+    if(name.endsWith('live.js')) events.push('web');
+    return name==='path' ? path : {};
+  }};
+  vm.runInNewContext('(function(){'+read('desktop-map/main.js')+'\nthis.window=w=>{win=w;};this.update=getUpdater;}).call(this)',ctx);
+  return {app,events,ctx};
+}
+
+test('a second launch quits before loading the map and restores the first window',()=>{
+  assert.deepEqual(launch(false).events,['lock','quit']);
+  const {app,events,ctx}=launch(true);
+  assert.deepEqual(events,['lock','web','ready']);
+  ctx.window({isDestroyed:()=>false,isMinimized:()=>true,restore:()=>events.push('restore'),
+    show:()=>events.push('show'),focus:()=>events.push('focus')});
+  app.emit('second-instance');
+  assert.deepEqual(events.slice(-3),['restore','show','focus']);
+  for(const flag of ['--smoke-test','--start-test']) assert.deepEqual(launch(false,[flag]).events,['web','ready']);
+});
+
+test('restart finishes pending credential writes and releases the profile before spawn',async()=>{
+  const {ctx,events}=launch(true);
+  await ctx.update().spawn();
+  assert.deepEqual(events.slice(-3),['idle','release','spawn']);
+});
