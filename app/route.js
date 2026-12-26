@@ -57,7 +57,7 @@
         legs.push({ a: x, b: y, hub: 'chain', t: ct });
         continue;
       }
-      if (y === THERA) continue;
+      if (y === THERA) { if (n === path.length - 1) whJumps++; continue; }
       if (x === THERA && n === 1) { legs.push({ a: THERA, b: y, hub: 'thera' }); whJumps++; continue; }
       if (x === THERA) { legs.push({ a: path[n - 2], b: y, hub: 'thera' }); whJumps += 2; continue; }
       if (via[y]) whJumps++;

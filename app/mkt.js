@@ -217,10 +217,24 @@
       }
     } else {
       var buys = (b && b.buys) || [], j = 0, leftA = sells.length ? sells[0].q : 0, leftB = buys.length ? buys[0].q : 0;
+      // Look ahead only to the minimum. As bids get cheaper, a discarded ask cannot qualify again.
+      var end = 0, supply = 0;
       k = 0;
       while (q < cap && k < sells.length && j < buys.length) {
         var pa = sells[k].p, pb = buys[j].p * (1 - fb.tax);
         if (pb <= pa) break;
+        if (leftB === buys[j].q && buys[j].min > 1) {
+          var need = Math.min(leftB, buys[j].min);
+          if (need > leftA && need <= cap - q) {
+            if (end <= k) { end = k + 1; supply = q + leftA; }
+            while (end > k && sells[end - 1].p >= pb) supply -= sells[--end].q;
+            while (supply - q < need && end < sells.length && sells[end].p < pb) supply += sells[end++].q;
+          }
+          if (need > cap - q || (need > leftA && need > supply - q)) {
+            j++; leftB = j < buys.length ? buys[j].q : 0;
+            continue;
+          }
+        }
         t = Math.min(leftA, leftB, cap - q);
         q += t; cost += t * pa; rev += t * pb; leftA -= t; leftB -= t;
         if (!leftA) { k++; leftA = k < sells.length ? sells[k].q : 0; }

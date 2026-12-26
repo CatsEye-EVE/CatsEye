@@ -34,23 +34,30 @@
   // W, the market it is weighed with: {bp, tax, broker (shares), side, hist: {type: [units a day, trades a day, days, price]},
   //   bids(type), asks(type): [{p, q, min}] best first, ask(type): price a sell order can stand at}
   // n units after the first `used`, at price(p) each; null when the list is too short
-  function walk(list, used, n, price) {
+  function walk(list, used, n, price, bid) {
     var skip = used, left = n, isk = 0;
     for (var k = 0; k < (list || []).length && left > 0; k++) {
       var x = list[k], q = x.q;
-      if (x.min > used + n) continue;   // an order for more than there is to sell
+      // A skipped bid stays open. Only the winning batch consumes its fills.
+      if (bid) q -= bid.filled[k] || 0;
+      if (!q) continue;
+      if (x.min > left + skip) {
+        if (bid && x.min <= q) bid.next = Math.min(bid.next, n - left + x.min);
+        continue;
+      }
       if (skip >= q) { skip -= q; continue; }
       q -= skip; skip = 0;
       var take = Math.min(left, q);
+      if (bid) bid.filled[k] = (bid.filled[k] || 0) + take;
       isk += take * price(x.p); left -= take;
     }
     return left > 0 ? null : isk;
   }
   function most(h) { return Math.floor(h[0] * WEEK * SHARE); }   // units of an item that count
-  function sold(W, type, used, n) {
+  function sold(W, type, used, n, bid) {
     var h = W.hist[type];
     if (!S.sure(h) || used + n > most(h)) return null;
-    if (W.side !== 'sell') return walk(W.bids(type), used, n, function (p) { return S.fair(p, h); });
+    if (W.side !== 'sell') return walk(W.bids(type), 0, n, function (p) { return S.fair(p, h); }, bid);
     var p = W.ask(type);
     return p > 0 ? S.fair(p, h) * n : null;
   }
@@ -59,19 +66,19 @@
     return h ? walk(W.asks(type), used, n, function (p) { return S.dear(p, h); }) : null;
   }
   // k exchanges of an offer on top of what is sold and bought already ({out: {type: units}, got: {type: units}}) -> {isk, k} or null
-  function gain(W, o, k, st) {
-    var g = S.gives(o, W.bp), gross = sold(W, g.type, st.out[g.type] || 0, g.n * k), cost = (o.isk_cost || 0) * k;
+  function gain(W, o, k, st, bid) {
+    var g = S.gives(o, W.bp), gross = sold(W, g.type, st.out[g.type] || 0, g.n * k, bid), cost = (o.isk_cost || 0) * k;
     if (gross == null) return null;
     var ok = S.needs(o, W.bp).every(function (x) { var c = bought(W, x.type, st.got[x.type] || 0, x.n * k); cost += c || 0; return c != null; });
     var isk = gross * (1 - W.tax - (W.side === 'sell' ? W.broker : 0)) - cost;
-    return ok && isk >= gross * MARGIN ? { isk: isk, k: k } : null;
+    return ok && isk >= gross * MARGIN ? { isk: isk, k: k, filled: bid.filled } : null;
   }
   // how fast n units sell when no more than SHARE of what is traded goes out in a day -> {day: units a day, days}
   function pace(h, n) { var d = h ? h[0] * SHARE : 0; return { day: d, days: d > 0 ? n / d : 0 }; }
   // the points spent step by step on whatever leaves the most for a point at that moment
   // -> {isk, per (for each of all the points), left (points nothing takes), rows: [{o, type, bp, n, k, isk}], types: [every item a price was read for]}
   function plan(W, offers, lp) {
-    var st = { out: {}, got: {} }, left = lp, all = 0, by = {}, types = {};
+    var st = { out: {}, got: {} }, filled = {}, left = lp, all = 0, by = {}, types = {};
     var list = offers.map(function (o) {
       var g = S.gives(o, W.bp), h = W.hist[g.type], max = S.sure(h) ? Math.min(Math.floor(lp / o.lp_cost), Math.floor(most(h) / g.n)) : 0;
       return { o: o, g: g, touch: [g.type].concat(S.needs(o, W.bp).map(function (x) { return x.type; })), step: Math.ceil(max / STEPS) || 0, v: undefined };
@@ -81,20 +88,32 @@
       list = list.filter(function (c) {
         var k = Math.min(c.step, Math.floor(left / c.o.lp_cost));
         if (k < 1) return false;
-        if (c.v === undefined || c.v.k > k) for (c.v = null; !c.v && k >= 1; k = k > 1 ? k >> 1 : 0) c.v = gain(W, c.o, k, st);
-        if (!c.v) return false;   // what one more exchange does not pay now, it does not pay later either
+        if (!c.v || c.v.k * c.o.lp_cost > left) {
+          for (c.v = null; !c.v && k; k >>= 1) {
+            // Try enough exchanges for a better bid, even if a lower one took this batch.
+            for (var j = k; j * c.o.lp_cost <= left;) {
+              var bid = { filled: (filled[c.g.type] || []).slice(), next: Infinity };
+              var v = gain(W, c.o, j, st, bid);
+              if (v && (!c.v || v.isk / j > c.v.isk / c.v.k)) c.v = v;
+              j = Math.ceil(bid.next / c.g.n);
+            }
+          }
+        }
+        if (!c.v) return false;
         c.per = c.v.isk / (c.v.k * c.o.lp_cost);
         if (!best || c.per > best.per) best = c;
         return true;
       });
       if (!best) break;
       var b = best, k = b.v.k, r = by[b.o.offer_id] = by[b.o.offer_id] || { o: b.o, type: b.g.type, bp: b.g.bp, n: 0, k: 0, isk: 0 };
+      filled[b.g.type] = b.v.filled;
       r.n += b.g.n * k; r.k += k; r.isk += b.v.isk; all += b.v.isk; left -= k * b.o.lp_cost;
       st.out[b.g.type] = (st.out[b.g.type] || 0) + b.g.n * k; types[b.g.type] = 1;
-      S.needs(b.o, W.bp).forEach(function (x) { st.got[x.type] = (st.got[x.type] || 0) + x.n * k; if (!x.mat) types[x.type] = 1; });
+      S.needs(b.o, W.bp).forEach(function (x) { st.got[x.type] = (st.got[x.type] || 0) + x.n * k; types[x.type] = 1; });
       list.forEach(function (c) { if (c.touch.some(function (t) { return b.touch.indexOf(t) >= 0; })) c.v = undefined; });
     }
-    return { isk: all, per: lp > 0 ? all / lp : 0, left: left, types: Object.keys(types).map(Number),
+    var days = Object.keys(st.out).reduce(function (m, type) { return Math.max(m, pace(W.hist[type], st.out[type]).days); }, 0);
+    return { days: days, isk: all, per: lp > 0 ? all / lp : 0, left: left, types: Object.keys(types).map(Number),
       rows: Object.keys(by).map(function (i) { return by[i]; }).sort(function (a, b) { return b.isk - a.isk || a.o.offer_id - b.o.offer_id; }) };
   }
   // the corporations with the agents asked for: agents [{co, dv, lv, n, sec, band}], f {lv (0: every store), dv, sec ('all' or a band)}
@@ -132,7 +151,7 @@
   function rival(l) { return l.reduce(function (m, r) { return r.other.per > (m ? m.other.per : 0) ? r : m; }, null); }
 
   // ---------- page: a part of the LP page, which lends its helpers (u, app/lpstore.js) ----------
-  var u = null, box = null, D = null, agents = null, job = 0, state = '', market = '', quotes = {}, books = {}, asked = {}, dead = {}, nAsked = 0, wait = 0, readAt = 0;
+  var u = null, box = null, D = null, agents = null, job = 0, state = '', market = '', quotes = {}, books = {}, asked = {}, dead = {}, failed = {}, nAsked = 0, wait = 0, readAt = 0;
   var open = {}, all = {}, more = ROWS, timer = 0, held = false, looking = false;
   function M() { return root.WCMkt; }
   function t() { return u.t.apply(null, arguments); }
@@ -166,7 +185,7 @@
     var id = ++job;
     state = 'load'; kept = null;
     if (market !== cfg().hub || Date.now() - readAt > FRESH) { quotes = {}; books = {}; asked = {}; dead = {}; nAsked = 0; market = cfg().hub; readAt = Date.now(); }
-    wait = 0; looking = false; Object.keys(asked).forEach(function (x) { if (!books[x] && !dead[x]) { delete asked[x]; nAsked--; } });
+    failed = {}; wait = 0; looking = false; Object.keys(asked).forEach(function (x) { if (!books[x] && !dead[x]) { delete asked[x]; nAsked--; } });
     paint();
     return Promise.all([u.data(), agents || u.agents().then(function (l) { agents = l; })]).then(function (r) {
       if (id !== job) return null;
@@ -195,7 +214,7 @@
     if (!todo.length) { if (over.length) look(id); return; }
     todo.forEach(function (x) {
       asked[x] = 1; nAsked++; wait++;
-      M().hubBook(M().hub(market), +x, { background: true }).then(function (b) { if (id === job) books[x] = b.st; }, function () { if (id === job) dead[x] = 1; }).then(function () {
+      M().hubBook(M().hub(market), +x, { background: true }).then(function (b) { if (id === job) books[x] = b.st; }, function () { if (id === job) failed[x] = 1; }).then(function () {
         if (id !== job) return;
         wait--; kept = null; later();
         if (!wait) { look(id); later(); }
@@ -222,15 +241,16 @@
   function hires(c) { return c.n ? t(c.n === 1 ? 'lpr.ag1' : 'lpr.ag', u.few(c.n), c.sec.toFixed(1)) : agents.some(function (a) { return a.co === c.co; }) ? '' : t('lpr.noAg'); }
   function about(n) { return u.daily(+n.toPrecision(2)); }
   function sells(x, all) { var h = (D.h[cfg().hub] || {})[x.type], d = pace(h, 0).day; return d ? all ? t('lpr.volOf', about(d), u.daily(h[0]), SHARE * 100) : t('lpr.vol', about(d)) : ''; }
+  function missing(p) { return p.types.some(function (x) { return failed[x]; }); }
   // one side of a store: what a point brings, and under it all of them, how long that takes to sell and what it leaves a day
   function side(r, x) {
-    var p = r.by[x], on = p === r.plan, hist = D.h[cfg().hub] || {}, d = p.rows.reduce(function (m, y) { return Math.max(m, pace(hist[y.type], y.n).days); }, 0);
+    var p = r.by[x], on = p === r.plan, d = p.days;
     var line = function (s) { return '<small>' + u.esc(s) + '</small>'; };
-    return '<td class="cnum lps-per' + (on ? '' : ' lpr-off') + '" data-l="' + u.esc(way(x) + '\n' + t('lps.per')) + '">' + (p.isk > 0 ? '<b>' + u.per(p.per) + '</b>' + line(t('lpr.sum', u.whole(p.isk))) +
+    return '<td class="cnum lps-per' + (on ? '' : ' lpr-off') + '" data-l="' + u.esc(way(x) + '\n' + t('lps.per')) + '">' + (missing(p) ? line(t('as.st.err')) : p.isk > 0 ? '<b>' + u.per(p.per) + '</b>' + line(t('lpr.sum', u.whole(p.isk))) +
       (d <= 1.05 ? line(t('lpr.quick')) : line(t('lpr.slow', u.days(d))) + line(t('lpr.perDay', u.whole(+(p.isk / d).toPrecision(3))))) : '<b>–</b>') + '</td>';
   }
   function deals(p, x) {
-    if (!p.rows.length) return '';
+    if (!p.rows.length || missing(p)) return '';
     return '<div><p class="lpr-way">' + u.esc(way(x)) + '</p><ul class="rf-out">' + p.rows.map(function (y) {
       return '<li><div>' + u.item(y.type, y.bp) + '<small class="rf-why">' + u.esc(sells(y, true)) + '</small></div><span>×' + u.few(y.n) + '<small class="rf-why">' + u.esc(t('lps.times', u.few(y.k))) + '</small></span><span class="rf-isk">' + u.whole(y.isk) + '</span></li>';
     }).join('') + '<li class="lps-sum"><b>' + u.esc(t('lpr.total')) + '</b><span></span><span class="rf-isk">' + u.whole(p.isk) + '</span></li></ul>' +
@@ -262,6 +282,7 @@
     if (!D) return '';
     var l = rows(), good = l.filter(sellsAny), best = rival(good), busy = wait > 0 || looking, h = '', none = l.reduce(function (n, r) { return n + (sellsAny(r) ? 0 : r.corps.length); }, 0);
     if (busy) h += '<p class="note" role="status">' + u.esc(t('lpr.busy', u.few(nAsked - wait), u.few(nAsked))) + '</p>';
+    else if (Object.keys(failed).length) h += '<p class="note" role="alert">' + u.esc(t('as.retry')) + '</p><button type="button" class="mbtn" data-lrretry>' + u.esc(t('room.retry')) + '</button>';
     else if (good.length) h += '<p class="rf-say" role="status">' + (good[0].plan.isk > 0 ? u.esc(says(cfg().side, good[0], good[0].plan)) : '') + (best ? ' <small>' + u.esc(says(cfg().side === 'sell' ? 'buy' : 'sell', best, best.other)) + '</small>' : '') + '</p>';
     h += good.length ? '<div class="mscroll' + (busy ? ' rf-busy' : '') + '"><table class="mtable mc ap-t rf-t lps-t lpr-t"><thead><tr><th>' + u.esc(t('af.co')) + '</th>' + SIDES.map(head).join('') + '<th>' + u.esc(t('lpr.top')) + '<small>' + u.esc(way(cfg().side)) + '</small></th></tr></thead><tbody>' +
       good.slice(0, more).map(tableRow).join('') + '</tbody></table></div>' : '<p class="note">' + u.esc(t(l.length ? 'lpr.noSale' : 'lpr.none')) + '</p>';
@@ -310,7 +331,7 @@
   function show() {
     if (!box) return;
     texts();
-    if (!D || state === 'fail' || market !== cfg().hub || Date.now() - readAt > FRESH) load();
+    if (!D || state === 'fail' || Object.keys(failed).length || market !== cfg().hub || Date.now() - readAt > FRESH) load();
     else if (!state) { kept = null; look(job); paint(); }
   }
 

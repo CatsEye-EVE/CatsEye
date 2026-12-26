@@ -349,6 +349,7 @@
       if (!row) return;
       m.grade = gradeOf(row, (chosen || {})[m.aby]);
       var hit = m.grade && middle(abyIds(row, m.grade), sell);
+      m.noSell = !!m.grade && !hit;   // a bid cannot stand in for a grade
       m.type = hit ? hit[0] : m.grade ? abyIds(row, m.grade)[0] : abyBase(row);
     });
     return p;
@@ -443,12 +444,14 @@
       var row = T && index(T).t[m.type];
       if (row && row[2] === 20) return; // installed implants and boosters never enter the wreck
       if (m.aby && !m.grade) { r.aby++; return; }   // nobody has said how good it is
+      if (m.noSell) { r.unpriced++; return; }
       var x = pr(m.type);
       r.mods += x;
       if (rig(m.type)) r.rigs += x;
     });
     p.cargo.forEach(function (c) {
       if (c.aby && !c.grade) { r.aby += c.n; return; }
+      if (c.noSell) { r.unpriced++; return; }
       var unit = pr(c.type);
       if (!Number.isSafeInteger(c.n) || c.n <= 0 || !Number.isFinite(r.cargo + unit * c.n)) { r.unpriced++; return; }
       r.cargo += unit * c.n;

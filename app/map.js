@@ -278,7 +278,7 @@
     });
     fwClasses();
     insPrep();
-    if (state.avoidArea && state.avoidArea.indexOf('ins') >= 0) areaRebuild();   // the insurgency moved on: so do the avoided systems
+    if (state.avoidArea.concat(areaLink).indexOf('ins') >= 0) areaRebuild();   // the insurgency moved on: so do the avoided systems
     fwSnapNote();
     if (refreshed) regNote();
     var cl = curated();
@@ -1019,9 +1019,11 @@
   }
   function avoidLinkHtml() {
     var al = Array.from(state.avoidLink).map(function (id) { return byId[id]; }).filter(function (i) { return i != null; });
-    if (!al.length) return '';
-    return '<div class="avoid-head">' + esc(t('avoidLink')) + ' <span>' + al.length + '</span></div><div class="avoid-list">' + al.map(function (i) {
+    if (!al.length && !areaLink.length) return '';
+    return '<div class="avoid-head">' + esc(t('avoidLink')) + ' <span>' + (al.length + areaLink.length) + '</span></div><div class="avoid-list">' + al.map(function (i) {
       return '<span class="avoid-chip avoid-tmp">' + link(i) + '<button type="button" class="bm-x" data-avoid-del="' + i + '" aria-label="' + esc(t('unavoid')) + '">×</button></span>';
+    }).join('') + areaLink.map(function (k) {
+      return '<span class="avoid-chip avoid-tmp">' + esc(areaName(k)) + '<button type="button" class="bm-x" data-link-area="' + esc(k) + '" aria-label="' + esc(t('unavoid')) + '">×</button></span>';
     }).join('') + '</div><button type="button" class="link" id="avoidKeep">' + esc(t('avoidKeep')) + '</button>';
   }
   function routeCopy() {
@@ -1087,8 +1089,10 @@
     if (state.start < 0 || state.goal < 0 || state.fromThera || state.toThera) return '';
     // route options travel with it: jump ship, JDC, wormhole size or no wormholes, avoided systems
     var x = Array.from(state.avoid).concat(Array.from(state.avoidLink)).filter(function (id, n, a) { return byId[id] != null && a.indexOf(id) === n; });
+    var areas = state.avoidArea.concat(areaLink);
     return base + '#route=' + S[state.start].id + '-' + S[state.goal].id + '&s=' + state.ship + '&j=' + state.jdc +
-      '&w=' + (state.whRoute ? state.whSize : 'off') + (x.length ? '&x=' + x.join('.') : '') + (state.stops.length ? '&v=' + stopIds().join('.') : '');
+      '&w=' + (state.whRoute ? state.whSize : 'off') + (x.length ? '&x=' + x.join('.') : '') + (areas.length ? '&area=' + areas.join('.') : '') +
+      (state.stops.length ? '&v=' + stopIds().join('.') : '');
   }
   function copyLink(btn, url) {
     if (!url) return;
@@ -1146,6 +1150,8 @@
       state.whRoute = o.w !== 'off'; save('whRoute', state.whRoute); $('routeWh').checked = state.whRoute;
       if (state.whRoute) { state.whSize = +o.w; save('whSize', state.whSize); $('routeSize').value = String(state.whSize); buildWhAdj(); renderWh(); }
     }
+    areaLink = Array.from(new Set((o.area || '').split('.'))).filter(function (k) { return areaTest(k); });
+    areaRebuild();
     state.avoidLink = new Set((o.x || '').split('.').map(Number).filter(function (id) { return byId[id] != null && !state.avoid.has(id); }));
     state.start = a; state.goal = b; state.fromThera = false; state.toThera = false; state.hole = { start: 0, goal: 0 }; state.capVia = []; state.capLaunch = 0; state.altOpen = -1;
     state.stops = (o.v || '').split('.').map(function (id) { return byId[+id]; }).filter(function (i) { return i != null && i !== a && i !== b; }).slice(0, MAX_STOPS);
@@ -1551,6 +1557,7 @@
   }
   // ---------- avoided areas: 'r<region id>', 'c<constellation id>', 'low' (0.1-0.4), 'null' (0.0 and below, not Pochven),
   // 'ins' (lowsec at the top corruption stage of a running pirate insurgency, where bubbles and bombs work: owner, 4.7.2) ----------
+  var areaLink = [];   // areas from the route link stay out of saved bookmarks
   var areaIds = new Set(), areaGen = 0;   // areaGen moves when the systems behind the areas change (the insurgency list does)
   function insBubble(s) { return !!(s.ins && s.ins.cs >= 5 && s.ds > 0 && s.ds < 0.5); }
   function areaTest(key) {
@@ -1558,6 +1565,7 @@
     if (key === 'low') return function (s) { return s.ds > 0 && s.ds < 0.5; };
     if (key === 'ins') return insBubble;
     if (key === 'null') return function (s) { return s.ds <= 0 && !s.poch; };
+    if (!/^[rc][1-9]\d*$/.test(key)) return null;
     var id = +key.slice(1), list = key[0] === 'r' ? regions : cons, k = -1;
     for (var n = 0; n < list.length; n++) if (list[n].id === id) k = n;
     if (k < 0) return null;
@@ -1571,7 +1579,8 @@
   }
   function areaRebuild() {
     state.avoidArea = state.avoidArea.filter(function (k, n, a) { return a.indexOf(k) === n && !!areaTest(k); });
-    var tests = state.avoidArea.map(areaTest), next = new Set();
+    areaLink = areaLink.filter(function (k) { return state.avoidArea.indexOf(k) < 0; });
+    var tests = state.avoidArea.concat(areaLink).map(areaTest), next = new Set();
     if (tests.length) S.forEach(function (s) { if (tests.some(function (f) { return f(s); })) next.add(s.id); });
     if (next.size !== areaIds.size || Array.from(next).some(function (id) { return !areaIds.has(id); })) areaGen++;
     areaIds = next;
@@ -2176,7 +2185,7 @@
     show('ctxDrawClear', drawReady && window.WCDraw.count() > 0);
     ['ctxGRoute', 'ctxGView', 'ctxGDraw', 'ctxGLayer'].forEach(function (g) { $(g).hidden = !$(g).querySelector('button:not([hidden])'); });
   }
-  function clearRoute() { state.stops = []; stopNote = ''; save('stops', []); state.capVia = []; state.capLaunch = 0; state.altOpen = -1; state.start = state.goal = -1; state.toThera = state.fromThera = false; state.hole = { start: 0, goal: 0 }; state.avoidLink.clear(); setEnd('start', -1); }
+  function clearRoute() { state.stops = []; stopNote = ''; save('stops', []); state.capVia = []; state.capLaunch = 0; state.altOpen = -1; state.start = state.goal = -1; state.toThera = state.fromThera = false; state.hole = { start: 0, goal: 0 }; state.avoidLink.clear(); areaLink = []; areaRebuild(); setEnd('start', -1); }
   // buttons under Jita, each shown only when there is something to clear: the route, and the drawings
   function clearBtn() {
     var r = $('zclear'), d = $('zdclear');
@@ -4057,6 +4066,10 @@
   var RISK_MAX = 60, RISK_KM = 5, riskMemo = {}, risk = { busy: false, res: null, ids: [], err: '' };
   function riskOf(d) {
     var g = (d && d.groups) || {}, D = window.WC_SHIPS, lz = !!(g[4594] && g[4594].shipsLost);
+    if (d && Array.isArray(d.recentShips)) d.recentShips.forEach(function (v) {
+      var r = shipN && shipN[v.shipTypeID];
+      if (v.kills > 0 && (+v.groupID || (r && D && D.g[r[1]][0])) === 4594) lz = true;
+    });
     ((d && d.topAllTime) || []).concat((d && d.topLists) || []).forEach(function (x) {
       (x.data || x.values || []).forEach(function (v) { var r = shipN && shipN[v.shipTypeID]; if (r && D && D.g[r[1]][0] === 4594) lz = true; });
     });
@@ -8755,6 +8768,11 @@
       if (scl) { bmStColor(scl.dataset.bmStColor); return; }
       var sgo = e.target.closest('[data-bm-goal]');
       if (sgo) { var gi = +sgo.dataset.bmGoal; setEnd('goal', gi); showCard('measure'); return; }
+      var tmpArea = e.target.closest('[data-link-area]');
+      if (tmpArea) {
+        areaLink = areaLink.filter(function (k) { return k !== tmpArea.dataset.linkArea; });
+        areaRebuild(); recompute(); renderInfo(); return;
+      }
       var area = e.target.closest('[data-area]');
       if (area) { toggleArea(area.dataset.area); renderInfo(); return; }
       var adel = e.target.closest('[data-avoid-del]');
@@ -8765,7 +8783,8 @@
       }
       if (e.target.closest('#avoidKeep')) {
         state.avoidLink.forEach(function (id) { state.avoid.add(id); });
-        state.avoidLink.clear(); bmChanged(); recompute(); renderInfo(); return;
+        state.avoidArea = state.avoidArea.concat(areaLink);
+        state.avoidLink.clear(); areaLink = []; areaRebuild(); bmChanged(); recompute(); renderInfo(); return;
       }
       var sdel = e.target.closest('[data-stop-del]');
       if (sdel) { toggleStop(+sdel.dataset.stopDel); renderInfo(); return; }

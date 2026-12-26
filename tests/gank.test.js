@@ -196,6 +196,17 @@ test('a chosen grade counts with the price and the stats of the module in the mi
   assert.deepStrictEqual([G.worth(G.graded(T, p, { 52227: 'off' }, () => null), () => null, T, I)].map((x) => [x.aby, x.mods, x.unpriced > 0]), [[0, 0, true]]);
 });
 
+test('a buy order alone cannot price an abyssal grade in a fit or cargo', () => {
+  const p = parse('[Mastodon, x]\nAbyssal Damage Control\n\nAbyssal Damage Control x2\n');
+  const price = (id) => id === 41203 ? 500e6 : 1e6;
+  G.graded(T, p, { 52227: 'off' }, () => null);
+  const r = G.assess(T, p, GANKERS(), price, 0);
+  assert.deepStrictEqual([r.worth.unpriced, r.worth.mods, r.worth.cargo], [2, 0, 0]);
+  assert.ok(r.bands.every((b) => b.verdict === null));
+  G.graded(T, p, { 52227: 'off' }, price);
+  assert.strictEqual(G.worth(p, price, T, I).unpriced, 0);
+});
+
 test('kinds with fewer grades: one for all takes the next below, a single grade needs no choice', () => {
   const row = (id) => T.x.find((r) => r[0] === id);
   assert.deepStrictEqual(G.gradesOf(row(47732)), ['t2', 'fac'], 'no officer warp scrambler');

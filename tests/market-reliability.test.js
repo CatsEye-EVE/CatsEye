@@ -174,3 +174,44 @@ test('the left menu opens the market groups from the start on wide screens; what
   assert.ok(!html.includes('mkt.listTip'));
   assert.match(src, /class="mquick" title="' \+ esc\(t\('mkt\.listTip'\)\)/);
 });
+
+test('monthly item profit uses all sales of the selected pilot and hides aggregate fees', () => {
+  const box = { Mkt: M };
+  vm.runInNewContext(src.slice(src.indexOf('  function spanIn('), src.indexOf('  function wlMonthsHtml(')) + fn('wlReal'), box);
+  const at = new Date(2026, 10, 10).getTime();
+  const w = { led: { chars: { 1: {} } }, fees: [{ char: 1, at, kind: 'tax', v: 4200 }, { char: 2, at, kind: 'tax', v: 9000 }] };
+  const list = [{ at, type: 1, qty: 1, price: 9000, buy: true }, { at, type: 1, qty: 1, price: 10000 },
+    { at, type: 2, qty: 1, price: 90000 }, { at: at - 31 * 864e5, type: 2, qty: 1, price: 100 }];
+  const filtered = box.wlMonths(w, list, 1, 1);
+  assert.equal(filtered.length, 1);
+  assert.equal(filtered[0].real, 580);
+  assert.equal(filtered[0].s, 10000);
+  assert.equal(filtered[0].fee, null);
+  assert.equal(box.wlMonths(w, list, 1)[0].fee.tax, 4200);
+  assert.match(fn('paintWallet'), /wlMonths\(w, every, wlF.char, wlF.type\)/);
+});
+
+test('skills and standings follow character switches in either response order', async () => {
+  for (const first of [1, 2]) {
+    const pending = {}, feeCfg = { hubs: {} }, noop = () => {};
+    let id = 1;
+    const A = { enabled: () => true, has: () => true, esi: (path) => new Promise((resolve) => { pending[path] = resolve; }) };
+    const box = { mineSso: () => ({ A, c: { id } }), Mkt: M, feeCfg, renderFeeSk: noop, saveFees: noop, renderFeePanel: noop, refreshNumbers: noop };
+    vm.runInNewContext(src.slice(src.indexOf('  var SK_ACC'), src.indexOf('  function renderFeeSk(')), box);
+    box.feeSkills();
+    box.feeStandings(true);
+    id = 2;
+    box.feeSkills();
+    assert.ok(pending['/characters/2/skills/']);
+    for (const pilot of [first, 3 - first]) {
+      pending['/characters/' + pilot + '/skills/']({ body: { skills: [{ skill_id: 16622, active_skill_level: pilot }] } });
+      await Promise.resolve();
+      pending['/characters/' + pilot + '/standings/']({ body: [{ from_type: 'faction', from_id: M.HUBS[0].facId, standing: pilot }] });
+      await Promise.resolve();
+      assert.notEqual(feeCfg.sk, 1);
+      assert.notEqual(feeCfg.ss, 1);
+    }
+    assert.equal(feeCfg.acc, 2);
+    assert.equal(feeCfg.hubs[M.HUBS[0].key].fs, 2);
+  }
+});

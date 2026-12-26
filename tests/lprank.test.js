@@ -173,3 +173,75 @@ test('the page never leaves a text out, and loads the ranking only when it is as
   assert.ok(!read('map.html').includes('lprank.js')); assert.match(read('app/lpstore.js'), /loadScript\('app\/lprank\.js/);
   for (const f of ['.github/workflows/pages.yml', '.github/workflows/build.yml', 'desktop-map/scripts/prepare-web.js']) assert.ok(read(f).includes('app/lprank.js'), f);
 });
+
+test('a bid minimum can take several exchanges, or leave them to a lower bid', () => {
+  const o = offer({ quantity: 10, lp_cost: 1800 });
+  const buys = [{ p: 390000, q: 100, min: 100 }];
+  const W = world({ hist: { 1: GOOD }, buys: { 1: buys } });
+  near(R.plan(W, [o], 18000).isk, 39000000);
+  assert.equal(R.plan(W, [o], 16200).isk, 0);
+  buys.push({ p: 200000, q: 100 });
+  near(R.plan(W, [o], 18000).isk, 39000000);
+  near(R.plan(W, [o], 16200).isk, 18000000);
+  buys.unshift({ p: 400000, q: 10 });
+  near(R.plan(W, [o], 18000).isk, 4000000 + 18000000);
+});
+
+// Drive the page with station summaries and a local order book service.
+function page(offers, hist, bp, lp, quotes, book) {
+  const out = {}, timers = [], calls = [], cfg = { side: 'buy', hub: 'Jita', rank: { lp, bp: true, lv: 0 } };
+  const w = { WCLpStore: S, WC_LP: { bp }, addEventListener() {}, WCMkt: {
+    hub: () => ({}), stationPrices: async () => quotes,
+    hubBook: async (_, x) => { calls.push(x); return { st: book(x) }; }
+  } };
+  new Function('window', 'module', 'document', 'setTimeout', read('app/lprank.js'))(w, undefined,
+    { getElementById: (id) => id === 'lprOut' ? out : {} }, (fn) => timers.push(fn));
+  w.WCLpRank.init({
+    cfg: () => cfg, typing: () => true, t: (...args) => args.join(' '), esc: String,
+    data: async () => ({ h: { Jita: hist }, stores: [{ corps: [42], offers }] }),
+    agents: async () => [], fees: () => ({ tax: 0, broker: 0 }), write: (el, html) => { el.html = html; },
+    few: String, whole: String, per: String, daily: String, days: String, item: String, corpName: String, marketName: String, when: String
+  }, { addEventListener() {}, getClientRects: () => [1] });
+  return { calls, async show() {
+    w.WCLpRank.show();
+    await new Promise(setImmediate);
+    timers.splice(0).forEach((fn) => fn());
+    return out.html;
+  } };
+}
+
+const bid = { buy: 1e6, buyVol: 100 };
+const full = { buys: [{ p: 1e6, q: 100 }], sells: [] };
+
+test('the selected blueprint pays for materials at actual depth', async () => {
+  const p = page([offer({ type_id: 77 })], { 1: GOOD, 6: GOOD }, { 77: [1, 1, 6, 1] }, 8000,
+    { 1: bid, 6: { sell: 500000, sell5: 500000, sellVol: 20 } },
+    (x) => x === 1 ? full : { buys: [], sells: [{ p: 500000, q: 1 }, { p: 1200000, q: 19 }] });
+  assert.match(await p.show(), /lpr.sum 500000</);
+  assert.deepEqual(p.calls, [1, 6]);
+});
+
+test('a failed book is unread until reopened, an empty one stays empty', async () => {
+  let down = true;
+  const p = page([offer({})], { 1: GOOD }, {}, 1000, { 1: bid }, () => {
+    if (down) throw new Error('429');
+    return full;
+  });
+  const html = await p.show();
+  assert.match(html, /as.st.err/); assert.match(html, /data-lrretry/);
+  assert.doesNotMatch(html, /lpr.noSale|lpr.bestB|lpr.sum/);
+  down = false;
+  assert.match(await p.show(), /lpr.sum 1000000/);
+  assert.deepEqual(p.calls, [1, 1]);
+  const empty = page([offer({})], { 1: GOOD }, {}, 1000, { 1: bid }, () => ({ buys: [], sells: [] }));
+  assert.match(await empty.show(), /lpr.noSale/);
+  await empty.show(); assert.deepEqual(empty.calls, [1]);
+});
+
+test('two offers for one product share the same daily buyers', async () => {
+  const p = page([offer({ type_id: 77, quantity: 5, lp_cost: 4000 }), offer({ type_id: 77 })],
+    { 1: [5.82, 50, 28, 1e6] }, { 77: [1, 1] }, 7000, { 1: bid }, () => full);
+  const html = await p.show();
+  near(+/lpr.slow ([\d.]+)/.exec(html)[1], 8 / (5.82 * R.SHARE));
+  assert.match(html, /lpr.perDay 1160000/);
+});

@@ -85,6 +85,21 @@ test('groups: kills count unless ten times as much is lost; ships of the last we
   assert.strictEqual(act({ recentLabels: lab({ pvp: [0, 12], 'loc:lowsec': [0, 12] }), groups: { 513: { shipsLost: 900 }, 25: { shipsLost: 300 }, 1250: { shipsLost: 5000 } } }, true), 'haul lowsec');
 });
 
+test('interdictor marks need three kills and a fifth of kills, regardless of losses', () => {
+  const marks = (kills) => A.judge(pilot({ pvp: [15, 3] }, [[LOKI, 15 - kills], [SABRE, kills, 3]]), S).marks;
+  assert.deepStrictEqual(marks(0), []);
+  assert.deepStrictEqual(marks(3), ['dic']);
+});
+
+test('a capital that was only lost still says that the pilot flies one', () => {
+  const g = Object.assign({}, S, { group: (id) => id === 11567 ? 30 : S.group(id) });
+  assert.deepStrictEqual(A.judge(pilot({ pvp: [12, 1] }, [[LOKI, 12], [11567, 0, 1]]), g).marks, ['titan']);
+});
+
+test('a recent Bane kill marks a Lancer without a loss or a top list', () => {
+  assert.deepStrictEqual(A.judge(pilot({ pvp: [12, 0] }, [[LANCER, 12]]), S).marks, ['lancer']);
+});
+
 test('marks: a Lancer, capitals, interdictors, a cyno on a lost ship, jump freighters killed', () => {
   const r = A.judge(pilot({ pvp: [40, 3], 'loc:nullsec': [40] }, [[SABRE, 20, 1], [LOKI, 20, 0]], { topAllTime: [{ type: 'ship', data: [{ shipTypeID: LANCER, kills: 3 }] }], cyno: { count: 2 }, groups: { 902: { shipsDestroyed: 4 } } }), S);
   assert.deepStrictEqual([r.marks, r.jf], [['lancer', 'dic', 'cyno'], 4]);

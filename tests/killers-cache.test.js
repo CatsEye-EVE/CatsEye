@@ -186,6 +186,18 @@ test('duplicate IDs cannot double count CRAB and Lancer losses, raw days are unc
   assert.deepEqual(fs.readFileSync(file), before);
   assert.ok(fs.existsSync(path.join(dir, 'km-' + dayIso(60) + '.json.gz')));
 });
+test('desktop publication waits for contiguous days after a 429, even with a spare day', async () => {
+  const dir = tmp(), o = { days: 2, requireComplete: true };
+  writeDay(dir, 1, [row(1)]);
+  await assert.rejects(run(dir, { ...o, fetch: async () => ({ status: 429 }) }), /429/);
+  fs.writeFileSync(path.join(dir, 'retry-at'), '0');
+  writeDay(dir, 3, [row(3)]);
+  await assert.rejects(run(dir, o), /incomplete/);
+  writeDay(dir, 2, [row(2)]);
+  assert.equal((await run(dir, o)).meta[1], dayIso(1));
+  assert.equal((await run(dir, { ...o, now: Date.now() + DAY })).meta[1], dayIso(1));
+});
+
 test('429 pauses all missing days across refreshes, then resumes backfill', async () => {
   const dir = tmp(), calls = [];
   writeDay(dir, 2, [row(2)]);

@@ -68,6 +68,7 @@
   }
   function lancer(d, S) {   // as riskOf in app/localintel.js
     var g = d.groups || {};
+    if (Array.isArray(d.recentShips) && d.recentShips.some(function (v) { return v.kills > 0 && (+v.groupID || S.group(v.shipTypeID)) === 4594; })) return true;
     return !!(g[4594] && g[4594].shipsLost) || (d.topAllTime || []).concat(d.topLists || []).some(function (x) { return (x.data || x.values || []).some(function (v) { return v.shipTypeID && S.group(v.shipTypeID) === 4594; }); });
   }
   /* d: stats/{kind}ID/{id}/kills/ of zKillboard, S: {group(type), hull(group)}, group: an alliance or corporation ->
@@ -105,10 +106,10 @@
     return r;
   }
   function marksOf(d, S, c, all) {
-    var out = lancer(d, S) ? ['lancer'] : [], rows = (all ? d.topShips : d.recentShips) || [], by = {}, n = 0;
-    (Array.isArray(rows) ? rows : []).forEach(function (x) { var g = +x.groupID || S.group(x.shipTypeID); by[g] = (by[g] || 0) + (+x.kills || 0) + (+x.losses || 0); n += +x.kills || 0; });
+    var out = lancer(d, S) ? ['lancer'] : [], rows = (all ? d.topShips : d.recentShips) || [], by = {}, lost = {}, n = 0;
+    (Array.isArray(rows) ? rows : []).forEach(function (x) { var g = +x.groupID || S.group(x.shipTypeID); by[g] = (by[g] || 0) + (+x.kills || 0); lost[g] = (lost[g] || 0) + (+x.losses || 0); n += +x.kills || 0; });
     MARKS.forEach(function (m) {
-      var u = Object.keys(m[1]).reduce(function (s, g) { return s + (by[g] || 0); }, 0);
+      var u = Object.keys(m[1]).reduce(function (s, g) { return s + (by[g] || 0) + (m[3] ? 0 : lost[g] || 0); }, 0);   // a capital lost was flown too; a share is one of kills
       if (u >= m[2] && u >= m[3] * n) out.push(m[0]);
     });
     // zKillboard's "ganked" is not only highsec: a null fleet commander had 125 of them and 25 kills in highsec, out of 30,777.

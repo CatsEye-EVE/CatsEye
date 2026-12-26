@@ -119,6 +119,10 @@ async function update(opts, onProgress) {
   const have = want.filter(has).sort();
   if (!have.length) throw lastErr || new Error('no killmail days available');
   const last = have[have.length - 1];
+  // Yesterday may be unpublished. The extra day can shift the window, never fill a gap.
+  if (opts.requireComplete && have[have.length - days] !== iso(Date.parse(last) - (days - 1) * DAY)) {
+    throw lastErr || new Error('incomplete killmail archive');
+  }
   onProgress({ done: 0, total: 0 });
   const config = fingerprint([CACHE_V, systems, [...(opts.lancers || [])].sort((a, b) => a - b)]);
   const files = have.filter(d => Date.parse(d) > Date.parse(last) - 90 * DAY).map(d => stamp(dir, d));

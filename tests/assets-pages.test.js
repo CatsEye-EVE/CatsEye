@@ -160,3 +160,21 @@ test('the tokens left in ESI\'s rate limit come with an answer and with a refusa
   assert.strictEqual(r.left, 1700);
   await assert.rejects(S.esi('/characters/5/assets/?page=2'), (e) => e.status === 429 && e.left === 0 && e.wait === 30e3);
 });
+
+test('a growing journal retries once and keeps partial fees without claiming coverage', async () => {
+  for (const stable of [false, true]) {
+    const A = fakeLogin(() => null);
+    let starts = 0;
+    A.esi = async (path) => {
+      if (!path.includes('/journal/')) return { body: [] };
+      const page = Number(path.split('?page=')[1] || 1);
+      if (page === 1) starts++;
+      const pages = page === 1 && !(stable && starts === 2) ? 2 : 3;
+      return { pages, expires: 1e13 + page * 1000, body: [{ id: page, ref_type: 'transaction_tax', amount: -10 }] };
+    };
+    const w = await loadAssets(A).wallet(true);
+    assert.equal(starts, 2);
+    assert.equal(!!w.feeOk[7], stable);
+    assert.equal(w.fees.length, stable ? 3 : 2);
+  }
+});

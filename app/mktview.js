@@ -160,16 +160,31 @@
   // skill levels from the logged-in character (esi-skills.read_skills): sk = the character they came from,
   // man = levels picked by hand since, which stops the automatic reading until "Load my skills" is pressed
   var SK_ACC = 16622, SK_BR = 3446, feeSkState = '';
+  // A switch also invalidates the first read when the pilot switches back.
+  var feePilot = 0, feeGen = 0;
+  function feeRead(s) {
+    var id = s ? s.c.id : 0;
+    if (feePilot !== id) {
+      feePilot = id; feeGen++;
+      feeSkState = feeStState = '';
+    }
+    var gen = feeGen;
+    return function () {
+      var now = mineSso();
+      return gen === feeGen && now && now.c.id === id;
+    };
+  }
   function feeSkills(force) {
-    var s = mineSso();
+    var s = mineSso(), current = feeRead(s);
     if (!s || feeSkState === 'busy' || (!force && feeCfg.man)) return;
     if (!s.A.enabled('skill', s.c.id)) {
-      if (force) s.A.login(s.A.featureScopes(['skill']), false, s.c.id).catch(function () { feeSkState = 'fail'; renderFeeSk(); });
+      if (force) s.A.login(s.A.featureScopes(['skill']), false, s.c.id).catch(function () { if (!current()) return; feeSkState = 'fail'; renderFeeSk(); });
       else feeStandings();
       return;
     }
     feeSkState = 'busy'; renderFeeSk();
     s.A.esi('/characters/' + s.c.id + '/skills/').then(function (r) {
+      if (!current()) return;
       var all = (r.body && r.body.skills) || [];
       var lv = function (id) { var x = all.filter(function (k) { return k.skill_id === id; })[0]; return x ? Math.max(0, Math.min(5, x.active_skill_level | 0)) : 0; };
       var acc = lv(SK_ACC), br = lv(SK_BR), same = acc === feeCfg.acc && br === feeCfg.br && feeCfg.sk === s.c.id && !feeCfg.man;
@@ -177,17 +192,18 @@
       if (same) renderFeeSk();
       else { feeCfg.acc = acc; feeCfg.br = br; feeCfg.sk = s.c.id; feeCfg.man = false; saveFees(); renderFeePanel(); refreshNumbers(); }
       feeStandings();
-    }, function () { feeSkState = 'fail'; renderFeeSk(); });
+    }, function () { if (!current()) return; feeSkState = 'fail'; renderFeeSk(); });
   }
   // base standings toward each hub's owner corporation and faction (esi-characters.read_standings, an extra scope asked
   // only from this button): ss = the character they came from, stMan = typed by hand since
   var ST_SCOPE = 'esi-characters.read_standings.v1', feeStState = '';
   function stGranted(s) { return !!(s && s.A.has && s.A.has(ST_SCOPE)); }
   function feeStandings(force) {
-    var s = mineSso();
+    var s = mineSso(), current = feeRead(s);
     if (!stGranted(s) || feeStState === 'busy' || (!force && feeCfg.stMan)) return;
     feeStState = 'busy'; renderFeeSk();
     s.A.esi('/characters/' + s.c.id + '/standings/').then(function (r) {
+      if (!current()) return;
       var by = {}, same = feeCfg.ss === s.c.id && !feeCfg.stMan;
       (Array.isArray(r.body) ? r.body : []).forEach(function (x) {
         if (x && (x.from_type === 'faction' || x.from_type === 'npc_corp')) by[x.from_id] = Math.round((+x.standing || 0) * 100) / 100;
@@ -201,14 +217,14 @@
       if (same) return renderFeeSk();
       feeCfg.ss = s.c.id; feeCfg.stMan = false;
       saveFees(); renderFeePanel(); refreshNumbers();
-    }, function () { feeStState = 'fail'; renderFeeSk(); });
+    }, function () { if (!current()) return; feeStState = 'fail'; renderFeeSk(); });
   }
   // the standings button: read them, or first ask CCP for the extra scope (the web page leaves for the login page)
   function feeStandingsBtn() {
-    var s = mineSso();
+    var s = mineSso(), current = feeRead(s);
     if (!s) return;
     if (stGranted(s)) { feeStandings(true); return; }
-    s.A.login([ST_SCOPE], false, s.c.id).then(function () { feeStandings(true); }, function () { feeStState = 'fail'; renderFeeSk(); });
+    s.A.login([ST_SCOPE], false, s.c.id).then(function () { if (current()) feeStandings(true); }, function () { if (!current()) return; feeStState = 'fail'; renderFeeSk(); });
   }
   function renderFeeSk() {
     var el = $('feeSk');
@@ -1727,17 +1743,21 @@
   // every month kept, newest first: sold, bought, the journal's fees when it covers the month as far as the trades
   // do, and realized after that month's tax rate (the fee settings' rate where the journal falls short)
   function spanIn(spans, a, b) { return (spans || []).reduce(function (n, x) { return n + Math.max(0, Math.min(x[1], b) - Math.max(x[0], a)); }, 0); }
-  function wlMonths(w, list, char) {
+  function wlMonths(w, list, char, type) {
     var by = {}, out = [], led = w.led ? w.led.chars : {};
     list.forEach(function (x) {
       var d = new Date(x.at), key = d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2);
-      var m = by[key] || (by[key] = { key: key, a: new Date(d.getFullYear(), d.getMonth(), 1).getTime(), z: new Date(d.getFullYear(), d.getMonth() + 1, 1).getTime(), s: 0, b: 0, ns: 0, nb: 0, it: {} });
+      var m = by[key] || (by[key] = { key: key, a: new Date(d.getFullYear(), d.getMonth(), 1).getTime(), z: new Date(d.getFullYear(), d.getMonth() + 1, 1).getTime(), sales: 0, s: 0, b: 0, ns: 0, nb: 0, it: {} });
+      if (!x.buy) m.sales += x.qty * x.price;
+      if (type && x.type !== type) return;
       var v = x.qty * x.price, it = m.it[x.type] || (m.it[x.type] = { bq: 0, bv: 0, sq: 0, sv: 0 });
       if (x.buy) { m.b += v; m.nb++; it.bq += x.qty; it.bv += v; } else { m.s += v; m.ns++; it.sq += x.qty; it.sv += v; }
     });
     var ids = Object.keys(led).filter(function (id) { return !char || +id === char; });
     Object.keys(by).sort().reverse().forEach(function (k) {
-      var m = by[k], whole = ids.length > 0 && ids.every(function (id) {
+      var m = by[k];
+      if (!m.ns && !m.nb) return;
+      var whole = ids.length > 0 && ids.every(function (id) {
         var c = led[id];
         return spanIn(c.fcover, m.a, m.z) >= spanIn(c.cover, m.a, m.z) - 864e5;
       });
@@ -1745,7 +1765,8 @@
         m.fee = { tax: 0, broker: 0 };
         (w.fees || []).forEach(function (f) { if ((!char || f.char === char) && f.at >= m.a && f.at < m.z) m.fee[f.kind] += f.v; });
       }
-      var rate = m.fee && m.s > 0 ? Math.min(Mkt.FEE.tax, m.fee.tax / m.s) : Mkt.fees(feeCfg, 'jita').tax;
+      var rate = m.fee && m.sales > 0 ? Math.min(Mkt.FEE.tax, m.fee.tax / m.sales) : Mkt.fees(feeCfg, 'jita').tax;
+      if (type) m.fee = null;
       var items = Object.keys(m.it).map(function (t) { var x = m.it[t]; x.ab = x.bq ? x.bv / x.bq : null; x.as = x.sq ? x.sv / x.sq : null; return x; });
       wlReal(items, rate);
       m.real = items.reduce(function (a, x) { return a + (x.real || 0); }, 0);
@@ -1884,7 +1905,7 @@
     var tile = function (label, val, tone, note) {
       return '<div class="mtile"><span class="mtile-l">' + esc(label) + '</span><span class="mtile-v' + tone + '">' + val + '</span>' + (note ? '<span class="mtile-n">' + esc(note) + '</span>' : '') + '</div>';
     };
-    var tab = wlF.tab === 'trade' || wlF.tab === 'month' ? wlF.tab : 'item', body, months = ok.length ? wlMonths(w, mine, wlF.char) : [];
+    var tab = wlF.tab === 'trade' || wlF.tab === 'month' ? wlF.tab : 'item', body, months = ok.length ? wlMonths(w, every, wlF.char, wlF.type) : [];
     var gaps = wlGaps(w, S.start, S.stop, wlF.char);
     if (tab === 'month' && months.length) body = wlMonthsHtml(months);
     else if (!ok.length || !S.list.length) body = asEmptyHtml(w.chars, ok.length, 'wl.empty');

@@ -6,7 +6,7 @@
            t: added, u: changed}
      link {id, a, b: systemIds, w: type code, ws: 'a'|'b' side the code is seen on, z: size 0-4 or -1,
            m: mass 0 stable, 1 reduced, 2 critical, e: end-of-life mark time or 0, el: 1 EOL (under 4 h), 2 super EOL (under 1 h),
-           t: first seen, sa, sb: signature ids, u: changed}
+           end: optional imported expiry, t: first seen, sa, sb: signature ids, u: changed}
      node and link f: {group: changed} for the groups of fields (NODE_G, LINK_G) last changed before u, so two members who
            change different things on the same system or link both keep their change
    Positions snap to a GRID px grid (Alt while dragging moves freely); a drag on the empty board picks systems in a box.
@@ -272,6 +272,7 @@
         z: [0, 1, 2, 3, 4].indexOf(x.z) >= 0 ? x.z : -1, m: [0, 1, 2].indexOf(x.m) >= 0 ? x.m : 0, e: num(x.e) || 0, el: num(x.e) ? (x.el === 2 ? 2 : 1) : 0, t: num(x.t) || now(),
         sa: /^[A-Z]{3}-\d{3}$/.test(str(x.sa)) ? x.sa : '', sb: /^[A-Z]{3}-\d{3}$/.test(str(x.sb)) ? x.sb : '', by: x.by === 'auto' ? 'auto' : 'hand',
         ba: flag(x.ba), bb: flag(x.bb), p: cleanPasses(x.p), u: num(x.u) || num(x.t) || now() });
+      if (num(x.end) > 0) pairs[pk].end = +x.end;
       cleanTimes(pairs[pk], x.f, LINK_G);
     });
     var g = {};
@@ -414,7 +415,7 @@
   function pairKey(a, b) { return a < b ? a + '-' + b : b + '-' + a; }
   // positions stay on each device: a phone arranges top to bottom, a desktop left to right
   var NODE_G = { k: ['k'], st: ['st'], h: ['h'], lk: ['lk'], c: ['c'] };
-  var LINK_G = { w: ['w', 'ws', 'z'], m: ['m'], e: ['e', 'el'], s: ['sa', 'sb'], b: ['ba', 'bb'] };   // each group is changed together
+  var LINK_G = { w: ['w', 'ws', 'z'], m: ['m'], e: ['e', 'el', 'end'], s: ['sa', 'sb'], b: ['ba', 'bb'] };   // each group is changed together
   function groupVal(x, G, g) { return G[g].map(function (f) { return x[f] || 0; }).join('|'); }
   function groupVals(x, G) { var o = {}; Object.keys(G).forEach(function (g) { o[g] = groupVal(x, G, g); }); return o; }
   function groupTime(x, g) { return (x.f && x.f[g]) || x.u || x.t || 0; }
@@ -461,12 +462,12 @@
     });
   }
   function flipped(l) {
-    return { a: l.b, b: l.a, w: l.w, ws: l.ws === 'a' ? 'b' : 'a', z: l.z, m: l.m, e: l.e, el: l.el, sa: l.sb, sb: l.sa, ba: l.bb, bb: l.ba, u: l.u, t: l.t, f: l.f };
+    return { a: l.b, b: l.a, w: l.w, ws: l.ws === 'a' ? 'b' : 'a', z: l.z, m: l.m, e: l.e, el: l.el, end: l.end, sa: l.sb, sb: l.sa, ba: l.bb, bb: l.ba, u: l.u, t: l.t, f: l.f };
   }
   function nodeSig(n) { return [n.k, n.st, n.h, n.lk, n.c || ''].join('|'); }
   function linkSig(l) {
     var f = l.a < l.b;
-    return [l.w, (l.ws === 'a') === f ? 0 : 1, l.z, l.m, l.e, l.el || 0, f ? l.sa : l.sb, f ? l.sb : l.sa, (f ? l.ba : l.bb) ? 1 : 0, (f ? l.bb : l.ba) ? 1 : 0, (l.p || []).length + ':' + ((l.p || []).length ? l.p[l.p.length - 1].t : 0)].join('|');
+    return [l.w, (l.ws === 'a') === f ? 0 : 1, l.z, l.m, l.e, l.el || 0, l.end || 0, f ? l.sa : l.sb, f ? l.sb : l.sa, (f ? l.ba : l.bb) ? 1 : 0, (f ? l.bb : l.ba) ? 1 : 0, (l.p || []).length + ':' + ((l.p || []).length ? l.p[l.p.length - 1].t : 0)].join('|');
   }
   function sigsOf(c) {
     var o = { n: {}, l: {}, g: {}, nv: {}, lv: {}, pos: {} };
@@ -592,6 +593,7 @@
         return;
       }
       l.w = x.w; l.ws = x.ws; l.z = x.z; l.m = x.m; l.e = x.e; l.el = x.e ? x.el || 1 : 0;
+      if (x.end) l.end = x.end;
       l.sa = x.sa; l.sb = x.sb; l.ba = x.ba ? 1 : 0; l.bb = x.bb ? 1 : 0;
       if (addPasses(l, x.p)) autoMass(l);
       l.u = x.u; l.t = Math.min(l.t, x.t);
@@ -893,11 +895,12 @@
   // or 4 h (EOL) or 1 h (super EOL) from when it was marked, whichever comes first
   function closesAt(l, lifeH) {
     var h = lifeH > 0 ? Math.min(lifeH, LIFE_DEF_H) : LIFE_DEF_H, at = l.t + h * 3600000;
+    if (l.end) at = Math.min(at, l.end);
     return l.e ? Math.min(at, l.e + eolMs(l)) : at;
   }
   function lifeOf(l) { var tp = whTypes[l.w]; return tp && tp.life ? tp.life : 0; }
   // counted from when the link or one of its signatures was first seen, whichever was earlier
-  function closeTime(l) { return closesAt({ t: foundAt(l, ch.g), e: l.e, el: l.el }, lifeOf(l)); }
+  function closeTime(l) { return closesAt({ t: foundAt(l, ch.g), e: l.e, el: l.el, end: l.end }, lifeOf(l)); }
   // links past their time close; their signatures, and wormhole signatures after 48 h, are marked closed and kept
   function expire() {
     var t = now(), gone = [];
@@ -1604,6 +1607,7 @@
   function setEol(l, v) {
     var cur = l.e ? l.el || 1 : 0;
     if (v === cur) return;
+    delete l.end;   // a new lifetime report replaces the imported deadline
     l.e = v ? now() : 0; l.el = v;
   }
   // several systems at once; locked ones stay

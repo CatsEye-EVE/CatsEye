@@ -79,7 +79,7 @@ test('clearing leaves an empty list in place, so a shared room does not bring th
 
 test('the chain closes signatures on its own clock without stamping them as a change, and the player clears the rest', () => {
   const src = read('app/chain.js'), css = read('app/map.css');
-  assert.ok(/function closeTime\(l\) \{ return closesAt\(\{ t: foundAt\(l, ch\.g\), e: l\.e, el: l\.el \}, lifeOf\(l\)\); \}/.test(src));
+  assert.ok(/function closeTime\(l\) \{ return closesAt\(\{ t: foundAt\(l, ch\.g\), e: l\.e, el: l\.el, end: l\.end \}, lifeOf\(l\)\); \}/.test(src));
   assert.ok(/if \(t >= closeTime\(l\)\) gone\.push\(l\)/.test(src), 'links close counting from their signatures');
   assert.ok(/var sigs = closeSigs\(gone\.map\(function \(l\) \{ return \{ a: l\.a, b: l\.b, sa: l\.sa, sb: l\.sb, x: Math\.min\(t, closeTime\(l\)\) \}; \}\), t\);\s*if \(!gone\.length\) return sigs;/.test(src), 'signatures close even when no link does');
   assert.ok(/var keys = markClosed\(ch\.g, closedSigs\(ch\.g, gone, t\)\);/.test(src), 'marked, never removed by the clock');

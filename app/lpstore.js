@@ -108,7 +108,7 @@
 
   // ---------- page ----------
   var api = null, el = null, cfg = null, ready = false, job = 0, state = '', offers = null, at = 0, cache = {};
-  var quotes = {}, books = {}, sums = {}, asked = {}, nAsked = 0, wait = 0, failed = 0, pricedAt = 0;
+  var quotes = {}, books = {}, sums = {}, asked = {}, nAsked = 0, wait = 0, failed = 0, pricedAt = 0, pricedHub = '';
   var sort = { k: 'per', dir: -1 }, open = {}, more = ROWS, find = 0, q = '', timer = 0, held = false;
   var trades = null, tradesP = null, tradesAt = 0, ranked = false, rankP = null;   // data/lprank.json; whether app/lprank.js drew its part
   var pts = {}, over = {}, who = 0, lpJob = 0, lpState = '', lpErr = '', seen = '', first = false;   // pts: {character: {corporation: points}}; first: no store was ever chosen
@@ -235,7 +235,7 @@
   }
   // order books and daily volume of the rows on screen that have none yet; other rows may come up, so it looks again after
   function look(id) {
-    if (id !== job || !offers) return;
+    if (id !== job || pricedHub !== cfg.hub || !offers) return;
     var list = table().rows.slice(0, more), types = {};
     list.forEach(function (r) { if (!asked[r.type]) types[r.type] = 'out'; r.need.forEach(function (x) { if (!x.mat && !asked[x.type]) types[x.type] = types[x.type] || 'need'; }); });
     var todo = Object.keys(types).slice(0, Math.max(0, ASK_MAX + more - ROWS - nAsked));
@@ -259,6 +259,7 @@
   }
   function load() {
     var id = ++job, co = cfg.co, market = cfg.hub;
+    pricedHub = market;
     state = 'load'; offers = null; quotes = {}; books = {}; sums = {}; asked = {}; nAsked = wait = failed = 0; open = {}; more = ROWS;
     paint();
     return readOffers(co).then(function (c) {
@@ -339,7 +340,7 @@
     return '<th class="cnum"' + (on ? ' aria-sort="' + (sort.dir > 0 ? 'ascending' : 'descending') + '"' : '') + '><button type="button" class="sortbtn' + (on ? ' on' : '') + '" data-lpsort="' + k + '">' + esc(label) + (on ? (sort.dir > 0 ? ' ▲' : ' ▼') : '') + '</button></th>';
   }
   function line(html, n, isk, cls) { return '<li' + (cls ? ' class="' + cls + '"' : '') + '>' + html + '<span>' + n + '</span><span class="rf-isk">' + (isk == null ? '–' : whole(isk)) + '</span></li>'; }
-  function part(x) { return line(item(x.type), '×' + A().nf(x.n, 0), x.isk == null ? null : -x.isk); }
+  function part(x) { return line(item(x.type) + (!books[x.type] && x.isk != null ? '<small>' + esc(t('ap.way.now')) + '</small>' : ''), '×' + A().nf(x.n, 0), x.isk == null ? null : -x.isk); }
   function detail(r) {
     var f = fees(), own = r.need.filter(function (x) { return !x.mat; }), mats = r.need.filter(function (x) { return x.mat; }), word = function (k) { return '<span>' + esc(t(k)) + '</span>'; };
     var cut = A().nf((f.tax + (cfg.side === 'sell' ? f.broker : 0)) * 100, 2) + '%';
@@ -499,7 +500,7 @@
         .catch(function () { $('lpsRank').innerHTML = '<p class="note" role="alert">' + esc(t('ap.failed')) + '</p>'; $('lpsRank').hidden = false; });
       return;
     }
-    if (ready) { texts(); readPoints(); if (!offers && state !== 'load' || offers && Date.now() - at > TTL) load(); else { paint(); look(job); } return; }
+    if (ready) { texts(); readPoints(); if (pricedHub !== cfg.hub || !offers && state !== 'load' || offers && Date.now() - at > TTL) load(); else { paint(); look(job); } return; }
     draw().then(function () {
       var p = readPoints();
       if (!first || !granted()) return load();

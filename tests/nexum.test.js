@@ -133,3 +133,27 @@ test('a Nexum backup becomes a chain file the Chain tab can show', () => {
   assert.deepEqual(e.l.map(l => l.w), ['X702', 'D845']);
   assert.throws(() => nx.toChain('{"format":"other"}', known, life, now));
 });
+
+test('an explicit six-hour K162 expiry survives file, room and undo until a new lifetime report', () => {
+  const t = Date.now(), H = 3600000, end = t + 6 * H, f = fixture(t);
+  f.connections.length = 1;
+  Object.assign(f.connections[0], {type:'K162', timeStatus:null, createdAt:new Date(t).toISOString(),
+    lifetimeExpiresAt:new Date(end).toISOString()});
+  const raw = nx.toChain(JSON.stringify(f), () => true, () => 0, t).chain;
+  const c = chain.fromFile(JSON.parse(JSON.stringify({...raw, l:chain.unnamed(raw.l)})));
+  const room = chain.clean({v:1, n:[], l:[]});
+  chain.mergeChain(room, chain.fromRoom({v:1, ...c}, t));
+  const l = room.l[0];
+  assert.equal(l.e, 0);
+  assert.equal(chain.closesAt(l, 0), end);
+  assert.equal(chain.closesAt(l, 4), t + 4 * H);
+  const src = read('app/chain.js');
+  const setEol = require('node:vm').runInNewContext('(' + src.match(/function setEol\(l, v\) \{[^]*?\n  \}/)[0] + ')', {now:() => t + 5 * H});
+  setEol(l, 1);
+  assert.equal(chain.closesAt(l, 0), t + 9 * H);
+  assert.equal(chain.closesAt(chain.undoInto(room, c).l[0], 0), end);
+  [l.a, l.b] = [l.b, l.a];
+  l.u = t + 5 * H;
+  chain.mergeChain(c, room);
+  assert.equal(chain.closesAt(c.l[0], 0), t + 9 * H);
+});

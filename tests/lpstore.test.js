@@ -82,3 +82,35 @@ test('the market counts the stores of an item as the page does', () => {
   const src = read('app/mktview.js'), n = new Function(/function lpCount\(L, type\) \{[\s\S]*?\n  \}/.exec(src)[0] + '; return lpCount;')();
   for (const type of [17715, 34, 30488, 28758]) assert.equal(n(L, type), S.sellers(L, type).length, type);
 });
+
+test('One store follows the ranking hub even during an older price load', async () => {
+  const cfg = { co: 1, hub: 'Jita', view: 'store' }, requests = [];
+  const w = { WC_LP: { bp: {} }, WCMkt: {
+    hub: (station) => ({ station }),
+    stationPrices: (station) => new Promise((resolve) => requests.push({ station, resolve }))
+  } };
+  const src = read('app/lpstore.js').replace('  var pub =', `
+    el = {}; ready = true; cfg = window.cfg;
+    texts = paint = look = readPoints = function () {};
+    readTrades = function () { return Promise.resolve(null); };
+    cache[1] = { at: Date.now(), l: [window.offer] };
+    window.price = function () { return quoted(587, 1, 'buy'); };
+    var pub =`);
+  w.cfg = cfg; w.offer = offer({});
+  new Function('window', 'module', 'setTimeout', src)(w, undefined, () => {});
+  const show = async (hub) => { cfg.hub = hub; w.WCLpStore.show(); await new Promise(setImmediate); };
+  await show('Jita');
+  requests[0].resolve({ 587: { buy: 30e6 } });
+  await show('Jita');
+  assert.equal(w.price(), 30e6);
+  await show('Amarr');
+  assert.deepEqual(requests.map((r) => r.station), ['Jita', 'Amarr']);
+  requests[1].resolve({ 587: { buy: 20e6 } });
+  await new Promise(setImmediate);
+  assert.equal(w.price(), 20e6);
+  await show('Jita'); await show('Amarr');
+  requests[3].resolve({ 587: { buy: 21e6 } });
+  requests[2].resolve({ 587: { buy: 31e6 } });
+  await new Promise(setImmediate);
+  assert.equal(w.price(), 21e6);
+});

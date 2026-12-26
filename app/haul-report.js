@@ -104,13 +104,44 @@
   // ---------- load ----------
   // cargo: [{type, n, aby: its own type when it is an abyssal module, without a market price}], vol(type) -> m3 or null
   function load(cargo, cap, vol) {
-    var m3 = 0, unknown = [];
+    var m3 = 0, unknown = [], items = [], bins = [], count = 0;
     cargo.forEach(function (c) {
       var v = vol(c.type);
       if (!finite(v) || v <= 0) { if (unknown.indexOf(c.type) < 0) unknown.push(c.type); return; }
       m3 += v * c.n;
+      items.push({ type: c.type, v: v, n: c.n });
     });
-    return { m3: m3, cap: cap, unknown: unknown, trips: unknown.length || !(cap > 0) ? null : Math.max(1, Math.ceil(m3 / cap - 1e-9)) };
+    var out = { m3: m3, cap: cap, unknown: unknown, trips: null };
+    if (!(cap > 0)) return out;
+    items.sort(function (a, b) { return b.v - a.v; });
+    if (items.length && items[0].v > cap) { out.oversize = items[0]; return out; }
+    if (unknown.length) return out;
+    // First fit, largest first. Group equal holds so even bulk ore needs no loop per trip.
+    items.forEach(function (c) {
+      var n = c.n, next = [];
+      function fill(space, holds) {
+        var room = Math.floor(space / c.v + 1e-9);
+        var full = room ? Math.min(holds, Math.floor(n / room)) : 0;
+        if (full) {
+          next.push({ space: space - room * c.v, n: full });
+          n -= full * room; holds -= full;
+        }
+        if (holds && room && n) {
+          next.push({ space: space - n * c.v, n: 1 });
+          n = 0; holds--;
+        }
+        if (holds) next.push({ space: space, n: holds });
+      }
+      bins.forEach(function (bin) { fill(bin.space, bin.n); });
+      if (n) {
+        var trips = Math.ceil(n / Math.floor(cap / c.v + 1e-9));
+        count += trips;
+        fill(cap, trips);
+      }
+      bins = next;
+    });
+    out.trips = Math.max(1, count);
+    return out;
   }
   // Buy at one hub, sell at the other. from/to: {type: {sell, buy, sellVol, buyVol}} (app/mkt.js stationPrices).
   // A line missing a price at either end is left out of both sums, so the difference stays a real one.
@@ -142,13 +173,14 @@
     r.hours = {};
     KEYS.forEach(function (k) { if (input.routes[k]) r.hours[k] = hours(input.routes[k].systems); });
     r.load = load(input.cargo, input.cap, input.vol);
+    if (r.load.oversize) miss('oversize');
     if (r.load.unknown.length) miss('volume', r.load.unknown);
     if (!(input.cap > 0) && input.cargo.length) miss('cap');
 
     // ISK at stake on one trip: the ship with its fit, and the cargo, or on a contract the collateral paid in its place
     var v = input.value || {}, held = input.earn === 'contract' && input.collateral > 0 ? input.collateral : v.cargo || 0;
     r.cargo = v.cargo || 0; r.ship = v.ship || 0;
-    r.stake = v.complete && input.rating ? r.ship + held / (r.load.trips || 1) : null;
+    r.stake = !r.load.oversize && v.complete && input.rating ? r.ship + held / (r.load.trips || 1) : null;
     if (v.failed) miss('priceFail'); else if (v.unpriced && v.unpriced.length) miss('price', v.unpriced);
     if (v.unknown && v.unknown.length) miss('names', v.unknown);
     r.rating = null;
@@ -174,6 +206,7 @@
         if (input.trade.lines) r.profit = input.trade.profit;
       }
     }
+    if (r.load.oversize) r.profit = null;
     r.per = {};
     KEYS.forEach(function (k) { r.per[k] = r.routes[k] ? perJump(r.profit, r.routes[k].jumps, r.load.trips) : null; });
     // the share of trips that may end in a loss before the profit is gone
@@ -354,6 +387,10 @@
   function missText(x, r) {
     var m = r.feedText;
     if (x.key === 'feed') return m;
+    if (x.key === 'oversize') {
+      var item = r.load.oversize;
+      return t('trip.hold') + ' · ' + names([item.type]) + ' · ' + t('trip.space') + ' ' + nf(item.v) + ' m³ > ' + nf(r.load.cap) + ' m³';
+    }
     return t('trip.miss.' + x.key, x.list.length, names(x.list));
   }
   function signText(s) {
@@ -402,7 +439,7 @@
     if (instaText()) h += '<p class="gk-say gk-mid gk-insta">' + esc(instaText()) + '</p>';
     if (r.missing.length) h += '<h3 class="gk-h">' + esc(t('trip.missing')) + '</h3><ul class="ht-miss">' + r.missing.map(function (x) { return '<li>' + esc(missText(x, r)) + '</li>'; }).join('') + '</ul>';
     h += '<p class="note">' + esc(checkedText(r)) + '</p><p class="note">' + esc(t('trip.note')) + '</p>';
-    h += '<div class="actions"><button type="button" data-hta="copy">' + esc(t('trip.copy')) + '</button><button type="button" data-hta="save">' + esc(t('trip.save')) + '</button><button type="button" data-hta="map">' + esc(t('trip.toMap')) + '</button></div>';
+    h += '<div class="actions"><button type="button" data-hta="copy">' + esc(t('trip.copy')) + '</button><button type="button" data-hta="save"' + (r.load.oversize ? ' disabled' : '') + '>' + esc(t('trip.save')) + '</button><button type="button" data-hta="map">' + esc(t('trip.toMap')) + '</button></div>';
     box.innerHTML = h;
   }
   // [label, value] rows shared by the page and the copied text
@@ -470,7 +507,7 @@
   function saveTrip(x) {
     var r = report(x), k = r.routes.safe && !r.routes.short ? 'safe' : 'short', list = trips(api.load('haulTrips', []));
     var route = r.routes[k] || r.routes.jump;
-    if (!route) return;
+    if (!route || r.load.oversize) return;
     list.unshift({ at: Date.now(), a: x.a, b: x.b, ship: x.ship, jumps: route.jumps * (r.load.trips || 1), value: r.stake, profit: r.profit });
     api.save('haulTrips', trips(list));
     drawLog();

@@ -97,6 +97,9 @@
   // a pilot's zKillboard stats -> {lz: a Lancer among the ships they kill with most, or one lost; jf: jump freighters killed}
   function riskOf(d, groupOf) {
     var g = (d && d.groups) || {}, lz = !!(g[LANCER] && g[LANCER].shipsLost);
+    if (d && Array.isArray(d.recentShips)) d.recentShips.forEach(function (v) {
+      if (v.kills > 0 && (+v.groupID || groupOf(v.shipTypeID)) === LANCER) lz = true;
+    });
     ((d && d.topAllTime) || []).concat((d && d.topLists) || []).forEach(function (x) {
       (x.data || x.values || []).forEach(function (v) { if (v.shipTypeID && groupOf(v.shipTypeID) === LANCER) lz = true; });
     });

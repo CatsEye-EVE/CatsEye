@@ -50,9 +50,9 @@ test('fees count as covered only for characters whose journal came whole', async
   w = await L.mergeWallet(read(T0, [tx(1, T0 - DAY)], { fees: [fee, { id: 0, char: 7, at: T0, kind: 'tax', v: 1 }], feeOk: { 7: 1 } }));
   assert.equal(w.fees.length, 1);
   assert.deepEqual(w.chars[7].fcover, [[T0 - L.SPAN, T0]]);
-  // assets.js leaves fees out (null) when a journal page could not be read
+  // Only complete journals get the coverage flag.
   const src = fs.readFileSync(path.join(__dirname, '..', 'app', 'assets.js'), 'utf8');
-  assert.match(src, /ch\.fees = r\[2\] && r\[2\]\.missed \? null : feeRows\(r\[2\]\)/);
+  assert.match(src, /if \(c\.whole && c\.fees\) feeOk\[c\.id\] = 1/);
   assert.match(src, /out\.push\(\{ id: \+x\.id \|\| 0, at:/);
 });
 

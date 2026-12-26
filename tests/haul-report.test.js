@@ -170,3 +170,16 @@ test('a hold nobody entered leaves the number of trips open and says so', () => 
   assert.ok(r.missing.some((x) => x.key === 'cap') && !known.missing.some((x) => x.key === 'cap'));
   assert.ok(!H.build(input({ cap: 0, cargo: [] })).missing.some((x) => x.key === 'cap'), 'nothing to carry: no question');
 });
+
+test('holds carry whole units, including mixed stacks and oversized ships', () => {
+  const load = (n, cap, vol) => H.load([{ type: 1, n }], cap, () => vol);
+  assert.equal(load(3, 4000, 2500).trips, 3);
+  assert.equal(load(1e9, 4, 2.5).trips, 1e9);
+  assert.equal(H.load([{ type: 6, n: 3 }, { type: 7, n: 2 }], 10, (id) => id).trips, 5);
+  assert.equal(H.load([{ type: 4, n: 2 }, { type: 6, n: 3 }], 10, (id) => id).trips, 3);
+  const r = H.build(input({ cargo: [{ type: 1, n: 1 }], cap: 10000, vol: () => 15000, earn: 'contract', reward: 6e7 }));
+  assert.equal(r.load.trips, null);
+  assert.ok(missing(r).includes('oversize'));
+  assert.equal(r.per.short, null);
+  assert.equal(r.stake, null);
+});

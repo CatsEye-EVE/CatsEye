@@ -106,11 +106,12 @@
   function pages(A, path, id, job, redo) {
     var P = job && prog[job];
     return again(A, path, id, job).then(function (r) {
-      var all = +r.pages || 1, n = Math.min(all, PAGES_MAX), got = [r.body], bad = [], moved = false, last = null, mine = 1, refused = false;
+      var all = +r.pages || 1, n = Math.min(all, PAGES_MAX), got = [r.body], bad = [], moved = false, torn = false, last = null, mine = 1, refused = false;
       if (P) { P.total += n; P.done++; }
       function read(p, late) {
         return function () {
           return again(A, path + '?page=' + p, id, job, late).then(function (x) {
+            if ((+x.pages || 1) !== all) moved = torn = true;   // rows moved between the pages: some may be missing
             if (x.expires && r.expires && Math.abs(x.expires - r.expires) > 60e3) moved = true;
             got[p - 1] = x.body; mine++;
             if (P) P.done++;
@@ -141,7 +142,7 @@
         var rows = [];
         got.forEach(function (b) { if (Array.isArray(b)) rows = rows.concat(b); });
         rows.expires = r.expires;   // ESI gives the same list until then
-        rows.missed = bad.length + all - n;
+        rows.missed = bad.length + all - n || (torn ? 1 : 0);
         rows.pages = all;
         rows.why = bad.length ? why(last) : all > n ? 'max' : '';
         rows.detail = bad.length && last && last.detail || '';
@@ -526,17 +527,18 @@
       return function () {
         var ch = { id: c.id, name: c.name, state: charState(A, c, SCOPES[1]), balance: null };
         if (ch.state !== 'ok') return ch;
-        // the journal only adds the fees: when it cannot be read whole the wallet still comes, without them (fees: null),
-        // so the ledger never counts a journal with missing pages as covering its days
+        // Keep partial rows, but only a whole journal can extend the ledger's fee coverage.
         var journal = pages(A, '/characters/' + c.id + '/wallet/journal/', c.id).catch(function (e) { if (e && e.message === 'login') throw e; return null; });
         return Promise.all([again(A, '/characters/' + c.id + '/wallet/', c.id), again(A, '/characters/' + c.id + '/wallet/transactions/', c.id), journal])
-          .then(function (r) { ch.balance = +r[0].body || 0; ch.tx = Array.isArray(r[1].body) ? r[1].body : []; ch.fees = r[2] && r[2].missed ? null : feeRows(r[2]); return ch; },
+          .then(function (r) { ch.balance = +r[0].body || 0; ch.tx = Array.isArray(r[1].body) ? r[1].body : []; ch.fees = feeRows(r[2]); ch.whole = r[2] && !r[2].missed; return ch; },
             function (e) { ch.state = failState(e); ch.why = failWhy(e); return ch; });
       };
     }), CHARS).then(function (chars) {
       var tx = [], fees = [], feeOk = {};
       chars.forEach(function (c) {
-        if (c.state === 'ok' && c.fees) { feeOk[c.id] = 1; c.fees.forEach(function (f) { f.char = c.id; fees.push(f); }); }
+        if (c.whole && c.fees) feeOk[c.id] = 1;
+        if (c.fees) c.fees.forEach(function (f) { f.char = c.id; fees.push(f); });
+        delete c.whole;
         delete c.fees;
         (c.tx || []).forEach(function (x) {
           tx.push({ id: x.transaction_id, char: c.id, at: Date.parse(x.date) || 0, type: x.type_id, qty: +x.quantity || 0, price: +x.unit_price || 0,

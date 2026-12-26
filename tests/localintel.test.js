@@ -113,6 +113,17 @@ test('what groups and pilots mostly do stands beside them once the list is there
   } finally { delete globalThis.WCLocalAct; }
 });
 
+test('recent Lancer kills count in both local checks, a zero row does not', () => {
+  const src = read('app/map.js');
+  const risk = require('node:vm').runInNewContext(src.slice(src.indexOf('  function riskOf(d)'), src.indexOf('  function riskRun()')) + 'riskOf',
+    { window: { WC_SHIPS: { g: [[4594]] } }, shipN: { 77283: ['Bane', 0] } });
+  for (const kills of [12, 0]) {
+    const d = { recentShips: [{ shipTypeID: 77283, kills }] };
+    assert.strictEqual(L.riskOf(d, () => 4594).lz, kills > 0);
+    assert.strictEqual(risk(d).lz, kills > 0);
+  }
+});
+
 test('a Lancer among the ships they kill with, or one lost', () => {
   const g = (ty) => (ty === 77283 ? 4594 : 25);
   assert.deepStrictEqual(L.riskOf({ topLists: [{ values: [{ shipTypeID: 77283 }] }] }, g), { lz: true, jf: 0 });
