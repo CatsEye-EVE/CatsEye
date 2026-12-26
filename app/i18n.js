@@ -3678,6 +3678,7 @@
     'mkt.b.gas': ['가스', 'Gas', 'Газ', 'ガス', 'Gas', 'Gas', 'Gaz'],
     'mkt.b.plex': ['PLEX · 스킬 인젝터', 'PLEX & skill injectors', 'PLEX и инжекторы навыков', 'PLEX・スキルインジェクター', 'PLEX und Skill-Injektoren', 'PLEX e inyectores de habilidades', 'PLEX et injecteurs de compétences'],
     aboutLink: ['Cat\'s Eye 소개', 'About Cat\'s Eye', 'О Cat\'s Eye', 'Cat\'s Eye について', 'Über Cat\'s Eye', 'Acerca de Cat\'s Eye', 'À propos de Cat\'s Eye'],
+    toolsLink: ['기능별 안내', 'All tools', 'Все инструменты', 'ツール一覧', 'Alle Tools', 'Todas las herramientas', 'Tous les outils'],
     guideLink: ['사용법', 'How to use', 'Как пользоваться', '使い方', 'Anleitung', 'Cómo se usa', 'Mode d’emploi'],
     madeBy: ['만든 사람', 'Made by', 'Автор', '制作', 'Erstellt von', 'Hecho por', 'Créé par'],
     'util.menu': ['전체 메뉴', 'All tools', 'Все разделы', '全メニュー', 'Alle Bereiche', 'Menú completo', 'Menu complet'],

@@ -41,7 +41,9 @@
   }
   // what the address shows: 'index' (the topics), 'one' (its topic) or 'all'. guide.html does the same with :target
   // until this has run.
-  var listAt = 0, shown = null;   // where the list of topics was left, and what is on the page
+  var listAt = 0, shown = null, pageTitle = '';   // where the list of topics was left, what is on the page, and its title
+  // the name search results show: it says which game the guide is for
+  function docTitle(G, lang) { return G.title + (lang === 'ko' ? ' | 이브 온라인 (EVE Online)' : ' | EVE Online'); }
   function hashId() { try { return decodeURIComponent(location.hash.slice(1)); } catch (e) { return ''; } }
   function view() {
     var wrap = document.querySelector('.g-wrap'), id = hashId(), sec = id && document.getElementById(id), was = shown;
@@ -52,9 +54,9 @@
     document.querySelectorAll('#gToc a').forEach(function (a) { if (sec && a.getAttribute('href') === '#' + id) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
     if (sec) sec.classList.add('g-on');
     wrap.setAttribute('data-view', sec ? 'one' : shown);
-    var h = sec && sec.querySelector('h2'), title = $('gTitle').textContent;
-    document.title = h ? h.textContent + ' | ' + title : title;
-    if (was !== null || sec) window.scrollTo({ top: shown === 'index' ? listAt : 0, behavior: 'instant' });
+    var h = sec && sec.querySelector('h2');
+    document.title = h ? h.textContent + ' | ' + $('gTitle').textContent : pageTitle;
+    if (was !== null || shown !== 'index') window.scrollTo({ top: shown === 'index' ? listAt : 0, behavior: 'instant' });
     if (!sec) return;
     if (was !== null) h.focus({ preventScroll: true });
     var toc = document.querySelector('.g-toc'), cur = toc.querySelector('[aria-current]');   // the current topic in sight in the contents
@@ -156,13 +158,14 @@
   function docHtml(G, lang) {
     var groups = grouped(G, lang), by = {}, all = [], n = 0;
     groups.forEach(function (g) { g.secs.forEach(function (s) { by[s.id] = s; all.push(s); }); });
-    return indexHtml(G, lang) + '<div class="g-topics"><p class="g-allback"><a class="g-back" href="#">‹ ' + G.all + '</a></p>' + groups.map(function (g) {
+    return indexHtml(G, lang) + '<div class="g-topics" id="all"><p class="g-allback"><a class="g-back" href="#">‹ ' + G.all + '</a></p>' + groups.map(function (g) {
       return '<p class="g-part g-c-' + g.key + '" id="part-' + g.key + '">' + g.name + '</p>' + g.secs.map(function (s) { n++; return section(s, G, lang, g, all[n - 2], all[n], by); }).join('');
     }).join('') + '</div>';
   }
   function render(lang) {
     var G = window.WCGuide[lang];
     document.documentElement.lang = lang;
+    pageTitle = docTitle(G, lang);
     if (/^https?:$/.test(location.protocol)) {   // web: the canonical address is this language's static page
       var canon = document.querySelector('link[rel="canonical"]');
       if (!canon) { canon = document.createElement('link'); canon.rel = 'canonical'; document.head.appendChild(canon); }
@@ -199,10 +202,11 @@
     document.querySelectorAll('.g-bar a').forEach(function (a) { a.href = map; });
     try { history.scrollRestoration = 'manual'; } catch (e) { /* old browsers */ }   // view() keeps the places itself
     addEventListener('hashchange', view);
+    pageTitle = document.title;
     if (staticLang()) wire(); else show(lang);
   }
   window.WCGuide = window.WCGuide || {};
-  window.WCGuideView = { toc: tocHtml, doc: docHtml, groups: GROUPS, picSize: PIC_SIZE, picDef: PIC_DEF };
+  window.WCGuideView = { title: docTitle, toc: tocHtml, doc: docHtml, groups: GROUPS, picSize: PIC_SIZE, picDef: PIC_DEF };
   if (typeof document === 'undefined') return;
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();

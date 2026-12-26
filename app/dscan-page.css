@@ -13,7 +13,7 @@ body { overflow: auto; }
 .dp-brand { display: flex; align-items: center; gap: 8px; color: var(--ink); text-decoration: none; }
 .dp-brand .brand-name { cursor: pointer; }
 /* the page's own name beside the brand, so it reads as a site of its own */
-.dp-sub { padding-left: 12px; border-left: 1px solid var(--line2); color: var(--ink2); font-weight: 600; font-size: calc(14px * var(--fz)); letter-spacing: calc(0.06em * var(--track)); text-transform: var(--caps); white-space: nowrap; }
+.dp-sub { margin: 0; padding-left: 12px; border-left: 1px solid var(--line2); color: var(--ink2); font-weight: 600; font-size: calc(14px * var(--fz)); letter-spacing: calc(0.06em * var(--track)); text-transform: var(--caps); white-space: nowrap; }
 .dp-end { margin-left: auto; display: flex; align-items: center; gap: 10px; }
 .dp-end .mbtn { text-decoration: none; white-space: nowrap; }
 /* the logged-in character (app/dscan-fight.js) */

@@ -6485,6 +6485,7 @@
     var g = $('guideLink'), ab = $('aboutLink');
     if (g) g.href = a.href;
     if (ab) ab.href = docPage('about');
+    if ($('toolsLink')) $('toolsLink').href = webBase() + 'tools/' + (lang === 'en' ? '' : lang + '/');   // made for the public site only
   }
   function setNameLang(l) {
     nameLang = LANGS.indexOf(l) >= 0 ? l : '';

@@ -300,10 +300,8 @@ jobs:
               return html.escape(html.unescape(re.sub(r'<[^>]+>', '', x)), quote=False).replace('"', '&quot;')
           for l in LANGS:
               G, url = parts[l], f'{base}guide-{l}.html'
-              heads = [plain(h) for h in re.findall(r'<a href="#[^"]*">(.*?)</a>', G['toc'])]
-              desc = plain(G['title']) + ('：' if l == 'ja' else ': ') + ('、' if l == 'ja' else ', ').join(heads)
-              desc = desc if len(desc) <= 160 else re.sub(r'[,、][^,、]*$', '', desc[:157]) + '…'
-              head = (f'<meta property="og:title" content="{plain(G["title"])}">\n'
+              desc = plain(G['desc'])
+              head = (f'<meta property="og:title" content="{plain(G["page"])}">\n'
                       f'<meta name="description" content="{desc}">\n'
                       f'<meta property="og:description" content="{desc}">\n'
                       f'<meta property="og:image" content="{base}assets/social.jpg">\n'
@@ -312,7 +310,7 @@ jobs:
                       '<meta name="twitter:card" content="summary_large_image">\n' + ghash)
               p = raw.replace('<!-- head -->', '<!-- head -->\n' + head, 1)
               for a, b in (('<html lang="en">', f'<html lang="{l}" data-guide="{l}">'),
-                           ("<title>Cat's Eye guide</title>", f'<title>{plain(G["title"])}</title>'),
+                           ("<title>Cat's Eye guide</title>", f'<title>{plain(G["page"])}</title>'),
                            ('id="gLangL">Language</label>', f'id="gLangL">{plain(G["langL"])}</label>'),
                            ('id="gOpen" href="./">Open the map</a>', f'id="gOpen" href="./">{plain(G["open"])}</a>'),
                            ('<h2 id="gTocH">Contents</h2><ol id="gToc"></ol>', f'<h2 id="gTocH">{plain(G["tocH"])}</h2><ol id="gToc">{G["toc"]}</ol>'),
@@ -336,8 +334,13 @@ jobs:
           # single-tool pages: the same tags, and the ones for the data and texts they load on demand
           for name in ('appraisal.html', 'gank.html', 'wormholes.html', 'pi.html'):
               own = (site / name).read_text(encoding='utf-8')
+              name_, about_ = (re.search(x, own)[1] for x in ('<title>(.*?)</title>', '<meta name="description" content="([^"]*)">'))
               head = ('<!-- head -->\n<script>window.WC_HASH = ' + json.dumps(lazy, separators=(',', ':')) + ';</script>\n'
+                      f'<meta property="og:title" content="{name_}">\n'
+                      f'<meta property="og:description" content="{about_}">\n'
+                      f'<meta property="og:url" content="{base}{name}">\n'
                       f'<meta property="og:image" content="{base}assets/social.jpg">\n'
+                      '<meta name="twitter:card" content="summary_large_image">\n'
                       f'<link rel="canonical" href="{base}{name}">\n')
               (site / name).write_text(csp(tagged(own.replace('<!-- head -->', head, 1))), encoding='utf-8')
           # sitemap for search engines (robots.txt at the host root points here)
