@@ -2231,3 +2231,17 @@ Owner, 16:18 Korean time, with a picture of the owner window: "이거 왜 마지
 - Found while testing the release: `tests/opshare.test.js` failed in about one minute of forty, on 5.18.0 as well. It looks for made-up pilot numbers (5000 to 5011) in the whole link, and the time in it, 1798285500000 for example, held one by chance. The test leaves the time out now and checks that it would see a number elsewhere. The app was right.
 - **5.19.0 is out** (2026-12-26, Release v5.19.0 at 11:53 UTC, 14 files; `4d1be37`): the install entry, the green corner on faction hulls, the marks for Abyss runners and explorers. Web, tests, desktop builds, patch notice and Discord message succeeded; the five installers and the web pack match their checksums. On the live site in a windowed Chrome, nothing replaced: version 5.19.0, the entry in the menu and the browser's dialog behind it (Korean 1440 px, English 500 px), the corner's style, no page errors. Not tried there: a finished analysis with the new marks, which needs an EVE login; Windows itself, Edge, Safari, a real phone, the update inside an installed app.
 - Next: the page on PLEX and Omega sales (`claude/bold-cori-cqcpaj`) was made on 5.18.0 and waits for the owner. It becomes 5.20.0, not 5.19.0, and has to take main in first.
+
+### 2026-12-26 — Claude — An ad blocker emptied the whole page (branch claude/nifty-cerf-r4k8m3, not released)
+- Reported by a player on Discord after 5.19.0: only a white screen in Chrome, the map as usual in another browser. They found it themselves: a blocker, and `ad-on` on `<html>` with `display: none`. Owner passed it on ("라는군").
+- True: `html.ad-on` came with the banner at the bottom edge of phones (c1f2a82, 2026-12-24), and `app/promo.js` sets it at every width. A rule that hides `.ad-on` hides everything; a site's own styles cannot undo it. Reproduced on the live site with that one rule: nothing left but the background. The rule itself is not in today's EasyList, AdGuard base, List-KR or uBlock lists, so it is one of the reporter's own blocker, which we do not know by name.
+- The class is `foot-room` now. `wcmap:adOn` and the `--ad-*` sizes stay, blockers do not look at them. New `tests/blocker-names.test.js`: no class or id of ours may read like an ad (ad, ads, banner, sponsor and the like).
+- Seen in Chromium on the built site with `.ad-on` and 26,409 general rules of EasyList and AdGuard hidden: page and banner there at 1200 and 390 px, nothing of ours hit. Not tried: the reporter's blocker.
+- Prepared for the patch notes:
+  - ko: 광고 차단 확장 프로그램을 쓰면 화면이 통째로 비어 보일 수 있던 문제를 고쳤습니다.
+  - en: With some ad blockers the whole page could stay blank. Fixed.
+  - ru: С некоторыми блокировщиками рекламы страница могла оставаться пустой. Исправлено.
+  - ja: 一部の広告ブロッカーを使うと画面全体が空白になることがある問題を修正しました。
+  - de: Mit manchen Werbeblockern konnte die ganze Seite leer bleiben. Das ist behoben.
+  - es: Con algunos bloqueadores de anuncios la página entera podía quedarse en blanco. Corregido.
+  - fr: Avec certains bloqueurs de publicité, la page entière pouvait rester vide. C’est corrigé.

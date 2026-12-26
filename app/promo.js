@@ -191,9 +191,9 @@
   var UNFOLD = '<svg viewBox="0 0 12 12" width="11" height="11" aria-hidden="true"><path d="M2.5 7.5 6 4l3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
 
-  // phones keep the banner at the bottom edge of the screen: html.ad-on makes the room (app/map.css). The next start keeps the
+  // phones keep the banner at the bottom edge of the screen: html.foot-room makes the room (app/map.css). The next start keeps the
   // room free from its first moment (app/theme.js), so the map does not shrink when the list comes in.
-  function room(on) { if (root.document && document.documentElement) document.documentElement.classList.toggle('ad-on', on); }
+  function room(on) { if (root.document && document.documentElement) document.documentElement.classList.toggle('foot-room', on); }
 
   // one rotating strip: kind 'promo' (banners) or 'notice'
   function strip(el, kind) {
