@@ -3790,6 +3790,7 @@ html[data-theme="light"] .pi { --pi0: #447be4; --pi1: #2d9570; --pi2: #703a73; }
 .ch-add button:disabled, .ch-side .actions button:disabled { opacity: .45; cursor: default; }
 .ch-auto-st, .ch-msg { font-size: calc(12px * var(--fz)); color: var(--muted); }
 .ch-msg:empty { display: none; }
+#chSaveWarn { color: var(--bad); }
 .ch-board { grid-area: board; position: relative; min-width: 0; min-height: 0; overflow: auto; background-color: var(--chbg, var(--bg));
   background-image: radial-gradient(circle, var(--chdot, color-mix(in srgb, var(--ink) 9%, transparent)) 1px, transparent 1.2px);
   /* the dots sit on the grid systems snap to (24 px), and scroll and zoom with the chain */
