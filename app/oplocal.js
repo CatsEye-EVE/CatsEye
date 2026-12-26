@@ -338,7 +338,8 @@
     function hull(ty) { return (kit.ships && kit.ships.name(ty, (c.nameLang && c.nameLang()) || c.lang())) || '#' + ty; }
     function hulls(l) { return l.map(function (ty) { return '<span class="opl-hull"><img class="opi-ic" src="https://images.evetech.net/types/' + (+ty) + '/icon?size=32" width="20" height="20" alt="" loading="lazy">' + esc(hull(ty)) + '</span>'; }).join(''); }
     function band(b) { return '<span class="opl-band opl-' + b + '">' + esc(t('opl.' + b)) + '</span>'; }
-    function neon(l) { return l.length ? '<span class="opi-neons">' + l.slice(0, 4).map(function (k) { return '<span class="opi-neon opi-n-' + k + '">' + esc(t('opi.nb.' + k)) + '</span>'; }).join('') + '</span>' : ''; }
+    // id: whose they are, when they are one pilot's: a streamer's mark leads to the channel
+    function neon(l, id) { return l.length ? '<span class="opi-neons">' + l.slice(0, 4).map(function (k) { var at = id && root.WCKnown && root.WCKnown.chan(id, k); return at ? root.WCKnown.link(k, t, at) : '<span class="opi-neon opi-n-' + k + '">' + esc(t('opi.nb.' + k)) + '</span>'; }).join('') + '</span>' : ''; }
     function people(g) { var cut = 0; J.same.forEach(function (l) { var k = l.filter(function (x) { return g.ids.indexOf(x) >= 0; }).length; if (k > 1) cut += k - 1; }); return g.n - cut; }
     function title(g) { return g.groups.length ? gName(g.groups[0][0]) : J.S.who[g.ids[0]].name; }
     function lead(R) {
@@ -369,7 +370,7 @@
       if (g) why.push(t('opl.with', title(g), c.num(g.n)));
       if (!x.read) why.push(t(x.last ? 'opl.partial' : 'opl.unread'));
       return '<li class="opl-row"><img class="opl-face" src="https://images.evetech.net/characters/' + (+x.id) + '/portrait?size=64" width="32" height="32" alt="" loading="lazy">' +
-        '<div class="opl-who"><div>' + band(x.band) + ' <b>' + link(x.id, p.name) + '</b>' + neon(x.marks) + '</div><div class="note">' + why.map(esc).join(' · ') + '</div>' +
+        '<div class="opl-who"><div>' + band(x.band) + ' <b>' + link(x.id, p.name) + '</b>' + neon(x.marks, x.id) + '</div><div class="note">' + why.map(esc).join(' · ') + '</div>' +
         (x.hulls.length ? '<div class="opl-hulls">' + hulls(x.hulls) + '</div>' : '') + '</div>' +
         '<div class="opl-act">' + (x.risk ? '<span class="opl-lv ' + (x.risk.rel === 'low' ? 'opl-few' : 'opi-rb' + x.risk.band) + '" title="' + esc(t('opi.riskHelp')) + '">' + esc(t('opl.lv', x.risk.level)) + (x.risk.rel === 'low' ? '<small>' + esc(t('opl.few')) + '</small>' : '') + '</span>' : '') +
         (c.analyse ? '<button type="button" class="link" data-opl-an="' + (+x.id) + '">' + esc(t('opl.full')) + '</button>' : '') + '</div></li>';

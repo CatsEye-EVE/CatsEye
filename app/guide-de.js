@@ -380,7 +380,7 @@
     { id: 'opirole', h: 'Was die Rollenkarten bedeuten',
       s: 'Aus welchen Einträgen die Marken neben dem Namen kommen',
       p: [
-        'Die kleinen Karten neben dem Namen zeigen, was der Pilot meistens macht. Ein durchgezogener Rand ist ein Eintrag aus Killmails oder der eigenen Bio, ein gestrichelter eine Schätzung.'],
+        'Die kleinen Karten neben dem Namen zeigen, was der Pilot meistens macht. Ein durchgezogener Rand ist ein Eintrag aus Killmails oder der eigenen Bio, ein gestrichelter eine Schätzung. Eine Karte <b>Streamer</b> oder <b>YouTuber</b> mit ↗ öffnet den Kanal des Piloten.'],
       list: [
         '<b>Kampfweise</b>: <b>Solo</b> braucht ein Drittel der Kills allein, <b>Kleingruppe</b> drei Viertel mit 2 bis 9 Piloten, <b>Große Flotten</b> die Hälfte mit 30 oder mehr.',
         '<b>Was er fliegt</b>: Karten wie <b>LOGI</b>, <b>Tackle</b>, <b>EWAR</b>, <b>Kommandosalven</b> und <b>Capital</b> kommen von den Schiffen auf den Killmails. <b>Dictor / HIC</b> gibt es ab 20% der Einsätze, <b>Black Ops</b> ab 10%.',

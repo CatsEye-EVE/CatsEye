@@ -578,7 +578,7 @@ test('same-owner signs: ESI birth, corp history, bio and the portrait for the ca
     portrait: (id) => Promise.resolve(id === 12 ? null : { ph: '00ff00ff00ff00ff', bg: 'ab'.repeat(36) })
   };
   const out = await OI.owners(c, [10, 11, 12]);
-  deq(out[10], { born: 1577836800, joins: [[98000002, 1614834367]], ph: '00ff00ff00ff00ff', bg: 'ab'.repeat(36), bio: 'my own text https://www.twitch.tv/some_pilot', media: 1 });
+  deq(out[10], { born: 1577836800, joins: [[98000002, 1614834367]], ph: '00ff00ff00ff00ff', bg: 'ab'.repeat(36), bio: 'my own text https://www.twitch.tv/some_pilot', media: 1, chan: 'https://www.twitch.tv/some_pilot' });
   assert.ok(!out[11] || !out[11].born, 'a failed call is no data, not an error');
   deq(out[12], { born: 1577836800, joins: [[98000002, 1614834367]], bio: 'my own text twitch.tv/videos/123' }, 'a clip is no channel; a blank portrait gives no portrait sign');
   assert.ok(asked.includes('/characters/10/') && asked.includes('/characters/10/corporationhistory/'));

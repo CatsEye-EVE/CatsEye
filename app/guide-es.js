@@ -380,7 +380,7 @@
     { id: 'opirole', h: 'Qué significan las tarjetas de rol',
       s: 'De qué registros salen las marcas junto al nombre',
       p: [
-        'Las tarjetas junto al nombre muestran a qué se dedica el piloto. El borde continuo es un registro de killmails o de su propia biografía; el discontinuo, una estimación.'],
+        'Las tarjetas junto al nombre muestran a qué se dedica el piloto. El borde continuo es un registro de killmails o de su propia biografía; el discontinuo, una estimación. Una tarjeta <b>Streamer</b> o <b>Youtuber</b> con ↗ abre el canal del piloto.'],
       list: [
         '<b>Cómo combate</b>: <b>Solo</b> exige un tercio de las muertes en solitario, <b>Escaramuza</b> tres cuartos con 2 a 9 pilotos y <b>Flotas grandes</b> la mitad con 30 o más.',
         '<b>Qué pilota</b>: tarjetas como <b>LOGI</b>, <b>Tackle</b>, <b>EWAR</b>, <b>Estallido de mando</b> o <b>Capital</b> salen de las naves de sus killmails. <b>Dictor / HIC</b> aparece desde el 20% de las salidas y <b>Black Ops</b> desde el 10%.',

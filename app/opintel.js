@@ -787,6 +787,17 @@
   }
   // a Twitch or YouTube channel in the pilot's own bio: 52 of 151 known creators have one there, 5 of 1,894 other pilots
   var CHANNEL = /twitch\.tv\/(?!videos|directory|clip)\w{3,}|youtube\.com\/(?:@|c\/|channel\/|user\/)[\w%.-]+/i;
+  /* the address of that channel, '' when it cannot be told for sure. Only the name is taken from the bio, never its link: it goes
+     to Twitch or YouTube, whatever else the pilot wrote there. Not a clip, a page of Twitch itself or a name cut short */
+  function channelOf(text) {
+    var re = /([\w.-]*)(twitch\.tv|youtube\.com)\/((?:@|c\/|channel\/|user\/)?)([\w.-]+)/gi, m;
+    while ((m = re.exec(String(text || '')))) {
+      var tv = /^t/i.test(m[2]), name = m[4].replace(/\.+$/, '');
+      if (!/^(?:www\.|m\.)?$/i.test(m[1]) || /^[^\s\u0000-\u007f]|^%/.test(String(text).slice(re.lastIndex, re.lastIndex + 1))) continue;
+      if (tv ? !m[3] && /^\w{3,25}$/.test(name) && !/^(?:videos|directory|clips?|popout|team|settings|search|login|signup|downloads|jobs|store|moderator|subscriptions)$/i.test(name) : m[3] && name) return tv ? 'https://www.twitch.tv/' + name : 'https://www.youtube.com/' + m[3].toLowerCase() + name;
+    }
+    return '';
+  }
   var SAID_MAX = 8;   // characters named in bios that are read as well
   // the characters named in the bios join the list: sure, also when no killmail has the two together (apart)
   function declared(M, r, own) {
@@ -923,7 +934,7 @@
         if (Array.isArray(g[1])) o.joins = joinsOf(g[1]);
         if (g[2]) { o.ph = g[2].ph; o.bg = g[2].bg; }
         if (g[0] && root.WCMbx && root.WCMbx.bioKey) o.bio = root.WCMbx.bioKey(g[0].description);
-        if (g[0] && CHANNEL.test(g[0].description || '')) o.media = 1;
+        if (g[0] && CHANNEL.test(g[0].description || '')) { o.media = 1; var chan = channelOf(g[0].description); if (chan) o.chan = chan; }
         var said = g[0] && root.WCMbx && root.WCMbx.saidIn ? root.WCMbx.saidIn(g[0].description, id) : [];
         if (said.length) o.said = said;
         var links = g[0] && root.WCMbx && root.WCMbx.linkedIn ? root.WCMbx.linkedIn(g[0].description, id) : [];
@@ -1253,11 +1264,13 @@
         more = more || { own: {}, full: {} }; more.id = r.id; more.S = S; r.why = {};
         d.pve = CB.pve(mine, r.id, types, now);
         r.marks = marksOf(CB, r.id, year, [], d.roles, types, more, d.pve, r.why);
+        if ((more.own[r.id] || {}).chan) r.chan = more.own[r.id].chan;
         if (alts.length && more.all) {
           var once = {}, every = more.all.filter(function (k) { return k && k.killmail_id && !(k.zkb && k.zkb.npc) && !once[k.killmail_id] && (once[k.killmail_id] = 1); });
           alts.slice(0, ALT_LIST).forEach(function (x) {
             x.fly = altFlies(CB, P, x.id, every, losses || [], Array.isArray(kms) ? kms : [], r.id, types);
             x.marks = marksOf(CB, x.id, every, losses || [], x.fly && x.fly.roles, types, more, CB.pve(more.all.concat(losses || []), x.id, types, now));
+            if ((more.own[x.id] || {}).chan) x.chan = more.own[x.id].chan;
             if (x.fly) delete x.fly.roles;
             // only over the time both own pages cover
             if (more.full[r.id] != null && more.full[x.id] != null) x.recs = CB.records(every, x.id, types), x.comes = CB.comesAlong(every, r.id, x.id, types, now, Math.max(more.full[r.id], more.full[x.id]), P && P.next && P.next.models.hull);
@@ -1605,7 +1618,7 @@
   function headMarks(r) {
     if (r.kind !== 'character') return '';
     var m = ownMarks(r), main = mainId(r);
-    return neon(main === r.id ? ['main'].concat(m) : m, main && main !== r.id, 6);
+    return neon(main === r.id ? ['main'].concat(m) : m, main && main !== r.id, 6, r);
   }
   function ownMarks(r) { var m = (r.marks || []).slice(); return root.WCKnown ? root.WCKnown.join(r.id, m) : m; }
   // every mark of the pilot with what it stands on, and whether that is a record or an estimate
@@ -1615,7 +1628,7 @@
       var w = W[k] || SAY[k], n = w && w.slice(1).map(function (x) { return typeof x === 'number' ? fmtN(x) : x; });
       if (!w || (w[0] === 'cyno' && !w[1])) return '';
       if (w[0] === 'cap') n = [dayS(w[1])];
-      return '<li>' + neon([k]) + '<span class="opi-tag' + (FIRM[k] ? '' : ' opi-guess') + '">' + esc(T(FIRM[k] ? 'opi.mk.rec' : 'opi.est')) + '</span><span class="note">' + esc(T.apply(null, ['opi.mk.' + w[0]].concat(n))) + '</span></li>';
+      return '<li>' + neon([k], false, 1, r) + '<span class="opi-tag' + (FIRM[k] ? '' : ' opi-guess') + '">' + esc(T(FIRM[k] ? 'opi.mk.rec' : 'opi.est')) + '</span><span class="note">' + esc(T.apply(null, ['opi.mk.' + w[0]].concat(n))) + '</span></li>';
     }).join('');
   }
   function headHtml(r) {
@@ -2189,13 +2202,15 @@
   // a pilot's estimated alts one per line, each with how sure and why; the likely ones (2+ reasons) first
   // role marks; alt: named as an alt's ("Tackle alt")
   var NO_ALT = { main: 1, fc: 1, media: 1, tube: 1, at: 1, solo: 1, skirm: 1, fleet: 1, gank: 1, camp: 1, smart: 1 };
-  function neon(list, alt, max) {
+  // x: whose they are, {id, chan}: a streamer's or YouTuber's mark leads to the channel (owner, 2026-12-26: "분석에서 스트리머 가 뜨면 링크 연동해줄수있냐")
+  function neon(list, alt, max, x) {
     return (list || []).length ? '<span class="opi-neons">' + list.slice(0, max || 4).map(function (k) {
+      var at = x && root.WCKnown && root.WCKnown.chan(x.id, k, x.chan); if (at) return root.WCKnown.link(k, T, at);
       var n = T('opi.nb.' + k); return '<span class="opi-neon opi-n-' + k + '" title="' + esc(T(FIRM[k] ? 'opi.mk.rec' : 'opi.est')) + '">' + esc(alt && !NO_ALT[k] ? T('opi.nb.alt', n) : n) + '</span>';
     }).join('') + '</span>' : '';
   }
   // the marks of one of the pilot's other characters: "Main", "Tackle alt", or only "Tackle" while the main is not known
-  function altNeon(r, x) { var M = mainId(r); return neon(x.id === M ? ['main'].concat(x.marks || []) : x.marks, M && x.id !== M); }
+  function altNeon(r, x) { var M = mainId(r); return neon(x.id === M ? ['main'].concat(x.marks || []) : x.marks, M && x.id !== M, 0, x); }
   // What to expect with this pilot: the main or the alts likely to be in the same fight, and their ship
   var COME_MIN = 0.1;
   // ---- the place of the fight (app/opplace.js): a system, or only the kind of space, the wormhole effect and the
@@ -2371,7 +2386,7 @@
         '<p class="note">' + esc(T('opi.fcLogN', fmtN(g.kills), fmtN(g.lost), dayS(g.last))) + ' · ' + g.km.map(function (km, i) { return kmLink(km, String(i + 1)); }).join(' ') + '</p>';
       help = [T('opi.fcLogQ', mon)];
     } else if (fc) log = '<p><span class="opi-tag opi-star">' + esc(T('opi.k.fc')) + '</span></p>';
-    if (!tags.length && (r.marks || []).indexOf('media') >= 0) log += '<p><span class="opi-tag opi-star">' + esc(T('opi.nb.media')) + '</span> <span class="note">' + esc(T('opi.k.bio')) + '</span></p>';
+    if (!tags.length && (r.marks || []).indexOf('media') >= 0) log += '<p><span class="opi-tag opi-star">' + esc(T('opi.nb.media')) + '</span> ' + (r.chan ? '<a class="zk" href="' + esc(r.chan) + '" target="_blank" rel="noopener">' + esc(T('opi.k.chan')) + ' ↗</a> ' : '') + '<span class="note">' + esc(T('opi.k.bio')) + '</span></p>';
     tags.forEach(function (x) {
       log += '<p><span class="opi-tag opi-star">' + esc(T('opi.k.' + x.tag)) + '</span>' + (x.src ? ' <a class="zk" href="' + esc(x.src) + '" target="_blank" rel="noopener">' + esc(T(x.post ? 'opi.k.post' : 'opi.k.chan')) + ' ↗</a>' : '') + '</p>';
     });
@@ -2963,7 +2978,7 @@
   }
 
   var part = function (f) { return function (r) { var o = S.c; S.c = o || { t: function (k) { return k; }, lang: function () { return 'en'; } }; try { return f(r, shipTable()); } finally { S.c = o; } }; };
-  root.WCOpIntel = { FLY: FLY, likely: part(likely), flyMore: part(flyMore), flyCover: part(flyCover), shipTable: shipTable, disown: disown, marksOf: marksOf, FIRM: FIRM,   // the analysis of a whole local uses these (app/oplocal.js)
+  root.WCOpIntel = { FLY: FLY, likely: part(likely), flyMore: part(flyMore), flyCover: part(flyCover), shipTable: shipTable, disown: disown, channelOf: channelOf, marksOf: marksOf, FIRM: FIRM,   // the analysis of a whole local uses these (app/oplocal.js)
     mount: mount, open: open, tiers: tiers, gem: gem, GEM: GEM, setLang: function () { draw(); }, analyze: analyze, estimate: estimate, crewOf: crewOf, altPages: altPages, named: named, companions: companions, nearOf: nearOf, neighbours: neighbours, mainOf: mainOf, mainFacts: mainFacts, pilotFights: pilotFights, foesOf: foesOf, helpOf: helpOf, DEEP: DEEP, DEEP_TEST: DEEP_TEST, fetchReport: fetchReport, deepen: deepen, owners: owners, ownerIds: ownerIds, risk: risk, skill: skill, hours: hours, styles: styles,
     candidates: candidates, resolve: resolve, clean: clean, gate: gate, spend: spend, LIMIT: LIMIT, TIERS: TIERS, WORTH: WORTH, HOLD: HOLD, LOCAL: LOCAL, wanted: wanted, day: day, untilReset: untilReset, shared: shared, shareMessage: function (r, c) { S.c = S.c || c; return shareMessage(r); },
     render: function (r, c) { var o = S.c; S.c = c; try { return r.shared ? sharedHtml(r) : reportHtml(r); } finally { S.c = o; } } };

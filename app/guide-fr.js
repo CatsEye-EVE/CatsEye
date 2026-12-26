@@ -380,7 +380,7 @@
     { id: 'opirole', h: 'Lire les cartes de rôle',
       s: 'D’où viennent les marques à côté du nom',
       p: [
-        'Les petites cartes à côté du nom montrent ce que le pilote fait surtout. Un bord plein vient des killmails ou de sa propre bio, un bord en pointillés est une estimation.'],
+        'Les petites cartes à côté du nom montrent ce que le pilote fait surtout. Un bord plein vient des killmails ou de sa propre bio, un bord en pointillés est une estimation. Une carte <b>Streamer</b> ou <b>Youtubeur</b> avec ↗ ouvre la chaîne du pilote.'],
       list: [
         '<b>Façon de combattre</b> : <b>Solo</b> demande un tiers des kills en solitaire, <b>Escarmouche</b> trois quarts à 2 à 9 pilotes, <b>Grandes flottes</b> la moitié à 30 ou plus.',
         '<b>Ce qu’il pilote</b> : les cartes <b>LOGI</b>, <b>Tackle</b>, <b>EWAR</b>, <b>Salve commandante</b> ou <b>Capital</b> viennent des vaisseaux de ses killmails. <b>Dictor / HIC</b> commence à 20 % des sorties, <b>Black Ops</b> à 10 %.',

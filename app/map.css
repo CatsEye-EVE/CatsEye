@@ -2919,6 +2919,9 @@ button.fit-aim:focus-visible { outline: 1px solid var(--accent); outline-offset:
 .opi-neons { display: inline-flex; flex-wrap: wrap; gap: 5px; margin: 0 4px; vertical-align: middle; }
 .opi-neon { --n: #cfd6de; display: inline-flex; align-items: center; gap: 5px; padding: 1px 8px 1px 6px; border: 1px solid var(--n); border-radius: 3px; background: color-mix(in srgb, var(--n) 10%, transparent); color: color-mix(in srgb, var(--n) 78%, #fff);
   font-size: calc(12px * var(--fz)); font-weight: 600; line-height: 1.5; white-space: nowrap; text-shadow: 0 0 7px var(--n); box-shadow: 0 0 8px color-mix(in srgb, var(--n) 55%, transparent), inset 0 0 7px color-mix(in srgb, var(--n) 28%, transparent); }
+a.opi-neon { text-decoration: none; cursor: pointer; }
+a.opi-neon:hover, a.opi-neon:focus-visible { background: color-mix(in srgb, var(--n) 28%, transparent); }
+@media (pointer: coarse) { a.opi-neon { padding-block: 5px; } }
 .opi-neon::before { content: ""; flex: none; width: calc(9px * var(--fz)); height: calc(9px * var(--fz)); background: currentColor; clip-path: var(--i); }
 .opi-n-main { --n: #ffffff; --i: polygon(0 100%,0 20%,27% 50%,50% 5%,73% 50%,100% 20%,100% 100%); }
 .opi-n-fc { --n: #ffd23f; --i: polygon(50% 0,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%); }

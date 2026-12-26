@@ -2302,3 +2302,23 @@ Owner, in this order: "미리 사 뒀다면 은 옵션이야, 기본은 딱 보�
   - es: Revisar los informes de los jugadores en la ventana de administración ya no cierra la sesión de EVE.
   - fr: Consulter les signalements des joueurs dans la fenêtre d’administration ne met plus fin à la connexion EVE.
 - Release: asked whether to put it out at once as 5.19.4, the owner answered "다음 배포에 같이" (2026-12-26). It waits on `claude/inspiring-ptolemy-07k7bv`; **whoever makes the next release merges that branch** and then reminds the owner of the login and the new wallet key above. It merges without conflicts into main (`0360d8b`) and with `claude/affectionate-cori-ktuqay` (`cd96718`), the other batch that waits.
+
+### 2026-12-26 — Claude — A streamer's mark leads to the channel, and why two reports name two mains (branch claude/inspiring-ptolemy-07k7bv, not released)
+- Owner: "아 분석에서 스트리머 가 뜨면 링크 연동해줄수있냐는말이었어 ㅇㅇ".
+- The marks "스트리머 / Streamer" and "유튜버 / YouTuber" are links now (↗, a new tab) wherever the analysis shows them: the head of the report, the list of marks, the companions and alts, and the rows and the summary line of a local. `WCKnown.chan(id, mark, bio)` in `app/opknown.js` picks the address: the channel of `data/known.js`, else the one in the pilot's bio, else the pilot's own forum post. `WCKnown.link()` is the one place that writes the link. Without an address the mark stays plain.
+- `channelOf()` in `app/opintel.js` takes only the channel's name from a bio and builds the address itself, so a mark goes to twitch.tv or youtube.com and nowhere else, whatever a pilot wrote. Clips, Twitch's own pages and names cut short give no link. Nothing is asked of Twitch or YouTube before the click; the two hosts are on the list in `tests/legal.test.js` as links.
+- The guide has one more sentence in seven languages. New tests in `tests/opknown.test.js`.
+- Checks: whole suite 1,370: 1,368 passed, 2 skipped. The report drawn from live records in Chromium, 900 px dark and 390 px light with touch: the mark is a link there, 30 px high on touch, no overflow. Not tried: a click inside the desktop app.
+- Prepared for the patch notes:
+  - ko: 분석에 나오는 스트리머와 유튜버 표시를 누르면 그 파일럿의 채널이 열립니다.
+  - en: The Streamer and YouTuber marks in the analysis now open that pilot's channel.
+  - ru: Метки «Стример» и «Ютубер» в анализе теперь открывают канал пилота.
+  - ja: 分析に出る配信者とYouTuberの表示を押すと、そのパイロットのチャンネルが開きます。
+  - de: Die Markierungen für Streamer und YouTuber in der Analyse öffnen jetzt den Kanal des Piloten.
+  - es: Las marcas de streamer y youtuber del análisis abren ahora el canal del piloto.
+  - fr: Les marques de streameur et de youtubeur de l’analyse ouvrent maintenant la chaîne du pilote.
+- **Two reports, two mains** (owner, with pictures: "얘한테서는 왜 Dabra가 본캐라고 나오냐", the other report names the streamer; the owner takes the streamer for the main of both). Looked into, nothing changed:
+  - `mainFacts()` compares the pilot with the *likely* alts only. In the first report the streamer is only *possible*, by one sign (out on the pilot's days), so the streamer is not compared. In the second the streamer is a likely alt, is compared and wins. Were the two one player, the rule would name the streamer: six years older, 1.85 times the kills.
+  - The records speak against one player. Over the 84 days both pages cover (four pages each) the streamer was out on 52 days, 39 of them with the pilot: 75%, under the 85% that `followOf` asks. The report reads one page of a companion, there it is 14 of 15. The pilot's two likely alts reach 95% and 97%, the streamer's 93%. The two never shared a corporation, while the pilot's alts changed corporation with the pilot. No proof either way: they were never seen in two systems within 90 seconds.
+  - A second or third page of the streamer would not have been enough (95%, 86%), so reading a little more does not settle such cases. No threshold was moved for one case.
+  - Offered to the owner: say on a possible alt that would be the main "if it is the same player". Waits for an answer.
