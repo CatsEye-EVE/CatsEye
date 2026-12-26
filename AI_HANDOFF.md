@@ -2293,3 +2293,12 @@ Owner, in this order: "미리 사 뒀다면 은 옵션이야, 기본은 딱 보�
 - Not changed: "Log out" still revokes, as the guide says. If the above holds, logging the owner's character out on one device also ends its logins on the others and the wallet key.
 - Tests: new case in `tests/scope-stale.test.js`, with an EVE that ends all logins on a revoke; it fails on the old code. Whole suite 1,368: 1,366 passed, 2 skipped. Not tried: a real EVE login.
 - After the release, by the owner: log in once more, and make a new wallet key (owner window → 후원자 등급 → 지갑 연결 → secret `EVE_WALLET` of the notice repository). **Until then nobody is registered by themselves** (since 2026-12-26 03:27 UTC); gifts of that time are taken up afterwards, because `since` in `gifts.json` stays. Before the release the tab "제보" would end the new key again.
+- Prepared for the patch notes:
+  - ko: 관리자 창에서 제보를 확인하고 나면 EVE 로그인이 만료되던 문제를 고쳤습니다.
+  - en: Checking player reports in the admin window no longer ends the EVE login.
+  - ru: Просмотр сообщений игроков в окне администратора больше не завершает вход в EVE.
+  - ja: 管理者ウィンドウで報告を確認するとEVEのログインが切れる問題を修正しました。
+  - de: Das Prüfen von Spielermeldungen im Verwaltungsfenster beendet die EVE-Anmeldung nicht mehr.
+  - es: Revisar los informes de los jugadores en la ventana de administración ya no cierra la sesión de EVE.
+  - fr: Consulter les signalements des joueurs dans la fenêtre d’administration ne met plus fin à la connexion EVE.
+- Release: asked whether to put it out at once as 5.19.4, the owner answered "다음 배포에 같이" (2026-12-26). It waits on `claude/inspiring-ptolemy-07k7bv`; **whoever makes the next release merges that branch** and then reminds the owner of the login and the new wallet key above. It merges without conflicts into main (`0360d8b`) and with `claude/affectionate-cori-ktuqay` (`cd96718`), the other batch that waits.
