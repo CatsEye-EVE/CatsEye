@@ -111,7 +111,10 @@
       var u = Object.keys(m[1]).reduce(function (s, g) { return s + (by[g] || 0); }, 0);
       if (u >= m[2] && u >= m[3] * n) out.push(m[0]);
     });
-    if (c.kills('ganked') >= 3) out.push('gank');
+    // zKillboard's "ganked" is not only highsec: a null fleet commander had 125 of them and 25 kills in highsec, out of 30,777.
+    // In 90 days three count, as in app/opintel.js; over all time they have to be a real part of the kills, as in judge()
+    var ganks = Math.min(c.kills('ganked'), c.kills('loc:highsec'));
+    if (ganks >= 3 && (!all || ganks * 20 >= c.k)) out.push('gank');
     if (d.cyno && d.cyno.count > 0) out.push('cyno');   // ships lost with a cynosural field generator fitted
     return out;
   }

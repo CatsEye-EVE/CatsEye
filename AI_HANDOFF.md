@@ -2111,4 +2111,6 @@ Owner, 16:18 Korean time, with a picture of the owner window: "이거 왜 마지
 ### 2026-12-26 — Claude — 5.16.0 put together, waiting for the owner (branch claude/gifted-galileo-6qno3q)
 - Holds the two entries above from `claude/sharp-curie-jd698i` (merged at `694be5e`) and the LP ranking. One version and one patch entry for all three.
 - Added on the way: the six translated READMEs still said that IDs from a local list go to zKillboard only at the press of the Lancer check; they now say what `README.md` says.
+- The mark "Highsec ganker" beside a pilot of a local list came from three ganks of all time, wherever they were: a null fleet commander with 25 highsec kills out of 30,777 had it. It now counts no more ganks than highsec kills, and over all time they have to be 5 % of the kills (`marksOf` in `app/localact.js`). Within 90 days three are enough, as in the analysis.
+- Looked at together in Chromium with live data: local list of 12 known names on `/d/` at 1200 and 390 px, a fit with abyssal modules at 1280, 390 (ko) and 360 px (de), nothing past the edge, no page errors.
 - `claude/daily-users` (users per day in the owner window) is not in it: it also needs the report Worker pasted at Cloudflare.

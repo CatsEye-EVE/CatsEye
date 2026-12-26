@@ -33,6 +33,11 @@ test('a suicide ganker is one by a few CONCORD kills already, but only in highse
   const low = A.judge(pilot({ pvp: [606, 15], 'loc:highsec': [127], 'loc:lowsec': [460], ganked: [55], '#:10+': [606] }), S);
   assert.strictEqual(low.act, 'lowsec'); assert.ok(low.marks.includes('gank'), 'said as a mark beside the rest');
   assert.strictEqual(act(pilot({ pvp: [2000, 100], 'loc:highsec': [1900], ganked: [20], '#:10+': [2000] })), 'highsec', 'a war in highsec is no ganking');
+  const marked = (l) => A.judge(l, S).marks.includes('gank'), ever = (x) => ({ labels: lab(x) });
+  assert.ok(!marked(ever({ pvp: [30777, 1242], 'loc:nullsec': [30000], 'loc:highsec': [25], ganked: [125] })), 'a null fleet commander of many years is no highsec ganker');
+  assert.ok(!marked(ever({ pvp: [1043, 181], 'loc:nullsec': [900], 'loc:highsec': [19], ganked: [13] })), 'nor by one in a hundred');
+  assert.ok(marked(ever({ pvp: [222, 71], 'loc:nullsec': [150], 'loc:highsec': [44], ganked: [16] })), 'a real part of the kills');
+  assert.ok(!marked(pilot({ pvp: [300, 10], 'loc:lowsec': [298], 'loc:highsec': [2], ganked: [9] })) && marked(pilot({ pvp: [300, 10], 'loc:lowsec': [250], 'loc:highsec': [50], ganked: [4] })), 'in 90 days three are enough, in highsec');
   assert.strictEqual(act({ recentLabels: lab({ pvp: [986, 92], 'loc:highsec': [980], ganked: [215] }) }, true), 'gank', 'groups by the same rule');
 });
 
