@@ -7,11 +7,12 @@
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.17.0 · LP-Rangliste zeigt Kauf- und Verkaufsaufträge nebeneinander](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.17.0)**
+**[5.18.0 · Leitfaden nach Themen, Verbündete in der Gruppenanalyse, DED- und Mission-Runner](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.18.0)**
 
-- LP-Rangliste: Jede Corporation zeigt jetzt ISK pro LP, den Gesamtgewinn und die Tage zum Verkaufen für beide Wege, in Kaufaufträge und mit eigenen Verkaufsaufträgen. Ein Klick auf die Überschrift oder „Rangfolge nach“ sortiert nach diesem Wert.
-- Klappe eine Corporation auf, um zu sehen, wogegen du in beiden Fällen tauschst.
-- Der Wert für Verkaufsaufträge nimmt an, dass alles zum heutigen Preis verkauft wird. In der Praxis musst du vielleicht länger warten oder den Preis senken.
+- Leitfaden: Von 47 Themen öffnet sich nur das gewählte, und die Suche umfasst den ganzen Text. Neu erklärt sind LP-Rechner, PI-Gewinn, Wiederaufbereitung, Abgleich zwischen Geräten und Alarme.
+- Die Analyse von Corporations und Allianzen findet Gruppen, die ständig auf derselben Seite kämpfen. Silver zeigt, wie viele es sind, Ruby welche und wie viele Piloten es mit ihnen meist sind, Obsidian auch ihre Schiffe, Capitals, Logistik und ein gemeinsames Wurmloch.
+- Die Pilotenanalyse markiert wahrscheinliche DED- und Mission-Runner anhand der Ladung verlorener Schiffe und der NPCs auf Killmails. Das beste AT-Ergebnis einer Allianz steht nur noch bei Piloten, die selbst im Turnier geflogen sind.
+- Genauere Analyse: T1-Logistik- und EWAR-Schiffe wie die Osprey sowie Zarmazd und Rodiva zählen in ihrer echten Rolle. Fraktionskrieg für das Angel Cartel und die Guristas wird erkannt, Highsec-Ganks und Verluste an CONCORD werden getrennt genannt. „Awoxing“ heißt jetzt „Schoss auf eigene Seite“, denn ein Beweis für Verrat ist es nicht.
 <!-- release:end -->
 
 Kostenlose Karte und Routenplaner für EVE Online, im Browser oder als Desktop-App. Eine Route zeigt gleich die Gatecamps und Roaming-Gangs auf ihr. Sprungwege für Capitals halten dort, wo man andocken kann, Thera und Turnur bieten den kürzeren Weg, wenn es einen gibt, und vor dem Transport stehen die fünf Handelshubs nebeneinander.

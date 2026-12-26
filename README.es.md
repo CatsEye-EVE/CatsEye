@@ -7,11 +7,12 @@
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.17.0 · La clasificación de PL muestra juntas las órdenes de compra y de venta](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.17.0)**
+**[5.18.0 · Guía por temas, aliados en el análisis de grupos, corredores de DED y misiones](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.18.0)**
 
-- Clasificación de PL: cada corporación muestra ahora los ISK por PL, el total y los días para venderlo de las dos formas, a órdenes de compra y con órdenes de venta. Pulsa un encabezado o cambia «Ordenar por» para ordenar la lista por ese valor.
-- Abre una corporación para ver por qué canjear en cada caso.
-- El valor con órdenes de venta supone que todo se vende al precio de hoy. En la práctica quizá debas esperar más o bajar el precio.
+- Guía: solo se abre el tema que elijas de los 47, y el buscador abarca todo el texto. Hay temas nuevos sobre la calculadora de PL, el beneficio de PI, el reprocesado, la sincronización entre dispositivos y las alertas.
+- El análisis de corporaciones y alianzas encuentra los grupos que siempre luchan en el mismo bando. Silver muestra cuántos son, Ruby cuáles y cuántos pilotos suelen ser con ellos, Obsidian también sus naves, capitales, logística y un agujero de gusano compartido.
+- El análisis de pilotos marca a los probables corredores de DED y de misiones por la carga de las naves perdidas y los PNJ de los killmails. El mejor resultado de una alianza en el AT solo aparece en pilotos que participaron en el torneo.
+- Análisis más preciso: las naves logísticas y de guerra electrónica T1, como la Osprey, y la Zarmazd y la Rodiva cuentan en su papel real. Se reconoce la guerra de facciones con el Cártel de los Ángeles y los Guristas, y los gankeos en highsec y las pérdidas ante CONCORD se indican aparte. «Awoxeo» pasa a ser «Disparó a su bando», porque no prueba una traición.
 <!-- release:end -->
 
 Mapa y planificador de rutas gratuito para EVE Online, en el navegador o como app de escritorio. Al trazar una ruta ves los gatecamps y gangs en roaming que hay en ella. Los saltos de capitales paran donde puedes atracar, Thera y Turnur ofrecen el camino corto cuando lo hay, y antes de transportar comparas los cinco hubs comerciales lado a lado.

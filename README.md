@@ -8,11 +8,12 @@ English · [한국어](README.ko.md) · [日本語](README.ja.md) · [Русск
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.17.0 · LP ranking shows buy order and sell order values side by side](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.17.0)**
+**[5.18.0 · Guide by topic, allies in group analysis, DED and mission runners marked](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.18.0)**
 
-- LP ranking: every corporation now shows ISK per LP, the total and the days to sell for both ways, selling into buy orders and putting up sell orders. Press a heading or change "Rank by" to order the list by that value.
-- Open a corporation to see what to exchange for with each of the two.
-- The sell order value assumes that orders at today's price all sell. In practice you may have to wait longer or lower the price.
+- Guide: only the topic you pick out of 47 opens, and a search covers the whole text. New topics explain the LP calculator, PI profit, reprocessing, sync between devices and alerts.
+- Corporation and alliance analysis finds the groups that keep fighting on the same side. Silver shows how many there are, Ruby which ones and the usual number of pilots with them included, Obsidian also their ships, capitals, logistics and a shared wormhole.
+- Pilot analysis marks likely DED runners and mission runners, judged by the cargo of lost ships and the NPCs on killmails. An alliance's best AT result is shown only for pilots who flew in the tournament.
+- More accurate analysis: tech 1 logistics and e-war ships such as the Osprey, and the Zarmazd and Rodiva, count in their real role. Faction warfare for the Angel Cartel and the Guristas is recognised, and highsec gank kills and losses to CONCORD are named separately. "Awoxing" is now "Shot own side", since it is no proof of betrayal.
 <!-- release:end -->
 
 Cat's Eye is a free EVE Online map and route planner, in your browser or as a desktop app. Plot a route and the gate camps and roaming gangs on it show up with it. Capital jumps stop where you can dock, Thera and Turnur offer the shorter way when there is one, and the five trade hubs sit side by side before you haul. Built by a capsuleer, for capsuleers.
