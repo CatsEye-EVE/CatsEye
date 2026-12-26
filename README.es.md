@@ -7,11 +7,9 @@
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.19.0 · El mapa web como aplicación, corredores del Abismo y exploradores, marca de facción](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.19.0)**
+**[5.19.1 · Corregido: página en blanco con algunos bloqueadores de anuncios](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.19.1)**
 
-- Mapa web: el menú «App de escritorio» de arriba tiene «Instalar como aplicación». En Chrome o Edge añade el mapa al menú Inicio, al Dock o a la pantalla de inicio sin descargar ningún archivo, y se abre en su propia ventana. En Firefox y Safari no aparece.
-- El análisis de pilotos marca a los corredores del Abismo, que perdieron naves ante PNJ en el Abismo, y a los exploradores, que perdieron naves con un analizador de datos o reliquias. Hacen falta dos o más pérdidas así en los últimos 120 días.
-- Iconos de naves: las naves de facción que no tenían marca, como la Vehement y la Vigilant, llevan ahora la misma esquina verde que las naves de la Armada, y una Vehement ya no parece una Moros.
+- Con algunos bloqueadores de anuncios la página del mapa podía quedarse en blanco. Está corregido y ya no hace falta una excepción para este sitio. Gracias a quien encontró la causa.
 <!-- release:end -->
 
 Mapa y planificador de rutas gratuito para EVE Online, en el navegador o como app de escritorio. Al trazar una ruta ves los gatecamps y gangs en roaming que hay en ella. Los saltos de capitales paran donde puedes atracar, Thera y Turnur ofrecen el camino corto cuando lo hay, y antes de transportar comparas los cinco hubs comerciales lado a lado.

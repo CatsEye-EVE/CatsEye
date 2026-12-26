@@ -7,11 +7,9 @@
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.19.0 · Webkarte als App installieren, Abyss-Runner und Erkunder, Ecke für Fraktionsschiffe](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.19.0)**
+**[5.19.1 · Behoben: leere Seite mit manchen Werbeblockern](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.19.1)**
 
-- Webkarte: Im Menü „Desktop-App“ oben gibt es „Als App installieren“. In Chrome und Edge legt es die Karte ohne Download im Startmenü, im Dock oder auf dem Startbildschirm ab, und sie öffnet sich in einem eigenen Fenster. In Firefox und Safari erscheint der Eintrag nicht.
-- Die Pilotenanalyse kennzeichnet Abyss-Runner, die im Abyss Schiffe an NPCs verloren haben, und Erkunder, die Schiffe mit Daten- oder Reliktanalysator verloren haben. Nötig sind mindestens zwei solche Verluste in den letzten 120 Tagen.
-- Schiffssymbole: Fraktionsschiffe, denen die Markierung fehlte, etwa Vehement und Vigilant, tragen jetzt dieselbe grüne Ecke wie Marineschiffe. Eine Vehement sieht damit nicht mehr wie eine Moros aus.
+- Mit manchen Werbeblockern konnte die ganze Kartenseite leer bleiben. Das ist behoben, eine Ausnahme für diese Seite ist nicht mehr nötig. Danke für den Hinweis auf die Ursache.
 <!-- release:end -->
 
 Kostenlose Karte und Routenplaner für EVE Online, im Browser oder als Desktop-App. Eine Route zeigt gleich die Gatecamps und Roaming-Gangs auf ihr. Sprungwege für Capitals halten dort, wo man andocken kann, Thera und Turnur bieten den kürzeren Weg, wenn es einen gibt, und vor dem Transport stehen die fünf Handelshubs nebeneinander.

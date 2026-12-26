@@ -2245,3 +2245,4 @@ Owner, 16:18 Korean time, with a picture of the owner window: "이거 왜 마지
   - de: Mit manchen Werbeblockern konnte die ganze Seite leer bleiben. Das ist behoben.
   - es: Con algunos bloqueadores de anuncios la página entera podía quedarse en blanco. Corregido.
   - fr: Avec certains bloqueurs de publicité, la page entière pouvait rester vide. C’est corrigé.
+- Release: asked whether to put it out at once, the owner answered "5.19.1 배포해". 5.19.1, this fix alone.

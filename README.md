@@ -8,11 +8,9 @@ English · [한국어](README.ko.md) · [日本語](README.ja.md) · [Русск
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.19.0 · Install the web map as an app, Abyss runners and explorers marked, faction ship corners](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.19.0)**
+**[5.19.1 · Fixed: a blank page with some ad blockers](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.19.1)**
 
-- Web map: the "Desktop app" menu at the top has "Install as an app". In Chrome or Edge it puts the map in your Start menu, Dock or home screen with no file to download, and it opens in its own window. Firefox and Safari do not show it.
-- Pilot analysis marks Abyss runners, who lost ships to NPCs in the Abyss, and explorers, who lost ships with a data or relic analyzer fitted. It takes two or more such losses in the last 120 days.
-- Ship icons: faction ships that came without a mark, such as the Vehement and the Vigilant, now carry the same green corner as navy ships, so a Vehement no longer looks like a Moros.
+- With some ad blockers the whole map page could stay blank. That is fixed, and an exception you made for this site is no longer needed. Thanks to the player who tracked it down.
 <!-- release:end -->
 
 Cat's Eye is a free EVE Online map and route planner, in your browser or as a desktop app. Plot a route and the gate camps and roaming gangs on it show up with it. Capital jumps stop where you can dock, Thera and Turnur offer the shorter way when there is one, and the five trade hubs sit side by side before you haul. Built by a capsuleer, for capsuleers.

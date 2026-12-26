@@ -7,11 +7,9 @@
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.19.0 · La carte web en application, coureurs des Abysses et explorateurs, coin des vaisseaux de faction](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.19.0)**
+**[5.19.1 · Corrigé : page vide avec certains bloqueurs de publicité](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.19.1)**
 
-- Carte web : le menu « App de bureau » en haut propose « Installer comme application ». Dans Chrome ou Edge, la carte s’ajoute au menu Démarrer, au Dock ou à l’écran d’accueil sans fichier à télécharger, et s’ouvre dans sa propre fenêtre. Firefox et Safari ne l’affichent pas.
-- L’analyse de pilote signale les coureurs des Abysses, qui y ont perdu des vaisseaux face aux PNJ, et les explorateurs, qui ont perdu des vaisseaux équipés d’un analyseur de données ou de reliques. Il faut au moins deux pertes de ce type dans les 120 derniers jours.
-- Icônes de vaisseaux : les vaisseaux de faction sans marque, comme le Vehement et le Vigilant, portent désormais le même coin vert que les vaisseaux de la Marine. Un Vehement ne ressemble plus à un Moros.
+- Avec certains bloqueurs de publicité, la page de la carte pouvait rester vide. C’est corrigé, et une exception pour ce site n’est plus nécessaire. Merci à la personne qui a trouvé la cause.
 <!-- release:end -->
 
 Carte et planificateur d’itinéraires gratuits pour EVE Online, dans le navigateur ou en app de bureau. Un itinéraire montre tout de suite les gatecamps et les gangs en roaming sur son chemin. Les sauts de capitaux s’arrêtent là où l’on peut docker, Thera et Turnur proposent le chemin court quand il existe, et les cinq hubs commerciaux se comparent côte à côte avant un transport.
