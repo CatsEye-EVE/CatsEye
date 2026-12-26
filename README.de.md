@@ -7,9 +7,11 @@
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.19.1 · Behoben: leere Seite mit manchen Werbeblockern](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.19.1)**
+**[5.19.2 · Was PLEX- und Omega-Angebote wirklich wert waren](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.19.2)**
 
-- Mit manchen Werbeblockern konnte die ganze Kartenseite leer bleiben. Das ist behoben, eine Ausnahme für diese Seite ist nicht mehr nötig. Danke für den Hinweis auf die Ursache.
+- Neu unter Werkzeuge: „Was Angebote wert waren“. Alle PLEX- und Omega-Angebote seit Mai 2022 zum PLEX-Preis und Wechselkurs ihres Tages, als Betrag für 1B ISK oder für einen Monat Omega. So siehst du, ob das heutige Angebot besser ist als frühere und ob Omega mit Geld oder mit PLEX günstiger ist.
+- Beträge stehen in US-Dollar und in der Währung deiner Sprache, eine andere ist wählbar. Regionale Store-Preise, Steuern und Kartengebühren sind nicht enthalten.
+- Koreanische Texte schreiben ISK-Beträge jetzt in M, B und T.
 <!-- release:end -->
 
 Kostenlose Karte und Routenplaner für EVE Online, im Browser oder als Desktop-App. Eine Route zeigt gleich die Gatecamps und Roaming-Gangs auf ihr. Sprungwege für Capitals halten dort, wo man andocken kann, Thera und Turnur bieten den kürzeren Weg, wenn es einen gibt, und vor dem Transport stehen die fünf Handelshubs nebeneinander.

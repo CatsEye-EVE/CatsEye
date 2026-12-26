@@ -8,9 +8,11 @@ English · [한국어](README.ko.md) · [日本語](README.ja.md) · [Русск
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.19.1 · Fixed: a blank page with some ad blockers](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.19.1)**
+**[5.19.2 · What PLEX and Omega sales were really worth](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.19.2)**
 
-- With some ad blockers the whole map page could stay blank. That is fixed, and an exception you made for this site is no longer needed. Thanks to the player who tracked it down.
+- New in Tools: "What sales were worth". Every PLEX and Omega sale since May 2022 at the PLEX price and exchange rate of its day, as the money it took to get 1B ISK or one month of Omega. It shows whether today's sale beats the past ones, and whether Omega is cheaper with money or with PLEX.
+- Amounts are in US dollars and in the currency of your language; you can pick another one. Regional store prices, tax and card fees are not included.
+- Korean texts now write ISK amounts in M, B and T.
 <!-- release:end -->
 
 Cat's Eye is a free EVE Online map and route planner, in your browser or as a desktop app. Plot a route and the gate camps and roaming gangs on it show up with it. Capital jumps stop where you can dock, Thera and Turnur offer the shorter way when there is one, and the five trade hubs sit side by side before you haul. Built by a capsuleer, for capsuleers.

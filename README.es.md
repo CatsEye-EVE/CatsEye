@@ -7,9 +7,11 @@
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.19.1 · Corregido: página en blanco con algunos bloqueadores de anuncios](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.19.1)**
+**[5.19.2 · Lo que valió de verdad cada oferta de PLEX y Omega](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.19.2)**
 
-- Con algunos bloqueadores de anuncios la página del mapa podía quedarse en blanco. Está corregido y ya no hace falta una excepción para este sitio. Gracias a quien encontró la causa.
+- Nuevo en Herramientas: «Lo que valió cada oferta». Todas las ofertas de PLEX y Omega desde mayo de 2022 con el precio del PLEX y el cambio de su día, como el dinero que costaba 1B ISK o un mes de Omega. Muestra si la oferta de hoy mejora las anteriores y si Omega sale más barata con dinero o con PLEX.
+- Los importes están en dólares y en la moneda de tu idioma; puedes elegir otra. No incluyen precios regionales de la tienda, impuestos ni comisiones de tarjeta.
+- Los textos en coreano escriben ahora los importes de ISK en M, B y T.
 <!-- release:end -->
 
 Mapa y planificador de rutas gratuito para EVE Online, en el navegador o como app de escritorio. Al trazar una ruta ves los gatecamps y gangs en roaming que hay en ella. Los saltos de capitales paran donde puedes atracar, Thera y Turnur ofrecen el camino corto cuando lo hay, y antes de transportar comparas los cinco hubs comerciales lado a lado.

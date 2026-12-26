@@ -7,9 +7,11 @@
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.19.1 · Corrigé : page vide avec certains bloqueurs de publicité](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.19.1)**
+**[5.19.2 · Ce que valaient vraiment les promos PLEX et Oméga](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.19.2)**
 
-- Avec certains bloqueurs de publicité, la page de la carte pouvait rester vide. C’est corrigé, et une exception pour ce site n’est plus nécessaire. Merci à la personne qui a trouvé la cause.
+- Nouveau dans Outils : « Ce que valait chaque promo ». Toutes les promos PLEX et Oméga depuis mai 2022 au cours du PLEX et au taux de change du jour, ramenées au prix de 1B ISK ou d’un mois d’Oméga. On voit si la promo du moment bat les précédentes et si l’Oméga revient moins cher en argent ou en PLEX.
+- Les montants sont en dollars et dans la devise de votre langue ; vous pouvez en choisir une autre. Les prix régionaux de la boutique, les taxes et les frais de carte ne sont pas compris.
+- Les textes coréens écrivent désormais les montants d’ISK en M, B et T.
 <!-- release:end -->
 
 Carte et planificateur d’itinéraires gratuits pour EVE Online, dans le navigateur ou en app de bureau. Un itinéraire montre tout de suite les gatecamps et les gangs en roaming sur son chemin. Les sauts de capitaux s’arrêtent là où l’on peut docker, Thera et Turnur proposent le chemin court quand il existe, et les cinq hubs commerciaux se comparent côte à côte avant un transport.

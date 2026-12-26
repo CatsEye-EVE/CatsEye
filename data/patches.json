@@ -2,6 +2,29 @@
  "v": 1,
  "patches": [
   {
+   "v": "5.19.2",
+   "date": "2026-12-26",
+   "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.19.2",
+   "title": {
+    "ko": "PLEX·오메가 할인 체감가",
+    "en": "What PLEX and Omega sales were really worth",
+    "ru": "Реальная цена скидок на PLEX и Омегу",
+    "ja": "PLEXとオメガのセールの実質価格",
+    "de": "Was PLEX- und Omega-Angebote wirklich wert waren",
+    "es": "Lo que valió de verdad cada oferta de PLEX y Omega",
+    "fr": "Ce que valaient vraiment les promos PLEX et Oméga"
+   },
+   "text": {
+    "ko": "· 도구 탭에 \"할인 체감가\"가 생겼습니다. 2022년 5월 이후의 PLEX·오메가 할인을 그날의 PLEX 시세와 환율로 다시 계산해, 1B ISK를 얻는 데 든 돈이나 오메가 한 달에 든 돈으로 비교합니다. 지금 할인이 지난 할인보다 싼지, 오메가는 현금과 PLEX 중 어느 쪽이 싼지 바로 볼 수 있습니다.\n· 값은 달러와 함께 언어에 맞는 통화로 나오고, 다른 통화로 바꿀 수 있습니다. 스토어의 나라별 가격과 부가세, 카드 수수료는 들어 있지 않습니다.\n· 한국어 화면의 ISK 금액을 M·B·T로 통일했습니다.",
+    "en": "· New in Tools: \"What sales were worth\". Every PLEX and Omega sale since May 2022 at the PLEX price and exchange rate of its day, as the money it took to get 1B ISK or one month of Omega. It shows whether today's sale beats the past ones, and whether Omega is cheaper with money or with PLEX.\n· Amounts are in US dollars and in the currency of your language; you can pick another one. Regional store prices, tax and card fees are not included.\n· Korean texts now write ISK amounts in M, B and T.",
+    "ru": "· Новое в «Инструментах»: «Реальная цена скидок». Все скидки на PLEX и Омегу с мая 2022 года по цене PLEX и курсу того дня: сколько денег стоили 1B ISK или месяц Омеги. Видно, выгоднее ли нынешняя скидка прошлых и как дешевле брать Омегу: за деньги или за PLEX.\n· Суммы показаны в долларах и в валюте вашего языка, можно выбрать другую. Региональные цены магазина, налог и комиссия карты не учтены.\n· В корейских текстах суммы ISK теперь записаны в M, B и T.",
+    "ja": "· 「ツール」に「セールの実質価格」を追加しました。2022年5月以降のPLEXとオメガのセールを、その日のPLEX相場と為替レートで計算し直し、1B ISKを得るのにかかった金額やオメガ1か月分の金額で比べます。今のセールが過去より安いか、オメガは現金とPLEXのどちらが安いかがすぐに分かります。\n· 金額は米ドルと、言語に合わせた通貨で表示します。ほかの通貨も選べます。ストアの地域別価格、税、カード手数料は含みません。\n· 韓国語の画面のISK表記をM・B・Tに統一しました。",
+    "de": "· Neu unter Werkzeuge: „Was Angebote wert waren“. Alle PLEX- und Omega-Angebote seit Mai 2022 zum PLEX-Preis und Wechselkurs ihres Tages, als Betrag für 1B ISK oder für einen Monat Omega. So siehst du, ob das heutige Angebot besser ist als frühere und ob Omega mit Geld oder mit PLEX günstiger ist.\n· Beträge stehen in US-Dollar und in der Währung deiner Sprache, eine andere ist wählbar. Regionale Store-Preise, Steuern und Kartengebühren sind nicht enthalten.\n· Koreanische Texte schreiben ISK-Beträge jetzt in M, B und T.",
+    "es": "· Nuevo en Herramientas: «Lo que valió cada oferta». Todas las ofertas de PLEX y Omega desde mayo de 2022 con el precio del PLEX y el cambio de su día, como el dinero que costaba 1B ISK o un mes de Omega. Muestra si la oferta de hoy mejora las anteriores y si Omega sale más barata con dinero o con PLEX.\n· Los importes están en dólares y en la moneda de tu idioma; puedes elegir otra. No incluyen precios regionales de la tienda, impuestos ni comisiones de tarjeta.\n· Los textos en coreano escriben ahora los importes de ISK en M, B y T.",
+    "fr": "· Nouveau dans Outils : « Ce que valait chaque promo ». Toutes les promos PLEX et Oméga depuis mai 2022 au cours du PLEX et au taux de change du jour, ramenées au prix de 1B ISK ou d’un mois d’Oméga. On voit si la promo du moment bat les précédentes et si l’Oméga revient moins cher en argent ou en PLEX.\n· Les montants sont en dollars et dans la devise de votre langue ; vous pouvez en choisir une autre. Les prix régionaux de la boutique, les taxes et les frais de carte ne sont pas compris.\n· Les textes coréens écrivent désormais les montants d’ISK en M, B et T."
+   }
+  },
+  {
    "v": "5.19.1",
    "date": "2026-12-26",
    "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.19.1",
