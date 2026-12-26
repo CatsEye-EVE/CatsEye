@@ -27,10 +27,11 @@
   }
   function index(T) {
     if (T._ix) return T._ix;
-    var a = {}, t = {};
+    var a = {}, t = {}, x = {};
     T.a.forEach(function (r) { a[r[0]] = r; });
     T.t.forEach(function (r) { t[r[0]] = r; });
-    return (T._ix = { a: a, t: t, skills: T.t.filter(function (r) { return r[2] === 16; }).map(function (r) { return r[0]; }) });
+    (T.x || []).forEach(function (r) { x[r[0]] = r; });
+    return (T._ix = { a: a, t: t, x: x, skills: T.t.filter(function (r) { return r[2] === 16; }).map(function (r) { return r[0]; }) });
   }
   function isShip(T, type) { var r = index(T).t[type]; return !!(r && r[2] === 6); }
 
@@ -316,12 +317,60 @@
   // hull groups gankers go for: freighters, jump freighters, haulers, blockade runners, deep space transports, barges, exhumers
   var TARGET_GRP = { 513: 1, 902: 1, 28: 1, 1202: 1, 380: 1, 463: 1, 543: 1, 941: 1 };
 
+  // ---------- abyssal modules ----------
+  // An abyssal (mutated) module has no market and no fixed stats, and its name does not say how good it is. T.x has the
+  // modules each kind is made from, in three grades. The player says which grade it is about as good as; it then counts,
+  // in price and in stats, as the one in the middle of that grade by Jita sell price (the lower of two)
+  var GRADES = ['t2', 'fac', 'off'];
+  function abyRow(T, type) { return (T && index(T).x[type]) || null; }
+  function abyIds(row, g) { return row[2 + GRADES.indexOf(g)] || []; }
+  function gradesOf(row) { return GRADES.filter(function (g) { return abyIds(row, g).length; }); }
+  // the grade that counts for a kind: the chosen one, or the only one there is; '' while it is open
+  function gradeOf(row, chosen) {
+    var g = gradesOf(row);
+    return g.length === 1 ? g[0] : g.indexOf(chosen) >= 0 ? chosen : '';
+  }
+  // what a kind gets when a grade is chosen for all of them: that one, else the next below, else the lowest it has
+  function nearest(row, g) {
+    var has = gradesOf(row), low = has.filter(function (x) { return GRADES.indexOf(x) <= GRADES.indexOf(g); });
+    return low[low.length - 1] || has[0];
+  }
+  // ids, sell(type) -> ISK or null -> [type, ISK], or null when none of them is on sale
+  function middle(ids, sell) {
+    var l = ids.map(function (id) { return [id, sell(id)]; }).filter(function (x) { return x[1] > 0; }).sort(function (a, b) { return a[1] - b[1] || a[0] - b[0]; });
+    return l.length ? l[(l.length - 1) >> 1] : null;
+  }
+  // stats while the grade is open: the Tech II module of its kind
+  function abyBase(row) { var ids = abyIds(row, gradesOf(row)[0]); return ids[(ids.length - 1) >> 1]; }
+  // puts the grades chosen for a fit ({abyssal type: grade}) into it
+  function graded(T, p, chosen, sell) {
+    p.mods.concat(p.cargo).forEach(function (m) {
+      var row = m.aby && abyRow(T, m.aby);
+      if (!row) return;
+      m.grade = gradeOf(row, (chosen || {})[m.aby]);
+      var hit = m.grade && middle(abyIds(row, m.grade), sell);
+      m.type = hit ? hit[0] : m.grade ? abyIds(row, m.grade)[0] : abyBase(row);
+    });
+    return p;
+  }
+  // the kinds in a fit, in its order: [{id, n}]
+  function abyKinds(p) {
+    var by = {}, out = [];
+    p.mods.concat(p.cargo).forEach(function (m) {
+      if (!m.aby) return;
+      if (!by[m.aby]) out.push(by[m.aby] = { id: m.aby, n: 0 });
+      by[m.aby].n += m.n || 1;
+    });
+    return out;
+  }
+
   // ---------- fit text ----------
   // EFT ("[Ship, name]", "Module, Charge", "Drone x5", "[Empty Low slot]", "Module /offline") or an inventory copy
-  // (name, tab, quantity). lookup(name) -> type id or 0. -> {ship, shipName, mods: [{type, charge, off}],
-  // cargo: [{type, n}], unknown: [names]}
-  function parseFit(text, lookup, shipTest) {
-    var out = { ship: 0, shipName: '', mods: [], cargo: [], unknown: [] }, stop = false;
+  // (name, tab, quantity). lookup(name) -> type id or 0. -> {ship, shipName, title, mods: [{type, charge, off}],
+  // cargo: [{type, n}], unknown: [names]}. An abyssal module has aby, its own type; its type is the module it counts as
+  function parseFit(text, lookup, shipTest, T) {
+    T = T || root.WC_TANK;
+    var out = { ship: 0, shipName: '', title: '', mods: [], cargo: [], unknown: [] }, stop = false;
     String(text || '').split(/\r?\n/).forEach(function (raw) {
       var line = raw.trim();
       if (!line || stop) return;
@@ -333,7 +382,7 @@
         if (/^empty\b/i.test(h[1]) || !h[2] && !lookup(h[1].trim())) return;
         if (!out.ship) {
           var st = lookup(h[1].trim());
-          if (st) { out.ship = st; out.shipName = h[1].trim(); } else out.unknown.push(h[1].trim());
+          if (st) { out.ship = st; out.shipName = h[1].trim(); out.title = (h[2] || '').trim(); } else out.unknown.push(h[1].trim());
         }
         return;
       }
@@ -347,15 +396,14 @@
         n = q ? +q : 1;
       }
       if ((m || cols.length > 1) && (!Number.isSafeInteger(n) || n <= 0)) { out.unknown.push(line); return; }
-      var parts = n ? [line] : line.split(','), type = lookup(parts[0].trim()), aby = false;
-      // an abyssal (mutated) module has no market and no fixed stats: worked out as the T2 module of its kind
-      if (!type && /^abyssal\s/i.test(parts[0].trim())) { type = lookup(parts[0].trim().replace(/^abyssal\s+/i, '') + ' II'); aby = !!type; }
+      var parts = n ? [line] : line.split(','), type = lookup(parts[0].trim()), row = abyRow(T, type), aby = row ? type : 0;
+      if (aby) type = abyBase(row);
       if (!type) { out.unknown.push(parts[0].trim()); return; }
-      if (n) { out.cargo.push(aby ? { type: type, n: n, aby: true } : { type: type, n: n }); return; }
+      if (n) { out.cargo.push(aby ? { type: type, n: n, aby: aby } : { type: type, n: n }); return; }
       if (!out.ship && shipTest && shipTest(type)) { out.ship = type; out.shipName = parts[0].trim(); return; }
       var charge = parts[1] ? lookup(parts[1].trim()) : 0;
       if (parts[1] && !charge) out.unknown.push(parts[1].trim());
-      out.mods.push(aby ? { type: type, charge: charge || 0, off: off, aby: true } : { type: type, charge: charge || 0, off: off });
+      out.mods.push(aby ? { type: type, charge: charge || 0, off: off, aby: aby } : { type: type, charge: charge || 0, off: off });
     });
     return out;
   }
@@ -394,13 +442,13 @@
     p.mods.forEach(function (m) {
       var row = T && index(T).t[m.type];
       if (row && row[2] === 20) return; // installed implants and boosters never enter the wreck
-      if (m.aby) { r.aby++; return; }
+      if (m.aby && !m.grade) { r.aby++; return; }   // nobody has said how good it is
       var x = pr(m.type);
       r.mods += x;
       if (rig(m.type)) r.rigs += x;
     });
     p.cargo.forEach(function (c) {
-      if (c.aby) { r.unpriced++; return; }
+      if (c.aby && !c.grade) { r.aby += c.n; return; }
       var unit = pr(c.type);
       if (!Number.isSafeInteger(c.n) || c.n <= 0 || !Number.isFinite(r.cargo + unit * c.n)) { r.unpriced++; return; }
       r.cargo += unit * c.n;
@@ -491,6 +539,7 @@
       names = Object.create(null);
       I.n.forEach(function (n, k) { names[String(n).toLowerCase()] = I.t[k][0]; });
       Object.keys(N).forEach(function (l) { (N[l] || []).forEach(function (n, k) { if (n) names[String(n).toLowerCase()] = I.t[k][0]; }); });
+      (root.WC_TANK.x || []).forEach(function (r) { r[1].forEach(function (n) { names[n.toLowerCase()] = r[0]; }); });   // abyssal modules, in every language
       namesFor = key;
       if (!gankers) gankers = PRESETS.map(function (p) { return gankerOf(root.WC_TANK, p, lookup); }).filter(Boolean);
     }, function (e) { ready = null; throw e; });
@@ -499,6 +548,8 @@
   function lookup(name) { return names[String(name).trim().toLowerCase()] || 0; }
   function typeName(type) {
     var I = root.WC_ITEMS, N = root.WC_ITEMS_N, l = api.nameLang ? api.nameLang() : api.lang();
+    var x = abyRow(root.WC_TANK, type);
+    if (x) return x[1][LI[l]] || x[1][1];
     if (!I) return String(type);
     if (!I._k) { I._k = {}; I.t.forEach(function (r, k) { I._k[r[0]] = k; }); }
     var k = I._k[type];
@@ -511,6 +562,7 @@
     if (!x) return null;
     return x.sell > 0 ? x.sell : x.buy > 0 ? x.buy : null;
   }
+  function sellPrice(type) { var x = priceUntil[type] > Date.now() && priceMap[type]; return x && x.sell > 0 ? x.sell : null; }
   function fetchPrices(types) {
     var Mkt = root.WCMkt, wait = new Set(), want = [];
     if (!Mkt) return Promise.resolve(false);
@@ -548,9 +600,11 @@
       var T = root.WC_TANK, p = parseFit(text, lookup, function (x) { return isShip(T, x); });
       if (!p.ship || !isShip(T, p.ship)) { out.innerHTML = '<p class="note">' + esc(t('gr.noShip')) + '</p>'; return; }
       draw(p, out);
-      fetchPrices(allTypes(p)).then(function (got) { if (got && $('gkIn').value === text) draw(p, out); });
+      priced(p, text);
     }, function () { if ($('gkIn').value === text) out.innerHTML = '<p class="note">' + esc(t('gr.fail')) + '</p>'; });
   }
+  // prices for the fit on the page, then the same fit again
+  function priced(p, text) { fetchPrices(allTypes(p, true)).then(function (got) { if (got && $('gkIn').value === text) draw(p, $('gkOut')); }); }
   // assess() with today's prices and the page's own settings for the gankers (security status, implants and booster)
   function rated(p, amount) {
     gankers.forEach(function (g) {
@@ -562,8 +616,9 @@
     return assess(root.WC_TANK, p, gankers, price, amount, tag ? { start: st, tagPrice: price(tag.type) } : null, boostLvl(),
       { items: root.WC_ITEMS, early: concordEarly() });
   }
-  function allTypes(p) {   // everything rated() needs a price for
+  function allTypes(p, grades) {   // everything rated() needs a price for; grades: and what every abyssal module may count as
     var types = fitTypes(p);
+    if (grades) abyKinds(p).forEach(function (k) { types = types.concat.apply(types, abyRow(root.WC_TANK, k.id).slice(2, 5)); });
     gankers.forEach(function (g) { (g.variants || [g]).forEach(function (x) { types = types.concat(fitTypes(x.parsed)); }); });
     TAGS.forEach(function (x) { types.push(x.type); });
     return types;
@@ -577,7 +632,7 @@
       if (p.ship && !isShip(T, p.ship)) { p.unknown.push(p.shipName); p.ship = 0; }
       return fetchPrices(allTypes(p)).then(function () {
         var own = fitTypes(p).filter(function (id) { var row = id && index(T).t[id]; return id && !(row && row[2] === 20); });
-        var aby = p.mods.concat(p.cargo).filter(function (x) { return x.aby; }).map(function (x) { return x.type; });
+        var aby = p.mods.concat(p.cargo).filter(function (x) { return x.aby; }).map(function (x) { return x.aby; });
         var w = worth(p, price, T), r = p.ship ? rated(p, amount) : null, at = own.map(function (id) { return priceAt[id]; }).filter(Boolean);
         return { parsed: p, ship: p.ship, group: r ? r.grp : 0, shipValue: w.hull + w.mods, cargoValue: w.cargo + amount,
           unpriced: Array.from(new Set(own.filter(function (id) { return price(id) == null; }).concat(aby))),
@@ -605,6 +660,7 @@
     }
     var modes = modesOf(root.WC_TANK, p.ship), mode = modePick();
     p.mode = modes ? modes[mode] : 0;
+    graded(root.WC_TANK, p, abyPick(p), sellPrice);
     drawn = p;
     var r = rated(p, amount);
     if (!r) { out.innerHTML = '<p class="note">' + esc(t('gr.noShip')) + '</p>'; return; }
@@ -617,17 +673,18 @@
         return '<button type="button" role="radio" data-gkmode="' + k + '" aria-checked="' + (k === mode) + '" tabindex="' + (k === mode ? 0 : -1) + '">' + esc(t('gr.mode.' + k)) + '</button>';
       }).join('') + '</div></div><p class="note">' + esc(t('gr.modeNote')) + '</p>';
     }
+    h += abyHtml(p, r.worth.aby);
     if (r.align && r.align.insta) h += '<p class="gk-say gk-mid gk-insta">' + esc(t('gr.insta', nf(r.align.secs, 2))) + '</p>';
     // the headline: the worst band
     var worst = r.bands.filter(function (b) { return b.verdict && tone(b.verdict) === 'high'; }), mid = r.bands.filter(function (b) { return b.verdict && tone(b.verdict) === 'mid'; });
-    if (r.loot == null || r.bands.some(function (b) { return !b.verdict; })) h += '<p class="note">' + esc(t('gr.noPrice')) + '</p>';
-    else if (worst.length) h += '<p class="gk-say gk-high">' + esc(t('gr.say.high', span(worst), isk(worst[0].best.cost), isk(r.loot))) + '</p>';
+    if (r.loot == null || r.bands.some(function (b) { return !b.verdict; })) {
+      if (!r.worth.aby || r.worth.unpriced || p.unknown.length) h += '<p class="note">' + esc(t('gr.noPrice')) + '</p>';   // else only the grades are missing, and the box above asks for them
+    } else if (worst.length) h += '<p class="gk-say gk-high">' + esc(t('gr.say.high', span(worst), isk(worst[0].best.cost), isk(r.loot))) + '</p>';
     else if (mid.length) h += '<p class="gk-say gk-mid">' + esc(t('gr.say.mid', span(mid), shipsTxt(mid[0].best), isk(mid[0].best.cost))) + '</p>';
     else h += '<p class="gk-say gk-low">' + esc(t('gr.say.low', isk(r.bands[0].best && r.bands[0].best.cost), isk(r.loot))) + '</p>';
     h += '<p class="note gk-limit">' + esc(t('gr.limit')) + '</p>';
     if (r.target) h += '<p class="note gk-tgt">' + esc(t('gr.target')) + '</p>';
     if (p.unknown.length) h += '<p class="note">' + esc(t('gr.unknown', p.unknown.length, p.unknown.slice(0, 5).join(', '))) + '</p>';
-    if (r.worth.aby) h += '<p class="note">' + esc(t('gr.aby', r.worth.aby)) + '</p>';
     if (r.worth.unpriced) h += '<p class="note">' + esc(t('gr.unpriced', r.worth.unpriced)) + '</p>';
     // tank and one ship of each kind side by side when there is room, the bands below them
     h += '<div class="gk-cols"><section>';
@@ -666,7 +723,9 @@
       '<p class="note">' + esc(t('gr.note')) + '</p></details>';
     h += '</section></div>';
     h += '<p class="note"><a href="https://zkillboard.com/ship/' + (+p.ship) + '/losses/ganked/" target="_blank" rel="noopener">' + esc(t('gr.zkill')) + '</a></p>';
+    var at = pickAt(document.activeElement);
     out.innerHTML = h;
+    if (at && out.querySelector(at)) out.querySelector(at).focus();   // prices that come in later leave the keyboard where it was
     var why = $('gkWhy');
     if (why) why.addEventListener('toggle', function () { whyOpen = why.open; });
   }
@@ -689,10 +748,61 @@
   function setMode(k) {
     if (!drawn || k === modePick()) return;
     api.save('gankMode', k);
-    draw(drawn, $('gkOut'));
-    var b = $('gkOut').querySelector('[data-gkmode="' + k + '"]');
-    if (b) b.focus();
+    repaint('[data-gkmode="' + k + '"]');
   }
+  // the page after a choice on it: at once, and again when prices had run out
+  function repaint(sel) {
+    var p = drawn;
+    draw(p, $('gkOut'));
+    var b = $('gkOut').querySelector(sel);
+    if (b) b.focus();
+    priced(p, $('gkIn').value);
+  }
+  function pickAt(b) {
+    var d = b && b.dataset;
+    return !d ? '' : d.gkmode ? '[data-gkmode="' + d.gkmode + '"]' : d.gkaby ? '[data-gkaby="' + d.gkaby + '"][data-g="' + d.g + '"]' : '';
+  }
+  // The grades belong to the fit they were chosen for (ship, name of the fit, abyssal modules): another fit starts open,
+  // since a grade nobody chose for it would make it look cheaper or richer than it is
+  function abySig(p) { return [p.ship, p.title].concat(abyKinds(p).map(function (k) { return k.id; }).sort()).join('|'); }
+  function abyPick(p) {
+    var x = api.load('gankAby', null);
+    return x && typeof x === 'object' && x.fit === abySig(p) && x.g && typeof x.g === 'object' ? x.g : {};
+  }
+  // id: an abyssal type, or 'all'
+  function setGrade(id, g) {
+    if (!drawn || GRADES.indexOf(g) < 0) return;
+    var now = Object.assign({}, abyPick(drawn));
+    abyKinds(drawn).forEach(function (k) {
+      if (id === 'all' || +id === k.id) now[k.id] = nearest(abyRow(root.WC_TANK, k.id), g);
+    });
+    api.save('gankAby', { fit: abySig(drawn), g: now });
+    repaint('[data-gkaby="' + id + '"][data-g="' + g + '"]');
+  }
+  function abyHtml(p, open) {   // open: how many have no grade yet
+    var T = root.WC_TANK, kinds = abyKinds(p), pick = abyPick(p);
+    if (!kinds.length) return '';
+    var row = function (id, label, grades, on, money, under) {
+      return '<div class="gk-ab"><span class="gk-abn" id="gkAb' + id + '">' + label + '</span><div class="seg" role="radiogroup" aria-labelledby="gkAb' + id + '">' + grades.map(function (g, i) {
+        return '<button type="button" role="radio" data-gkaby="' + id + '" data-g="' + g[0] + '" aria-checked="' + (g[0] === on) + '" tabindex="' + (on ? (g[0] === on ? 0 : -1) : i ? -1 : 0) + '">' + esc(t('gr.ab.' + g[1])) +
+          (money ? '<span class="gk-gp">' + isk(g[2]) + '</span>' : '') + '</button>';
+      }).join('') + '</div>' + (under ? '<span class="gk-abm">' + under + '</span>' : '') + '</div>';
+    };
+    var many = kinds.filter(function (k) { return gradesOf(abyRow(T, k.id)).length > 1; });
+    var rows = kinds.map(function (k) {
+      var x = abyRow(T, k.id), on = gradeOf(x, pick[k.id]), hit = on && middle(abyIds(x, on), sellPrice);
+      return row(k.id, esc(typeName(k.id)) + (k.n > 1 ? ' ×' + nf(k.n, 0) : ''), gradesOf(x).map(function (g) {
+        var m = middle(abyIds(x, g), sellPrice);
+        return [g, g === 't2' && x[5] ? 't1' : g, m && m[1]];
+      }), on, true, hit ? esc(t('gr.ab.as', typeName(hit[0]))) : '');
+    }).join('');
+    var any = GRADES.filter(function (g) { return many.some(function (k) { return gradesOf(abyRow(T, k.id)).indexOf(g) >= 0; }); });
+    var same = any.filter(function (g) { return many.every(function (k) { return pick[k.id] === nearest(abyRow(T, k.id), g); }); }).pop() || '';
+    return '<div class="gk-abs"><h3 class="gk-h">' + esc(t('gr.ab.h')) + '</h3>' + (open ? '<p class="gk-say gk-mid gk-abq">' + esc(t('gr.aby', open)) + '</p>' : '') +
+      (many.length > 1 ? row('all', esc(t('gr.ab.all')), any.map(function (g) { return [g, g]; }), same, false, '') : '') + rows +
+      '<p class="note">' + esc(t('gr.ab.note')) + '</p></div>';
+  }
+  function choose(b) { if (b.dataset.gkaby) setGrade(b.dataset.gkaby, b.dataset.g); else setMode(b.dataset.gkmode); }
   function boostLvl() { var v = $('gkBoost') && $('gkBoost').value; return BOOST[v] ? v : 'mid'; }
 
   function build(section) {
@@ -717,12 +827,13 @@
     var bv = String(api.load('gankBoost', 'mid'));
     $('gkBoost').value = BOOST[bv] ? bv : 'mid';
     $('gkBoost').addEventListener('change', function () { api.save('gankBoost', $('gkBoost').value); render(); });
-    $('gkOut').addEventListener('click', function (e) { var b = e.target.closest('[data-gkmode]'); if (b) setMode(b.dataset.gkmode); });
+    $('gkOut').addEventListener('click', function (e) { var b = e.target.closest('[data-gkmode],[data-gkaby]'); if (b) choose(b); });
     $('gkOut').addEventListener('keydown', function (e) {
-      var b = e.target.closest('[data-gkmode]'), step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: 2, ArrowUp: 2 }[e.key];
+      var b = e.target.closest('[data-gkmode],[data-gkaby]'), step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
       if (!b || !step) return;
       e.preventDefault();
-      setMode(MODES[(MODES.indexOf(b.dataset.gkmode) + step) % 3]);
+      var all = b.parentNode.children, k = [].indexOf.call(all, b);
+      choose(all[(k + step + all.length) % all.length]);
     });
     $('gkIn').addEventListener('input', again);
     $('gkCargo').addEventListener('input', again);
@@ -753,6 +864,6 @@
   function put(text) { if (!built) return; $('gkIn').value = text; $('gkCargo').value = ''; shown = true; render(); }
 
   root.WCGank = { mount: mount, put: put, setLang: setLang, show: show, evaluate: evaluate, volume: volume, typeName: typeName, calc: calc, ehp: ehp, volleysToKill: volleysToKill, shipGuns: shipGuns, shipsNeeded: shipsNeeded, withRepairs: withRepairs,
-    verdict: verdict, tone: tone, alignOf: alignOf, modesOf: modesOf, VERDICTS: VERDICTS, STEPS: STEPS, luck: luck, pumped: pumped, BOOST: BOOST, secLoss: secLoss, secCost: secCost, span: span, TAGS: TAGS, rigTest: rigTest, concordSecs: concordSecs, EARLY: EARLY, parseFit: parseFit, parseIsk: parseIsk, worth: worth, assess: assess, gankerOf: gankerOf, PRESETS: PRESETS, SECS: SECS };
+    verdict: verdict, tone: tone, alignOf: alignOf, modesOf: modesOf, VERDICTS: VERDICTS, STEPS: STEPS, luck: luck, pumped: pumped, BOOST: BOOST, secLoss: secLoss, secCost: secCost, span: span, TAGS: TAGS, rigTest: rigTest, GRADES: GRADES, middle: middle, graded: graded, gradesOf: gradesOf, nearest: nearest, abyKinds: abyKinds, concordSecs: concordSecs, EARLY: EARLY, parseFit: parseFit, parseIsk: parseIsk, worth: worth, assess: assess, gankerOf: gankerOf, PRESETS: PRESETS, SECS: SECS };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.WCGank;
 })(typeof window !== 'undefined' ? window : globalThis);

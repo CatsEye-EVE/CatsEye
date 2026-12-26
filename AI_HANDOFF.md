@@ -2086,3 +2086,13 @@ Owner, 16:18 Korean time, with a picture of the owner window: "이거 왜 마지
 - What goes to zKillboard (character and group IDs, no names) is said in `intel.privacy`, the guides and the README, in seven languages. An answer coming in no longer folds an open note.
 - Tests: new `localact.test.js`, one more in `localintel.test.js`. Whole suite passed, 2 skipped. Seen in Chromium with recorded answers at 390, 1200 and 1400 px, and with the real services on `/d/`.
 - No version and no patch note yet: the release waits for the owner.
+
+### 2026-12-26 — Claude — Grades for abyssal modules in the gank check (not released)
+- Owner: "퍽치기쪽에 어비셜 아이템 때문에 가치판단을 못하는경우가 많아서 … 텍투 급인지 팩션급인지 오피서급인지 를 선택하게 해주고 반영하면". Until now one abyssal module left out its value and withheld the rating, and only English names starting with "Abyssal" were known: "50MN Abyssal Microwarpdrive", every localized name and the mutated drones ended among the unknown lines.
+- `tools/build_tank.py` now also reads `dynamicItemAttributes.jsonl` and writes `WC_TANK.x`: 97 kinds with their names in seven languages and the types a mutaplasmid makes them from, as Tech II, faction (deadspace with it) and officer. The rest of `data/tank.js` is byte for byte as before (SDE 2026-12-17); the Pages build renews it.
+- In the gank check each kind gets one line with the grades it can have and what each would count as; "all" sets every kind, taking the next grade below where one is missing. The chosen grade counts as the module in the middle of it by Jita sell price (the cheaper of two), in price and in stats, and the page names that module. Grades with nothing on sale say "no price".
+- Nobody's choice, no rating: the box asks for it. The choice (`gankAby`, saved on the device and in the backup beside the fit) belongs to the ship, the name of the fit and its abyssal modules; another fit is asked again.
+- Pyfa writes the original module's name, so its exports are priced without a question, as before. The hauling calculator still holds back its value with an abyssal module, now naming the module itself.
+- A choice on the page (grade or destroyer mode) asks for prices again when the last ones are over five minutes old; before, the rating could disappear on a click.
+- Tests: `gank.test.js` (table, grades, prices, stats), `haul-report.test.js`, `appraisal-browser.test.js` (choice, keyboard, one fit only; desktop and phone width). Seen in Chromium with live Jita prices at 390 and 1280 px, Korean and English.
+- No version and no patch note yet: goes out with the local intel change above when the owner says so.
