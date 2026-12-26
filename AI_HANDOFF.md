@@ -2108,7 +2108,8 @@ Owner, 16:18 Korean time, with a picture of the owner window: "이거 왜 마지
 - **Release: together with the work of another session** (branch `claude/sharp-curie-jd698i`: local intel with a line on what a group mainly does, and the choice of a grade for abyssal modules in the gank calculator; asked whether to wait for the second as well: "퍽치기 계산기도 같이"). Owner: "지금 다른세션에서 작업중인것과 합쳐서 한번에 내보내자". A 5.15.2 made here before that was taken back on the branch (reverted); the version is made after the merge, and the owner is asked before it goes to main.
 - The Reddit post on the ranking waits for that release: private repository WormholeCats, `docs/promo/reddit-2026-12-26-lp-ranking.md`.
 
-### 2026-12-26 — Claude — 5.16.0 put together, waiting for the owner (branch claude/gifted-galileo-6qno3q)
+### 2026-12-26 — Claude — 5.16.0: local intel line, abyssal grades and sales a day in one release
+- Asked whether to put 5.16.0 on main now, the owner answered "5.16.0 배포".
 - Holds the two entries above from `claude/sharp-curie-jd698i` (merged at `694be5e`) and the LP ranking. One version and one patch entry for all three.
 - Added on the way: the six translated READMEs still said that IDs from a local list go to zKillboard only at the press of the Lancer check; they now say what `README.md` says.
 - The mark "Highsec ganker" beside a pilot of a local list came from three ganks of all time, wherever they were: a null fleet commander with 25 highsec kills out of 30,777 had it. It now counts no more ganks than highsec kills, and over all time they have to be 5 % of the kills (`marksOf` in `app/localact.js`). Within 90 days three are enough, as in the analysis.
