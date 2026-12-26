@@ -7,9 +7,9 @@
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.15.1 · Geteilte Links zeigen auf dem Handy gleich das Ergebnis](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.15.1)**
+**[5.15.2 · LP-Rangliste zeigt, wie viel am Tag gehandelt wird](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.15.2)**
 
-- Auf dem Handy öffnet sich ein geteilter D-Scan- oder Lokal-Link jetzt gleich beim Ergebnis statt beim Textfeld. Herunterscrollen ist nicht mehr nötig.
+- Die LP-Rangliste zeigt unter jedem Gegenstand, wie viele Stück am Tag gehandelt werden. Mit + siehst du es für jeden Gegenstand, und wie viele Tage Handel deine Menge ausmacht, wenn es mehr als einer ist.
 <!-- release:end -->
 
 Kostenlose Karte und Routenplaner für EVE Online, im Browser oder als Desktop-App. Eine Route zeigt gleich die Gatecamps und Roaming-Gangs auf ihr. Sprungwege für Capitals halten dort, wo man andocken kann, Thera und Turnur bieten den kürzeren Weg, wenn es einen gibt, und vor dem Transport stehen die fünf Handelshubs nebeneinander.
