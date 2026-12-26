@@ -1,7 +1,7 @@
 {
  "v": 1,
- "updated": "2026-12-25 21:09",
- "basis": "Coalition names after the null-sec coalition influence map on verite.space (curated by StarFleetCommander); core alliances matched to its map of 2026-12-25 16:13 UTC. Other alliances are placed automatically from killmails.",
+ "updated": "2026-12-26 16:23",
+ "basis": "Coalition names after the null-sec coalition influence map on verite.space (curated by StarFleetCommander); core alliances matched to its map of 2026-12-26 16:13 UTC. Other alliances are placed automatically from killmails.",
  "coalitions": [
   {
    "key": "imperium",
@@ -56,8 +56,7 @@
    "members": [
     "Weapons Of Mass Production.",
     "Ministry of Inappropriate Footwork",
-    "DECOY",
-    "Reeloaded."
+    "DECOY"
    ]
   },
   {
@@ -108,8 +107,10 @@
   "Playing with Fire",
   "Proximity.",
   "Red Alliance",
+  "Reeloaded.",
   "Rote Kapelle",
   "Rowle Industries",
+  "Sedition.",
   "Siege Green.",
   "Sportmodel",
   "Suddenly An Unpaid Alliance Bill",
@@ -125,7 +126,7 @@
   "ZERG SPAWNER"
  ],
  "auto": {
-  "map": "2026-12-25 16:13",
+  "map": "2026-12-26 16:13",
   "changes": 1
  }
 }
