@@ -2,6 +2,8 @@
 'use strict';
 const fs = require('node:fs');
 const path = require('node:path');
+const crypto = require('node:crypto');
+const vm = require('node:vm');
 const ROOT = path.resolve(__dirname, '..');
 const LANGS = ['en','ko','ru','ja','de','es','fr'];
 const NAMES = ['English','한국어','Русский','日本語','Deutsch','Español','Français'];
@@ -82,6 +84,8 @@ const TOPICS = [
  ['Battle Report Tool','전투 리포트 만들기','Отчёты о боях','戦闘レポート作成','Kampfbericht-Tool','Informes de combate','Rapports de combat'],
  ['Turn a fight into a report: both sides’ losses in ISK, ships by class, damage ranking and final blows, from zKillboard killmails or your own game log. Share it as a link or a picture.','전투 하나를 보고서로 만듭니다. zKillboard 킬메일이나 내 게임로그로 양쪽의 ISK 손실, 함급별 척수, 피해 순위, 막타를 비교하고 링크나 그림으로 공유하세요.','Превратите бой в отчёт: потери сторон в ISK, корабли по классам, рейтинг урона и последние удары — по килмейлам zKillboard или вашему игровому логу. Делитесь ссылкой или картинкой.','1つの戦闘をレポートにします。zKillboardのキルメールか自分のゲームログから、双方のISK損失、艦種ごとの隻数、ダメージ順位、最後の一撃を比べ、リンクや画像で共有できます。','Mach aus einem Kampf einen Bericht: Verluste beider Seiten in ISK, Schiffe nach Klasse, Schadensrangliste und Todesstöße, aus zKillboard-Killmails oder deinem Spiel-Log. Teilen per Link oder Bild.','Convierte un combate en un informe: pérdidas de ambos bandos en ISK, naves por clase, daño y golpes finales, con los killmails de zKillboard o tu registro de juego. Compártelo como enlace o imagen.','Transformez un combat en rapport : pertes des deux camps en ISK, vaisseaux par classe, dégâts et coups fatals, d’après les killmails de zKillboard ou votre journal. Partagez-le en lien ou en image.']]
 ];
+// Pages with the route check on them (tools/route-check.js, its texts in route-check-text.js): a form that works at once.
+const CHECK = {'gate-camp-checker':'route','route-planner':'route','capital-jump-planner':'jump'};
 const esc = x => String(x).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const rel = (slug,l) => 'tools/' + (slug ? slug + '/' : '') + (l === 'en' ? '' : l + '/');
 // Keep the official trademark; add established local spellings and natural local word order.
@@ -202,6 +206,51 @@ function footer(base,l) {
  const i=LANGS.indexOf(l),a=LEGAL[i],u=UI[i];
  return '<footer><div class="footer-inner"><div class="footer-brand"><a class="brand" href="'+esc(base)+'"><img src="'+esc(base+'app/mark.png')+'" alt="" width="38" height="26"><span>Cat’s Eye<small>'+esc(TAGLINE[i])+'</small></span></a><p>'+esc(a[3])+': <a href="https://zkillboard.com/character/2115848793/">Enso Mighty</a></p></div><div><nav class="footer-links" aria-label="'+esc(a[0])+'"><a href="'+esc(base+'about.html?lang='+l)+'">'+esc(a[0])+'</a><a href="'+esc(base+'guide-'+l+'.html')+'">'+esc(a[1])+'</a><a href="https://github.com/CatsEye-EVE/CatsEye">GitHub</a><a href="'+esc(DISCORD)+'">'+esc(u[6])+'</a><a href="'+esc(DL)+'">'+esc(u[5])+'</a></nav><p>'+esc(a[2])+': <a href="mailto:evecatseye@gmail.com">evecatseye@gmail.com</a></p></div></div><p class="footer-legal">'+esc(a[4])+'</p></footer>';
 }
+// ---------- the route check ----------
+const CT = require('./route-check-text.js');
+const CHECK_CSS = fs.readFileSync(path.join(__dirname,'route-check.css'),'utf8');
+// a file's address with its content tag, the same one pages.yml gives it (the map and these pages then share the copy)
+function tagged(base,site,rel) {
+ const f=[path.join(site,rel),path.join(ROOT,rel)].find(x=>fs.existsSync(x));
+ if(!f) throw Error('Missing '+rel);
+ return base+rel+'?v='+crypto.createHash('sha256').update(fs.readFileSync(f)).digest('hex').slice(0,10);
+}
+// The systems and gates of data/map.js without the parts only the map needs, about 60 KB sent; Korean and Japanese
+// names go into files of their own.
+function routeData(site) {
+ const ctx={window:{}};
+ vm.createContext(ctx);
+ for(const f of ['data/map.js','data/map_live.js']) vm.runInContext(fs.readFileSync(path.join(ROOT,f),'utf8'),ctx);
+ const M=ctx.window.WC_MAP, L=ctx.window.WC_LIVE, regions=M.r.map(r=>r[2]);
+ const sec=v=>v>0&&v<0.05?1:Math.round(v*10);   // dispSec in app/map.js, times ten
+ const s=M.s.map(r=>{
+  const reg=M.c[r[9]][3], flags=(regions[reg]==='Pochven'?1:0)|(L.fwx&&L.fwx[r[0]]?2:0), row=[r[0]-30000000,r[2],sec(r[8]),reg];
+  if(flags) row.push(flags);
+  return row;
+ });
+ const D=JSON.stringify({r:regions,s,g:M.g});
+ for(const [l,col] of [['en',2],['ko',1],['ja',12]])
+  fs.writeFileSync(path.join(site,'tools','route-data'+(l==='en'?'':'-'+l)+'.js'),'window.WC_ROUTES='+D+';\n'+(l==='en'?'':'window.WC_ROUTES.n='+JSON.stringify(M.s.map(r=>r[col]&&r[col]!==r[2]?r[col]:0))+';\n'),'utf8');
+}
+function checkForm(base,site,l,slug) {
+ const kind=CHECK[slug], t=CT.TEXT[l], jump=kind==='jump', local=l==='ko'||l==='ja'?'-'+l:'';
+ const files={data:tagged(base,site,'tools/route-data'+local+'.js')};
+ if(!jump) Object.assign(files,{route:tagged(base,site,'app/route.js'),risk:tagged(base,site,'app/gate-risk.js'),feed:tagged(base,site,'app/killfeed.js'),gates:tagged(base,site,'data/gates.js')});
+ const field=(id,label,hint)=>'<div class="rc-f"><label for="'+id+'">'+esc(label)+'</label><input id="'+id+'" type="text" role="combobox" aria-expanded="false" aria-autocomplete="list" aria-controls="'+id+'L" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="'+esc(hint)+'"><ul id="'+id+'L" class="rc-sug" role="listbox" aria-label="'+esc(label)+'" hidden></ul></div>';
+ const swap='<button type="button" id="rcSwap" aria-label="'+esc(t.swap)+'" title="'+esc(t.swap)+'"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M7 4v14m0 0-3-3m3 3 3-3M17 20V6m0 0-3 3m3-3 3 3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>';
+ const opts=jump
+  ?'<div class="rc-f"><label for="rcShip">'+esc(t.ship)+'</label><select id="rcShip">'+Object.keys(CT.SHIPS).map(k=>'<option value="'+k+'">'+esc(CT.shipName(k,l))+'</option>').join('')+'</select></div><div class="rc-f"><label for="rcJdc">'+esc(t.jdc)+'</label><select id="rcJdc">'+[0,1,2,3,4,5].map(n=>'<option'+(n===5?' selected':'')+'>'+n+'</option>').join('')+'</select></div>'
+  :'<fieldset><legend>'+esc(t.pref)+'</legend><div class="rc-seg"><label><input type="radio" name="rcPref" value="short" checked><span>'+esc(t.short)+'</span></label><label><input type="radio" name="rcPref" value="safe"><span>'+esc(t.safe)+'</span></label></div></fieldset>';
+ const pairs=jump?[]:[[30000142,30002187,'Jita','Amarr'],[30000142,30002659,'Jita','Dodixie'],[30002187,30002813,'Amarr','Tama']];
+ const tries=pairs.length?'<p class="rc-try">'+esc(t.tryIt)+' '+pairs.map(p=>'<button type="button" data-from="'+p[0]+'" data-to="'+p[1]+'">'+p[2]+' → '+p[3]+'</button>').join(' ')+'</p>':'';
+ return '<section class="rc" id="rc" data-kind="'+kind+'" data-base="'+esc(base)+'" data-files="'+esc(JSON.stringify(files))+'" data-t="'+esc(JSON.stringify(t))+'"><form novalidate><div class="rc-row">'+field('rcFrom',t.from,t.ph)+swap+field('rcTo',t.to,jump?t.ph:t.toOpt)+'</div><div class="rc-row rc-opts">'+opts+'<button type="submit" class="cta">'+esc(jump?t.plan:t.run)+'</button></div></form><p id="rcMsg" class="rc-msg" role="alert" hidden></p>'+tries+'<noscript><p class="rc-msg">'+esc(t.noscript)+'</p></noscript><p id="rcSay" class="rc-say" aria-live="polite"></p><div id="rcOut" hidden></div></section><script defer src="'+esc(tagged(base,site,'tools/route-check.js'))+'"></script>';
+}
+function withCheck(html,base,site,l,slug) {
+ if(!CHECK[slug]) return html;
+ const out=html.replace('</h1>',()=>'</h1>'+checkForm(base,site,l,slug)).replace('</head>',()=>'<style>'+CHECK_CSS+'</style></head>');
+ if(!out.includes('id="rc"')||!out.includes('.rc{')) throw Error('No place for the route check in '+slug);
+ return out;
+}
 function loadGuides() {
  global.window = {};
  for(const l of LANGS) require(path.join(ROOT,'app','guide-'+l+'.js'));
@@ -284,9 +333,11 @@ function build(base,site,guides=loadGuides()) {
  const files=[];
  fs.mkdirSync(path.join(site,'tools'),{recursive:true});
  fs.writeFileSync(path.join(site,'tools','feature-theme.js'),THEME_JS,'utf8');
- function write(r,html){
+ routeData(site);
+ fs.copyFileSync(path.join(__dirname,'route-check.js'),path.join(site,'tools','route-check.js'));
+ function write(r,html,slug){
   const f=path.join(site,r,'index.html');
-  const policy="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; base-uri 'none'; form-action 'none'; object-src 'none'";
+  const policy="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; "+(CHECK[slug]==='route'?'connect-src https://r2z2.zkillboard.com; ':'')+"base-uri 'none'; form-action 'none'; object-src 'none'";
   const head='<meta http-equiv="Content-Security-Policy" content="'+policy+'"><meta name="referrer" content="strict-origin-when-cross-origin">';
   html=html.replace(/<meta http-equiv="Content-Security-Policy" content="[^"]*">/i,head);
   if(!html.includes(head))throw Error('No CSP in '+r);
@@ -300,11 +351,11 @@ function build(base,site,guides=loadGuides()) {
     const src=fs.readFileSync(path.join(ROOT,'tools',slug,'index.html'),'utf8');
     if(!src.includes('</head>')||!src.includes('</main>'))throw Error('Pilot markup missing '+slug);
     const html=src.replace(/<link rel="canonical" href="[^"]+">/,'<link rel="canonical" href="'+esc(base+r)+'">').replace(/<meta property="og:url" content="[^"]+">/,'<meta property="og:url" content="'+esc(base+r)+'">').replace('</head>',alternates(base,slug)+'\n<meta name="twitter:card" content="summary_large_image">\n'+facts(base,slug,l,title(t,0),/<meta name="description" content="([^"]*)"/.exec(src)[1],base+r,t[2]?'assets/guide/'+t[2]+'-en.webp':'')+'\n</head>').replace(/<header>[\s\S]*?<\/header>/,header(base,slug,l)).replace(/<style>[\s\S]*?<\/style>/,pageStyle(base)).replace('</main>',links(base,l,slug)+'</main>').replace(/<footer>[\s\S]*?<\/footer>/,footer(base,l));
-    write(r,html);
-   }else write(r,feature(base,l,t,guides[l]));
+    write(r,withCheck(html,base,site,l,slug),slug);
+   }else write(r,withCheck(feature(base,l,t,guides[l]),base,site,l,slug),slug);
   }
  }
  return files;
 }
-module.exports={LANGS,TOPICS,PILOTS,rel,build,loadGuides};
+module.exports={LANGS,TOPICS,PILOTS,CHECK,rel,build,loadGuides};
 if(require.main===module) process.stdout.write(JSON.stringify(build(process.argv[2],process.argv[3])));

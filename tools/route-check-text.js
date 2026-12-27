@@ -1,0 +1,85 @@
+// Texts of the route check on the tool pages (tools/route-check.js), one row per language: en ko ru ja de es fr.
+// tools/feature_pages.js puts a page's own language into the page. {0} and {1} are filled in by the script.
+'use strict';
+const LANGS = ['en', 'ko', 'ru', 'ja', 'de', 'es', 'fr'];
+const T = {
+  from: ['From', '출발지', 'Откуда', '出発地', 'Start', 'Origen', 'Départ'],
+  to: ['To', '도착지', 'Куда', '目的地', 'Ziel', 'Destino', 'Arrivée'],
+  toOpt: ['Leave empty to check one system', '비워 두면 출발지만 확인', 'Пусто: только одна система', '空欄なら出発地だけ確認', 'Leer lassen: nur ein System', 'Vacío: solo un sistema', 'Vide : un seul système'],
+  ph: ['System name', '항성계 이름', 'Название системы', '星系名', 'Systemname', 'Nombre del sistema', 'Nom du système'],
+  swap: ['Swap start and destination', '출발지와 도착지 바꾸기', 'Поменять местами', '出発地と目的地を入れ替え', 'Start und Ziel tauschen', 'Intercambiar origen y destino', 'Inverser départ et arrivée'],
+  pref: ['Route type', '경로 종류', 'Тип маршрута', 'ルートの種類', 'Routentyp', 'Tipo de ruta', 'Type d’itinéraire'],
+  short: ['Shortest', '최단', 'Кратчайший', '最短', 'Kürzeste', 'Más corta', 'Le plus court'],
+  safe: ['Prefer highsec', '하이섹 우선', 'По хайсеку', 'ハイセク優先', 'Highsec bevorzugen', 'Preferir highsec', 'Préférer le highsec'],
+  run: ['Check route', '경로 확인', 'Проверить', 'ルートを確認', 'Route prüfen', 'Comprobar ruta', 'Vérifier l’itinéraire'],
+  tryIt: ['Try', '예시', 'Пример', '例', 'Beispiel', 'Prueba', 'Exemple'],
+  noscript: ['The route check needs JavaScript.', '경로 확인에는 자바스크립트가 필요합니다.', 'Для проверки маршрута нужен JavaScript.', 'ルート確認にはJavaScriptが必要です。', 'Die Routenprüfung braucht JavaScript.', 'La comprobación de rutas necesita JavaScript.', 'La vérification d’itinéraire nécessite JavaScript.'],
+  unknown: ['No system called “{0}” on the stargate map.', '‘{0}’ 항성계를 찾지 못했습니다. 게이트로 이어진 항성계만 됩니다.', 'На карте звёздных врат нет системы «{0}».', '「{0}」という星系はスターゲートのマップにありません。', 'Kein System namens „{0}“ auf der Sternentor-Karte.', 'No hay ningún sistema «{0}» en el mapa de portales.', 'Aucun système « {0} » sur la carte des portails.'],
+  need: ['Enter a start system.', '출발지를 입력하세요.', 'Укажите начальную систему.', '出発地を入力してください。', 'Bitte ein Startsystem eingeben.', 'Indica un sistema de origen.', 'Indiquez un système de départ.'],
+  need2: ['Enter a start and a destination.', '출발지와 도착지를 입력하세요.', 'Укажите начальную и конечную системы.', '出発地と目的地を入力してください。', 'Bitte Start und Ziel eingeben.', 'Indica origen y destino.', 'Indiquez un départ et une arrivée.'],
+  loadErr: ['The system list did not load. Try again.', '항성계 목록을 불러오지 못했습니다. 다시 시도해 주세요.', 'Список систем не загрузился. Попробуйте ещё раз.', '星系リストを読み込めませんでした。もう一度お試しください。', 'Die Systemliste wurde nicht geladen. Bitte erneut versuchen.', 'No se cargó la lista de sistemas. Inténtalo de nuevo.', 'La liste des systèmes n’a pas été chargée. Réessayez.'],
+  noRoute: ['No gate route between these systems.', '두 항성계를 잇는 게이트 경로가 없습니다.', 'Маршрута по вратам между этими системами нет.', 'この2つの星系をつなぐゲートルートはありません。', 'Keine Torroute zwischen diesen Systemen.', 'No hay ruta por portales entre estos sistemas.', 'Aucun itinéraire par portails entre ces systèmes.'],
+  jumps: ['{0} jumps', '{0}점프', 'прыжков: {0}', '{0}ジャンプ', '{0} Sprünge', '{0} saltos', '{0} sauts'],
+  jumps1: ['1 jump', '1점프', 'прыжков: 1', '1ジャンプ', '1 Sprung', '1 salto', '1 saut'],
+  risky: ['{0} in lowsec or nullsec', '로섹·널섹 {0}곳', 'лоусек и нулли: {0}', 'ローセク・ヌル {0}星系', '{0} in Low- oder Nullsec', '{0} en lowsec o nullsec', '{0} en lowsec ou nullsec'],
+  hot: ['Danger in {0}', '위험: {0}', 'Опасно: {0}', '危険: {0}', 'Gefahr in {0}', 'Peligro en {0}', 'Danger à {0}'],
+  warm: ['Kills this hour in {0}', '최근 1시간 킬: {0}', 'Киллы за час: {0}', '直近1時間のキル: {0}', 'Kills in der letzten Stunde: {0}', 'Muertes en la última hora: {0}', 'Kills dans la dernière heure : {0}'],
+  more: ['+{0} more', '외 {0}곳', 'и ещё {0}', 'ほか{0}か所', '+{0} weitere', '+{0} más', '+{0} de plus'],
+  clear: ['No gate kills or ganks on this route in the last {0} min', '최근 {0}분 동안 이 경로에 게이트 킬도 퍽치기도 없습니다', 'За последние {0} мин на маршруте нет ни киллов у врат, ни ганков', '直近{0}分、このルートにゲートキルもガンクもありません', 'Keine Tor-Kills oder Ganks auf dieser Route in den letzten {0} Min.', 'Sin muertes en portales ni ganks en esta ruta en los últimos {0} min', 'Ni kill aux portails ni gank sur cet itinéraire depuis {0} min'],
+  clear1: ['No gate kills or ganks here in the last {0} min', '최근 {0}분 동안 여기에 게이트 킬도 퍽치기도 없습니다', 'За последние {0} мин здесь нет ни киллов у врат, ни ганков', '直近{0}分、ここにゲートキルもガンクもありません', 'Hier keine Tor-Kills oder Ganks in den letzten {0} Min.', 'Sin muertes en portales ni ganks aquí en los últimos {0} min', 'Ni kill aux portails ni gank ici depuis {0} min'],
+  notSafe: ['A camp that has not killed anyone yet does not show up. Scout with an alt if the cargo matters.', '아직 아무도 못 잡은 게캠은 나오지 않습니다. 비싼 화물이면 부캐로 먼저 정찰하세요.', 'Кемп, который ещё никого не убил, здесь не виден. С ценным грузом пустите вперёд разведчика.', 'まだ誰も落としていないキャンプは表示されません。高価な積荷なら先に別キャラで偵察を。', 'Ein Camp ohne Kill taucht hier nicht auf. Bei teurer Fracht mit einem Alt vorausscouten.', 'Un camp que aún no ha matado a nadie no aparece. Con carga valiosa, explora antes con un alt.', 'Un camp qui n’a encore tué personne n’apparaît pas. Avec une cargaison chère, éclairez avec un alt.'],
+  reading: ['Reading the last hour of kills: {0} of 60 min', '최근 1시간 킬을 읽는 중: 60분 중 {0}분', 'Читаем киллы за последний час: {0} из 60 мин', '直近1時間のキルを読み込み中: 60分中{0}分', 'Kills der letzten Stunde werden gelesen: {0} von 60 Min.', 'Leyendo las muertes de la última hora: {0} de 60 min', 'Lecture des kills de la dernière heure : {0} min sur 60'],
+  connecting: ['Connecting to the kill feed…', '킬 피드에 연결하는 중…', 'Подключаемся к ленте киллов…', 'キルフィードに接続中…', 'Verbindung zum Kill-Feed…', 'Conectando con el feed de muertes…', 'Connexion au flux de kills…'],
+  live: ['Last hour read. New kills appear on their own.', '최근 1시간을 다 읽었습니다. 새 킬은 자동으로 추가됩니다.', 'Последний час прочитан. Новые киллы появляются сами.', '直近1時間を読み込み済み。新しいキルは自動で追加されます。', 'Letzte Stunde gelesen. Neue Kills erscheinen von selbst.', 'Última hora leída. Las muertes nuevas aparecen solas.', 'Dernière heure lue. Les nouveaux kills s’ajoutent seuls.'],
+  paused: ['Paused after an hour without input. Click to go on.', '1시간 동안 쓰지 않아 멈췄습니다. 누르면 이어서 읽습니다.', 'Пауза после часа без действий. Нажмите, чтобы продолжить.', '1時間操作がなかったため停止中。クリックで再開します。', 'Nach einer Stunde ohne Eingabe pausiert. Klicken zum Fortsetzen.', 'En pausa tras una hora sin actividad. Haz clic para seguir.', 'En pause après une heure sans activité. Cliquez pour reprendre.'],
+  offline: ['Kill feed unreachable. Retrying at {0}.', '킬 피드에 연결하지 못했습니다. {0}에 다시 시도합니다.', 'Лента киллов недоступна. Повтор в {0}.', 'キルフィードに接続できません。{0}に再試行します。', 'Kill-Feed nicht erreichbar. Neuer Versuch um {0}.', 'No se puede acceder al feed de muertes. Se reintenta a las {0}.', 'Flux de kills injoignable. Nouvel essai à {0}.'],
+  blocked: ['zKillboard is refusing requests from this IP. Retrying at {0}.', 'zKillboard가 이 IP의 요청을 막았습니다. {0}에 다시 시도합니다.', 'zKillboard блокирует запросы с этого IP. Повтор в {0}.', 'zKillboardがこのIPからのリクエストを拒否しています。{0}に再試行します。', 'zKillboard lehnt Anfragen von dieser IP ab. Neuer Versuch um {0}.', 'zKillboard rechaza las peticiones de esta IP. Se reintenta a las {0}.', 'zKillboard refuse les requêtes de cette IP. Nouvel essai à {0}.'],
+  busy: ['zKillboard request limit reached. Retrying at {0}.', 'zKillboard 요청 한도에 걸렸습니다. {0}에 다시 시도합니다.', 'Превышен лимит запросов zKillboard. Повтор в {0}.', 'zKillboardのリクエスト上限に達しました。{0}に再試行します。', 'zKillboard-Anfragelimit erreicht. Neuer Versuch um {0}.', 'Se alcanzó el límite de peticiones de zKillboard. Se reintenta a las {0}.', 'Limite de requêtes zKillboard atteinte. Nouvel essai à {0}.'],
+  camp: ['Likely camp', '게캠 의심', 'Вероятен кемп', 'キャンプの疑い', 'Camp wahrscheinlich', 'Camp probable', 'Camp probable'],
+  gateKill: ['Gate kill', '게이트 킬', 'Килл у врат', 'ゲートキル', 'Tor-Kill', 'Muerte en portal', 'Kill au portail'],
+  gank: ['Recent gank', '최근 퍽치기', 'Недавний ганк', '直近のガンク', 'Gank gerade eben', 'Gank reciente', 'Gank récent'],
+  gankOld: ['Gank this hour', '1시간 내 퍽치기', 'Ганк за час', '1時間以内のガンク', 'Gank in der letzten Stunde', 'Gank en la última hora', 'Gank dans l’heure'],
+  gate: ['{0} gate', '{0} 게이트', 'врата в {0}', '{0}ゲート', 'Tor nach {0}', 'portal a {0}', 'portail vers {0}'],
+  someGate: ['a gate', '게이트', 'врата', 'ゲート', 'ein Tor', 'un portal', 'un portail'],
+  land: ['you land here', '도착하는 게이트', 'здесь вы выходите', '到着するゲート', 'hier kommst du an', 'aquí llegas', 'vous arrivez ici'],
+  leave: ['you jump here', '점프할 게이트', 'отсюда вы прыгаете', 'ここからジャンプ', 'hier springst du', 'desde aquí saltas', 'vous sautez ici'],
+  off: ['not on your way', '경로 밖 게이트', 'не по пути', 'ルート外', 'nicht auf deinem Weg', 'fuera de tu ruta', 'hors de votre route'],
+  kills: ['{0} kills', '{0}킬', 'киллов: {0}', '{0}キル', '{0} Kills', '{0} muertes', '{0} kills'],
+  kills1: ['1 kill', '1킬', 'киллов: 1', '1キル', '1 Kill', '1 muerte', '1 kill'],
+  pilots: ['{0} attackers', '공격자 {0}', 'атакующих: {0}', '攻撃者 {0}', '{0} Angreifer', '{0} atacantes', '{0} assaillants'],
+  pilots1: ['1 attacker', '공격자 1', 'атакующих: 1', '攻撃者 1', '1 Angreifer', '1 atacante', '1 assaillant'],
+  bubble: ['dictor or HIC', '딕터/HIC', 'диктор или HIC', 'ディクター/HIC', 'Dictor oder HIC', 'dictor o HIC', 'dictor ou HIC'],
+  sb: ['smartbombs', '스마트밤', 'смартбомбы', 'スマートボム', 'Smartbombs', 'smartbombs', 'smartbombs'],
+  pods: ['{0} pods', '포드 {0}', 'подов: {0}', 'ポッド {0}', '{0} Kapseln', '{0} cápsulas', '{0} capsules'],
+  pods1: ['1 pod', '포드 1', 'подов: 1', 'ポッド 1', '1 Kapsel', '1 cápsula', '1 capsule'],
+  now: ['just now', '방금', 'только что', 'たった今', 'gerade eben', 'ahora mismo', 'à l’instant'],
+  ago: ['{0} min ago', '{0}분 전', '{0} мин назад', '{0}分前', 'vor {0} Min.', 'hace {0} min', 'il y a {0} min'],
+  kms: ['Killmails', '킬메일', 'Киллмейлы', 'キルメール', 'Killmails', 'Killmails', 'Killmails'],
+  avoid: ['Avoid', '피해 가기', 'Обойти', '回避', 'Meiden', 'Evitar', 'Éviter'],
+  avoided: ['Avoiding', '피하는 곳', 'В обход', '回避中', 'Gemieden', 'Evitando', 'Évités'],
+  again: ['Stop avoiding {0}', '{0} 다시 지나가기', 'Больше не обходить {0}', '{0}の回避をやめる', '{0} nicht mehr meiden', 'Dejar de evitar {0}', 'Ne plus éviter {0}'],
+  open: ['Open this route on the live map', '이 경로를 실시간 지도에서 열기', 'Открыть маршрут на живой карте', 'このルートをライブマップで開く', 'Diese Route auf der Live-Karte öffnen', 'Abrir esta ruta en el mapa en vivo', 'Ouvrir cet itinéraire sur la carte en direct'],
+  openNote: ['Thera and Turnur shortcuts, up to 20 stops and alerts are there.', '테라·터너 지름길, 경유지 20곳, 알림은 지도에서 쓸 수 있습니다.', 'Там же короткие пути через Теру и Турнур, до 20 остановок и оповещения.', 'TheraとTurnurの近道、最大20の経由地、アラートはマップで使えます。', 'Dort gibt es Abkürzungen über Thera und Turnur, bis zu 20 Stopps und Alarme.', 'Allí tienes atajos por Thera y Turnur, hasta 20 paradas y alertas.', 'Vous y trouverez les raccourcis par Thera et Turnur, jusqu’à 20 étapes et des alertes.'],
+  link: ['Copy link', '링크 복사', 'Копировать ссылку', 'リンクをコピー', 'Link kopieren', 'Copiar enlace', 'Copier le lien'],
+  copied: ['Copied', '복사됨', 'Скопировано', 'コピーしました', 'Kopiert', 'Copiado', 'Copié'],
+  source: ['Kills: zKillboard. Times are EVE time.', '킬 자료: zKillboard. 시각은 이브 시간입니다.', 'Киллы: zKillboard. Время — по EVE.', 'キル情報: zKillboard。時刻はEVE時間です。', 'Kills: zKillboard. Zeiten in EVE-Zeit.', 'Muertes: zKillboard. Horas en tiempo EVE.', 'Kills : zKillboard. Heures EVE.'],
+  ship: ['Ship', '함선', 'Корабль', '艦船', 'Schiff', 'Nave', 'Vaisseau'],
+  jdc: ['Jump Drive Calibration', 'Jump Drive Calibration', 'Jump Drive Calibration', 'Jump Drive Calibration', 'Jump Drive Calibration', 'Jump Drive Calibration', 'Jump Drive Calibration'],
+  plan: ['Plan jumps on the map', '지도에서 점프 경로 보기', 'Построить прыжки на карте', 'マップでジャンプ計画を見る', 'Sprünge auf der Karte planen', 'Planificar saltos en el mapa', 'Planifier les sauts sur la carte'],
+};
+// the hull groups of the map's jump planner (SHIPS in app/map.js) with the names of app/i18n.js, here in its order: ko en ru ja de es fr
+const SHIPS = {
+  cap: ['드레드노트·캐리어·포스 악실리아', 'Dreadnought/Carrier/Force Auxiliary', 'Дредноут/КАР/вспомогательные КБТ', '攻城艦/艦載機母艦/軍事力補強', 'Dreadnought/Trägerschiff/Truppenunterstützer', 'Superacorazado/portanaves/nave auxiliar', 'Dreadnought/porte-vaisseaux/auxiliaire d’armée'],
+  cmd: ['커맨드 캐리어', 'Command Carrier', 'Командный КАР', '指揮型艦載機母艦', 'Kommandoträgerschiff', 'Portanaves de mando', 'Porte-vaisseaux de commandement'],
+  lancer: ['랜서 드레드노트', 'Lancer Dreadnought', 'Дредноут-лансер', 'ランサー攻城艦', 'Lancer-Dreadnought', 'Superacorazado lancer', 'Supercuirassé lancier'],
+  super: ['슈퍼캐리어·타이탄', 'Supercarrier/Titan', 'КАР сверхбольшого тоннажа/Титан', '大型艦載機母艦/タイタン', 'Supercarrier/Titan', 'Superportanaves/titán', 'Super porte-vaisseaux/titan'],
+  blops: ['블랙옵스', 'Black Ops', 'Тяжёлый диверсионный корабль', '秘密工作艦', 'Black Ops', 'Operaciones secretas', 'Forces spéciales'],
+  jf: ['점프 프레이터·로퀄', 'Jump Freighter/Rorqual', 'Джамп-фрейтер/Rorqual', 'ジャンプドライブ搭載型輸送艦/ロークアル', 'Sprung-Frachter/Rorqual', 'Carguero de salto/Rorqual', 'Transport de fret hyperspatial/Rorqual'],
+};
+const shipName = (k, l) => SHIPS[k][l === 'ko' ? 0 : l === 'en' ? 1 : LANGS.indexOf(l)];
+const TEXT = {};
+LANGS.forEach((l, i) => {
+  TEXT[l] = {};
+  for (const k of Object.keys(T)) TEXT[l][k] = T[k][i];
+});
+module.exports = { LANGS, T, TEXT, SHIPS, shipName };
