@@ -1119,7 +1119,7 @@
     'promo.copied': ['채널 이름을 복사했습니다: {0}', 'Channel name copied: {0}', 'Название канала скопировано: {0}', 'チャンネル名をコピーしました: {0}', 'Kanalname kopiert: {0}', 'Nombre del canal copiado: {0}', 'Nom du canal copié : {0}'],
     'adm.tip': ['방어 배율: 누르면 지수가 나옵니다', 'Activity defense multiplier: click for the indices', 'Коэффициент защиты: нажмите, чтобы увидеть индексы', 'アクティビティ防衛乗数: クリックで指数', 'Aktivität-Verteidigungsmultiplikator: klicken für die Indizes', 'Multiplicador de defensa de actividad: haz clic para ver los índices', 'Multiplicateur de défense d’activité : cliquer pour les index'],
     'adm.mil': ['군사 지수', 'Military index', 'Индекс военного развития', '軍事指数', 'Militärindex', 'Índice militar', 'Index militaire'],
-    'adm.ind': ['산업 지수', 'Industry index', 'Индекс промышленного развития', '産業指数', 'Industrieindex', 'Índice de industria', 'Index de souveraineté'],
+    'adm.ind': ['산업 지수', 'Industry index', 'Индекс промышленного развития', '産業指数', 'Industrieindex', 'Índice de industria', 'Index industriel'],
     'adm.str': ['전략 지수', 'Strategic index', 'Индекс стратегического развития', '戦略指数', 'Strategieindex', 'Índice estratégico', 'Index stratégique'],
     'adm.since': ['{0}부터 보유', 'held since {0}', 'владеет с {0}', '{0}から保有', 'gehalten seit {0}', 'en posesión desde {0}', 'détenu depuis le {0}'],
     'adm.capital': ['얼라이언스 본부', 'alliance capital', 'столица альянса', 'アライアンスの首都', 'Allianz-Hauptsitz', 'capital de alianza', 'capitale d’alliance'],
