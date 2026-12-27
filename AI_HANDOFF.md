@@ -2285,6 +2285,69 @@ Owner, in this order: "미리 사 뒀다면 은 옵션이야, 기본은 딱 보�
 - **5.19.3 is out** (2026-12-26, Release v5.19.3 at 14:12 UTC, 14 files, installers match their checksums; `6fde2f5`). Web, desktop builds, patch notice and Discord message succeeded. Live site in Chromium: Korean 1440 px, English 1180 px, Russian and German 390 px, no page errors; `tools/live-check.js` reads both stores. Steam was not asked from the runner yet (the repository's reading of 13:48 UTC was still good): look on 2026-12-27 after 11:15 UTC whether `steam.at` moved.
 - **The test run on main for `6fde2f5` is red**, twice, at "tap on a ship" of `tests/replay-browser.test.js` (3D replay, no file of it changed); the same commit passed on the branch and 24 times out of 24 here. The test tapped the first point where the mouse found a ship, which is its rim (39 of 81 points around it hit). It now taps where most points around hit, after the view was reset, and still fails when a tap does nothing. Not reproduced outside the runner, so the cause is likely, not proven. The change is on the branch only.
 
+### 2026-12-26 — Claude — The owner's login ended after a visit to the owner window (branch claude/inspiring-ptolemy-07k7bv, not released)
+- Owner, with a picture of the login window saying "로그인 만료: 다시 로그인" for Enso Mighty: "관리자모드 한번갔다오면 꼭 이렇게 풀리더라".
+- Cause, inferred and not seen at EVE itself: the tab "제보 / Reports" needs a login of its own (`WCSSO.mine`), and `finish()` in `app/sso.js` revoked its refresh token at once. EVE seems to end every login the character has with this app on a revoke, so the next refresh of the normal login was refused (`bad`).
+- What speaks for it: it is the only revoke on the way through the owner window. The wallet key of `tools/gift-bot.js`, a separate login of the same character, was accepted at 02:26 UTC on 2026-12-26 and refused at 03:27. Rotation is not it: a renewed key would stand as `next` in `gifts.json`, and there never was one. CCP's pages do not say what a revoke covers.
+- Now that refresh token is dropped and not revoked, as `WHO_PASS` does already. It is stored nowhere.
+- Not changed: "Log out" still revokes, as the guide says. If the above holds, logging the owner's character out on one device also ends its logins on the others and the wallet key.
+- Tests: new case in `tests/scope-stale.test.js`, with an EVE that ends all logins on a revoke; it fails on the old code. Whole suite 1,368: 1,366 passed, 2 skipped. Not tried: a real EVE login.
+- After the release, by the owner: log in once more, and make a new wallet key (owner window → 후원자 등급 → 지갑 연결 → secret `EVE_WALLET` of the notice repository). **Until then nobody is registered by themselves** (since 2026-12-26 03:27 UTC); gifts of that time are taken up afterwards, because `since` in `gifts.json` stays. Before the release the tab "제보" would end the new key again.
+- Prepared for the patch notes:
+  - ko: 관리자 창에서 제보를 확인하고 나면 EVE 로그인이 만료되던 문제를 고쳤습니다.
+  - en: Checking player reports in the admin window no longer ends the EVE login.
+  - ru: Просмотр сообщений игроков в окне администратора больше не завершает вход в EVE.
+  - ja: 管理者ウィンドウで報告を確認するとEVEのログインが切れる問題を修正しました。
+  - de: Das Prüfen von Spielermeldungen im Verwaltungsfenster beendet die EVE-Anmeldung nicht mehr.
+  - es: Revisar los informes de los jugadores en la ventana de administración ya no cierra la sesión de EVE.
+  - fr: Consulter les signalements des joueurs dans la fenêtre d’administration ne met plus fin à la connexion EVE.
+- Release: asked whether to put it out at once as 5.19.4, the owner answered "다음 배포에 같이" (2026-12-26). It waits on `claude/inspiring-ptolemy-07k7bv`; **whoever makes the next release merges that branch** and then reminds the owner of the login and the new wallet key above. It merges without conflicts into main (`0360d8b`) and with `claude/affectionate-cori-ktuqay` (`cd96718`), the other batch that waits.
+
+### 2026-12-26 — Claude — A streamer's mark leads to the channel, and why two reports name two mains (branch claude/inspiring-ptolemy-07k7bv, not released)
+- Owner: "아 분석에서 스트리머 가 뜨면 링크 연동해줄수있냐는말이었어 ㅇㅇ".
+- The marks "스트리머 / Streamer" and "유튜버 / YouTuber" are links now (↗, a new tab) wherever the analysis shows them: the head of the report, the list of marks, the companions and alts, and the rows and the summary line of a local. `WCKnown.chan(id, mark, bio)` in `app/opknown.js` picks the address: the channel of `data/known.js`, else the one in the pilot's bio, else the pilot's own forum post. `WCKnown.link()` is the one place that writes the link. Without an address the mark stays plain.
+- `channelOf()` in `app/opintel.js` takes only the channel's name from a bio and builds the address itself, so a mark goes to twitch.tv or youtube.com and nowhere else, whatever a pilot wrote. Clips, Twitch's own pages and names cut short give no link. Nothing is asked of Twitch or YouTube before the click; the two hosts are on the list in `tests/legal.test.js` as links.
+- The guide has one more sentence in seven languages. New tests in `tests/opknown.test.js`.
+- Checks: whole suite 1,370: 1,368 passed, 2 skipped. The report drawn from live records in Chromium, 900 px dark and 390 px light with touch: the mark is a link there, 30 px high on touch, no overflow. Not tried: a click inside the desktop app.
+- Prepared for the patch notes:
+  - ko: 분석에 나오는 스트리머와 유튜버 표시를 누르면 그 파일럿의 채널이 열립니다.
+  - en: The Streamer and YouTuber marks in the analysis now open that pilot's channel.
+  - ru: Метки «Стример» и «Ютубер» в анализе теперь открывают канал пилота.
+  - ja: 分析に出る配信者とYouTuberの表示を押すと、そのパイロットのチャンネルが開きます。
+  - de: Die Markierungen für Streamer und YouTuber in der Analyse öffnen jetzt den Kanal des Piloten.
+  - es: Las marcas de streamer y youtuber del análisis abren ahora el canal del piloto.
+  - fr: Les marques de streameur et de youtubeur de l’analyse ouvrent maintenant la chaîne du pilote.
+- **Two reports, two mains** (owner, with pictures: "얘한테서는 왜 Dabra가 본캐라고 나오냐", the other report names the streamer; the owner takes the streamer for the main of both). Looked into, nothing changed:
+  - `mainFacts()` compares the pilot with the *likely* alts only. In the first report the streamer is only *possible*, by one sign (out on the pilot's days), so the streamer is not compared. In the second the streamer is a likely alt, is compared and wins. Were the two one player, the rule would name the streamer: six years older, 1.85 times the kills.
+  - (Corrected in the next entry: this looked in one direction only.) The records speak against one player. Over the 84 days both pages cover (four pages each) the streamer was out on 52 days, 39 of them with the pilot: 75%, under the 85% that `followOf` asks. The report reads one page of a companion, there it is 14 of 15. The pilot's two likely alts reach 95% and 97%, the streamer's 93%. The two never shared a corporation, while the pilot's alts changed corporation with the pilot. No proof either way: they were never seen in two systems within 90 seconds.
+  - A second or third page of the streamer would not have been enough (95%, 86%), so reading a little more does not settle such cases. No threshold was moved for one case.
+  - Offered to the owner: say on a possible alt that would be the main "if it is the same player". Waits for an answer.
+
+### 2026-12-26 — Claude — The signs of one owner are weighed differently: whole gangs, and bought characters (branch claude/inspiring-ptolemy-07k7bv, not released)
+- Owner, after the two reports above: "보통 스킬이 잘 쳐진 툰을 사서 쓰기도해서 닉네임이 꼭 비슷하지않은경우도 있어" and "가중치를 달리두도록하면될듯?".
+- **Correction of the entry above.** "The records speak against one player" rested on one direction (the streamer out with the pilot on 39 of 52 days, 75%). The other way round it is 39 of 42 days, 93%, the same as for the second pilot of the owner's pictures. And unlike names or no shared corporation say little about a bought character. What the days really show: about a dozen regulars keep to that streamer's days alike. So they neither confirm nor rule out that any one of them is the streamer.
+- **Whose days somebody keeps to (`FOLLOW` in `app/opmbx.js`)** is now weighed by how many *other players* keep to the same days (`gangOf`; characters with an owner sign or a like name to each other are one player, so a set of clients does not count against itself) and by whether both keep to each other's days or only one does. Two who follow a third one more closely than each other are judged by that one's followers. Measured on 70 days of killmails of the whole server, 2,403 pilots, 2,931 pairs that pass; an ESI owner sign (joined within 2 minutes, born within 10) carry:
+
+  | other players | 0 | 1 | 2 | 3 | 4+ |
+  |---|---|---|---|---|---|
+  | both ways | 82% | 52% | 46% | 46% | 14% |
+  | one way | 46% | 32% | 11% | 14% | 6% |
+
+  Pairs that do not pass: 4%. From 4 others (both ways) or 2 (one way) the sign is told beside others, but is no reason of its own. Tried and left out: the companion closest to the organiser of a gang (12%, no better than the rest).
+- **Older pages of a companion.** `app/opintel.js` now also reads the older pages of the companion most often there who has no sign of one owner, when their first page is much shorter than the pilot's. Four weeks made the organiser of a gang look like a close pair. One to three zKillboard requests more in such reports.
+- **Which one is the main (`mainOf`)**: a bought character is often the older one. Of 120 players whose public bio says who the main is, the main was not the oldest for 27. A younger character is the main too now, when it has twice the kills of every other both in all and in the last 24 months (`lately`, the months are in the zKillboard totals already read). On 59 such players with two characters of 30+ kills: 48 named and 39 right (81%), before 37 and 31 (84%). So 11 more are named, 8 of them right. The rule was picked on 27 and checked on the other 32 (26 named, 22 right). The bios were not sorted by hand. `MAIN_TEST` and the note under the alts say these numbers in seven languages.
+- Names, birthdays and joins only ever add points, so an unlike name never counted against anybody, and that stays so.
+- **The owner's case now**: the first report names neither of the two as the other's alt any more; the pilot's own two alts stay likely and the pilot stays the main of them. The second report names no main: its only reason was the days. The streamer's channel is in the streamer's own bio; the second pilot's bio is the game's stock text. If the owner knows them to be one player, that is a report for the data, not a rule.
+- Checks: the nine labelled sets of the research repository (111 alt lines): the same alts at the same level, three lines give another reason or count. Whole suite 1,371: 1,369 passed, 2 skipped. New tests in `tests/opmbx.test.js` and `tests/opintel.test.js`. Four live reports run through the app's own code; not looked at on a screen.
+- Prepared for the patch notes:
+  - ko: 분석에서 여러 사람이 한 사람의 활동 시간에 맞춰 다니는 무리를 알트로 잘못 잡는 일이 줄었습니다. 사서 쓰는 캐릭터처럼 부캐가 더 오래된 경우에도 본캐를 찾습니다.
+  - en: The analysis is less likely to mistake a gang that plays around one pilot for that pilot's alts. It can also name the main when an alt is older, as bought characters often are.
+  - ru: Анализ реже принимает группу, которая играет вокруг одного пилота, за его альтов. Основной персонаж теперь определяется и тогда, когда альт старше, как часто бывает с купленными персонажами.
+  - ja: 分析で、一人のパイロットに合わせて動く集まりをその人のサブキャラと取り違えることが減りました。買ったキャラのようにサブのほうが古い場合も、本キャラを見つけます。
+  - de: Die Analyse hält eine Gruppe, die sich nach einem Piloten richtet, seltener für dessen Twinks. Sie erkennt den Hauptcharakter jetzt auch, wenn ein Twink älter ist, wie oft bei gekauften Charakteren.
+  - es: El análisis confunde menos a un grupo que juega en torno a un piloto con sus alts. También reconoce al principal cuando un alt es más antiguo, como suele pasar con los personajes comprados.
+  - fr: L’analyse prend moins souvent un groupe qui joue autour d’un pilote pour ses alts. Elle reconnaît aussi le principal quand un alt est plus ancien, comme souvent avec les personnages achetés.
+
 ### 2026-12-27 — Claude — Code review of the whole app: wrong figures, lost records, speed (5.19.4)
 
 Owner, in this order: "CatsEye 코드 리뷰", "보안취약점이나 병목/캐시오류 이런거도 잡아줘", then "1차 묶음 수정", "2차 묶음 먼저 수정", "3차 묶음 먼저 수정", and "응 준비해" to the question whether to prepare the three together as 5.19.4. Most of the reading and coding was done with the owner's ChatGPT quota; every change was then checked, corrected and tested here.

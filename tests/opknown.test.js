@@ -48,6 +48,25 @@ test('the line for a local list: counted, linked, names as text, nothing for nob
   assert.match(many, / \+8<\/p>$/);
 });
 
+test('a streamer\'s mark leads to the channel: from the list, from the bio, else to their own post, never elsewhere', () => {
+  const W = load(['app/opknown.js'], K).WCKnown, TV = 'https://www.twitch.tv/own_bio', YT = 'https://www.youtube.com/@own_bio', t = (k) => k;
+  assert.deepStrictEqual(j(W.chan(12, 'media', TV)), { src: 'https://www.twitch.tv/made_up', post: false }, 'the channel on the list goes first');
+  assert.deepStrictEqual(j([W.chan(13, 'tube'), W.chan(13, 'tube', YT), W.chan(13, 'tube', TV)]), [{ src: POST, post: true }, { src: YT, post: false }, { src: POST, post: true }], 'a post gives way to a channel of the same kind');
+  assert.deepStrictEqual(j(W.chan(99, 'media', YT)), { src: YT, post: false }, 'a pilot who is not on the list');
+  assert.deepStrictEqual([W.chan(99, 'media'), W.chan(14, 'tube'), W.chan(12, 'fc', TV), W.chan(99, 'media', 'https://example.com/x'), W.chan(99, 'media', 'https://www.twitch.tv/x"><b>')], [null, null, null, null, null]);
+  assert.strictEqual(W.link('media', t, W.chan(12, 'media')), '<a class="opi-neon opi-n-media" href="https://www.twitch.tv/made_up" target="_blank" rel="noopener" title="opi.k.chan">opi.nb.media ↗</a>');
+  const h = W.html([{ id: 12, name: 'Other <One' }, { id: 13, name: 'Maker' }, { id: 14, name: 'No Page' }], t, String);
+  assert.ok(h.includes('href="https://www.twitch.tv/made_up"') && h.includes('aria-label="Other &lt;One: opi.k.chan"') && h.includes('title="opi.k.post"')); assert.strictEqual((h.match(/↗/g) || []).length, 2);
+});
+
+test('the channel in a bio: Twitch and YouTube only, and none when the name is not clear', () => {
+  const f = load(['app/opintel.js'], K).WCOpIntel.channelOf;
+  const yes = { 'live: twitch.tv/Some_Pilot.': 'https://www.twitch.tv/Some_Pilot', '<font size="12"><a href="https://www.twitch.tv/pilot/about">x</a>': 'https://www.twitch.tv/pilot', '<url=http://m.youtube.com/channel/UCab-c_D>y</url>': 'https://www.youtube.com/channel/UCab-c_D',
+    'YouTube.com/@Made.Up and more': 'https://www.youtube.com/@Made.Up', 'clips.twitch.tv/Funny then twitch.tv/pilot': 'https://www.twitch.tv/pilot', 'https://evil.example/?u=https://www.twitch.tv/pilot': 'https://www.twitch.tv/pilot' };
+  Object.entries(yes).forEach(([text, url]) => assert.strictEqual(f(text), url, text));
+  ['', null, 'twitch.tv/videos/123', 'twitch.tv/popout/pilot/chat', 'clips.twitch.tv/Funny', 'nottwitch.tv/pilot', 'youtube.com/watch?v=abc', 'https://youtube.com/@Made한글', 'youtube.com/@%ED%95%9C', 'twitch.tv/a-b', 'twitch.tv/ab'].forEach((text) => assert.strictEqual(f(text), '', String(text)));
+});
+
 test('data/known.js: ids and public pages only, no names, and every build carries it', () => {
   const ctx = {}; ctx.window = ctx; vm.runInNewContext(read('data/known.js'), ctx); const D = j(ctx.WC_KNOWN);
   assert.deepStrictEqual(Object.keys(D).sort(), ['at', 'fc', 'flew', 'flewIn', 'media', 'to', 'tours', 'v']); assert.match(D.to, /^\d{4}-\d\d-\d\d$/);

@@ -16,9 +16,10 @@
    Proof (WCSSO.proof): an access token that says who somebody is and opens nothing else, for the store of player reports
    (app/optell.js, server/reports). The token of a login with other permissions is never sent there.
    Sync (WCSSO.who): waypoint permission rules out room passes and is never used to set a waypoint. The access token
-   is handed to that window and the refresh token is not kept, so the room pass and the logins stay as they were.
+   is handed to that window and the refresh token is dropped, never revoked (why: next note), so the room pass and the logins stay as they were.
    Owner's list (WCSSO.mine): a login of the owner's own character for reading those reports. Only its access token is kept,
-   in the memory of the page; the refresh token is given back at once. */
+   in the memory of the page. The refresh token is dropped and not revoked: a revoke seems to end every login the character has
+   with this app (2026-12-26: the owner's own login and the wallet key of tools/gift-bot.js went with it). */
 (function () {
   'use strict';
   var CLIENT_ID = 'ba0bf39e7e7245c2a1ebd19695489560';
@@ -283,7 +284,7 @@
         if (pass === KEY_PASS) { var kc = claims(j.access_token); return { id: kc.id, name: kc.name, pass: true, key: kc.id === PLAN.to.id && covers(kc.scp, KEY_SCOPE) ? j.refresh_token || '' : '' }; }
         if (pass === MINE_PASS || pass === WHO_PASS) {
           var mc = claims(j.access_token);
-          if (j.refresh_token) post('revoke', { token_type_hint: 'refresh_token', token: j.refresh_token, client_id: CLIENT_ID }).catch(function () { /* best effort */ });
+          // no revoke here: see the note at the top
           if (pass === WHO_PASS) {
             if (mc.scp.length !== 2 || !covers(mc.scp, [PASS_SCOPE, MINE_SCOPE])) throw new Error('state');
             return { id: mc.id, name: mc.name, pass: true, who: j.access_token };

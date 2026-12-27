@@ -380,7 +380,7 @@
     { id: 'opirole', h: 'What the role cards mean',
       s: 'Which records put a mark beside a name',
       p: [
-        'The small cards beside a pilot’s name show what they mostly do. A solid border is a record from killmails or the pilot’s own bio, a broken one an estimate.'],
+        'The small cards beside a pilot’s name show what they mostly do. A solid border is a record from killmails or the pilot’s own bio, a broken one an estimate. A <b>Streamer</b> or <b>YouTuber</b> card with ↗ opens the pilot’s channel.'],
       list: [
         '<b>How they fight</b>: <b>Solo</b> needs a third of the kills alone, <b>Skirmisher</b> three quarters with 2 to 9 pilots, <b>Big fleets</b> half with 30 or more.',
         '<b>What they fly</b>: cards such as <b>LOGI</b>, <b>Tackle</b>, <b>EWAR</b>, <b>Command Burst</b> and <b>Capital</b> come from the ships on their killmails. <b>Dictor / HIC</b> starts at 20% of the sorties, <b>Black Ops</b> at 10%.',
