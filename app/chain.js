@@ -6,7 +6,7 @@
            t: added, u: changed}
      link {id, a, b: systemIds, w: type code, ws: 'a'|'b' side the code is seen on, z: size 0-4 or -1,
            m: mass 0 stable, 1 reduced, 2 critical, e: end-of-life mark time or 0, el: 1 EOL (under 4 h), 2 super EOL (under 1 h),
-           t: first seen, sa, sb: signature ids, u: changed}
+           end: optional imported expiry, t: first seen, sa, sb: signature ids, u: changed}
      node and link f: {group: changed} for the groups of fields (NODE_G, LINK_G) last changed before u, so two members who
            change different things on the same system or link both keep their change
    Positions snap to a GRID px grid (Alt while dragging moves freely); a drag on the empty board picks systems in a box.
@@ -246,43 +246,48 @@
   var subs = [];
 
   function now() { return Date.now(); }
+  // Objects from JSON need not even have a callable toString.
+  function num(v) { return (typeof v === 'number' || typeof v === 'string') && isFinite(v) ? +v : NaN; }
+  function str(v) { return typeof v === 'string' ? v : ''; }
+  function flag(v) { return v === true || num(v) === 1 ? 1 : 0; }
   // a stored or imported chain, keeping only well-formed systems, links and signatures
   function clean(v) {
     if (!v || v.v !== 1 || !Array.isArray(v.n) || !Array.isArray(v.l)) return null;
     var have = {}, n = [];
     v.n.forEach(function (x) {
-      if (!x || typeof x.s !== 'number' || !(x.s > 0) || x.s % 1 || have[x.s] || !isFinite(x.x) || !isFinite(x.y)) return;
+      if (!x || typeof x.s !== 'number' || !isFinite(x.s) || !(x.s > 0) || x.s % 1 || have[x.s] || !isFinite(num(x.x)) || !isFinite(num(x.y))) return;
       have[x.s] = 1;
-      n.push({ s: x.s, x: snap(Math.min(20000, +x.x)), y: snap(Math.min(20000, +x.y)), k: String(x.k || '').slice(0, 24),
-        st: String(x.st || '').slice(0, 40), h: x.h ? 1 : 0, lk: x.lk ? 1 : 0, c: TAGS.indexOf(x.c) >= 0 ? x.c : '', t: +x.t || now(), u: +x.u || +x.t || now() });
+      n.push({ s: x.s, x: snap(Math.min(20000, num(x.x))), y: snap(Math.min(20000, num(x.y))), k: str(x.k).slice(0, 24),
+        st: str(x.st).slice(0, 40), h: flag(x.h), lk: flag(x.lk), c: TAGS.indexOf(x.c) >= 0 ? x.c : '', t: num(x.t) || now(), u: num(x.u) || num(x.t) || now() });
       cleanTimes(n[n.length - 1], x.f, NODE_G);
     });
     var l = [], ids = {}, pairs = {};
     v.l.forEach(function (x) {
-      if (!x || typeof x.id !== 'string' || !have[x.a] || !have[x.b] || x.a === x.b) return;
+      if (!x || typeof x.id !== 'string' || typeof x.a !== 'number' || typeof x.b !== 'number' || !have[x.a] || !have[x.b] || x.a === x.b) return;
       var id = x.id.slice(0, 20), pk = pairKey(x.a, x.b);
       if (pairs[pk]) { addPasses(pairs[pk], cleanPasses(x.p)); return; }   // two systems have one link between them
       if (ids[id] || l.length >= MAX_LINKS) return;
       ids[id] = 1;
-      l.push(pairs[pk] = { id: id, a: x.a, b: x.b, w: /^[A-Z]\d{3}$/.test(x.w) ? x.w : '', ws: x.ws === 'b' ? 'b' : 'a',
-        z: [0, 1, 2, 3, 4].indexOf(x.z) >= 0 ? x.z : -1, m: [0, 1, 2].indexOf(x.m) >= 0 ? x.m : 0, e: +x.e || 0, el: +x.e ? (x.el === 2 ? 2 : 1) : 0, t: +x.t || now(),
-        sa: /^[A-Z]{3}-\d{3}$/.test(x.sa) ? x.sa : '', sb: /^[A-Z]{3}-\d{3}$/.test(x.sb) ? x.sb : '', by: x.by === 'auto' ? 'auto' : 'hand',
-        ba: x.ba ? 1 : 0, bb: x.bb ? 1 : 0, p: cleanPasses(x.p), u: +x.u || +x.t || now() });
+      l.push(pairs[pk] = { id: id, a: x.a, b: x.b, w: /^[A-Z]\d{3}$/.test(str(x.w)) ? x.w : '', ws: x.ws === 'b' ? 'b' : 'a',
+        z: [0, 1, 2, 3, 4].indexOf(x.z) >= 0 ? x.z : -1, m: [0, 1, 2].indexOf(x.m) >= 0 ? x.m : 0, e: num(x.e) || 0, el: num(x.e) ? (x.el === 2 ? 2 : 1) : 0, t: num(x.t) || now(),
+        sa: /^[A-Z]{3}-\d{3}$/.test(str(x.sa)) ? x.sa : '', sb: /^[A-Z]{3}-\d{3}$/.test(str(x.sb)) ? x.sb : '', by: x.by === 'auto' ? 'auto' : 'hand',
+        ba: flag(x.ba), bb: flag(x.bb), p: cleanPasses(x.p), u: num(x.u) || num(x.t) || now() });
+      if (num(x.end) > 0) pairs[pk].end = +x.end;
       cleanTimes(pairs[pk], x.f, LINK_G);
     });
     var g = {};
     if (v.g && typeof v.g === 'object') Object.keys(v.g).forEach(function (k) {
-      if (!have[k] || !Array.isArray(v.g[k])) return;
-      g[k] = v.g[k].filter(function (s) { return s && /^[A-Z]{3}-\d{3}$/.test(s.i); }).slice(0, MAX_SIGS)
+      if (have[k] !== 1 || !Array.isArray(v.g[k])) return;
+      g[k] = v.g[k].filter(function (s) { return s && /^[A-Z]{3}-\d{3}$/.test(str(s.i)); }).slice(0, MAX_SIGS)
         .map(function (s) {
-          var o = { i: s.i, k: KINDS.indexOf(s.k) >= 0 ? s.k : '', n: String(s.n || '').slice(0, 60), p: typeof s.p === 'number' && isFinite(s.p) ? s.p : null, t: +s.t || now() };
-          if (+s.x > 0) o.x = +s.x;
+          var o = { i: s.i, k: KINDS.indexOf(s.k) >= 0 ? s.k : '', n: str(s.n).slice(0, 60), p: typeof s.p === 'number' && isFinite(s.p) ? s.p : null, t: num(s.t) || now() };
+          if (num(s.x) > 0) o.x = num(s.x);
           return o;
         });
     });
     var gt = {}, d = {}, old = now() - TOMB_MS;
-    if (v.gt && typeof v.gt === 'object') Object.keys(v.gt).forEach(function (k) { if (g[k] && +v.gt[k] > 0) gt[k] = +v.gt[k]; });
-    if (v.d && typeof v.d === 'object') Object.keys(v.d).slice(0, TOMB_MAX).forEach(function (k) { if (/^(n\d+|l\d+-\d+)$/.test(k) && +v.d[k] > old) d[k] = +v.d[k]; });
+    if (v.gt && typeof v.gt === 'object') Object.keys(v.gt).forEach(function (k) { if (Array.isArray(g[k]) && num(v.gt[k]) > 0) gt[k] = num(v.gt[k]); });
+    if (v.d && typeof v.d === 'object') Object.keys(v.d).slice(0, TOMB_MAX).forEach(function (k) { if (/^(n\d+|l\d+-\d+)$/.test(k) && num(v.d[k]) > old) d[k] = num(v.d[k]); });
     return { n: n, l: l, g: g, gt: gt, d: d };
   }
   // a chain read from a file: at most MAX_NODES systems, and no time later than now, which would keep a link open
@@ -321,16 +326,16 @@
     if (!Array.isArray(p)) return [];
     var seen = {};
     return p.filter(function (x) {
-      if (!x || !(+x.t > 0) || typeof x.f !== 'number') return false;
+      if (!x || !(num(x.t) > 0) || typeof x.f !== 'number') return false;
       var k = passKey(x);
       if (seen[k]) return false;
       return (seen[k] = 1);
     }).map(function (x) {
-      return { t: +x.t, f: x.f, s: Math.max(0, Math.floor(+x.s) || 0), k: Math.min(1e10, Math.max(0, +x.k || 0)), n: String(x.n || '').slice(0, 40) };
+      return { t: num(x.t), f: x.f, s: Math.max(0, Math.floor(num(x.s)) || 0), k: Math.min(1e10, Math.max(0, num(x.k) || 0)), n: str(x.n).slice(0, 40) };
     }).sort(function (a, b) { return a.t - b.t; }).slice(-PASS_MAX);
   }
   var ANON = /^#\d+$/;
-  function passKey(x) { return Math.round(+x.t / 1000) + '|' + x.s + '|' + String(x.n || ''); }
+  function passKey(x) { return Math.round(num(x.t) / 1000) + '|' + (num(x.s) || 0) + '|' + str(x.n); }
   // another list of passes into the link's own; true when one was new
   // a pass from an exported file has a number for a name (unnamed): it is the same jump as one here at that second in
   // that ship, so its mass is not counted twice
@@ -388,12 +393,29 @@
     return false;
   }
   function empty() { return { n: [], l: [], g: {}, gt: {}, d: {} }; }
-  function load() { return capTimes(clean(api.load('chain', null)) || empty(), now()); }
+  var saved = null, saveFailed = false, storageTimer = 0;
+  // Read the original text so a broken record can be kept even when JSON.parse fails.
+  function readChain() {
+    var raw, c;
+    try { raw = localStorage.getItem('wcmap:chain'); } catch (e) { return false; }
+    if (raw === saved) return null;
+    if (raw != null) {
+      try { c = clean(JSON.parse(raw)); } catch (e) { /* unreadable */ }
+      if (!c) {
+        try {
+          if (localStorage.getItem('wcmap:chainBad') == null) localStorage.setItem('wcmap:chainBad', raw);
+        } catch (e) { return false; }   // leave the only copy in place
+      }
+    }
+    saved = raw;
+    return c ? capTimes(c, now()) : null;
+  }
+  function load() { return readChain() || empty(); }
   // what changed since the last store gets the time now, what went away a removal mark
   function pairKey(a, b) { return a < b ? a + '-' + b : b + '-' + a; }
   // positions stay on each device: a phone arranges top to bottom, a desktop left to right
   var NODE_G = { k: ['k'], st: ['st'], h: ['h'], lk: ['lk'], c: ['c'] };
-  var LINK_G = { w: ['w', 'ws', 'z'], m: ['m'], e: ['e', 'el'], s: ['sa', 'sb'], b: ['ba', 'bb'] };   // each group is changed together
+  var LINK_G = { w: ['w', 'ws', 'z'], m: ['m'], e: ['e', 'el', 'end'], s: ['sa', 'sb'], b: ['ba', 'bb'] };   // each group is changed together
   function groupVal(x, G, g) { return G[g].map(function (f) { return x[f] || 0; }).join('|'); }
   function groupVals(x, G) { var o = {}; Object.keys(G).forEach(function (g) { o[g] = groupVal(x, G, g); }); return o; }
   function groupTime(x, g) { return (x.f && x.f[g]) || x.u || x.t || 0; }
@@ -404,7 +426,7 @@
     x.u = u;
     if (n) x.f = f; else delete x.f;
   }
-  function cleanTimes(x, f, G) { if (f && typeof f === 'object') setTimes(x, G, x.u, function (g) { return +f[g] || x.u; }); }
+  function cleanTimes(x, f, G) { if (f && typeof f === 'object') setTimes(x, G, x.u, function (g) { return num(f[g]) || x.u; }); }
   // x changed at t; was: its groups' values before (undefined: new here)
   function touch(x, G, was, t) {
     if (!was) { x.u = t; delete x.f; return; }
@@ -440,28 +462,28 @@
     });
   }
   function flipped(l) {
-    return { a: l.b, b: l.a, w: l.w, ws: l.ws === 'a' ? 'b' : 'a', z: l.z, m: l.m, e: l.e, el: l.el, sa: l.sb, sb: l.sa, ba: l.bb, bb: l.ba, u: l.u, t: l.t, f: l.f };
+    return { a: l.b, b: l.a, w: l.w, ws: l.ws === 'a' ? 'b' : 'a', z: l.z, m: l.m, e: l.e, el: l.el, end: l.end, sa: l.sb, sb: l.sa, ba: l.bb, bb: l.ba, u: l.u, t: l.t, f: l.f };
   }
   function nodeSig(n) { return [n.k, n.st, n.h, n.lk, n.c || ''].join('|'); }
   function linkSig(l) {
     var f = l.a < l.b;
-    return [l.w, (l.ws === 'a') === f ? 0 : 1, l.z, l.m, l.e, l.el || 0, f ? l.sa : l.sb, f ? l.sb : l.sa, (f ? l.ba : l.bb) ? 1 : 0, (f ? l.bb : l.ba) ? 1 : 0, (l.p || []).length + ':' + ((l.p || []).length ? l.p[l.p.length - 1].t : 0)].join('|');
+    return [l.w, (l.ws === 'a') === f ? 0 : 1, l.z, l.m, l.e, l.el || 0, l.end || 0, f ? l.sa : l.sb, f ? l.sb : l.sa, (f ? l.ba : l.bb) ? 1 : 0, (f ? l.bb : l.ba) ? 1 : 0, (l.p || []).length + ':' + ((l.p || []).length ? l.p[l.p.length - 1].t : 0)].join('|');
   }
   function sigsOf(c) {
-    var o = { n: {}, l: {}, g: {}, nv: {}, lv: {} };
-    c.n.forEach(function (n) { o.n[n.s] = nodeSig(n); o.nv[n.s] = groupVals(n, NODE_G); });
+    var o = { n: {}, l: {}, g: {}, nv: {}, lv: {}, pos: {} };
+    c.n.forEach(function (n) { o.pos[n.s] = n.x + ',' + n.y; o.n[n.s] = nodeSig(n); o.nv[n.s] = groupVals(n, NODE_G); });
     c.l.forEach(function (l) { var k = pairKey(l.a, l.b); o.l[k] = linkSig(l); o.lv[k] = groupVals(l.a < l.b ? l : flipped(l), LINK_G); });
     Object.keys(c.g).forEach(function (k) { o.g[k] = JSON.stringify(c.g[k]); });
     return o;
   }
   var last = null;
-  function stamp() {
+  function stamp(remote) {
     var t = now(), cur = sigsOf(ch);
     if (last) {
-      ch.n.forEach(function (n) { if (last.n[n.s] !== cur.n[n.s]) touch(n, NODE_G, last.nv[n.s], t); });
+      ch.n.forEach(function (n) { if (last.n[n.s] !== cur.n[n.s] && !(remote && remote.d['n' + n.s] >= n.u)) touch(n, NODE_G, last.nv[n.s], t); });
       ch.l.forEach(function (l) {
         var k = pairKey(l.a, l.b), was = last.lv[k];
-        if (last.l[k] === cur.l[k]) return;
+        if (last.l[k] === cur.l[k] || (remote && remote.d['l' + k] >= l.u)) return;
         if (l.a < l.b) { touch(l, LINK_G, was, t); return; }
         var o = flipped(l);
         touch(o, LINK_G, was, t);
@@ -476,11 +498,56 @@
     if (undoOpen) { undoOpen.e = t; undoOpen = null; api.save('chainUndo', undos); }   // when the step just kept took effect
     last = cur;
   }
+  function saveWarning() {
+    if (built) $('chSaveWarn').textContent = saveFailed ? api.t('ch.saveFail') : '';
+  }
+  function notify() {
+    subs.forEach(function (f) { try { f(); } catch (e) { /* listener */ } });
+  }
+  // Tabs share a layout. Keep a move made here since the previous snapshot.
+  function takeStored(r, before) {
+    var pos = {};
+    r.n.forEach(function (n) { pos[n.s] = n; });
+    ch.n.forEach(function (n) {
+      var p = pos[n.s];
+      if (p && !saveFailed && before.pos[n.s] === n.x + ',' + n.y) { n.x = p.x; n.y = p.y; }
+    });
+    mergeChain(ch, r);
+    // Both tabs can add a system at the same empty spot.
+    ch.n.forEach(function (n) {
+      if (!n.fresh) return;
+      delete n.fresh;
+      if (ch.n.some(function (o) { return !pos[o.s] && o.x === n.x && o.y === n.y; })) {
+        n.y = spotAt(n.x + NODE_W / 2, n.y + NODE_H / 2, ch.n).y;
+      }
+    });
+    last = sigsOf(ch);
+  }
+  function storage() {
+    clearTimeout(storageTimer);
+    if (share.on) return;
+    var ae = document.activeElement;
+    if (drag || pan || box || pinch || (ae && /^(chNick|chSt|chSigIn|chType|chSize|chSa|chSb)$/.test(ae.id))) {
+      storageTimer = setTimeout(storage, 200);
+      return;
+    }
+    var r = readChain();
+    if (!r) return;
+    takeStored(r, last);
+    notify();
+    render();
+  }
   // merged: true after taking in a shared chain, which is saved as it is and not sent on again
   function store(merged) {
-    if (merged) last = sigsOf(ch); else stamp();
-    api.save('chain', { v: 1, n: ch.n, l: ch.l, g: ch.g, gt: ch.gt, d: ch.d });
-    subs.forEach(function (f) { try { f(); } catch (e) { /* listener */ } });
+    var before = last, r = !share.on && !merged ? readChain() : null;
+    if (merged) last = sigsOf(ch); else stamp(r);
+    if (r) takeStored(r, before);
+    var value = { v: 1, n: ch.n, l: ch.l, g: ch.g, gt: ch.gt, d: ch.d };
+    saveFailed = r === false || api.save('chain', value) === false;
+    if (!saveFailed) saved = JSON.stringify(value);
+    saveWarning();
+    notify();
+    if (r && built && !drag) render();
     if (!merged) shareSoon();
   }
   // another member's chain into c (both as clean() gives them); true when c changed
@@ -526,6 +593,7 @@
         return;
       }
       l.w = x.w; l.ws = x.ws; l.z = x.z; l.m = x.m; l.e = x.e; l.el = x.e ? x.el || 1 : 0;
+      if (x.end) l.end = x.end;
       l.sa = x.sa; l.sb = x.sb; l.ba = x.ba ? 1 : 0; l.bb = x.bb ? 1 : 0;
       if (addPasses(l, x.p)) autoMass(l);
       l.u = x.u; l.t = Math.min(l.t, x.t);
@@ -827,11 +895,12 @@
   // or 4 h (EOL) or 1 h (super EOL) from when it was marked, whichever comes first
   function closesAt(l, lifeH) {
     var h = lifeH > 0 ? Math.min(lifeH, LIFE_DEF_H) : LIFE_DEF_H, at = l.t + h * 3600000;
+    if (l.end) at = Math.min(at, l.end);
     return l.e ? Math.min(at, l.e + eolMs(l)) : at;
   }
   function lifeOf(l) { var tp = whTypes[l.w]; return tp && tp.life ? tp.life : 0; }
   // counted from when the link or one of its signatures was first seen, whichever was earlier
-  function closeTime(l) { return closesAt({ t: foundAt(l, ch.g), e: l.e, el: l.el }, lifeOf(l)); }
+  function closeTime(l) { return closesAt({ t: foundAt(l, ch.g), e: l.e, el: l.el, end: l.end }, lifeOf(l)); }
   // links past their time close; their signatures, and wormhole signatures after 48 h, are marked closed and kept
   function expire() {
     var t = now(), gone = [];
@@ -1034,10 +1103,12 @@
   // it, or only its own branch when the trunk is shared), ends {a, b}: where it meets each box and which way it
   // leaves, lab: where the label goes
   var TRUNK = 24, BEND_R = 6, BUB_R = 18;
-  function plan() {
+  function plan(moved) {
     var out = {}, cnt = {}, fan = {}, prefer = portrait() ? 'y' : 'x';
+    var nodes = {};
+    ch.n.forEach(function (n) { nodes[n.s] = n; });
     var geo = ch.l.map(function (l) {
-      var a = node(l.a), b = node(l.b);
+      var a = nodes[l.a], b = nodes[l.b];
       if (!a || !b) return null;
       var gx = Math.max(b.x - a.x - NODE_W, a.x - b.x - NODE_W), gy = Math.max(b.y - a.y - NODE_H, a.y - b.y - NODE_H);
       var dir = (prefer === 'x' ? gx : gy) >= GRID ? prefer : (prefer === 'x' ? gy : gx) >= GRID ? (prefer === 'x' ? 'y' : 'x') : '';
@@ -1052,7 +1123,8 @@
       fan[g.key] = (fan[g.key] || 0) + 1;
     });
     geo.forEach(function (g) {
-      if (!g) return;
+      // All links count towards shared trunks, but only moving branches need paths during a drag.
+      if (!g || moved && !moved[g.a.s] && !moved[g.b.s]) return;
       var lo = g.lo, hi = g.hi, r = {}, off = Math.min(TRUNK, g.gap / 2), pts, mine, e1, e2;
       if (g.dir === 'x') {
         var y1 = lo.y + NODE_H / 2, y2 = hi.y + NODE_H / 2, x1 = lo.x + NODE_W, x2 = hi.x, tx = g.atLo ? x1 + off : x2 - off;
@@ -1172,6 +1244,18 @@
     dropSigs(ch.g, m);
     store(); render();
     say(t('ch.sigOldDone', n), true);
+  }
+  function dragLinks(d) {
+    if (drag !== d) return;
+    var routes = plan(d.changed), links = {};
+    d.changed = null;
+    ch.l.forEach(function (l) { if (routes[l.id]) links[l.id] = l; });
+    function update(el) {
+      var id = el.dataset.l, l = links[id];
+      if (l) el.outerHTML = el.classList.contains('ch-link') ? linkSvg(l, routes[id]) : labelHtml(l, routes[id]);
+    }
+    $('chLinks').querySelectorAll('.ch-link').forEach(update);
+    $('chNodes').querySelectorAll('.ch-lab').forEach(update);
   }
   function redrawLinks() {
     var L = linksHtml();
@@ -1527,7 +1611,7 @@
     if (a === 'rename' && n) { select({ k: 'n', id: n.s }); var inp = $('chNick'); if (inp) { inp.focus(); inp.select(); } return; }
     if (a === 'connect' && n) { connectFrom = n.s; sel = what; render(); say(api.t('ch.connectHint')); return; }
     if (a === 'delnode' && n && !n.lk) { keepUndo(api.t('ch.delWhat', label(n.s))); removeNode(n.s); say(api.t('ch.deleted'), true); return; }
-    if (a === 'clrsig' && n) { delete ch.g[n.s]; store(); render(); return; }
+    if (a === 'clrsig' && n) { if (share.on) delete ch.g[n.s]; else ch.g[n.s] = []; store(); render(); return; }
     if (a === 'clroldsig' && n) { clearOld(n.s); return; }
     if (a === 'dellink' && l) { keepUndo(api.t('ch.delWhat', label(l.a) + ' – ' + label(l.b))); removeLink(l.id); say(api.t('ch.deleted'), true); return; }
     if (/^eol[012]$/.test(a) && l) { setEol(l, +a[3]); store(); render(); return; }
@@ -1538,6 +1622,7 @@
   function setEol(l, v) {
     var cur = l.e ? l.el || 1 : 0;
     if (v === cur) return;
+    delete l.end;   // a new lifetime report replaces the imported deadline
     l.e = v ? now() : 0; l.el = v;
   }
   // several systems at once; locked ones stay
@@ -1565,6 +1650,7 @@
       size += u.s.length; var o = { t: u.t, w: String(u.w || '').slice(0, 80), s: u.s };
       if (u.e > 0) o.e = u.e;
       if (u.r) o.r = 1;
+      if (u.only) o.only = 1;
       if (u.m) o.m = 1;
       if (u.b) o.b = 1;
       out.unshift(o);
@@ -1580,6 +1666,8 @@
     undos.push({ t: now(), w: String(what || ''), s: JSON.stringify({ n: ch.n, l: ch.l, g: ch.g, gt: ch.gt }), r: whole ? 1 : 0 });
     undos = trimUndos(undos, now());
     undoOpen = undos[undos.length - 1];
+    // Only imports add or edit systems and links. A tab can edit one in the very same millisecond as a removal.
+    if (!share.on && whole == null) undoOpen.only = 1;
     api.save('chainUndo', undos);
   }
   // a step the room caused. m: what a member removed (undoing brings back what is missing and leaves the rest);
@@ -1606,7 +1694,7 @@
   // the chain with one step taken back: what the step at time e removed, added or changed goes back to s (the chain before
   // it), and everything done since stays, by hand, by a jump or by a room member. A step saved before 5.0.0 has no e and
   // brings s back as it was.
-  function undoInto(c, s, e, whole) {
+  function undoInto(c, s, e, whole, only) {
     var out = { n: [], l: [], g: {}, gt: {} }, was = {}, have = {}, busy = {};
     var pick = function (list, before, key, mark, add) {
       var cur = {}, old = {};
@@ -1615,12 +1703,12 @@
         var k = key(x), y = cur[k];
         old[k] = 1;
         if (!y) { if (!e || !c.d[mark + k] || c.d[mark + k] === e) add(x); return; }   // removed again since: stays removed
-        if (!e || y.u === e) { add(x); return; }
+        if (!e || (!only && y.u === e)) { add(x); return; }
         if (whole) { if (mark === 'n') { y.x = x.x; y.y = x.y; } y.t = x.t; }
         if (mark === 'l') addPasses(y, x.p);
         add(y);
       });
-      list.forEach(function (x) { if (!old[key(x)] && e && (x.u !== e || busy[x.s])) add(x); });
+      list.forEach(function (x) { if (!old[key(x)] && e && (only || x.u !== e || busy[x.s])) add(x); });
     };
     s.n.forEach(function (n) { was[n.s] = 1; });
     c.l.forEach(function (l) { if (e && l.u !== e) { busy[l.a] = 1; busy[l.b] = 1; } });   // a link made since keeps its systems
@@ -1652,8 +1740,11 @@
       say(t('ch.undoneWhat', top.w), false);
       return;
     }
+    // An outstanding storage event may still carry the very removal we are about to undo.
+    var pending = !share.on && readChain();
+    if (pending) takeStored(pending, last);
     if (top.m) share.cut = dict();   // the next removals count anew
-    var u = top.m ? undoLost(ch, old) : undoInto(ch, old, top.e, top.r);
+    var u = top.m ? undoLost(ch, old) : undoInto(ch, old, top.e, top.r, top.only);
     u.n.forEach(function (o) { delete ch.d['n' + o.s]; });
     u.l.forEach(function (l) { delete ch.d['l' + pairKey(l.a, l.b)]; });
     ch.n = u.n; ch.l = u.l; ch.g = u.g; ch.gt = u.gt;
@@ -1797,6 +1888,7 @@
   }
   function startPinch() {
     clearTimeout(press);
+    if (drag && drag.shifted) redrawLinks();
     drag = null; pan = null;
     var p = Object.keys(pts).map(function (k) { return pts[k]; }), b = $('chBoard'), r = b.getBoundingClientRect();
     var mx = (p[0].x + p[1].x) / 2 - r.left, my = (p[0].y + p[1].y) / 2 - r.top;
@@ -1831,14 +1923,24 @@
       if (!lead) return;
       var tx = e.altKey ? Math.max(0, Math.round((lead.x0 + dx) / 2) * 2) : snap(lead.x0 + dx);
       var ty = e.altKey ? Math.max(0, Math.round((lead.y0 + dy) / 2) * 2) : snap(lead.y0 + dy);
+      var current = node(lead.s);
+      if (!current || current.x === tx && current.y === ty) return;
+      var d = drag;
+      if (!d.changed) {
+        d.changed = {};
+        requestAnimationFrame(function () { dragLinks(d); });
+      }
+      d.shifted = true;
       drag.group.forEach(function (g) {
         var n = node(g.s);
         if (!n || g.lk) return;
-        n.x = Math.max(0, g.x0 + tx - lead.x0); n.y = Math.max(0, g.y0 + ty - lead.y0);
+        var x = Math.max(0, g.x0 + tx - lead.x0), y = Math.max(0, g.y0 + ty - lead.y0);
+        if (n.x === x && n.y === y) return;
+        d.changed[g.s] = true;
+        n.x = x; n.y = y;
         var el = $('chNodes').querySelector('.ch-node[data-s="' + g.s + '"]');
         if (el) { el.style.left = n.x + 'px'; el.style.top = n.y + 'px'; }
       });
-      redrawLinks();
     } else if (pan) {
       var bd = $('chBoard');
       if (!pan.moved && Math.abs(e.clientX - pan.sx) + Math.abs(e.clientY - pan.sy) > (e.pointerType === 'mouse' ? 4 : 8)) { pan.moved = true; pan.link = ''; clearTimeout(press); bd.classList.add('panning'); }
@@ -1869,9 +1971,9 @@
         select({ k: 'l', id: nl.id });
         return;
       }
-      if (e.type === 'pointercancel') return;
+      if (e.type === 'pointercancel') { if (d.shifted) render(); return; }
       if (d.add) { togglePick(d.id); return; }
-      if (d.moved && !d.lk) { store(); render(); return; }
+      if (d.moved && !d.lk) { if (d.shifted) { store(); render(); } return; }
       if (connectFrom && connectFrom !== d.id) { var l = addLink(connectFrom, d.id, 'hand'); connectFrom = 0; store(); select({ k: 'l', id: l.id }); return; }
       if (!d.moved) select({ k: 'n', id: d.id });
       return;
@@ -1959,6 +2061,7 @@
       openMenu(x, y, boardAt(x, y));
       return;
     }
+    if (drag && drag.shifted) redrawLinks();
     drag = null; pan = null; box = null;
     var id = el ? +el.dataset.s : 0;
     if (el && multi.indexOf(id) < 0 && multi.length) { multi = []; render(); }
@@ -2115,6 +2218,7 @@
       '<div class="actions ch-file"><button type="button" id="chExport"></button><button type="button" id="chImportBtn"></button>' +
       '<input type="file" id="chImport" accept="application/json,.json" hidden><button type="button" id="chClear"></button></div>' +
       '<div class="actions ch-oldsig" id="chOldBox" hidden><button type="button" id="chOldSig"></button></div></div>' +
+      '<span class="ch-msg" id="chSaveWarn" role="alert"></span>' +
       '<span class="ch-msg" id="chMsg" role="status"></span></div>' +
       '<div class="ch-board" id="chBoard" tabindex="-1"><div class="ch-sizer" id="chSizer"></div><div class="ch-world" id="chWorld"><svg class="ch-links" id="chLinks" aria-hidden="true"></svg><div id="chNodes"></div><svg class="ch-pull" id="chPull" aria-hidden="true" hidden><line/></svg><div class="ch-box" id="chBox" hidden></div></div>' +
       '<p class="ch-empty note" id="chEmpty"></p><div class="ch-menu" id="chMenu" role="menu" hidden></div><div class="ch-tip" id="chTip" role="tooltip" hidden></div></div>' +
@@ -2417,6 +2521,7 @@
     $('chAuto').textContent = t('ch.auto');
     $('chAuto').title = t('ch.autoTip');
     $('chExport').textContent = t('ch.export');
+    saveWarning();
     $('chImportBtn').textContent = t('ch.import');
     $('chClear').textContent = t('ch.clear');
     $('chShare').textContent = t('ch.share');
@@ -2478,7 +2583,7 @@
   function hide() { shown = false; closeMenu(); clearInterval(tickTimer); }
 
   root.WCChain = {
-    init: init, show: show, hide: hide, setLang: setLang,
+    init: init, show: show, hide: hide, setLang: setLang, storage: storage,
     nodes: function () { return ch.n.slice(); },
     links: function () { return ch.l.slice(); },
     on: function (f) { subs.push(f); },
@@ -2499,7 +2604,7 @@
     cleanWhere: cleanWhere, hereList: hereList, HERE_MS: HERE_MS, HERE_MAX: HERE_MAX,
     cleanPasses: cleanPasses, addPasses: addPasses, massBy: massBy, autoMass: autoMass, PASS_MAX: PASS_MAX, MASS_VAR: MASS_VAR, shipCounts: shipCounts,
     parseSigs: parseSigs, mergeSigs: mergeSigs, layout: layout, sizeOf: sizeOf, isWormholeMove: isWormholeMove, kindOf: kindOf,
-    mergeChain: mergeChain, mergeFile: mergeFile, fromFile: fromFile, fromRoom: fromRoom, unnamed: unnamed, addPasses: addPasses, MAX_LINKS: MAX_LINKS, TOMB_MAX: TOMB_MAX, SKEW_MS: SKEW_MS, undoInto: undoInto, massLeft: massLeft, shipFit: shipFit, touch: touch, capTimes: capTimes, NODE_G: NODE_G, LINK_G: LINK_G,
+    mergeChain: mergeChain, mergeFile: mergeFile, fromFile: fromFile, fromRoom: fromRoom, unnamed: unnamed, MAX_LINKS: MAX_LINKS, TOMB_MAX: TOMB_MAX, SKEW_MS: SKEW_MS, undoInto: undoInto, massLeft: massLeft, shipFit: shipFit, touch: touch, capTimes: capTimes, NODE_G: NODE_G, LINK_G: LINK_G,
     tunnelsOf: tunnelsOf, linkMap: linkMap, waysFrom: waysFrom, clean: clean, snap: snap, GRID: GRID, spotAt: spotAt, boardCtx: boardCtx, ctlRows: ctlRows, boardItems: boardItems, trimUndos: trimUndos, UNDO_MAX: UNDO_MAX, UNDO_AGE: UNDO_AGE, UNDO_CHARS: UNDO_CHARS,
     closesAt: closesAt, EOL_MS: EOL_MS, EOL2_MS: EOL2_MS,
     foundAt: foundAt, closedSigs: closedSigs, markClosed: markClosed, oldSigs: oldSigs, dropSigs: dropSigs, countIds: countIds, SIG_OLD_MS: SIG_OLD_MS, SIG_WH_MS: SIG_WH_MS,

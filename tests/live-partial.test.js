@@ -22,7 +22,7 @@ const fresh={
 async function refresh(overrides={},prev=previous) {
   live.clearCache();
   const inputs={...fresh,...overrides};
-  return live.buildLive(map,prev,{skip:{fw:true,coal:true,scout:true,inc:true},fetch:async url=>{
+  return live.buildLive(map,prev,{skip:{fw:!inputs['fw/leaderboards/corporations'],coal:true,scout:true,inc:true},fetch:async url=>{
     const key=new URL(url).pathname.slice(1), value=inputs[key];
     if (value===null) throw Error('offline');
     assert.ok(value,key);
@@ -64,6 +64,19 @@ test('name failures show IDs temporarily and recover at the next refresh',async(
   const b=await refresh({},a);
   assert.equal(b.a[0][1],'New owner');
   assert.deepEqual(b.partial,[]);
+});
+test('a saved FW corporation ID is retried even on the same board',async()=>{
+  const board={'fw/stats':[],'fw/leaderboards/corporations':{kills:{yesterday:[{corporation_id:42,amount:3},{corporation_id:43,amount:2}]}},
+    'corporations/42':null,'corporations/43':{name:'Known'}};
+  const first=await refresh(board);
+  assert.deepEqual(first.fwlb.c,[[42,'42',0],[43,'Known',0]]);
+  board['corporations/42']={name:'Recovered',enlisted_faction_id:5};
+  board['corporations/43']=null;
+  const saved=JSON.parse(JSON.stringify(first));
+  for (const at of [oldTime,newTime]) {
+    saved.fwlb.at=at;
+    assert.deepEqual((await refresh(board,saved)).fwlb.c,[[42,'Recovered',5],[43,'Known',0]]);
+  }
 });
 test('all required sources down is a failed refresh',async()=>{
   await assert.rejects(refresh(Object.fromEntries(Object.keys(fresh).map(k=>[k,null]))),/offline/);

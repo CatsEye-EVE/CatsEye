@@ -192,3 +192,46 @@ test('a new follower learns the active cooldown before the large snapshot is sav
   assert.equal(b.api.status().until,a.api.status().until);
   assert.equal(b.api.status().err,'busy');
 });
+
+test('a frame of 200 follows prunes only at expiry and matches individual scans through a long fight',()=>{
+  let now=start;
+  const minute=60000, hour=60*minute, c={prunes:0,reads:0};
+  const ak=Array.from({length:361},(_,i)=>[i,i+1,start-i*minute,100,42,i,[1+i%200,202,203],0,
+    [[1+(i+1)%200,204,205],[1+(i+1)%200,206,207]],[],0]);
+  const fh=[[2,start-minute,100,3,1,4,77,800],[999,start-24*hour,101,1,2,1,99,0]];
+  vm.runInNewContext(source.replace('function prune() {','function prune() { prunes++;'),c);
+  const feed=c.WCFeed;
+  feed.init({now:()=>now,get:k=>k==='kf'?{v:2,rows:[],done:[],ak,fh}:null});
+  c.window={WCFeed:feed};
+  const map=read('app/map.js');
+  vm.runInNewContext(map.slice(map.indexOf('  function followTrail('),map.indexOf('  function renderFollow('))
+    .replace(/function readTrail\([^)]+\) {/,'$& reads++;'),c);
+  function frame() {
+    const snapshot=feed.trailSnapshot && feed.trailSnapshot();
+    return Array.from({length:200},(_,i)=>c.followTrail(i+1,snapshot));
+  }
+  function scan(id) {
+    const out={};
+    for(const [km,t,sys,x,role,n,ship,isk] of fh)
+      if(x===id && t>=now-24*hour && !out[km]) out[km]={km,t,sys,role,n,ship,isk};
+    for(const [,km,t,sys,ship,isk,v,,a] of ak) {
+      if(out[km] || t<now-6*hour || now>start+hour) continue;
+      const lost=v.includes(id), n=lost?1:a.filter(row=>row.slice(0,3).includes(id)).length;
+      if(n) out[km]={km,t,sys,role:lost?2:1,n,ship,isk};
+    }
+    return Object.values(out).sort((a,b)=>a.t-b.t);
+  }
+  const compare=()=>assert.deepEqual(JSON.parse(JSON.stringify(frame())),Array.from({length:200},(_,i)=>scan(i+1)));
+  compare();
+  assert.equal(c.prunes,1);
+  now++;
+  compare();
+  assert.equal(c.prunes,2);
+  now+=100;
+  frame();
+  assert.equal(c.prunes,2);
+  assert.equal(c.reads,400);
+  now=start+hour+1;
+  compare();
+  assert.equal(c.prunes,3);
+});

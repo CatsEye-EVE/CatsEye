@@ -160,3 +160,51 @@ test('the tokens left in ESI\'s rate limit come with an answer and with a refusa
   assert.strictEqual(r.left, 1700);
   await assert.rejects(S.esi('/characters/5/assets/?page=2'), (e) => e.status === 429 && e.left === 0 && e.wait === 30e3);
 });
+
+test('a growing journal retries once and keeps partial fees without claiming coverage', async () => {
+  for (const stable of [false, true]) {
+    const A = fakeLogin(() => null);
+    let starts = 0;
+    A.esi = async (path) => {
+      if (!path.includes('/journal/')) return { body: [] };
+      const page = Number(path.split('?page=')[1] || 1);
+      if (page === 1) starts++;
+      const pages = page === 1 && !(stable && starts === 2) ? 2 : 3;
+      return { pages, expires: 1e13 + page * 1000, body: [{ id: page, ref_type: 'transaction_tax', amount: -10 }] };
+    };
+    const w = await loadAssets(A).wallet(true);
+    assert.equal(starts, 2);
+    assert.equal(!!w.feeOk[7], stable);
+    assert.equal(w.fees.length, stable ? 3 : 2);
+  }
+});
+
+test('ESI stops stalled success and error bodies and releases the read for retry', async () => {
+  for (const status of [200, 503]) {
+    let signal, calls = 0;
+    const S = loadSso((url, o) => {
+      if (calls++) return res(200, [7]);
+      signal = o.signal;
+      const r = res(status);
+      r.json = r.text = () => new Promise((resolve, reject) => {
+        const guard = setTimeout(() => reject(new Error('body still waiting')), 500);
+        signal.addEventListener('abort', () => { clearTimeout(guard); reject(new Error('aborted')); });
+      });
+      return r;
+    });
+    const readPage = () => S.esi('/characters/5/assets/', { timeout: 20 });
+    await assert.rejects(readPage(), (e) => status === 200 ? e.message === 'timeout' : e.status === 503);   // a refusal keeps its status
+    assert.ok(signal.aborted);
+    assert.deepEqual((await readPage()).body, [7]);
+    assert.equal(calls, 2);
+  }
+});
+
+test('a large ESI body can take longer than the header timeout', async () => {
+  const S = loadSso(() => {
+    const r = res(200);
+    r.json = () => new Promise(resolve => setTimeout(() => resolve([7]), 45));
+    return r;
+  });
+  assert.deepEqual((await S.esi('/characters/5/assets/', { timeout: 30 })).body, [7]);
+});

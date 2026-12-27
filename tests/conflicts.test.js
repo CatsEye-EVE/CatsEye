@@ -96,7 +96,7 @@ test('routes can go around lowsec at the top insurgency corruption stage, where 
   assert.match(js, /if \(key === 'ins'\) return insBubble;/);
   assert.match(js, /\['low', 'null', 'ins'\]\.map\(function \(k\) \{/);
   // a new insurgency list rebuilds the avoided systems, and the route memo keys follow it
-  assert.match(js, /insPrep\(\);\n\s+if \(state\.avoidArea && state\.avoidArea\.indexOf\('ins'\) >= 0\) areaRebuild\(\);/);
+  assert.match(js, /insPrep\(\);\n\s+if \(state\.avoidArea\.concat\(areaLink\)\.indexOf\('ins'\) >= 0\) areaRebuild\(\);/);
   assert.match(js, /function avoidKey\(\) \{[^}]*\+ '\|' \+ areaGen; \}/);
   assert.match(js, /if \(next\.size !== areaIds\.size \|\| Array\.from\(next\)\.some\(function \(id\) \{ return !areaIds\.has\(id\); \}\)\) areaGen\+\+;/);
   // the system card and the insurgency list say it too

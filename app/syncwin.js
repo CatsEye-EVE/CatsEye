@@ -3,6 +3,7 @@
 (function (root) {
   'use strict';
   var LANGS = ['ko', 'en', 'ru', 'ja', 'de', 'es', 'fr'];
+  var shared = root.WCText || require('./i18n.js');
   var TX = {
     title: ['기기 간 연동', 'Sync between devices', 'Синхронизация устройств', '端末間の同期', 'Geräte abgleichen', 'Sincronizar dispositivos', 'Synchro entre appareils'],
     lead: ['PC, 노트북, 폰에서 같은 즐겨찾기와 설정을 써요. 기기마다 한 번만 켜면 돼요.', 'The same bookmarks and settings on your PC, laptop and phone. Switch it on once on each device.', 'Одни и те же закладки и настройки на ПК, ноутбуке и телефоне. Включается один раз на каждом устройстве.', 'PC・ノートPC・スマホで同じブックマークと設定を使えます。端末ごとに一度オンにするだけです。', 'Dieselben Lesezeichen und Einstellungen auf PC, Laptop und Handy. Einmal je Gerät einschalten.', 'Los mismos marcadores y ajustes en el PC, el portátil y el móvil. Se activa una vez en cada dispositivo.', 'Les mêmes signets et réglages sur PC, portable et téléphone. À activer une fois par appareil.'],
@@ -15,9 +16,9 @@
     tier: ['Ruby 이상 멤버십 기능이에요. 묶은 캐릭터 중 하나만 멤버여도 모든 기기에서 돼요. 백업 파일은 지금처럼 무료예요.', 'For members from Ruby up. One member among your joined characters is enough for all devices. Backup files stay free, as now.', 'Для членства от Ruby. Достаточно одного персонажа с членством среди связанных. Файлы резервных копий по-прежнему бесплатны.', 'Ruby以上のメンバーシップ機能です。まとめたキャラクターのうち1人がメンバーなら全端末で使えます。バックアップファイルは今までどおり無料です。', 'Ab Ruby-Mitgliedschaft. Ein Mitglied unter deinen verbundenen Charakteren genügt für alle Geräte. Sicherungsdateien bleiben kostenlos.', 'Para miembros desde Ruby. Basta con que uno de tus personajes unidos sea miembro. Los archivos de copia siguen siendo gratis.', 'Pour les membres à partir de Ruby. Un seul membre parmi vos personnages liés suffit. Les fichiers de sauvegarde restent gratuits.'],
     tiers: ['멤버십 안내', 'Membership', 'Членство', 'メンバーシップ', 'Mitgliedschaft', 'Membresía', 'Adhésion'],
     go: ['EVE 로그인하고 켜기', 'Log in with EVE and switch on', 'Войти через EVE и включить', 'EVEでログインしてオンにする', 'Mit EVE anmelden und einschalten', 'Acceder con EVE y activar', 'Se connecter avec EVE et activer'],
-    goAs: ['{0}: 켜기', 'Switch on as {0}', 'Включить: {0}', '{0}でオンにする', 'Als {0} einschalten', 'Activar con {0}', 'Activer avec {0}'],
     goOther: ['다른 캐릭터로', 'Another character', 'Другой персонаж', '別のキャラクターで', 'Anderer Charakter', 'Otro personaje', 'Un autre personnage'],
-    login: ['이름만 확인하는 로그인이에요. 다른 권한은 받지 않아요.', 'This login only confirms your name. It asks for no other permission.', 'Этот вход только подтверждает имя, других прав он не просит.', '名前を確認するだけのログインです。ほかの権限は求めません。', 'Dieser Login bestätigt nur deinen Namen, ohne weitere Rechte.', 'Este acceso solo confirma tu nombre, sin más permisos.', 'Cette connexion confirme seulement votre nom, sans autre droit.'],
+    login: shared['sso.syncLogin'],
+    eStorage: shared['dc.storeFail'],
     wait: ['잠시만요…', 'One moment…', 'Секунду…', '少々お待ちください…', 'Einen Moment…', 'Un momento…', 'Un instant…'],
     newH: ['{0}: 연동이 처음이에요', '{0} is not in a sync yet', '{0}: синхронизации ещё нет', '{0}はまだ同期していません', '{0} ist noch in keinem Abgleich', '{0} aún no está en una sincronización', '{0} n’est pas encore synchronisé'],
     newV: ['다른 기기에서 이미 켜 두셨다면 그때 쓴 캐릭터로 로그인하세요. 아니면 이 기기의 설정으로 새로 시작해요.', 'If another device has it on already, log in with the character you used there. Otherwise it starts with the settings of this device.', 'Если на другом устройстве синхронизация уже включена, войдите тем же персонажем. Иначе она начнётся с настроек этого устройства.', '別の端末ですでにオンにしているなら、そのとき使ったキャラクターでログインしてください。そうでなければ、この端末の設定から始めます。', 'Ist er auf einem anderen Gerät schon an, melde dich mit dem dort benutzten Charakter an. Sonst beginnt er mit den Einstellungen dieses Geräts.', 'Si ya está activa en otro dispositivo, accede con el personaje que usaste allí. Si no, empieza con los ajustes de este dispositivo.', 'Si elle est déjà active sur un autre appareil, connectez-vous avec le personnage utilisé là-bas. Sinon, elle part des réglages de cet appareil.'],
@@ -82,6 +83,7 @@
   function time(ms) { return new Date(ms).toLocaleString(E.locale(), new Date(ms).toDateString() === new Date().toDateString() ? { hour: '2-digit', minute: '2-digit' } : { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }); }
   function why(e) {   // what went wrong, in the player's words
     var m = e && e.message;
+    if (m === 'storage') return T('eStorage');
     return m === 'tier' ? (st.me && !(e.body && e.body.until) ? T('eTierNew', st.me.name) : T('eTier', day((e.body && e.body.until) || Date.now()))) : m === 'code' ? T('eCode') : m === 'day' ? T('eDay') : m === 'form' ? T('eForm') : m === 'closed' ? T('eClosed') : m === 'version' ? T('eVersion') :
       m === 'many' ? T('eMany') : ['login', 'old', 'scope', 'owner', 'state', 'token'].indexOf(m) >= 0 ? T('eLogin') : T('eNet');
   }
@@ -91,11 +93,10 @@
   function codeBox() { return '<div class="sy-code"><code>' + E.esc(Y.showCode(Y.conf().code)) + '</code>' + btn('copy', st.copied ? T('copied') : T('copy')) + '</div>' + p(T('codeV'), 'note'); }
 
   function home() {
-    var c = Y.conf(), S = E.sso(), cur = S && S.current(), w = S && S.plain(), h = '';
+    var c = Y.conf(), h = '';
     if (!c) {
       if (Y.state.err === 'device') h += p(T('eDevice'), 'sy-warn');
-      var easy = cur && w && w.id === cur.id;   // logged in for the name alone: that login says who it is
-      return h + p(T('lead'), 'sy-lead') + facts() + p(T('tier')) + '<div class="adm-acts">' + (easy ? btn('goAs', T('goAs', cur.name), 'adm-go') + btn('go', T('goOther')) : btn('go', T('go'), 'adm-go')) + btn('tiers', T('tiers')) + '</div>' + p(T('login'), 'note');
+      return h + p(T('lead'), 'sy-lead') + facts() + p(T('tier')) + '<div class="adm-acts">' + btn('go', T('go'), 'adm-go') + btn('tiers', T('tiers')) + '</div>' + p(T('login'), 'note');
     }
     var err = Y.state.err, dis = Y.state.busy ? ' disabled' : '', hid = hiddenN();
     if (err) h += p(err === 'tier' ? T('eTier', day(Y.state.until || Date.now())) : err === 'code' ? T('eOpen') : why({ message: err }), 'sy-warn') + (err === 'tier' ? '<div class="adm-acts">' + btn('tiers', T('tiers')) + '</div>' : '');
@@ -104,7 +105,7 @@
     h += '<section><h3>' + E.esc(T('code')) + '</h3>' + (st.code ? codeBox() : '<div class="adm-acts">' + btn('show', T('show')) + '</div>') + '</section>';
     h += '<section><h3>' + E.esc(T('chars')) + '</h3>' + p(T('charsV'), 'note') + '<ul class="adm-list sy-chars">' + (c.chars || []).map(function (id) {
       return '<li><span><img src="https://images.evetech.net/characters/' + (+id) + '/portrait?size=64" width="28" height="28" alt=""> ' + E.esc(names[id] || '#' + id) + '</span>' + ((c.chars || []).length > 1 ? btn('remove', T('remove'), 'link', ' data-id="' + (+id) + '"') : '') + '</li>';
-    }).join('') + '</ul><div class="adm-acts">' + btn('add', T('add')) + '</div></section>';
+    }).join('') + '</ul><div class="adm-acts">' + btn('add', T('add')) + '</div>' + p(T('login'), 'note') + '</section>';
     h += '<section class="sy-end"><div class="sy-row"><span>' + E.esc(T('devices', c.devices || 1)) + '</span>' + (c.devices > 1 ? btn('others', T('others')) : '') + '</div><div class="adm-acts">' + (Y.undoOf() ? btn('undo', T('undo')) : '') + btn('off', T('off')) + btn('wipe', T('wipe'), 'bad') + '</div>' + p(T('out'), 'note') + '</section>';
     return h + '<details class="tip"><summary>' + E.esc(T('moves') + ' · ' + T('stays') + ' · ' + T('where')) + '</summary>' + facts() + p(T('tier')) + '</details>';
   }
@@ -140,7 +141,10 @@
   function go(at, more) { st = Object.assign({ at: at }, more); draw(); }
   function wait(job, keep) {   // keep: what the window shows when it failed
     var was = st; st = Object.assign({}, st, { busy: true, msg: '' }); draw();
-    return job.catch(function (e) { st = Object.assign({}, keep || was, { busy: false, msg: why(e), ok: false }); draw(); });
+    return job.catch(function (e) {
+      if (e && e.message === 'scope') return go('home', { msg: why(e) });   // retry with a fresh login
+      st = Object.assign({}, keep || was, { busy: false, msg: why(e), ok: false }); draw();
+    });
   }
   function ask(q, yes, job, bad) { go('ask', { q: q, yes: yes, job: job, bad: bad }); }
 
@@ -174,13 +178,12 @@
 
   function press(e) {
     if (e.target === el) { close(); return; }
-    var b = e.target.closest('[data-sy]'), a = b && b.dataset.sy, c = Y.conf(), s = st, S = E.sso(), cur = S && S.current();
+    var b = e.target.closest('[data-sy]'), a = b && b.dataset.sy, c = Y.conf(), s = st;
     if (!a) return;
     if (a === 'close') close();
     else if (a === 'home') go('home');
     else if (a === 'tiers') { close(); E.tiers(); }
     else if (a === 'go') login('on');
-    else if (a === 'goAs') wait(S.proof().then(function (tok) { look({ id: cur.id, name: cur.name, who: tok }); }));
     else if (a === 'new') wait(Y.begin(s.me.who).then(function () { go('home', { code: true }); }));
     else if (a === 'both' || a === 'theirs') join(a);
     else if (a === 'lost') ask(T('lostQ'), T('newGo'), function () { return Y.ask('reset', 'Bearer ' + s.me.who, {}).then(function () { return Y.begin(s.me.who); }).then(function () { go('home', { code: true }); }); }, true);

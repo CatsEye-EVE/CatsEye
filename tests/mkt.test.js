@@ -38,3 +38,15 @@ test('vwap walks the order book', () => {
   near(mkt.vwap(rows, 100), 11);   // only what is there
   assert.strictEqual(mkt.vwap([], 5), null);
 });
+
+test('immediate haul fills a minimum only from profitable units still available', () => {
+  const bid = { p: 150, q: 10, min: 5 };
+  const run = (sells, buys, cap = 10) => mkt.haul({ sells }, { buys }, { tax: 0.075 }, { mode: 'buy', cap });
+  const a = { p: 100, q: 4 }, b = { p: 110, q: 2 };
+  assert.equal(run([a], [bid]).q, 0);
+  assert.equal(run([a, b], [bid], 4).q, 0);
+  assert.equal(run([a, b], [bid]).q, 6);
+  assert.equal(run([a, { p: 140, q: 5 }], [bid, { p: 120, q: 3 }]).q, 3);
+  assert.equal(run([a, b], [{ p: 160, q: 2 }, bid]).q, 2);
+  assert.equal(run([a], [{ p: 150, q: 3, min: 5 }]).q, 3);
+});

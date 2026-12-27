@@ -153,6 +153,7 @@
         z: c.size === 'small' ? 0 : c.size === 'medium' ? 1 : c.size === 'xl' ? 3 : -1,
         m: c.massStatus === 'critical' ? 2 : c.massStatus === 'destabilized' ? 1 : 0, e, el,
         t: born, u: now, sa: sig('source'), sb: sig('target'), by: 'hand', p: [] };
+      if (Number.isFinite(set)) link.end = set;
       // the chain keeps one link per pair: a typed hole wins over a K162 or an untyped one
       if (pairs.has(pair)) { const j = pairs.get(pair); if (weak(l[j].w) && !weak(code)) l[j] = link; dropped++; return; }
       pairs.set(pair, l.length);

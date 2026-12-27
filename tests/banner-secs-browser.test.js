@@ -61,8 +61,8 @@ function page() {
     const png = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 13, 10, 26, 10].concat(Array(8).fill(0))), dt = new DataTransfer(), Real = window.Image;
     window.Image = function () { const im = { naturalWidth: 1200, naturalHeight: 200 }; setTimeout(() => im.onload(), 0); return im; };
     dt.items.add(new File([png], 'n.png')); q('[data-adm-form="banner"] [name="img"]').files = dt.files;
-    // the form is drawn anew once the picture is read, on a slow machine later than any fixed time
-    const until = async (f) => { for (let i = 0; i < 100 && !f(); i++) await wait(50); }, file = q('[data-adm-form="banner"] [name="img"]');
+    // the form is drawn anew once the picture is read, on a slow machine later than any fixed time; a request holds the browser's virtual clock
+    const until = async (f) => { for (let i = 0; i < 400 && !f(); i++) { await new Promise((ok) => { const x = new XMLHttpRequest(); x.onloadend = ok; x.open('GET', location.href); x.send(); }); await wait(10); } }, file = q('[data-adm-form="banner"] [name="img"]');
     file.dispatchEvent(new Event('change', { bubbles: true })); await until(() => !file.isConnected);
     window.Image = Real;
     q('[data-adm-form="banner"] [name="name"]').value = 'New'; q('[data-adm-form="banner"] [type="submit"]').click(); await until(() => doc.items.length === 4); await wait(300);

@@ -65,7 +65,7 @@
   var TOP = [25, 10, 5, 2, 1];   // the percentile steps of TRAITS, as "top N%"
   var set = function (l) { var o = {}; l.forEach(function (x) { o[x] = 1; }); return o; };
   var IND = set([28, 380, 1202, 513, 902, 463, 543, 1283, 941, 883, 4902]), SMALL = set([25, 324, 831, 830, 893, 834, 1305, 420, 1534, 541, 1527, 237, 31]);
-  var CRU = set([26, 358, 832, 833, 906, 894, 963, 1972]), BIG = set([419, 1201, 540, 27, 900, 898]), CAP = set([30, 659, 547, 485, 1538, 4594]), BLOPS = 898;
+  var CRU = set([26, 358, 832, 833, 906, 894, 963, 1972]), BIG = set([419, 1201, 540, 27, 900, 898]), CAP = set([30, 659, 547, 485, 1538, 4594, 5120]), BLOPS = 898;
   var PREY = ['ind', 'small', 'cruiser', 'big', 'cap', 'struct', 'pod'], NOCTIS = 32880;
   function sum(a) { return a.reduce(function (s, x) { return s + x; }, 0); }
 

@@ -19,6 +19,14 @@
   // what people who are not out to fight lose: haulers, mining barges and exhumers, freighters, transports, blockade
   // runners, industrial command ships, the Rorqual, shuttles
   var PVE = new Set([28, 463, 543, 513, 902, 380, 1202, 941, 883, 31]);
+  // hulls whose job their ship group does not say: the tech 1 logistics cruisers, the Rodiva and the Nestor, and the tech 1
+  // e-war hulls, all filed under frigates, cruisers and battleships. By the fits of 45 days of losses (2026-06-28 to
+  // 2026-12-24): two remote repairers on 89-98% of the four cruisers and 54% of the Nestors, the one mutadaptive repairer a ship can
+  // carry on every Rodiva, e-war on 61-93% of the seven. Left out: the logistics frigates (15-45%), Arbitrator and Bellicose
+  // (45-47%), Crucifier Navy Issue (e-war beside a full rack of guns)
+  var HULL_ROLE = { 620: 'logi', 625: 'logi', 631: 'logi', 634: 'logi', 49712: 'logi', 33472: 'logi',
+    584: 'ewar', 609: 'ewar', 2161: 'ewar', 3766: 'ewar', 632: 'ewar', 633: 'ewar', 640: 'ewar' };
+  function roleOf(type) { return HULL_ROLE[type] || ''; }
   var POD = 29, SMALL = 9, BLOB = 25, WINDOW = 200, MORE = 800, DAY = 864e5, FIGHT_GAP = 30 * 60000;
   var SPACES = ['highsec', 'lowsec', 'nullsec', 'w-space'];
 
@@ -175,5 +183,5 @@
     return { p: p, level: level, band: band(level), rel: rel, err: ERR[rel], n: f.n, idle: f.idle, w: f.fw, x: f.fx, lo: f.fl, k: f.k, l: f.l, why: why, estimate: true };
   }
 
-  return { signs: signs, fights: fights, FEATS: FEATS, predict: predict, assess: assess, reliability: reliability, band: band, MODEL: MODEL, LEVELS: LEVELS, RELY: RELY, ERR: ERR, SMALL: SMALL, HUNT: HUNT, PVE: PVE };
+  return { roleOf: roleOf, signs: signs, fights: fights, FEATS: FEATS, predict: predict, assess: assess, reliability: reliability, band: band, MODEL: MODEL, LEVELS: LEVELS, RELY: RELY, ERR: ERR, SMALL: SMALL, HUNT: HUNT, PVE: PVE };
 });

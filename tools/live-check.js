@@ -41,8 +41,8 @@ function q(p) { return ESI + p + (p.includes('?') ? '&' : '?') + 'compatibility_
 // compatibility date: the static /universe ones went on 2026-11-19, and every read of them failed from then on.
 const ROUTES = ['/status', '/alliances/{}', '/corporations/{}', '/characters/{}', '/characters/affiliation', '/characters/{}/assets', '/characters/{}/contracts',
   '/characters/{}/contracts/{}/items', '/characters/{}/corporationhistory', '/characters/{}/fatigue', '/characters/{}/killmails/recent', '/characters/{}/location', '/characters/{}/online',
-  '/characters/{}/orders', '/characters/{}/ship', '/characters/{}/skills', '/characters/{}/standings', '/characters/{}/wallet', '/characters/{}/wallet/journal',
-  '/characters/{}/wallet/transactions', '/fw/leaderboards/corporations', '/fw/stats', '/fw/systems', '/incursions', '/killmails/{}/{}', '/markets/prices',
+  '/characters/{}/loyalty/points', '/characters/{}/orders', '/characters/{}/ship', '/characters/{}/skills', '/characters/{}/standings', '/characters/{}/wallet', '/characters/{}/wallet/journal',
+  '/characters/{}/wallet/transactions', '/fw/leaderboards/corporations', '/fw/stats', '/fw/systems', '/incursions', '/killmails/{}/{}', '/loyalty/stores/{}/offers', '/markets/prices',
   '/markets/{}/history', '/markets/{}/orders', '/sovereignty/campaigns', '/sovereignty/systems', '/ui/autopilot/waypoint', '/universe/ids', '/universe/names',
   '/universe/structures/{}', '/universe/system_jumps', '/universe/system_kills'];
 const SDE = 'https://sde.evetech.net/tranquility/latest/';
@@ -123,6 +123,25 @@ const checks = [
     need(d.now.ref && d.now.mv, 'no prices from 24 hours before');
     need(iv < 14, 'intraday list is ' + iv.toFixed(1) + ' hours old');
     return 'days to ' + d.date + ', prices ' + h.toFixed(1) + ' h old';
+  } },
+  { name: 'LP ranking on the site', run: async () => {
+    const r = await get(SITE + 'data/lprank.json'), d = r.body;
+    need(r.status === 200 && d && Array.isArray(d.o) && Array.isArray(d.s) && d.h, 'no ranking data (HTTP ' + r.status + ')');
+    const age = (Date.now() - Date.parse(d.day + 'T00:00:00Z')) / DAY, n = Object.keys(d.h.jita || {}).length;
+    need(d.s.length >= 40 && d.o.length >= 1000 && n >= 500, d.s.length + ' stores, ' + d.o.length + ' offers, ' + n + ' items at Jita');
+    need(age < 5, 'newest trades ' + d.day + ' are ' + age.toFixed(1) + ' days old');
+    return 'trades to ' + d.day + ', ' + d.s.length + ' stores';
+  } },
+  { name: 'PLEX and Omega sales on the site', run: async () => {
+    const r = await get(SITE + 'data/sales.json'), d = r.body;
+    need(r.status === 200 && d && Array.isArray(d.days) && Array.isArray(d.sales) && d.list, 'no sales data (HTTP ' + r.status + ')');
+    const last = d.days[d.days.length - 1], age = (Date.now() - Date.parse(last[0] + 'T00:00:00Z')) / DAY, none = d.cur.filter((c, i) => !(last[i + 2] > 0));
+    need(d.days.length >= 250 && d.sales.length >= 90, d.days.length + ' days, ' + d.sales.length + ' sales');
+    need(age < 5, 'newest PLEX price ' + last[0] + ' is ' + age.toFixed(1) + ' days old');
+    need(!none.length, 'no exchange rate for ' + none.join(', '));
+    need(d.shop && (Date.now() - Date.parse(d.shop.at + 'Z')) / DAY < 2, 'the store was not read for two days: ' + (d.shop && d.shop.at));
+    need(d.steam && (Date.now() - Date.parse(d.steam.at + 'Z')) / DAY < 2, 'Steam was not read for two days: ' + (d.steam && d.steam.at));
+    return 'prices to ' + last[0] + ', EVE Store read ' + d.shop.at + ', Steam ' + d.steam.at;
   } },
   { name: 'Group files on the site', run: async () => {   // analysis of a corporation or alliance, and the region detail
     const r = await get(SITE + 'grp/index.json'), g = await get(SITE + 'grp/regions.json'), d = r.body, v = g.body;

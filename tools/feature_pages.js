@@ -2,6 +2,8 @@
 'use strict';
 const fs = require('node:fs');
 const path = require('node:path');
+const crypto = require('node:crypto');
+const vm = require('node:vm');
 const ROOT = path.resolve(__dirname, '..');
 const LANGS = ['en','ko','ru','ja','de','es','fr'];
 const NAMES = ['English','한국어','Русский','日本語','Deutsch','Español','Français'];
@@ -18,19 +20,19 @@ const UI = [
 // [slug, guide section(s), screenshot or empty, selected detail indexes, titles, unique summaries, page that opens only this tool]
 // Details come from the corresponding maintained, translated user-guide section.
 const TOPICS = [
- ['route-planner',['route'],'route',[0,2,3,5,6,9],
+ ['route-planner',['route','routex'],'route',[0,2,4,5],
  ['Route Planner','경로 계산기','Планировщик маршрутов','ルートプランナー','Routenplaner','Planificador de rutas','Planificateur d’itinéraires'],
  ['Compare shortest and safer gate routes, reorder waypoints and avoid dangerous systems before undocking.','최단 경로와 안전 우선 경로를 비교하고 경유지를 최적화하며 위험한 항성계를 회피하세요.','Сравнивайте короткие и более безопасные маршруты, меняйте порядок остановок и исключайте опасные системы.','最短ルートと安全優先ルートを比較し、経由地を並べ替え、危険な星系を回避できます。','Vergleiche kürzeste und sicherere Routen, optimiere Zwischenstopps und meide gefährliche Systeme.','Compara rutas cortas y más seguras, optimiza las paradas y evita sistemas peligrosos.','Comparez les trajets courts et plus sûrs, optimisez les étapes et évitez les systèmes dangereux.']],
- ['capital-jump-planner',['jump'],'jump',[0,1,3,4,6,7],
+ ['capital-jump-planner',['jump','jumpx'],'jump',[0,1,3,4],
  ['Capital Jump Planner','캡 점프 경로 계산기','Планировщик прыжков капиталов','キャピタルジャンププランナー','Capital-Sprungplaner','Planificador de saltos de capitales','Planificateur de sauts de capitaux'],
  ['Compare capital jump routes by ship class and Jump Drive Calibration, including stops with docking options.','함선 종류와 점프 드라이브 캘리브레이션 레벨에 따라 캡 점프 경로와 도킹 가능한 경유지를 비교하세요.','Сравнивайте маршруты капиталов с учётом класса корабля, Jump Drive Calibration и возможности докинга.','艦種とJump Drive Calibrationに応じて、ドッキング可能な経由地を含むジャンプルートを比較できます。','Vergleiche Sprungrouten nach Schiffsklasse und Jump Drive Calibration, auch mit Docking-Stopps.','Compara rutas de salto según la nave, Jump Drive Calibration y las opciones de atraque.','Comparez les routes de saut selon le vaisseau, Jump Drive Calibration et les possibilités de dock.']],
- ['gate-camp-checker',['camps'],'kills',[0,1,2,3],
+ ['gate-camp-checker',['camps'],'kills',[0,1,2,3,5],
  ['Gate Camp Checker','게이트 캠프 확인','Проверка гейткемпов','ゲートキャンプ確認','Gatecamp-Checker','Detector de gatecamps','Détecteur de gatecamps'],
  ['Run a gate camp check on your route: recent gate kills, likely gatecamps and highsec ganks. A lack of warnings does not mean the route is safe.','이동 경로의 최근 게이트 킬, 의심 게캠과 하이섹 퍽치기를 확인하세요. 경고가 없어도 안전을 보장하지 않습니다.','Проверяйте недавние киллы у гейтов, возможные кемпы и ганки в хайсеке. Отсутствие предупреждения не означает безопасность.','ルート上のゲートキル、キャンプの可能性、ハイセクのガンクを確認できます。警告がなくても安全とは限りません。','Prüfe Gate-Kills, vermutete Camps und Highsec-Ganks entlang deiner Route. Keine Warnung bedeutet keine Sicherheitsgarantie.','Revisa muertes en portales, posibles gatecamps y ganks en alta seguridad. La ausencia de avisos no garantiza seguridad.','Vérifiez les kills aux portails, les camps possibles et les ganks en highsec. L’absence d’alerte ne garantit pas la sécurité.']],
- ['thera-turnur',['route'],'route',[],
+ ['thera-turnur',['routex'],'route',[],
  ['Thera & Turnur Route Planner','테라·터너 웜홀 경로','Маршруты через Теру и Турнур','Thera・Turnur経由ルート','Thera- und Turnur-Routenplaner','Rutas por Thera y Turnur','Itinéraires via Thera et Turnur'],
  ['Find possible wormhole shortcuts through Thera and Turnur using EvE-Scout connections. Check ship size and the current connection before travel.','EvE-Scout 연결 정보를 활용해 테라·터너 지름길을 찾고 함선 크기와 현재 웜홀 상태를 확인하세요.','Ищите короткие пути через Теру и Турнур по данным EvE-Scout. Перед вылетом проверьте размер корабля и состояние прохода.','EvE-Scoutの接続情報を使ってTheraとTurnur経由の近道を探し、艦のサイズと接続状況を確認できます。','Finde Abkürzungen über Thera und Turnur mit EvE-Scout-Daten. Prüfe Schiffsgröße und die aktuelle Verbindung.','Busca atajos por Thera y Turnur con los datos de EvE-Scout. Comprueba el tamaño de la nave y el estado de la conexión.','Trouvez des raccourcis via Thera et Turnur grâce à EvE-Scout. Vérifiez la taille du vaisseau et l’état de la connexion.']],
- ['market-hauling',['market','haul'],'market',[1,2,3,5],
+ ['market-hauling',['market','haul'],'market',[3,4,5,7],
  ['Market & Hauling Tool','시세·운송 수익 계산기','Рынок и прибыль от перевозок','相場・輸送利益計算','Markt- und Hauling-Tool','Mercado y transporte','Marché et transport'],
  ['Compare five trade hubs, order-book depth, fees and hauling profit per jump before buying cargo.','5대 거래 허브의 시세, 주문 깊이, 수수료와 점프당 운송 수익을 비교하세요.','Сравнивайте пять торговых хабов, глубину стакана, комиссии и прибыль за прыжок до закупки груза.','5つの主要交易拠点の相場、注文の厚み、手数料、ジャンプあたりの輸送利益を比較できます。','Vergleiche fünf Handelszentren, Orderbuchtiefe, Gebühren und Transportgewinn pro Sprung.','Compara cinco centros comerciales, profundidad de órdenes, comisiones y beneficio de transporte por salto.','Comparez cinq hubs, la profondeur du carnet, les frais et le profit de transport par saut.']],
  ["item-appraisal",["ap"],"ap",[0,1,2,3,4,5],
@@ -39,10 +41,10 @@ const TOPICS = [
  ["hauling-report",["trip"],"trip",[0,1,2,3,4],
  ["Hauling Risk Report","운송 위험 보고서","Отчёт о риске перевозки","輸送リスクレポート","Transportrisiko-Bericht","Informe de riesgo de transporte","Rapport de risque de transport"],
  ["Compare the shortest, safer and jump drive routes for one load: jumps, danger signs from the last hour, usual kills by hour, gank incentive and profit per jump. Missing data is named, not guessed.","화물 하나를 두고 최단, 안전 우선, 점프 드라이브 경로를 비교합니다. 점프 수, 최근 1시간 위험 징후, 시간대별 평소 킬, 퍽치기 유인, 점프당 수익을 보여 주고, 부족한 자료는 추측하지 않고 표시합니다.","Сравните для одного груза кратчайший, более безопасный и прыжковый маршруты: прыжки, признаки опасности за час, обычные киллы по часам, выгоду ганка и прибыль за прыжок. Недостающие данные названы, а не додуманы.","1つの貨物について、最短、安全優先、ジャンプドライブのルートを比べます。ジャンプ数、直近1時間の危険の兆候、時間帯別の普段のキル、ガンクの誘因、ジャンプあたりの利益を示し、足りないデータは推測せずに明記します。","Vergleiche für eine Ladung die kürzeste, die sicherere und die Sprungantriebsroute: Sprünge, Gefahrenzeichen der letzten Stunde, übliche Kills nach Uhrzeit, Anreiz für Ganker und Gewinn pro Sprung. Fehlende Daten werden genannt, nicht geraten.","Compara para una carga la ruta más corta, la más segura y la de motor de salto: saltos, señales de peligro de la última hora, bajas habituales por hora, incentivo para gankearte y beneficio por salto. Los datos que faltan se indican, no se inventan.","Comparez pour une cargaison la route la plus courte, la plus sûre et celle au moteur de saut : sauts, signes de danger de la dernière heure, kills habituels par heure, intérêt à vous ganker et profit par saut. Les données manquantes sont signalées, pas devinées."]],
- ["gank-calculator",["camps"],"gank",[0,5],
+ ["gank-calculator",["gank"],"gank",[0,1,2,4,6,7],
  ["Gank Risk Calculator","퍽치기 위험도 계산기","Калькулятор риска ганка","ガンク危険度計算機","Gank-Risikorechner","Calculadora de riesgo de gankeo","Calculateur de risque de gank"],
- ["Paste a fit and cargo to see its EHP, how many gank ships each highsec security level takes before CONCORD arrives, and whether the expected drop pays for them.","피팅과 화물을 붙여 넣으면 EHP, 콩코드가 오기 전 하이섹 보안 등급별로 필요한 퍽치기 함선 수, 예상 드롭이 그 비용을 넘는지 계산합니다.","Вставьте фит и груз и узнайте EHP, сколько кораблей нужно гангерам до прибытия CONCORD при каждом уровне безопасности хайсека и окупит ли их ожидаемый дроп.","フィットと貨物を貼り付けると、EHP、CONCORD到着までにハイセクの各セキュリティで必要なガンク艦の数、予想ドロップがその費用に見合うかを計算します。","Füge Fitting und Fracht ein: EHP, nötige Gank-Schiffe je Highsec-Sicherheitsstufe bis zum Eintreffen von CONCORD und ob sich der erwartete Drop dafür lohnt.","Pega un ajuste y su carga para ver su EHP, cuántas naves de gankeo hacen falta en cada nivel de highsec antes de que llegue CONCORD y si el botín esperado las paga.","Collez un fit et sa cargaison pour voir ses EHP, combien de vaisseaux de gank il faut à chaque niveau de sécurité highsec avant l’arrivée de CONCORD, et si le butin attendu les rembourse."],"gank.html"],
- ['wormhole-mapper',['chain'],'chain',[0,1,2,3,4,10],
+ ["Paste a fit and cargo to see its EHP, how many gank ships each highsec security level takes before CONCORD arrives, and whether the expected drop pays for them.","피팅과 화물을 붙여 넣으면 EHP, 콩코드가 오기 전 하이섹 보안 등급별로 필요한 퍽치기(갱킹) 함선 수, 예상 드롭이 그 비용을 넘는지 계산합니다.","Вставьте фит и груз и узнайте EHP, сколько кораблей нужно гангерам до прибытия CONCORD при каждом уровне безопасности хайсека и окупит ли их ожидаемый дроп.","フィットと貨物を貼り付けると、EHP、CONCORD到着までにハイセクの各セキュリティで必要なガンク艦の数、予想ドロップがその費用に見合うかを計算します。","Füge Fitting und Fracht ein: EHP, nötige Gank-Schiffe je Highsec-Sicherheitsstufe bis zum Eintreffen von CONCORD und ob sich der erwartete Drop dafür lohnt.","Pega un ajuste y su carga para ver su EHP, cuántas naves de gankeo hacen falta en cada nivel de highsec antes de que llegue CONCORD y si el botín esperado las paga.","Collez un fit et sa cargaison pour voir ses EHP, combien de vaisseaux de gank il faut à chaque niveau de sécurité highsec avant l’arrivée de CONCORD, et si le butin attendu les rembourse."],"gank.html"],
+ ['wormhole-mapper',['chain','chainsig','chainedit'],'chain',[0,1,2,3,5],
  ['Wormhole Mapper','웜홀 체인 매핑','Карта цепочки червоточин','ワームホールマッパー','Wurmloch-Mapper','Mapa de agujeros de gusano','Cartographie des trous de ver'],
  ['Build a wormhole chain with signatures, statics, mass and lifetime notes. Export important chains; the chain map is in alpha.','시그니처, 스태틱, 질량과 수명 정보를 웜홀 체인에 기록하세요. 알파 단계 기능이므로 중요한 체인은 내보내기로 보관하세요.','Создавайте цепочки с сигнатурами, статиками, массой и сроком жизни. Экспортируйте важные цепочки: функция в альфе.','シグネチャ、スタティック、質量、寿命を記録したチェーンを作成できます。アルファ版なので重要なチェーンはエクスポートしてください。','Erstelle Wurmlochketten mit Signaturen, Statics, Masse und Lebensdauer. Exportiere wichtige Ketten; die Funktion ist im Alpha-Stadium.','Crea cadenas con firmas, estáticos, masa y vida restante. Exporta las importantes: la función está en alfa.','Construisez des chaînes avec signatures, statics, masse et durée de vie. Exportez les chaînes importantes : la fonction est en alpha.']],
  ['wormhole-sites',['whref'],'whsites',[0,1,2,3,4],
@@ -50,17 +52,17 @@ const TOPICS = [
  ['Look up sleeper waves, triggers, blue loot and gas or ore value for every C1–C6 site, plus wormhole effects, statics and jump distance by mass. The community Wormhole Site Guide sheet is credited as the source.','C1~C6 사이트마다 슬리퍼 웨이브, 트리거, 블루 룻, 가스·광석 가치를 찾아보고 웜홀 이펙트, 스태틱, 질량별 점프 거리도 확인하세요. 커뮤니티 시트 Wormhole Site Guide를 출처로 표기합니다.','Волны слиперов, триггеры, синий лут и стоимость газа или руды для каждого сайта C1–C6, а также эффекты червоточин, статики и дальность прыжка по массе. Источник — общественная таблица Wormhole Site Guide.','C1〜C6の各サイトのスリーパーのウェーブ、トリガー、ブルールート、ガス・鉱石の価値と、ワームホール効果、固定接続、質量別ジャンプ距離を調べられます。出典はコミュニティのシートWormhole Site Guideです。','Sleeper-Wellen, Trigger, Blue Loot sowie Gas- und Erzwert jeder C1–C6-Seite nachschlagen, dazu Wurmloch-Effekte, Statics und Sprungabstand nach Masse. Quelle: das Community-Sheet Wormhole Site Guide.','Consulta las oleadas de durmientes, los disparadores, el botín azul y el valor del gas o mineral de cada sitio C1–C6, además de efectos, estáticos y distancia de salto por masa. Fuente: la hoja comunitaria Wormhole Site Guide.','Consultez les vagues de dormeurs, les déclencheurs, le butin bleu et la valeur du gaz ou du minerai de chaque site C1–C6, ainsi que les effets, statiques et distances de saut selon la masse. Source : la feuille communautaire Wormhole Site Guide.']],
  ['dscan',['dscan'],'dscan',[0,1,2,3,4],
  ['D-Scan Analyzer','디스캔 분석기','Анализатор D-скана','Dスキャン分析ツール','D-Scan-Analyse','Analizador de D-scan','Analyseur D-scan'],
- ['Paste directional scanner results to group ships by distance or hull class and flag notable ship types. The pasted scan is processed on your device.','방향성 스캐너 결과를 붙여 넣어 거리·함급별로 분류하고 주의할 함선을 확인하세요. 스캔 내용은 기기에서 처리됩니다.','Вставьте результаты направленного сканера для группировки по дистанции и классу корабля. Данные скана обрабатываются на устройстве.','指向性スキャンを貼り付け、距離や艦種ごとに分類し、注意すべき艦を確認できます。スキャンは端末内で処理されます。','Füge D-Scan-Ergebnisse ein, gruppiere Schiffe nach Entfernung oder Klasse und erkenne auffällige Schiffstypen. Die Verarbeitung erfolgt lokal.','Pega el escaneo direccional para agrupar naves por distancia o clase. El escaneo se procesa en tu dispositivo.','Collez un scan directionnel pour regrouper les vaisseaux par distance ou classe. Le scan est traité sur votre appareil.']],
- ['local-intel',['intel'],'',[0,1,2,3,4],
+ ['Paste directional scanner results to group ships by distance or hull class and flag notable ship types. The pasted scan is processed on your device.','방향성 스캐너 결과를 붙여 넣어 거리·함급별로 분류하고 주의할 함선을 확인하세요. 스캔 내용은 기기에서 처리됩니다.','Вставьте результаты направленного сканера для группировки по дистанции и классу корабля. Данные скана обрабатываются на устройстве.','指向性スキャンを貼り付け、距離や艦種ごとに分類し、注意すべき艦を確認できます。スキャンは端末内で処理されます。','Füge D-Scan-Ergebnisse ein, gruppiere Schiffe nach Entfernung oder Klasse und erkenne auffällige Schiffstypen. Die Verarbeitung erfolgt lokal.','Pega el escaneo direccional para agrupar naves por distancia o clase. El escaneo se procesa en tu dispositivo.','Collez un scan directionnel pour regrouper les vaisseaux par distance ou classe. Le scan est traité sur votre appareil.'],'../d/'],
+ ['local-intel',['intel','threat'],'',[0,1,2,3,4],
  ['Local Intel Tool','로컬 인텔 분석기','Анализ локального чата','ローカルインテル分析','Local-Intel-Tool','Herramienta de intel local','Outil d’intel du local'],
- ['Paste a local member list to group pilots by alliance or corporation and review recent kill activity. With the EVE login, the threat check shows who is dangerous and who flies together. Not live positions.','로컬 인원 목록을 붙여 넣어 얼라이언스·콥별로 묶고 최근 킬 활동을 확인하세요. EVE로 로그인하면 위협 분석으로 누가 위험하고 누가 함께 다니는지도 알 수 있습니다. 현재 위치를 추적하는 기능은 아닙니다.','Вставьте список пилотов локала, чтобы сгруппировать их по альянсам и корпорациям и проверить недавние киллы. После входа через EVE оценка угроз покажет, кто опасен и кто летает вместе. Это не отслеживание позиции в реальном времени.','ローカルのメンバーリストを貼り付け、アライアンスやコーポごとの人数と最近のキル活動を確認できます。EVEでログインすると、脅威分析で危険な人と一緒に動く人もわかります。現在位置を示す機能ではありません。','Füge die Local-Liste ein, gruppiere Piloten nach Allianz oder Corporation und prüfe jüngste Kills. Mit EVE-Anmeldung zeigt der Bedrohungscheck, wer gefährlich ist und wer zusammen fliegt. Das zeigt keine Live-Positionen.','Pega la lista del local para agrupar pilotos por alianza o corporación y revisar actividad reciente. Con la sesión de EVE, el análisis de amenazas muestra quién es peligroso y quién vuela junto. No rastrea posiciones en directo.','Collez la liste du local pour regrouper les pilotes par alliance ou corporation et consulter les kills récents. Avec la connexion EVE, l’analyse des menaces montre qui est dangereux et qui vole ensemble. Ce ne sont pas des positions en direct.']],
- ['opponent-analysis',['opi'],'opi',[0,1,2,3,4],
+ ['Paste a local member list to group pilots by alliance or corporation and review recent kill activity. With the EVE login, the threat check shows who is dangerous and who flies together. Not live positions.','로컬 인원 목록을 붙여 넣어 얼라이언스·콥별로 묶고 최근 킬 활동을 확인하세요. EVE로 로그인하면 위협 분석으로 누가 위험하고 누가 함께 다니는지도 알 수 있습니다. 현재 위치를 추적하는 기능은 아닙니다.','Вставьте список пилотов локала, чтобы сгруппировать их по альянсам и корпорациям и проверить недавние киллы. После входа через EVE оценка угроз покажет, кто опасен и кто летает вместе. Это не отслеживание позиции в реальном времени.','ローカルのメンバーリストを貼り付け、アライアンスやコーポごとの人数と最近のキル活動を確認できます。EVEでログインすると、脅威分析で危険な人と一緒に動く人もわかります。現在位置を示す機能ではありません。','Füge die Local-Liste ein, gruppiere Piloten nach Allianz oder Corporation und prüfe jüngste Kills. Mit EVE-Anmeldung zeigt der Bedrohungscheck, wer gefährlich ist und wer zusammen fliegt. Das zeigt keine Live-Positionen.','Pega la lista del local para agrupar pilotos por alianza o corporación y revisar actividad reciente. Con la sesión de EVE, el análisis de amenazas muestra quién es peligroso y quién vuela junto. No rastrea posiciones en directo.','Collez la liste du local pour regrouper les pilotes par alliance ou corporation et consulter les kills récents. Avec la connexion EVE, l’analyse des menaces montre qui est dangereux et qui vole ensemble. Ce ne sont pas des positions en direct.'],'../d/'],
+ ['opponent-analysis',['opi','opirole','opgrp'],'opi',[0,1,2,3,5,6],
  ['Pilot, Corp & Alliance Analysis','파일럿·콥·얼라 분석','Анализ пилота, корпорации и альянса','パイロット・コープ・アライアンス分析','Piloten-, Corp- und Allianzanalyse','Análisis de piloto, corporación y alianza','Analyse de pilote, corporation et alliance'],
  ['Look up a pilot, corporation or alliance before a fight: danger, active hours, usual ships, lost fits and likely alts, or when, where and in what a group fights and its main doctrines. ISK donors see more doctrines and the likely FCs. From public killmails. EVE login needed.','싸우기 전에 파일럿, 콥, 얼라이언스를 분석하세요. 공개 킬메일로 파일럿의 위험도, 활동 시간, 주력 함선, 피팅, 알트 추정 캐릭터를, 콥과 얼라의 활동 시간, 주요 교전 성계, 주력 함선, 주요 독트린을 보여 줍니다. ISK 후원자는 더 많은 독트린과 유력 FC도 봅니다. EVE 로그인이 필요합니다.','Изучите пилота, корпорацию или альянс перед боем: опасность, время активности, обычные корабли, потерянные фиты и вероятные альты, а у группы — когда, где и на чём она воюет и её основные доктрины. Пожертвовавшие ISK видят больше доктрин и вероятных FC. По публичным киллмейлам. Нужен вход через EVE.','戦う前にパイロット、コーポ、アライアンスを分析できます。公開キルメールから、パイロットの危険度、活動時間、よく乗る艦船、失ったフィット、サブと思われるキャラクターを、グループの活動時間、戦う場所、よく乗る艦船、主要ドクトリンを表示します。ISKを寄付した方はさらに多くのドクトリンと有力FCを見られます。EVEログインが必要です。','Prüfe vor dem Kampf einen Piloten, eine Corporation oder Allianz: Gefahr, aktive Zeiten, übliche Schiffe, verlorene Fittings und wahrscheinliche Twinks, bei Gruppen wann, wo und womit sie kämpfen, samt Hauptdoktrinen. ISK-Spender sehen mehr Doktrinen und wahrscheinliche FCs. Aus öffentlichen Killmails. EVE-Anmeldung nötig.','Consulta un piloto, una corporación o una alianza antes del combate: peligro, horas de actividad, naves habituales, fits perdidos y posibles alts, o cuándo, dónde y en qué combate un grupo y sus doctrinas principales. Quienes donan ISK ven más doctrinas y los posibles FC. Según killmails públicos. Requiere sesión de EVE.','Étudiez un pilote, une corporation ou une alliance avant le combat : danger, heures d’activité, vaisseaux habituels, fits perdus et alts probables, ou quand, où et avec quoi un groupe se bat, et ses doctrines principales. Les donateurs d’ISK voient plus de doctrines et les FC probables. D’après les killmails publics. Connexion EVE requise.']],
- ['combat-log-analyzer',['pvp'],'combat',[0,1,2,3,4,5,6],
+ ['combat-log-analyzer',['pvp','report'],'combat',[0,1,2,3,4,5],
  ['Combat Log Analyzer','전투 로그 분석기','Анализатор боевых логов','戦闘ログ分析','Kampflog-Analyse','Analizador de registros de combate','Analyseur de journaux de combat'],
  ['Review damage dealt and received, DPS, weapon hit quality, opponents and remote repairs using your EVE game logs. Files stay on your device.','EVE 전투 로그에서 가한 피해와 받은 피해, DPS, 명중 품질, 상대 함선과 원격 수리를 분석하세요. 로그 파일은 기기 밖으로 전송되지 않습니다.','Разбирайте нанесённый и полученный урон, DPS, качество попаданий, противников и удалённый ремонт по игровым логам. Файлы остаются на устройстве.','ゲームログから与ダメージ、被ダメージ、DPS、命中品質、相手艦、リモート修理を分析できます。ファイルは端末内に留まります。','Analysiere aus Spiellogs Schaden, DPS, Trefferqualität, Gegner und Remote-Reparaturen. Die Dateien bleiben auf deinem Gerät.','Analiza daño infligido y recibido, DPS, calidad de impactos, adversarios y reparaciones remotas. Los archivos permanecen en tu dispositivo.','Analysez dégâts infligés et reçus, DPS, qualité des tirs, adversaires et réparations à distance. Les fichiers restent sur votre appareil.']],
- ['asset-manager',['assets'],'',[0,1,2,3,4],
+ ['asset-manager',['assets','ledger'],'',[0,1,2,3,4,5],
  ['Multi-character Asset Manager','다계정 자산 관리','Управление имуществом персонажей','複数キャラクター資産管理','Asset-Verwaltung für mehrere Charaktere','Gestor de activos de personajes','Gestionnaire de biens multicaractères'],
  ['Review character assets, wallet balances, transactions and contracts in one place with separately approved EVE login permissions.','EVE 로그인에서 별도 권한을 승인해 여러 캐릭터의 자산, 지갑, 거래 내역과 계약을 한곳에서 확인하세요.','Просматривайте имущество, кошельки, сделки и контракты нескольких персонажей после отдельного разрешения EVE.','EVEログインで個別の権限を承認し、複数キャラクターの資産、ウォレット、取引、契約を確認できます。','Prüfe Assets, Wallets, Transaktionen und Verträge mehrerer Charaktere mit separat genehmigten EVE-Berechtigungen.','Consulta activos, carteras, transacciones y contratos de varios personajes con permisos de EVE aprobados por separado.','Consultez biens, portefeuilles, transactions et contrats de plusieurs personnages avec les autorisations EVE correspondantes.']],
  ['agent-finder',['agents'],'agents',[0,1,2],
@@ -68,8 +70,22 @@ const TOPICS = [
  ['Find mission agents by level, division, faction, corporation and security space. Compare nearby NPC stations and LP stores.','레벨, 부서, 팩션, 콥, 시큐리티 조건으로 미션 에이전트와 가까운 NPC 스테이션·LP 상점을 찾으세요.','Ищите агентов по уровню, отделу, фракции, корпорации и безопасности пространства. Сравнивайте ближайшие NPC-станции и LP-магазины.','レベル、部門、勢力、コーポ、セキュリティでミッションエージェントや近くのNPCステーション、LPストアを検索できます。','Finde Missionsagenten nach Level, Abteilung, Fraktion, Corporation und Sicherheitsstatus sowie nahe NPC-Stationen und LP-Stores.','Busca agentes de misión por nivel, división, facción, corporación y seguridad. Compara estaciones NPC y tiendas LP cercanas.','Trouvez les agents par niveau, division, faction, corporation et sécurité. Comparez stations PNJ et boutiques LP proches.']],
  ['sovereignty-map',['modes','system'],'modes',[0,1,3,4],
  ['Sovereignty & Faction Warfare Map','소버린티·팩션워페어 지도','Карта суверенитета и фракционных войн','領有権・勢力戦マップ','Souveränitäts- und Faction-Warfare-Karte','Mapa de soberanía y guerra de facciones','Carte de souveraineté et de guerre de factions'],
- ['Explore New Eden sovereignty, coalition groupings, security status, faction warfare and recent kill activity on the interactive map.','뉴에덴의 소버린티, 콜리션, 시큐리티, 팩션워페어와 최근 킬 활동을 지도에서 살펴보세요.','Изучайте суверенитет, коалиции, безопасность, фракционные войны и недавние киллы на интерактивной карте Нового Эдема.','ニューヘイデンの領有権、連合、セキュリティ、勢力戦、最近のキル活動をインタラクティブなマップで確認できます。','Erkunde Souveränität, Koalitionen, Sicherheitsstatus, Faction Warfare und jüngste Kills auf der interaktiven Karte.','Explora soberanía, coaliciones, seguridad, guerra de facciones y muertes recientes en el mapa interactivo.','Explorez souveraineté, coalitions, sécurité, guerre de factions et kills récents sur la carte interactive.']]
+ ['Explore New Eden sovereignty, coalition groupings, security status, faction warfare and recent kill activity on the interactive map.','뉴에덴의 소버린티, 콜리션, 시큐리티, 팩션워페어와 최근 킬 활동을 지도에서 살펴보세요.','Изучайте суверенитет, коалиции, безопасность, фракционные войны и недавние киллы на интерактивной карте Нового Эдема.','ニューヘイデンの領有権、連合、セキュリティ、勢力戦、最近のキル活動をインタラクティブなマップで確認できます。','Erkunde Souveränität, Koalitionen, Sicherheitsstatus, Faction Warfare und jüngste Kills auf der interaktiven Karte.','Explora soberanía, coaliciones, seguridad, guerra de facciones y muertes recientes en el mapa interactivo.','Explorez souveraineté, coalitions, sécurité, guerre de factions et kills récents sur la carte interactive.']],
+ ['lp-store-calculator',['lp'],'lp',[0,1,2,3,4],
+ ['LP Store Calculator','LP 상점 계산기','Калькулятор LP-магазина','LPストア計算機','LP-Store-Rechner','Calculadora de tienda de PL','Calculateur de boutique PL'],
+ ['See which loyalty point offers leave the most ISK per LP after items, materials, taxes and fees, and which NPC corporation’s missions pay best. Prices come from real trades, not from asking prices nobody pays.','LP를 어떤 품목으로 바꿔야 1 LP당 ISK가 가장 많이 남는지, 어느 NPC 콥의 미션이 가장 돈이 되는지 계산합니다. 교환 아이템, 재료, 세금과 수수료를 빼고, 호가가 아니라 실제 거래된 가격으로 비교합니다.','Узнайте, какие предложения LP-магазина дают больше всего ISK за LP после вычета предметов, материалов, налогов и комиссий и миссии какой NPC-корпорации выгоднее. Цены взяты из реальных сделок, а не из ордеров, по которым никто не покупает.','LPをどの品目に替えれば1 LPあたりのISKが最も多く残るか、どのNPCコープのミッションが最も稼げるかを計算します。交換アイテム、材料、税金、手数料を引き、提示価格ではなく実際の取引価格で比べます。','Sieh, welche Angebote im LP-Store nach Gegenständen, Material, Steuern und Gebühren am meisten ISK pro LP bringen und welche NPC-Corporation die lohnendsten Missionen hat. Die Preise stammen aus echten Käufen, nicht aus Wunschpreisen.','Descubre qué ofertas de la tienda de puntos de lealtad dejan más ISK por PL tras descontar objetos, materiales, impuestos y comisiones, y qué corporación NPC tiene las misiones más rentables. Los precios salen de compras reales.','Voyez quelles offres de la boutique de points de loyauté rapportent le plus d’ISK par PL une fois déduits objets, matériaux, taxes et frais, et quelle corporation PNJ a les missions les plus rentables. Les prix viennent de ventes réelles.']],
+ ['pi-calculator',['pi'],'pi',[0,1,2,3,4,5],
+ ['PI Profit Calculator','PI 행성 산업 수익 계산기','Калькулятор прибыли ПИ','PI惑星開発 利益計算機','PI-Gewinnrechner','Calculadora de beneficios de PI','Calculateur de profit PI'],
+ ['Compare what every planetary industry product from P1 to P4 earns per day, with your skills, customs tax, trade hub and hauling cost. Enter a system or J number to see what its planets can make.','행성 산업(PI) 품목 P1~P4의 하루 수익을 내 스킬, 세관세, 거래 허브, 운송비까지 넣어 비교합니다. 항성계 이름이나 J번호를 넣으면 그곳 행성으로 만들 수 있는 품목만 보여 줍니다.','Сравните дневную прибыль каждого продукта планетарного производства от P1 до P4 с учётом ваших навыков, таможни, хаба и перевозки. Введите систему или J-номер и узнайте, что можно делать на её планетах.','惑星開発（PI）のP1からP4まで、全品目の1日の利益を、自分のスキル、関税、取引ハブ、輸送費を入れて比べられます。星系名かJ番号を入れると、その惑星で作れる品目だけが出ます。','Vergleiche den Tagesgewinn aller Produkte der Planeteninteraktion von P1 bis P4 mit deinen Skills, Zoll, Hub und Transportkosten. Gib ein System oder eine J-Nummer ein und sieh, was die Planeten dort hergeben.','Compara lo que gana al día cada producto de industria planetaria, de P1 a P4, con tus habilidades, la aduana, el centro comercial y el transporte. Escribe un sistema o número J para ver qué pueden producir sus planetas.','Comparez le gain par jour de chaque produit d’industrie planétaire, de P1 à P4, avec vos compétences, la douane, le hub et le transport. Saisissez un système ou un numéro J pour voir ce que ses planètes produisent.'],'pi.html'],
+ ['reprocessing-calculator',['refine'],'re',[0,1,2,3],
+ ['Reprocessing & Compressed Ore Calculator','재처리·압축 광석 계산기','Калькулятор переработки и сжатой руды','再処理・圧縮鉱石計算機','Aufbereitungs- und Erzrechner','Calculadora de reprocesado y mineral comprimido','Calculateur de retraitement et de minerai compressé'],
+ ['Find out for every item whether selling it or reprocessing it pays more, with your skills, structure, rigs and tax, and which compressed ore gives the minerals you need for the least ISK.','품목마다 그냥 파는 것과 재처리해서 파는 것 중 어느 쪽이 이득인지 내 스킬, 시설, 리그, 세금으로 계산하고, 필요한 미네랄을 가장 싸게 채우는 압축 광석 조합을 찾아 줍니다.','Узнайте для каждого предмета, что выгоднее: продать или переработать, с учётом навыков, сооружения, ригов и налога, и какая сжатая руда даст нужные минералы дешевле всего.','品目ごとに、そのまま売るのと再処理して売るのとどちらが得かを、自分のスキル、施設、リグ、税で計算します。必要なミネラルを最も安くそろえる圧縮鉱石の組み合わせも出します。','Finde für jeden Gegenstand heraus, ob Verkaufen oder Aufbereiten mehr bringt, mit deinen Skills, Anlage, Rigs und Steuer, und welches komprimierte Erz die nötigen Mineralien am günstigsten liefert.','Averigua, objeto por objeto, si renta más venderlo o reprocesarlo con tus habilidades, estructura, rigs e impuesto, y qué mineral comprimido te da los minerales que necesitas por menos ISK.','Voyez pour chaque objet s’il vaut mieux le vendre ou le retraiter, avec vos compétences, la structure, les rigs et la taxe, et quel minerai compressé fournit les minéraux voulus au plus bas prix.']],
+ ['battle-report',['report','fights'],'',[0,1,2,3,4,5],
+ ['Battle Report Tool','전투 리포트 만들기','Отчёты о боях','戦闘レポート作成','Kampfbericht-Tool','Informes de combate','Rapports de combat'],
+ ['Turn a fight into a report: both sides’ losses in ISK, ships by class, damage ranking and final blows, from zKillboard killmails or your own game log. Share it as a link or a picture.','전투 하나를 보고서로 만듭니다. zKillboard 킬메일이나 내 게임로그로 양쪽의 ISK 손실, 함급별 척수, 피해 순위, 막타를 비교하고 링크나 그림으로 공유하세요.','Превратите бой в отчёт: потери сторон в ISK, корабли по классам, рейтинг урона и последние удары — по килмейлам zKillboard или вашему игровому логу. Делитесь ссылкой или картинкой.','1つの戦闘をレポートにします。zKillboardのキルメールか自分のゲームログから、双方のISK損失、艦種ごとの隻数、ダメージ順位、最後の一撃を比べ、リンクや画像で共有できます。','Mach aus einem Kampf einen Bericht: Verluste beider Seiten in ISK, Schiffe nach Klasse, Schadensrangliste und Todesstöße, aus zKillboard-Killmails oder deinem Spiel-Log. Teilen per Link oder Bild.','Convierte un combate en un informe: pérdidas de ambos bandos en ISK, naves por clase, daño y golpes finales, con los killmails de zKillboard o tu registro de juego. Compártelo como enlace o imagen.','Transformez un combat en rapport : pertes des deux camps en ISK, vaisseaux par classe, dégâts et coups fatals, d’après les killmails de zKillboard ou votre journal. Partagez-le en lien ou en image.']]
 ];
+// Pages with the route check on them (tools/route-check.js, its texts in route-check-text.js): a form that works at once.
+const CHECK = {'gate-camp-checker':'route','route-planner':'route','capital-jump-planner':'jump'};
 const esc = x => String(x).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const rel = (slug,l) => 'tools/' + (slug ? slug + '/' : '') + (l === 'en' ? '' : l + '/');
 // Keep the official trademark; add established local spellings and natural local word order.
@@ -82,6 +98,16 @@ const TAGLINE = [
  'All-in-One-Tool für EVE Online',
  'Herramienta todo en uno para EVE Online',
  'Outil tout-en-un pour EVE Online'
+];
+// what a search result says about the list of tools
+const HUB = [
+ 'Every free Cat’s Eye tool on one page: route planner, gate camp checker, capital jumps, wormhole mapper, d-scan, pilot analysis, LP, PI and gank calculators.',
+ '경로 계산기, 게이트 캠프 확인, 캡 점프, 웜홀 매핑, 디스캔, 파일럿 분석, LP·PI·퍽치기 계산기까지 캣츠아이의 무료 도구를 한곳에 모았습니다.',
+ 'Все бесплатные инструменты Cat’s Eye: маршруты, гейткемпы, прыжки капиталов, червоточины, д-скан, анализ пилотов, расчёт LP, ПИ и ганка.',
+ 'ルート計算、ゲートキャンプ確認、キャピタルジャンプ、ワームホールマップ、Dスキャン、パイロット分析、LP・PI・ガンク計算機まで、Cat’s Eyeの無料ツールの一覧です。',
+ 'Alle kostenlosen Cat’s-Eye-Tools: Routenplaner, Gatecamps, Capital-Sprünge, Wurmlöcher, D-Scan, Pilotenanalyse sowie Rechner für LP, PI und Ganks.',
+ 'Todas las herramientas gratuitas de Cat’s Eye: rutas, gatecamps, saltos de capitales, agujeros de gusano, d-scan, análisis de pilotos, PL, PI y ganks.',
+ 'Tous les outils gratuits de Cat’s Eye : itinéraires, gatecamps, sauts de capitaux, trous de ver, d-scan, analyse de pilotes, calculs PL, PI et gank.'
 ];
 const title = (topic,i) => {
  const n=topic[4][i];
@@ -180,6 +206,51 @@ function footer(base,l) {
  const i=LANGS.indexOf(l),a=LEGAL[i],u=UI[i];
  return '<footer><div class="footer-inner"><div class="footer-brand"><a class="brand" href="'+esc(base)+'"><img src="'+esc(base+'app/mark.png')+'" alt="" width="38" height="26"><span>Cat’s Eye<small>'+esc(TAGLINE[i])+'</small></span></a><p>'+esc(a[3])+': <a href="https://zkillboard.com/character/2115848793/">Enso Mighty</a></p></div><div><nav class="footer-links" aria-label="'+esc(a[0])+'"><a href="'+esc(base+'about.html?lang='+l)+'">'+esc(a[0])+'</a><a href="'+esc(base+'guide-'+l+'.html')+'">'+esc(a[1])+'</a><a href="https://github.com/CatsEye-EVE/CatsEye">GitHub</a><a href="'+esc(DISCORD)+'">'+esc(u[6])+'</a><a href="'+esc(DL)+'">'+esc(u[5])+'</a></nav><p>'+esc(a[2])+': <a href="mailto:evecatseye@gmail.com">evecatseye@gmail.com</a></p></div></div><p class="footer-legal">'+esc(a[4])+'</p></footer>';
 }
+// ---------- the route check ----------
+const CT = require('./route-check-text.js');
+const CHECK_CSS = fs.readFileSync(path.join(__dirname,'route-check.css'),'utf8');
+// a file's address with its content tag, the same one pages.yml gives it (the map and these pages then share the copy)
+function tagged(base,site,rel) {
+ const f=[path.join(site,rel),path.join(ROOT,rel)].find(x=>fs.existsSync(x));
+ if(!f) throw Error('Missing '+rel);
+ return base+rel+'?v='+crypto.createHash('sha256').update(fs.readFileSync(f)).digest('hex').slice(0,10);
+}
+// The systems and gates of data/map.js without the parts only the map needs, about 60 KB sent; Korean and Japanese
+// names go into files of their own.
+function routeData(site) {
+ const ctx={window:{}};
+ vm.createContext(ctx);
+ for(const f of ['data/map.js','data/map_live.js']) vm.runInContext(fs.readFileSync(path.join(ROOT,f),'utf8'),ctx);
+ const M=ctx.window.WC_MAP, L=ctx.window.WC_LIVE, regions=M.r.map(r=>r[2]);
+ const sec=v=>v>0&&v<0.05?1:Math.round(v*10);   // dispSec in app/map.js, times ten
+ const s=M.s.map(r=>{
+  const reg=M.c[r[9]][3], flags=(regions[reg]==='Pochven'?1:0)|(L.fwx&&L.fwx[r[0]]?2:0), row=[r[0]-30000000,r[2],sec(r[8]),reg];
+  if(flags) row.push(flags);
+  return row;
+ });
+ const D=JSON.stringify({r:regions,s,g:M.g});
+ for(const [l,col] of [['en',2],['ko',1],['ja',12]])
+  fs.writeFileSync(path.join(site,'tools','route-data'+(l==='en'?'':'-'+l)+'.js'),'window.WC_ROUTES='+D+';\n'+(l==='en'?'':'window.WC_ROUTES.n='+JSON.stringify(M.s.map(r=>r[col]&&r[col]!==r[2]?r[col]:0))+';\n'),'utf8');
+}
+function checkForm(base,site,l,slug) {
+ const kind=CHECK[slug], t=CT.TEXT[l], jump=kind==='jump', local=l==='ko'||l==='ja'?'-'+l:'';
+ const files={data:tagged(base,site,'tools/route-data'+local+'.js')};
+ if(!jump) Object.assign(files,{route:tagged(base,site,'app/route.js'),risk:tagged(base,site,'app/gate-risk.js'),feed:tagged(base,site,'app/killfeed.js'),gates:tagged(base,site,'data/gates.js')});
+ const field=(id,label,hint)=>'<div class="rc-f"><label for="'+id+'">'+esc(label)+'</label><input id="'+id+'" type="text" role="combobox" aria-expanded="false" aria-autocomplete="list" aria-controls="'+id+'L" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="'+esc(hint)+'"><ul id="'+id+'L" class="rc-sug" role="listbox" aria-label="'+esc(label)+'" hidden></ul></div>';
+ const swap='<button type="button" id="rcSwap" aria-label="'+esc(t.swap)+'" title="'+esc(t.swap)+'"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M7 4v14m0 0-3-3m3 3 3-3M17 20V6m0 0-3 3m3-3 3 3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>';
+ const opts=jump
+  ?'<div class="rc-f"><label for="rcShip">'+esc(t.ship)+'</label><select id="rcShip">'+Object.keys(CT.SHIPS).map(k=>'<option value="'+k+'">'+esc(CT.shipName(k,l))+'</option>').join('')+'</select></div><div class="rc-f"><label for="rcJdc">'+esc(t.jdc)+'</label><select id="rcJdc">'+[0,1,2,3,4,5].map(n=>'<option'+(n===5?' selected':'')+'>'+n+'</option>').join('')+'</select></div>'
+  :'<fieldset><legend>'+esc(t.pref)+'</legend><div class="rc-seg"><label><input type="radio" name="rcPref" value="short" checked><span>'+esc(t.short)+'</span></label><label><input type="radio" name="rcPref" value="safe"><span>'+esc(t.safe)+'</span></label></div></fieldset>';
+ const pairs=jump?[]:[[30000142,30002187,'Jita','Amarr'],[30000142,30002659,'Jita','Dodixie'],[30002187,30002813,'Amarr','Tama']];
+ const tries=pairs.length?'<p class="rc-try">'+esc(t.tryIt)+' '+pairs.map(p=>'<button type="button" data-from="'+p[0]+'" data-to="'+p[1]+'">'+p[2]+' → '+p[3]+'</button>').join(' ')+'</p>':'';
+ return '<section class="rc" id="rc" data-kind="'+kind+'" data-base="'+esc(base)+'" data-files="'+esc(JSON.stringify(files))+'" data-t="'+esc(JSON.stringify(t))+'"><form novalidate><div class="rc-row">'+field('rcFrom',t.from,t.ph)+swap+field('rcTo',t.to,jump?t.ph:t.toOpt)+'</div><div class="rc-row rc-opts">'+opts+'<button type="submit" class="cta">'+esc(jump?t.plan:t.run)+'</button></div></form><p id="rcMsg" class="rc-msg" role="alert" hidden></p>'+tries+'<noscript><p class="rc-msg">'+esc(t.noscript)+'</p></noscript><p id="rcSay" class="rc-say" aria-live="polite"></p><div id="rcOut" hidden></div></section><script defer src="'+esc(tagged(base,site,'tools/route-check.js'))+'"></script>';
+}
+function withCheck(html,base,site,l,slug) {
+ if(!CHECK[slug]) return html;
+ const out=html.replace('</h1>',()=>'</h1>'+checkForm(base,site,l,slug)).replace('</head>',()=>'<style>'+CHECK_CSS+'</style></head>');
+ if(!out.includes('id="rc"')||!out.includes('.rc{')) throw Error('No place for the route check in '+slug);
+ return out;
+}
 function loadGuides() {
  global.window = {};
  for(const l of LANGS) require(path.join(ROOT,'app','guide-'+l+'.js'));
@@ -195,15 +266,32 @@ function links(base,l,slug) {
  const i=LANGS.indexOf(l);
  return '<section class="related"><h2>'+esc(UI[i][4])+'</h2><ul>'+TOPICS.filter(t=>t[0]!==slug).map(t=>'<li><a href="'+esc(base+rel(t[0],l))+'">'+esc(title(t,i))+'</a></li>').join('')+'</ul></section>';
 }
+// a description of at most 160 characters that ends with a sentence, or else with a word
+function clip(x) {
+ const a=Array.from(x);
+ if(a.length<=160) return x;
+ const cut=a.slice(0,159).join(''), end=[...cut.matchAll(/[.!?](?=\s)|。/g)].map(m=>m.index+1).pop()||0;
+ if(end>=70) return cut.slice(0,end);
+ return cut.replace(/[\s,、，;:·—(]+[^\s、，]*$/,'')+'…';
+}
+// what the page is and where it stands, for search engines (a data block: no script runs, so the CSP stays as it is)
+function facts(base,slug,l,h,desc,url,shot) {
+ const i=LANGS.indexOf(l), at=(n,name,item)=>({'@type':'ListItem',position:n,name,item});
+ const list=[at(1,"Cat's Eye",base),at(2,UI[i][0],base+rel('',l))];
+ if(slug) list.push(at(3,h,url));
+ const graph=[{'@type':'BreadcrumbList',itemListElement:list}];
+ if(slug) graph.push({'@type':'WebApplication',name:h,url,description:desc,inLanguage:l,applicationCategory:'GameApplication',operatingSystem:'Web browser, Windows, macOS, Linux',isAccessibleForFree:true,offers:{'@type':'Offer',price:'0',priceCurrency:'USD'},image:base+(shot||'assets/social.jpg'),isPartOf:{'@id':base+'#app'}});
+ return '<script type="application/ld+json">'+JSON.stringify({'@context':'https://schema.org','@graph':graph}).replace(/</g,'\\u003c')+'</script>';
+}
 function shell(base,slug,l,h,desc,body,shot) {
  const i=LANGS.indexOf(l), u=UI[i], url=base+rel(slug,l), t=h+" | Cat's Eye";
  const fullDesc=GAME[i]+(i===1?' (EVE Online)':i===2?' (Ева онлайн)':i===3?'（イブオンライン）':'')+' — '+desc;
- const metaDesc=Array.from(fullDesc).length>160?Array.from(fullDesc).slice(0,157).join('')+'…':fullDesc;
- return '<!doctype html>\n<html lang="'+l+'"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noai, noimageai"><meta http-equiv="Content-Security-Policy" content="default-src \'self\'; style-src \'self\' \'unsafe-inline\'; img-src \'self\'; object-src \'none\'; base-uri \'none\'; form-action \'none\'">\n<title>'+esc(t)+'</title><meta name="description" content="'+esc(metaDesc)+'"><link rel="canonical" href="'+esc(url)+'">\n'+alternates(base,slug)+'\n<meta property="og:title" content="'+esc(t)+'"><meta property="og:description" content="'+esc(metaDesc)+'"><meta property="og:url" content="'+esc(url)+'"><meta property="og:image" content="'+esc(base+(shot||'assets/social.jpg'))+'"><meta name="twitter:card" content="summary_large_image"><link rel="icon" href="'+esc(base+'assets/favicon-32.png')+'">'+pageStyle(base)+'</head><body>\n'+header(base,slug,l)+'<main><h1>'+esc(h)+'</h1>'+body+'</main>'+footer(base,l)+'</body></html>\n';
+ const metaDesc=clip(fullDesc);
+ return '<!doctype html>\n<html lang="'+l+'"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noai, noimageai"><meta http-equiv="Content-Security-Policy" content="default-src \'self\'; style-src \'self\' \'unsafe-inline\'; img-src \'self\'; object-src \'none\'; base-uri \'none\'; form-action \'none\'">\n<title>'+esc(t)+'</title><meta name="description" content="'+esc(metaDesc)+'"><link rel="canonical" href="'+esc(url)+'">\n'+alternates(base,slug)+'\n<meta property="og:title" content="'+esc(t)+'"><meta property="og:description" content="'+esc(metaDesc)+'"><meta property="og:url" content="'+esc(url)+'"><meta property="og:image" content="'+esc(base+(shot||'assets/social.jpg'))+'"><meta name="twitter:card" content="summary_large_image"><link rel="icon" href="'+esc(base+'assets/favicon-32.png')+'">'+facts(base,slug,l,h,metaDesc,url,shot)+pageStyle(base)+'</head><body>\n'+header(base,slug,l)+'<main><h1>'+esc(h)+'</h1>'+body+'</main>'+footer(base,l)+'</body></html>\n';
 }
 function ctas(base,l,guide,own) {
  const u=UI[LANGS.indexOf(l)];
- return '<p><a class="cta" href="'+esc(base+(own||''))+'">'+esc(u[1])+'</a> · <a href="'+esc(DL)+'">'+esc(u[5])+'</a> · <a href="'+esc(DISCORD)+'">'+esc(u[6])+'</a></p>'+(guide?'<p><a href="'+esc(base+'guide-'+l+'.html#'+guide)+'">'+esc(u[2])+'</a></p>':'');
+ return '<p><a class="cta" href="'+esc(new URL(own||'',base).href)+'">'+esc(u[1])+'</a> · <a href="'+esc(DL)+'">'+esc(u[5])+'</a> · <a href="'+esc(DISCORD)+'">'+esc(u[6])+'</a></p>'+(guide?'<p><a href="'+esc(base+'guide-'+l+'.html#'+guide)+'">'+esc(u[2])+'</a></p>':'');
 }
 function feature(base,l,t,g) {
  const i=LANGS.indexOf(l), u=UI[i], [slug,ids,key,indices]=t, h=title(t,i), lead=t[5][i];
@@ -232,10 +320,12 @@ function feature(base,l,t,g) {
  }
  const notes=sections.map(x=>x.tip).filter(Boolean);
  if(notes.length) body+='<h2>'+esc(u[8])+'</h2>'+notes.map(x=>'<p>'+x+'</p>').join('');
+ // the guide's links to its other topics lead to the guide here
+ body=body.replace(/href="#(\w+)"/g,(m,id)=>'href="'+esc(base+'guide-'+l+'.html#'+id)+'"');
  return shell(base,slug,l,h,lead,body+links(base,l,slug),shot);
 }
 function hub(base,l) {
- const i=LANGS.indexOf(l), h=UI[i][0], desc=TAGLINE[i]+' — '+TOPICS.slice(0,4).map(t=>t[4][i]).join(' · ');
+ const i=LANGS.indexOf(l), h=UI[i][0], desc=HUB[i];
  return shell(base,'',l,h,desc,ctas(base,l,'')+'<div class="cards">'+TOPICS.map(t=>'<article class="card"><h2><a href="'+esc(base+rel(t[0],l))+'">'+esc(title(t,i))+'</a></h2><p>'+esc(t[5][i])+'</p></article>').join('')+'</div>','');
 }
 function build(base,site,guides=loadGuides()) {
@@ -243,9 +333,11 @@ function build(base,site,guides=loadGuides()) {
  const files=[];
  fs.mkdirSync(path.join(site,'tools'),{recursive:true});
  fs.writeFileSync(path.join(site,'tools','feature-theme.js'),THEME_JS,'utf8');
- function write(r,html){
+ routeData(site);
+ fs.copyFileSync(path.join(__dirname,'route-check.js'),path.join(site,'tools','route-check.js'));
+ function write(r,html,slug){
   const f=path.join(site,r,'index.html');
-  const policy="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; base-uri 'none'; form-action 'none'; object-src 'none'";
+  const policy="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; "+(CHECK[slug]==='route'?'connect-src https://r2z2.zkillboard.com; ':'')+"base-uri 'none'; form-action 'none'; object-src 'none'";
   const head='<meta http-equiv="Content-Security-Policy" content="'+policy+'"><meta name="referrer" content="strict-origin-when-cross-origin">';
   html=html.replace(/<meta http-equiv="Content-Security-Policy" content="[^"]*">/i,head);
   if(!html.includes(head))throw Error('No CSP in '+r);
@@ -258,12 +350,12 @@ function build(base,site,guides=loadGuides()) {
    if(l==='en'&&PILOTS.includes(slug)){
     const src=fs.readFileSync(path.join(ROOT,'tools',slug,'index.html'),'utf8');
     if(!src.includes('</head>')||!src.includes('</main>'))throw Error('Pilot markup missing '+slug);
-    const html=src.replace(/<link rel="canonical" href="[^"]+">/,'<link rel="canonical" href="'+esc(base+r)+'">').replace(/<meta property="og:url" content="[^"]+">/,'<meta property="og:url" content="'+esc(base+r)+'">').replace('</head>',alternates(base,slug)+'\n<meta name="twitter:card" content="summary_large_image">\n</head>').replace(/<header>[\s\S]*?<\/header>/,header(base,slug,l)).replace(/<style>[\s\S]*?<\/style>/,pageStyle(base)).replace('</main>',links(base,l,slug)+'</main>').replace(/<footer>[\s\S]*?<\/footer>/,footer(base,l));
-    write(r,html);
-   }else write(r,feature(base,l,t,guides[l]));
+    const html=src.replace(/<link rel="canonical" href="[^"]+">/,'<link rel="canonical" href="'+esc(base+r)+'">').replace(/<meta property="og:url" content="[^"]+">/,'<meta property="og:url" content="'+esc(base+r)+'">').replace('</head>',alternates(base,slug)+'\n<meta name="twitter:card" content="summary_large_image">\n'+facts(base,slug,l,title(t,0),/<meta name="description" content="([^"]*)"/.exec(src)[1],base+r,t[2]?'assets/guide/'+t[2]+'-en.webp':'')+'\n</head>').replace(/<header>[\s\S]*?<\/header>/,header(base,slug,l)).replace(/<style>[\s\S]*?<\/style>/,pageStyle(base)).replace('</main>',links(base,l,slug)+'</main>').replace(/<footer>[\s\S]*?<\/footer>/,footer(base,l));
+    write(r,withCheck(html,base,site,l,slug),slug);
+   }else write(r,withCheck(feature(base,l,t,guides[l]),base,site,l,slug),slug);
   }
  }
  return files;
 }
-module.exports={LANGS,TOPICS,PILOTS,rel,build,loadGuides};
+module.exports={LANGS,TOPICS,PILOTS,CHECK,rel,build,loadGuides};
 if(require.main===module) process.stdout.write(JSON.stringify(build(process.argv[2],process.argv[3])));

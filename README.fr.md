@@ -7,12 +7,14 @@
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.13.0 · Calculateur de PL, et liens entre objets, pilotes et fits](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.13.0)**
+**[5.19.4 · Des calculs corrigés et une appli plus légère](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.19.4)**
 
-- L’onglet Outils a un calculateur de PL : quelle offre du magasin de PL d’une corporation laisse le plus d’ISK par PL aux prix du jour.
-- Un objet du marché mène directement au retraitement, au minerai compressé, à la PI, à ses magasins de PL et au rapport de transport.
-- Appuyez sur un pilote dans le journal de combat pour l’analyser. Les fits estimés affichent leur prix et le risque de gank.
-- Les itinéraires de saut et par portails ne sont plus dans Outils, mais dans l’onglet Carte.
+- Correction urgente : avec deux onglets ouverts, l’un pouvait écraser ce que l’autre avait modifié dans la chaîne de trous de ver, le registre des transactions et l’historique du patrimoine. Si la chaîne ne peut pas être enregistrée, vous en êtes averti aussitôt.
+- Corrigé : le calculateur de transport ne compte que les unités qui tiennent vraiment. Le classement des PL utilise les prix du hub choisi et signale ceux qui n’ont pas pu être lus. Un itinéraire ouvert depuis un lien partagé garde ses systèmes évités, et les trajets vers Thera comptent le dernier saut.
+- Corrigé : le solde du portefeuille restait affiché après la déconnexion du dernier personnage, et le texte coréen ou japonais était brouillé dans la recherche de « Mes biens ».
+- « Mes biens » et « Analyse de pilote et corpo » sont plus rapides, et suivre de nombreux pilotes ne ralentit plus la carte. Sur le web, à partir de la prochaine mise à jour, si la connexion coupe pendant le téléchargement, la version que vous aviez s’ouvre toujours.
+- Synchro entre appareils : cette version est nécessaire pour relier un nouvel appareil ou personnage. La connexion EVE affiche alors aussi le droit de définir une étape ; il sert seulement à distinguer la connexion de synchro, Cat's Eye ne l’utilise jamais. Les appareils déjà reliés continuent comme avant. Le retour aux réglages d’avant la fusion est aussi corrigé.
+- L’application de bureau ne fonctionne plus qu’en un seul exemplaire à la fois : la relancer ramène la fenêtre ouverte au premier plan. L’application elle-même a changé, cette mise à jour télécharge donc le fichier complet.
 <!-- release:end -->
 
 Carte et planificateur d’itinéraires gratuits pour EVE Online, dans le navigateur ou en app de bureau. Un itinéraire montre tout de suite les gatecamps et les gangs en roaming sur son chemin. Les sauts de capitaux s’arrêtent là où l’on peut docker, Thera et Turnur proposent le chemin court quand il existe, et les cinq hubs commerciaux se comparent côte à côte avant un transport.
@@ -56,8 +58,8 @@ La carte, les itinéraires, les prix publics et les calculateurs sont accessible
 
 - **[Bénéfice PI](https://catseye-eve.github.io/CatsEye/#utab-pi)** : ce que rapporte chaque produit par jour, jusqu’à ses matériaux. Ajoutez des systèmes et seul ce que leurs planètes permettent reste affiché.
 - **[Retraitement](https://catseye-eve.github.io/CatsEye/#utab-re) et [minerai compressé](https://catseye-eve.github.io/CatsEye/#utab-ore)** : vendre ou retraiter, objet par objet, et le minerai compressé le moins cher pour vos minéraux. Les prix des matériaux sont dans le même onglet.
-- **[Calculateur de PL](https://catseye-eve.github.io/CatsEye/#utab-lp)** : quelle offre du magasin de PL d’une corporation laisse le plus d’ISK par PL aux prix du jour, une fois déduits les ISK, les objets et les matériaux des plans.
-- **[Rapport de transport](https://catseye-eve.github.io/CatsEye/guide-fr.html#trip)** : trois itinéraires pour votre fit et votre cargaison, avec le danger, le nombre de voyages et le profit par saut. Le [calculateur de risque de gank](https://catseye-eve.github.io/CatsEye/#utab-gank) note votre vaisseau de « Incitation minime » à « Proie juteuse ».
+- **[Calculateur de PL](https://catseye-eve.github.io/CatsEye/#utab-lp)** : quelle offre du magasin de PL d’une corporation laisse le plus d’ISK par PL aux prix du jour, une fois déduits les ISK, les objets et les matériaux des plans. Avec votre connexion, il peut aussi lire vos PL.
+- **[Calculateur de transport](https://catseye-eve.github.io/CatsEye/guide-fr.html#trip)** : trois itinéraires pour votre fit et votre cargaison, avec le danger, le nombre de voyages et le profit par saut. Le [calculateur de risque de gank](https://catseye-eve.github.io/CatsEye/#utab-gank) note votre vaisseau de « Incitation minime » à « Proie juteuse ».
 
 ### Trous de ver
 
@@ -75,7 +77,7 @@ La carte, les itinéraires, les prix publics et les calculateurs sont accessible
 
 <p><img src="assets/guide/whsites-fr.webp" width="400" alt="Sites dormeurs dans la référence des trous de ver"> <img src="assets/guide/gank-fr.webp" width="400" alt="Le calculateur de risque de gank note un transporteur comme proie juteuse"></p>
 
-<p><img src="assets/guide/ap-fr.webp" width="400" alt="Estimation d’objets dans cinq hubs"> <img src="assets/guide/trip-fr.webp" width="400" alt="Rapport de transport comparant trois routes"></p>
+<p><img src="assets/guide/ap-fr.webp" width="400" alt="Estimation d’objets dans cinq hubs"> <img src="assets/guide/trip-fr.webp" width="400" alt="Calculateur de transport comparant trois routes"></p>
 
 <p><img src="assets/guide/pi-fr.webp" width="400" alt="Ce que rapporte chaque produit PI par jour"> <img src="assets/guide/re-fr.webp" width="400" alt="Vendre ou retraiter, comparé objet par objet"></p>
 
@@ -127,17 +129,17 @@ Les données des personnages restent sur votre appareil. Par défaut, le compteu
 |---|---|---|
 | ESI, EVE-Scout, EVE Ref, zKillboard, Fuzzwork, ce dépôt | Requêtes de données de jeu publiques | À l’ouverture et au rafraîchissement |
 | ESI (Fenris) | Les noms de personnages collés dans D-scan et intel du local | Au collage d’une liste du local (vérification automatique désactivée : seulement en appuyant sur Vérifier le local) |
-| zKillboard | Identifiants de personnage de D-scan et intel du local, jusqu’à 60 | Seulement en appuyant sur la vérification des lanciers et des transports de fret hyperspatiaux |
+| zKillboard | Identifiants de 8 groupes et 20 pilotes au plus d’une liste de local collée | À la recherche d’une liste de local, pour montrer ce qu’ils font et pilotent le plus ; les autres pilotes seulement par le bouton ou par la vérification des lanciers et des transports de fret hyperspatiaux (jusqu’à 60) |
 | ESI (Fenris), zKillboard | Le nom saisi dans Analyse de pilote et corpo · les identifiants du pilote et de ceux qui volent avec lui ou sont nommés dans une bio, ceux des pilotes d’une liste du local | En lançant Analyse de pilote et corpo ou l’Analyse des menaces du local (connexion requise). Si une liste du local et un d-scan sont collés, jusqu’à 15 pilotes pour les rapprocher des vaisseaux |
 | Stockage des signalements de Cat's Eye (Cloudflare) | Le pilote et ce que vous signalez, l’identifiant de votre personnage, la date et ce que montraient les archives publiques · une connexion EVE qui confirme seulement votre nom | Seulement en appuyant sur Envoyer dans Signaler, sous l’analyse d’un pilote |
-| Stockage des liens courts de Cat's Eye (Cloudflare) | Le résumé de la première page d’une analyse et l’heure, pendant 365 jours · aucune connexion, rien sur l’auteur du lien | Seulement en appuyant sur Copier le lien court dans une analyse ou en ouvrant un tel lien |
-| Stockage de synchro de Cat's Eye (Cloudflare) | Vos réglages, chiffrés sur votre appareil (le code qui les ouvre n’est pas envoyé), les identifiants des personnages liés, le nombre d’appareils, les dates · une connexion EVE qui confirme seulement votre nom | Seulement si un membre active la synchro entre appareils. À désactiver ou à effacer dans le menu du personnage |
+| Stockage des liens courts de Cat's Eye (Cloudflare) | Le résumé de la première page d’une analyse, ou les types, nombres et tranches de distance des vaisseaux et objets d’un d-scan et les noms d’une liste du local, et l’heure, pendant 365 jours · aucune connexion, rien sur l’auteur du lien | Seulement en appuyant sur Copier le lien court ou Partager par lien court, ou en ouvrant un tel lien |
+| Stockage de synchro de Cat's Eye (Cloudflare) | Vos réglages, chiffrés sur votre appareil (le code qui les ouvre n’est pas envoyé), les identifiants des personnages liés, le nombre d’appareils, les dates · une connexion EVE unique pour la synchro (demande le droit d’étape, jamais utilisé) | Seulement si un membre active la synchro entre appareils. À désactiver ou à effacer dans le menu du personnage |
 | Fenris eveonline.com | Requête de l’état des insurrections pirates | App de bureau seulement, à l’ouverture et au rafraîchissement. La version web utilise la copie prise à la génération du site |
 | Relais MQTT public | Un nombre aléatoire toutes les 30 secondes pour le compteur de connectés, et toutes les 3 minutes le même nombre avec la langue de la page, la version de Cat's Eye et web ou app | Tant que la page est ouverte ; un clic sur le compteur le coupe |
 | Stockage du nombre d’utilisateurs de Cat's Eye (Cloudflare) | Langue de la page, version, web ou app, si c’est la première fois cette semaine, ce mois-ci ou depuis toujours, le nombre de connectés affiché · aucun identifiant, seules les sommes par jour sont gardées | Une fois par jour, quand la page est restée à l’écran plus de 20 secondes ; désactivé avec le compteur |
 | Relais MQTT public | Vos dessins, chiffrés | Seulement dans un salon partagé |
 | Relais MQTT public | Votre chaîne, chiffrée : systèmes, liaisons, signatures et noms donnés · noms, identifiants, positions et vaisseaux des pilotes en ligne | Seulement avec Partager au salon actif dans un salon partagé |
-| Serveur d’images de CCP (images.evetech.net) | Demandes d’images de vaisseaux et de logos d’alliance et de corporation | Quand D-scan et intel du local affiche des résultats |
+| Serveur d’images de CCP (images.evetech.net) | Demandes d’images de vaisseaux, de portraits de pilotes et de logos d’alliance et de corporation | Quand D-scan et intel du local affiche des résultats |
 | Données statiques de CCP (sde.evetech.net) | ID d’un type de vaisseau, d’un système ou d’un corps céleste | Quand la chaîne compte la masse d’un vaisseau passé, que Mes biens contient un trou de ver ou qu’un replay 3D s’ouvre |
 | GitHub (raw.githubusercontent.com), ou ce site en cas d’échec | Une requête pour la liste des bannières et avis et leurs images | À l’ouverture et toutes les 15 minutes |
 | Ce site (GitHub Pages) | Une requête pour le fichier des notes de mise à jour | À la première ouverture des notes de mise à jour |
@@ -146,7 +148,7 @@ Les données des personnages restent sur votre appareil. Par défaut, le compteu
 | ESI (Fenris) | Noms saisis dans Suivi, pour trouver leur ID | Seulement quand vous appuyez sur Suivre |
 | Votre webhook Discord | Texte de l’alerte : titre, système et lien | Seulement après avoir collé votre propre URL de webhook, tant que la page ou l’app est ouverte |
 | Web3Forms (api.web3forms.com), par mail à evecatseye@gmail.com | Votre message et son type, nom et ID du personnage, version de Cat's Eye, langue de la page, web ou app, navigateur | Seulement quand vous appuyez sur Envoyer sous Signaler un bug |
-| Nulle part | Journaux de jeu ouverts dans Analyse du journal de combat, D-scans collés, totaux quotidiens et dernière liste de Mes biens (la déconnexion efface la liste), registre des transactions et frais et fichiers de sauvegarde de Mes archives, fichiers Nexum ouverts dans l’itinéraire | Lus et gardés sur votre appareil seulement |
+| Nulle part | Journaux de jeu ouverts dans Analyse du journal de combat, texte des D-scans collés, totaux quotidiens et dernière liste de Mes biens (la déconnexion efface la liste), registre des transactions et frais et fichiers de sauvegarde de Mes archives, fichiers Nexum ouverts dans l’itinéraire | Lus et gardés sur votre appareil seulement |
 | Fenris (login.eveonline.com, esi.evetech.net) | Connexion, puis les données du personnage que vous avez autorisées : voir [Connexion](https://catseye-eve.github.io/CatsEye/guide-fr.html#login) | Seulement après connexion |
 
 </details>
@@ -177,7 +179,7 @@ Vous utilisez Cat's Eye en stream ou en vidéo ? Les logos, un panneau Twitch, d
 | Données statiques de Fenris | Carte, noms, stations PNJ, agents |
 | Serveur d’images de Fenris | Icônes des objets |
 | EVE Ref | Archives quotidiennes des killmails |
-| zKillboard | Gatecamps, ganks, combats de milice, heures des kills, où les groupes du local tuent le plus, historique de lanciers et de transports de fret hyperspatiaux des pilotes du local, analyse de pilote et corpo et analyse des menaces du local |
+| zKillboard | Gatecamps, ganks, combats de milice, heures des kills, où les groupes du local tuent le plus, ce que groupes et pilotes du local font et pilotent le plus, historique de lanciers et de transports de fret hyperspatiaux des pilotes du local, analyse de pilote et corpo et analyse des menaces du local |
 | EVE-Scout | Liaisons et signatures de Turnur et Thera, avec autorisation |
 | Fuzzwork | Résumés des prix des hubs |
 | Manuel d’entrée dans Pochven d’Electus Matari | Candidats de sortie C729 |
@@ -185,6 +187,9 @@ Vous utilisez Cat's Eye en stream ou en vidéo ? Les logos, un panneau Twitch, d
 | anoik.is | Statics des trous de ver |
 | Wormhole Site Guide (feuille Google de Rykki Atruin, Karr et Grubu Niminenson) | Sites dormeurs : vagues, déclencheurs, butin bleu, valeur du gaz et du minerai |
 | verite.space (StarFleetCommander) | Carte des coalitions sur laquelle les alliances principales sont recalées chaque jour |
+| EVE Store, Steam et actualités EVE | Prix et dates des promos PLEX et Oméga |
+| Banque centrale européenne (frankfurter.dev), Banque de Russie | Taux de change de la page des promos |
+| CEVE-History (MRD-E) | Liste des promos PLEX et Oméga, pour comparaison |
 
 Merci à eux tous.
 

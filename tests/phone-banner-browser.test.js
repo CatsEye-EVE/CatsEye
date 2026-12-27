@@ -58,7 +58,7 @@ function exercise() {
     try {
       await until(() => q('.view-tab[aria-selected="true"]') && !document.documentElement.hasAttribute('data-start'), 'the page');
       if (none) {
-        await until(() => !document.documentElement.classList.contains('ad-on'), 'the room to go');
+        await until(() => !document.documentElement.classList.contains('foot-room'), 'the room to go');
         check(!shown(q('#promo')) && room() === 0 && localStorage.getItem('wcmap:adOn') === 'false', 'no banner, no room');
         return finish(errors.length ? 'FAIL ' + errors.join(', ') : 'PASS');
       }
@@ -101,5 +101,5 @@ test('what stands at the bottom edge of a phone keeps clear of the banner', () =
   const css = read('app/map.css');
   for (const sel of ['.fresh-pop', '.sso-pop', '.look-pop', '.online-pop', '.mfee-panel', '.alert-box', '.ch-side'])
     assert.match(css, new RegExp('\\' + sel + ' \\{ (?:position: fixed; )?[^}]*bottom: [^;]*var\\(--ad-h, 0px\\)'), sel);
-  assert.match(css, /html\.ad-on \{[^}]*--ad-h: calc\([^;]*safe-area-inset-bottom/, 'the home bar of an iPhone');
+  assert.match(css, /html\.foot-room \{[^}]*--ad-h: calc\([^;]*safe-area-inset-bottom/, 'the home bar of an iPhone');
 });

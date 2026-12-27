@@ -256,7 +256,7 @@
   function reMarkup() {
     return '<div class="card util-own rf"><h2 class="util-h" id="reH"></h2><p class="note" id="reWhat"></p><div class="ds-wrap gk-wrap ap-wrap rf-wrap"><div class="ds-inp ap-inp rf-in">' +
       '<textarea id="reIn" class="intel-in" rows="7" spellcheck="false" autocomplete="off" maxlength="200000"></textarea>' +
-      '<div class="actions intel-btns"><button type="button" class="mbtn" id="reRun"></button><button type="button" id="reClear"></button></div><p class="note" id="reSay" role="status"></p>' +
+      '<div class="actions intel-btns"><button type="button" class="mbtn btn-do" id="reRun"></button><button type="button" id="reClear"></button></div><p class="note" id="reSay" role="status"></p>' +
       '</div><div class="ds-out" id="reOut"></div><div class="rf-set"><div class="pi-set" id="reTop"></div><div class="rf-common"></div></div></div></div>';
   }
   function reTexts() {
@@ -344,7 +344,7 @@
     return '<div class="card util-own rf"><h2 class="util-h" id="orH"></h2><p class="note" id="orWhat"></p><div class="ds-wrap gk-wrap ap-wrap rf-wrap"><div class="ds-inp ap-inp rf-in">' +
       '<fieldset class="rf-need"><legend id="orNeedH"></legend><div class="rf-mins" id="orMins"></div></fieldset>' +
       '<details class="pi-skd rf-fold" data-rffold="paste"><summary id="orPasteH"></summary><textarea id="orIn" class="intel-in" rows="4" spellcheck="false" autocomplete="off" maxlength="200000"></textarea><div class="actions intel-btns"><button type="button" id="orPut"></button></div><p class="note" id="orPasteTip"></p></details>' +
-      '<div id="orFails"></div><div class="actions intel-btns"><button type="button" class="mbtn" id="orRun"></button><button type="button" id="orClear"></button></div><p class="note" id="orSay" role="status"></p>' +
+      '<div id="orFails"></div><div class="actions intel-btns"><button type="button" class="mbtn btn-do" id="orRun"></button><button type="button" id="orClear"></button></div><p class="note" id="orSay" role="status"></p>' +
       '</div><div class="ds-out" id="orOut"></div><div class="rf-set"><div class="pi-set" id="orTop"></div><div class="rf-common"></div><div id="orOpts"></div></div></div></div>';
   }
   function wants(type) { return need.filter(function (r) { return r.type === type; })[0]; }

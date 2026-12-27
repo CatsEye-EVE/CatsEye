@@ -39,7 +39,11 @@ function exercise() {
         if (at === 1) {
           await D.until(() => WCSSO.current(), 'the login'); check(WCSSO.current().name === 'Olga Sample', 'Olga');
           await menu(); fits('the start'); check(/operat|run Cat/.test(win()), 'says who can read it');
-          press('[data-sy="goAs"]'); await sees('not in a sync yet'); press('[data-sy="new"]');
+          check(!q('[data-sy="goAs"]') && /waypoint/.test(win()), 'a plain login also needs a separate sync login');
+          step(3); press('[data-sy="go"]'); return;
+        }
+        if (at === 3) {
+          await sees('not in a sync yet'); press('[data-sy="new"]');
           await D.until(() => q('.sy-code code'), 'the code'); fits('the code'); check(/^\w{4}-\w{4}-\w{4}$/.test(q('.sy-code code').textContent), 'as three groups');
           await D.say('code', q('.sy-code code').textContent);
           step(2); await D.get('next?d=pc&id=90000002'); press('[data-sy="add"]'); return;

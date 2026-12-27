@@ -38,7 +38,7 @@ test('every guide section is on the page and in the contents, in every language,
 
 test('the topics carry the utilities page\'s colours, in every theme (owner, 2026-12-23)', () => {
   const css = read('app/map.css'), keys = [...js.matchAll(/^    \['(\w+)', \[/gm)].map((m) => m[1]);
-  assert.deepStrictEqual(keys, ['basics', 'routes', 'intel', 'market', 'more']);
+  assert.deepStrictEqual(keys, ['basics', 'routes', 'holes', 'intel', 'scout', 'market', 'more']);
   for (const k of keys) assert.ok(html.includes('.g-c-' + k + ' { --g:'), k);
   for (const [mine, theirs] of [['--c-intel', '--bad-text'], ['--c-move', '--data'], ['--c-trade', '--amber'], ['--c-know', '--thera']]) {
     const vals = (t, n) => [...t.matchAll(new RegExp(n + ': (#[0-9a-f]{6})', 'g'))].map((m) => m[1]).slice(0, 3);

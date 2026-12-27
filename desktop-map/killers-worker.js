@@ -21,7 +21,7 @@ function viaMain(url, init) {
   });
 }
 
-killers.update(Object.assign({}, workerData, { fetch: workerData.viaMain ? viaMain : undefined }),
+killers.update(Object.assign({}, workerData, { requireComplete: true, fetch: workerData.viaMain ? viaMain : undefined }),
   (p) => parentPort.postMessage({ type: 'progress', done: p.done, total: p.total }))
   .then((result) => parentPort.postMessage({ type: 'done', result }))
   .catch((e) => parentPort.postMessage({ type: 'error', message: String((e && e.message) || e) }));

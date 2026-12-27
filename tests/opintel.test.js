@@ -140,6 +140,11 @@ test('one big battle is one fight: 60 tags in it do not outweigh ten small fight
   const mate = { character_id: 7200, corporation_id: 71, alliance_id: 100, ship_type_id: 11393 }, meA = { character_id: ME, corporation_id: 10, alliance_id: 100, ship_type_id: 11186 };
   const duel = (v, l) => O.analyze('character', ME, STATS, list.concat([km(4101, at(12, 9, 5), Object.assign({}, mate, v), [meA], { zkb: { totalValue: 1e7, npc: false, labels: [l] } })]), NOW, ships, 0).styles.some((x) => x[0] === 'awox');
   deq([duel({}, 'loc:highsec'), duel({ ship_type_id: 648 }, 'loc:highsec'), duel({}, 'loc:nullsec')], [false, true, true]);
+  // blown up on agreement: nothing fitted, a corvette or a shuttle, a friend's gank ship under fire from CONCORD
+  const fit = [{ flag: 27, item_type_id: 2889 }], shipsN = { group: (ty) => (ty === 601 ? 237 : ships.group(ty)) };
+  const staged = (v, more) => O.analyze('character', ME, STATS, list.concat([km(4103, at(12, 9, 5), Object.assign({}, mate, v), [meA].concat(more || []))]), NOW, shipsN, 0).styles.some((x) => x[0] === 'awox');
+  deq([staged({ items: fit }), staged({ items: [{ flag: 5, item_type_id: 34 }] }), staged({ items: [] }), staged({ ship_type_id: 601, items: fit }), staged({ items: fit }, [{ corporation_id: 1000125, ship_type_id: 0 }])], [true, false, false, false, false]);
+  assert.ok(O.render(own, cx).includes('opi.ownNote') && !O.render(stray, cx).includes('opi.ownNote'), 'what the tag does not mean is said beside it');
   // rats and guns on the killmail are no gang: alone with four of them is still alone
   const npcs = [1, 2, 3, 4].map(() => ({ faction_id: 500010, ship_type_id: 11393, damage_done: 5 }));
   const lone = O.analyze('character', ME, STATS, list.concat([km(4102, at(18, 9, 5), { character_id: 7201, corporation_id: 72, ship_type_id: 11393 }, [meA].concat(npcs))]), NOW, ships, 0);
@@ -219,7 +224,7 @@ test('ships lost while ratting or mining are told apart, and three put a mark on
   const p = CB.pve(list, ME, types, now), P = CB.PVE;
   deq([p.rat.n, p.rat.hulls, p.rat.sys, p.rat.p], [3, [[28665, 3]], 30000142, P.rat.p[3]]);
   deq([p.mine.n, p.mine.hulls.map((x) => x[0]).sort(), p.mine.p], [2, [22544, 32880], P.mine.p[2]]);
-  deq(CB.pve([], ME, types, now), { rat: null, mine: null });
+  deq(CB.pve([], ME, types, now), { rat: null, mine: null, ded: null, mis: null, aby: null, explo: null });
   // a sniper without one tank module waits for pilots, not for rats: it counts only with an own tractor unit lost there;
   // a rig is a tank too, and for a frigate the tank says nothing
   const bare = (ship, items, sys) => lost(30, 1, ship, items, [foe, rat(500021)], sys, true), n = (l) => (CB.pve(l, ME, types, now).rat || { n: 0 }).n;
@@ -231,6 +236,54 @@ test('ships lost while ratting or mining are told apart, and three put a mark on
   const c = { t: (k, ...a) => k + (a.length ? '(' + a.join(',') + ')' : ''), esiPost: () => Promise.resolve([]), loadShips: () => Promise.resolve(), zk: (u) => Promise.resolve(/\/stats\//.test(u) ? STATS : JSON.parse(JSON.stringify(list.slice(0, 9).map((k) => { const y = Object.assign({}, k); delete y.gear; return y; })))) };
   const r = await ctx.WCOpIntel.fetchReport(c, { kind: 'character', id: ME, name: 'X' });
   assert.strictEqual(r.duet.pve.rat.n, 3); assert.ok(j(r.marks).includes('rat') && !j(r.marks).includes('mine'), j(r.marks).join());
+});
+
+test('losses at a deadspace complex or on a mission: by the hold and the NPCs on the killmail, two put a mark on the pilot', async () => {
+  const ctx = { console }; ctx.globalThis = ctx; ctx.self = ctx; vm.createContext(ctx);
+  ['app/oprisk.js', 'app/opcombat.js', 'app/opintel.js'].forEach((f) => vm.runInContext(read(f), ctx));
+  const GILA = 17715, HERON = 605, BADGER = 648, DRAMIEL = 17932, KIRIN = 37458, HULK = 22544, EFFECTS = 19410, PASS = 17826, GATE = 2076, DAMSEL = 11742, BURNER = 34143, ROOKIE = 25181, BOSS = 3821, SCRAM = 448;
+  const g = { [GILA]: 26, [HERON]: 25, [BADGER]: 28, [DRAMIEL]: 25, [KIRIN]: 1527, [HULK]: 543, 670: 29, 11186: 831, 448: 52, 8427: 38, 17482: 464 }, types = { group: (t) => g[t] || 0, cat: () => 7 };
+  const now = Date.now() / 1000, CB = ctx.WCCombat, P = CB.PVE, foe = { character_id: 7, ship_type_id: 11186 }, npc = (t) => ({ corporation_id: 1000127, ship_type_id: t }); let id = 1;
+  const lost = (d, ship, hold, by, fit, sys) => ({ killmail_id: id++, killmail_time: new Date((now - d * 86400) * 1000).toISOString(), solar_system_id: sys || 30000142, attackers: by || [foe],
+    victim: { character_id: ME, ship_type_id: ship, items: (fit || []).concat(8427).map((t) => ({ flag: 19, item_type_id: t })).concat((hold || []).map((t) => (Array.isArray(t) ? { flag: 5, item_type_id: 3467, items: t.map((x) => ({ flag: 0, item_type_id: x })) } : { flag: 5, item_type_id: t }))) } });
+  const of = (...l) => { const p = CB.pve(l, ME, types, now); return [p.ded && p.ded.by, p.mis && p.mis.by].map((x) => (x ? j(x) : 0)); };
+  deq(of(lost(1, GILA, [EFFECTS, PASS])), [[1, 1, 0], 0], 'two traces, one loss'); deq(CB.pve([lost(1, GILA, [EFFECTS, PASS])], ME, types, now).ded.n, 1);
+  deq(of(lost(1, GILA, [[EFFECTS]])), [[1, 0, 0], 0], 'inside a container in the hold'); deq(of(lost(1, GILA, [], [foe, npc(BOSS)])), [[0, 0, 1], 0]);
+  deq(of(lost(1, BADGER, [EFFECTS]), lost(2, HERON, [EFFECTS], [foe], [SCRAM]), lost(3, 670, [EFFECTS]), lost(4, GILA, [EFFECTS], [foe], [], 32000010), lost(130, GILA, [EFFECTS])), [0, 0], 'a hauler, a hunter, no ship, the Abyss, too long ago');
+  deq(of(lost(1, GILA, [GATE]), lost(2, GILA, [DAMSEL])), [0, [0, 2]], 'the plain gate key is one of missions'); deq(of(lost(1, BADGER, [DAMSEL])), [0, 0]);
+  deq(of(lost(1, DRAMIEL, [], [npc(BURNER)], [SCRAM]), lost(2, KIRIN, [], [npc(BURNER)])), [0, [2, 0]], 'nobody else is shot by them: any hull and fit'); deq(of(lost(1, DRAMIEL, [], [npc(ROOKIE)])), [0, 0], 'the first fights of a new pilot');
+  deq(of(lost(1, HULK, [DAMSEL, EFFECTS], [foe], [17482])), [0, 0], 'a miner'); deq(of(lost(1, GILA, [], [{ character_id: 9, ship_type_id: BURNER }])), [0, 0], 'a pilot is no NPC');
+  // bubbles, control towers and ships without a pilot are attackers as well, and some of their numbers lie between those of the NPCs
+  ctx.window = ctx; vm.runInContext(read('data/ships.js'), ctx);
+  for (const t of [12198, 12199, 12200, 12235, 12236, 16213, 33475, 35832].concat(j(ctx.WC_SHIPS.t).map((x) => x[0]))) { const p = CB.pve([lost(1, GILA, [], [foe, { corporation_id: 9, ship_type_id: t }])], ME, types, now); assert.ok(!p.ded && !p.mis, 'attacker ' + t); }
+  for (const k of ['ded', 'mis']) assert.ok(P[k].marked > 20 * P[k].base);
+  // the marks, from two on, and the lines with what they stand on
+  ctx.WC_SHIPS = { g: [[26], [831], [25]], t: [[GILA, 0, 'Gila', 'Gila'], [11186, 1, 'Malediction', 'Malediction'], [DRAMIEL, 2, 'Dramiel', 'Dramiel']] };
+  const go = async (list) => { const c = { t: (k, ...a) => k + (a.length ? '(' + a.join(',') + ')' : ''), esiPost: () => Promise.resolve([]), loadShips: () => Promise.resolve(), zk: (u) => Promise.resolve(/\/stats\//.test(u) ? STATS : j(list)) }; return ctx.WCOpIntel.fetchReport(c, { kind: 'character', id: ME, name: 'X' }); };
+  const two = await go([lost(1, GILA, [EFFECTS]), lost(2, GILA, [PASS]), lost(3, DRAMIEL, [], [npc(BURNER)])]);
+  assert.ok(j(two.marks).includes('ded') && !j(two.marks).includes('mis'), j(two.marks).join()); assert.strictEqual(two.duet.pve.mis.n, 1, 'one is a line in the report, no mark');
+});
+
+test('ships lost to NPCs in the Abyss, and with an analyzer fitted, make the Abyss runner and the explorer', async () => {
+  const ctx = { console }; ctx.globalThis = ctx; ctx.self = ctx; vm.createContext(ctx);
+  ['app/oprisk.js', 'app/opcombat.js', 'app/opintel.js'].forEach((f) => vm.runInContext(read(f), ctx));
+  const GILA = 17715, HERON = 605, PROSPECT = 33697, RELIC = 22177, HARVESTER = 5279, LOOT = 20412, AD = 32000010, TUT = 34000005;
+  const g = { [GILA]: 26, [HERON]: 25, [PROSPECT]: 1283, 670: 29, 11186: 831, [RELIC]: 538, [HARVESTER]: 737, 47957: 1766 }, types = { group: (t) => g[t] || 0, cat: () => 7 };
+  const now = Date.now() / 1000, CB = ctx.WCCombat, P = CB.PVE, foe = { character_id: 7, ship_type_id: 11186 }, rat = { corporation_id: 1000127, ship_type_id: 47957 }; let id = 1;
+  const lost = (d, ship, sys, by, fit, hold) => ({ killmail_id: id++, killmail_time: new Date((now - d * 86400) * 1000).toISOString(), solar_system_id: sys || 30000142, attackers: by || [foe],
+    victim: { character_id: ME, ship_type_id: ship, items: (fit || []).map((t) => ({ flag: 19, item_type_id: t })).concat((hold || []).map((t) => (Array.isArray(t) ? { flag: 5, item_type_id: 3467, items: t.map((x) => ({ flag: 0, item_type_id: x })) } : { flag: 5, item_type_id: t }))) } });
+  const of = (...l) => { const p = CB.pve(l, ME, types, now); return [p.aby ? p.aby.n : 0, p.explo ? [p.explo.n, p.explo.by[0]] : 0].map(j); };
+  deq(of(lost(1, GILA, AD, [rat]), lost(2, GILA, AD, [rat])), [2, 0]); deq(of(lost(1, GILA, AD, [foe]), lost(2, GILA, AD, [foe, rat]), lost(3, 670, AD, [rat]), lost(130, GILA, AD, [rat])), [0, 0], 'players fighting there, a capsule, too long ago');
+  deq(of(lost(1, HERON, 0, [foe], [RELIC]), lost(2, HERON, 0, [rat], [RELIC], [LOOT]), lost(3, GILA, 0, [foe], [RELIC], [[LOOT]])), [0, [3, 2]], 'any hull, whoever shot it, finds in a container too');
+  deq(of(lost(1, HERON), lost(2, HERON, 0, [foe], [], [RELIC, LOOT])), [0, 0], 'no analyzer fitted: the hull or one in the hold says nothing'); deq(of(lost(1, HERON, TUT, [rat]), lost(2, HERON, TUT, [rat])), [0, 0], 'the tutorial is not the Abyss');
+  deq(of(lost(1, HERON, AD, [rat], [RELIC])), [1, 0], 'one or the other'); const both = CB.pve([lost(1, PROSPECT, 0, [foe], [RELIC, HARVESTER])], ME, types, now); assert.ok(both.mine.n === 1 && both.explo.n === 1);
+  assert.strictEqual(CB.pve([lost(1, GILA, AD, [rat])], ME, types, now).aby.sys, 0, 'a pocket is no place to go to'); for (const k of ['aby', 'explo']) assert.ok(P[k].marked > 5 * P[k].base && !P[k].p);
+  assert.strictEqual(/LOOT = spans\('([^']+)'\)/.exec(read('app/opcombat.js'))[1], /LOOT = set\('([^']+)'\)/.exec(read('app/localact.js'))[1], 'one list of finds');
+  // the marks from two on, drawn as records, and their lines
+  ctx.WC_SHIPS = { g: [[26], [831], [25]], t: [[GILA, 0, 'Gila', 'Gila'], [11186, 1, 'Malediction', 'Malediction'], [HERON, 2, 'Heron', 'Heron']] }; ctx.WC_COMBAT = { items: { [RELIC]: [538] } };
+  const go = async (list) => { const c = { t: (k, ...a) => k + (a.length ? '(' + a.join(',') + ')' : ''), esiPost: () => Promise.resolve([]), loadShips: () => Promise.resolve(), loadScript: () => Promise.resolve(), zk: (u) => Promise.resolve(/\/stats\//.test(u) ? STATS : j(list)) }; return ctx.WCOpIntel.fetchReport(c, { kind: 'character', id: ME, name: 'X' }); };
+  const two = await go([lost(1, GILA, AD, [rat]), lost(2, HERON, 0, [foe], [RELIC]), lost(3, HERON, 0, [foe], [RELIC])]);
+  assert.ok(j(two.marks).includes('explo') && !j(two.marks).includes('aby'), j(two.marks).join()); assert.strictEqual(two.duet.pve.aby.n, 1);
 });
 
 test('a group report counts its members, and outside groups only', () => {
@@ -282,6 +335,29 @@ test('fighting style tags come from the share of kills by gang size and place', 
   const blob = O.styles({ shipsDestroyed: 100, labels: { '#:50+': { shipsDestroyed: 60 }, '#:10+': { shipsDestroyed: 40 }, capinv: { shipsDestroyed: 30 } } }).map((x) => x[0]);
   deq(blob, ['blob', 'cap']);
   deq(O.styles({}), []);
+});
+
+test('faction warfare goes by the militia on the pilot\'s killmails: zKillboard labels no kill of the Angels or the Guristas', () => {
+  const at = (n, fac, mine, foe) => Array.from({ length: n }, (_, i) => km(100 * fac % 7919 + i, new Date(NOW - (i + (mine || 0)) * 3 * 3600e3).toISOString(), { character_id: 50 + i, corporation_id: 50, ship_type_id: 11393, faction_id: foe === undefined || i < foe ? 500002 : undefined },
+    [{ character_id: ME, corporation_id: 10, alliance_id: 100, ship_type_id: 22466, faction_id: fac || undefined }]));
+  const run = (kms) => O.analyze('character', ME, STATS, kms, NOW, ships), tag = (r) => j(r.styles).filter((x) => x[0] === 'fw');
+  const a = run(at(12, 500011)); deq(a.mil, [500011, 12, 12, 12]); deq(tag(a), [['fw', 1]]);
+  const idle = run(at(12, 500003, 0, 1)); deq(idle.mil, [500003, 12, 12, 1]); deq(tag(idle), [], 'enlisted, but the fights are others: highsec gankers do that');
+  deq(run(at(12, 500002)).mil, [500002, 12, 12, 0], 'their own militia is no enemy');
+  assert.strictEqual(run(at(12, 0)).mil, null); assert.strictEqual(run(at(4, 500011)).mil, null, 'four killmails are too few');
+  const left = run(at(6, 0).concat(at(12, 500010, 6))); assert.strictEqual(left.mil, null, 'the newest killmails are without it: they left');
+  assert.strictEqual(run(at(12, 500021)).mil, null, 'no militia');
+});
+
+test('a ganker: how many kills were highsec ganks and how many losses went to CONCORD stands beside the skill estimate', () => {
+  const st = (g, c) => Object.assign({}, STATS, { labels: Object.assign({}, STATS.labels, { ganked: { shipsDestroyed: g }, concord: { shipsLost: c } }) }), gk = (g, c) => O.analyze('character', ME, st(g, c), KMS, NOW, ships).gk;
+  deq(gk(450, 62), [0.75, 62, 0.62]); deq(gk(450, 0), [0.75, 0, 0]); deq(gk(0, 30), [0, 30, 0.3]);
+  assert.strictEqual(gk(100, 5), null);
+});
+
+test('tech 1 logistics and e-war hulls have their role in a report without the hull model', () => {
+  const t = { group: (ty) => ({ 625: 26, 632: 26, 621: 26 })[ty] || 0 }, one = (ship, i) => km(900 + i, new Date(NOW - i * 5 * 3600e3).toISOString(), { character_id: 60, corporation_id: 60, ship_type_id: 11393 }, [{ character_id: ME, corporation_id: 10, ship_type_id: ship }]);
+  deq(O.analyze('character', ME, STATS, [625, 632, 621].map(one), NOW, t).roles.map((x) => x[0]).sort(), ['dps', 'ewar', 'logi']);
 });
 
 test('names: exact ESI names, tickers from zKillboard search, groups first for a capitalised ticker', () => {
@@ -445,17 +521,17 @@ test('every analysis text is in all seven languages with the same placeholders',
   const twice = [];
   for (const m of src.matchAll(/^ {4}'(opi\.[^']+)': \[(.*)\],$/gm)) { if (rows[m[1]]) twice.push(m[1]); rows[m[1]] = m[2]; }
   deq(twice, [], 'no key is defined twice (the later row would win)');
-  const prefixes = ['opi.pv.', 'opi.n.', 'opi.nb.', 'opi.pl.', 'opi.why.', 'opi.alv.', 'opi.s.', 'opi.r.', 'opi.k.', 'opi.v.', 'opi.sp.', 'opi.kind.', 'opi.st.', 'opi.f.', 'opi.fr.', 'opi.lord', 'opi.home', 'opi.tier', 'opi.rw.', 'opi.rel.', 'opi.rb', 'opi.slot.', 'opi.tank.', 'opi.fl.', 'opi.relL.', 'opi.q.', 'opi.sz', 'opi.py.', 'opi.tr.', 'opi.dir.', 'opi.at.', 'opi.mk.'];
+  const prefixes = ['opi.mil.', 'opi.pv.', 'opi.pv.by.', 'opi.n.', 'opi.nb.', 'opi.pl.', 'opi.why.', 'opi.alv.', 'opi.s.', 'opi.r.', 'opi.k.', 'opi.v.', 'opi.sp.', 'opi.kind.', 'opi.st.', 'opi.f.', 'opi.fr.', 'opi.lord', 'opi.home', 'opi.tier', 'opi.rw.', 'opi.rel.', 'opi.rb', 'opi.slot.', 'opi.tank.', 'opi.fl.', 'opi.relL.', 'opi.q.', 'opi.sz', 'opi.py.', 'opi.tr.', 'opi.dir.', 'opi.at.', 'opi.mk.'];
   const used = [...js.matchAll(/'(opi\.[A-Za-z0-9.-]+)'/g)].map((m) => m[1]).filter((k) => !prefixes.includes(k));
   deq([...new Set(used)].filter((k) => !rows[k]), [], 'every key used is defined');
-  const dyn = { 'opi.s.': ['skill', 'risk', 'hours', 'style', 'ships', 'with', 'alts', 'fight', 'insight', 'cap', 'fits', 'fly', 'fleet', 'group', 'rel', 'holes', 'recent', 'known'],
+  const dyn = { 'opi.mil.': ['500001', '500002', '500003', '500004', '500010', '500011'], 'opi.s.': ['skill', 'risk', 'hours', 'style', 'ships', 'with', 'alts', 'fight', 'insight', 'cap', 'fits', 'fly', 'fleet', 'group', 'rel', 'holes', 'recent', 'known'],
     'opi.q.': ['skill', 'risk', 'hours', 'style', 'ships', 'with', 'alts', 'fight', 'insight', 'cap', 'fits', 'fly', 'fleet', 'group', 'rel', 'holes', 'src', 'limit', 'big', 'doc'],
     'opi.lord': ['0', '1', '2', 'x'], 'opi.home': ['1', '2'], 'opi.sz': ['0', '1', '2', '3', '4'], 'opi.dir.': ['up', 'down', 'flat'], 'opi.py.': ['ind', 'small', 'cruiser', 'big', 'cap', 'struct', 'pod'],
     'opi.tr.': ['win', 'solo', 'gang', 'blob', 'grow', 'final', 'dmg', 'dic', 'inty', 'ewar', 'logi', 'boost', 'bomber', 'blops', 't3c', 'cap', 'frig', 'up', 'ind', 'pcap', 'struct', 'pod', 'capup', 'blopsup', 'busy', 'home', 'hulls', 'clock'],
     'opi.pl.': ['cap', 'blops', 's', 'a'], 'opi.at.': ['1', '2', '3'], 'opi.k.': ['fc', 'streamer', 'youtuber'],
-    'opi.nb.': ['main', 'fc', 'media', 'tube', 'capital', 'cyno', 'tackle', 'logi', 'command', 'ewar', 'bomber', 'covert', 'dps', 'rat', 'mine', 'alt', 'titan', 'fax', 'hauler', 'super', 'lancer', 'dic', 'blops', 'jf', 'gank', 'smart', 'solo', 'skirm', 'fleet', 'camp'],
+    'opi.nb.': ['main', 'fc', 'media', 'tube', 'capital', 'cyno', 'tackle', 'logi', 'command', 'ewar', 'bomber', 'covert', 'dps', 'rat', 'mine', 'ded', 'mis', 'aby', 'explo', 'alt', 'titan', 'fax', 'hauler', 'super', 'lancer', 'dic', 'blops', 'jf', 'gank', 'smart', 'solo', 'skirm', 'fleet', 'camp'],
     'opi.mk.': ['t', 'rec', 'fc', 'bio', 'cap', 'cyno', 'sortie', 'jf', 'gank', 'smart', 'role', 'solo', 'small', 'big', 'gate', 'note'],
-    'opi.pv.': ['rat', 'mine', 'ratL', 'mineL'],
+    'opi.pv.': ['rat', 'mine', 'ratL', 'mineL', 'dedL', 'misL', 'abyL', 'exploL', 'site', 'run'], 'opi.pv.by.': ['ded0', 'ded1', 'ded2', 'mis0', 'mis1', 'explo0'],
     'opi.relL.': ['f', 'e', 'm'], 'opi.n.': ['w', 'd', 'l'], 'opi.alv.': ['high', 'maybe'],
     'opi.why.': ['made', 'join', 'joins', 'box', 'bio', 'face', 'died', 'follow', 'main', 'name', 'kin', 'sync', 'twin', 'via', 'fit', 'n', 'days', 'joined', 'set'],
     'opi.slot.': ['high', 'mid', 'low', 'rig', 'sub'], 'opi.tank.': ['shield', 'shieldB', 'shieldR', 'shieldBR', 'armor', 'armorB', 'armorR', 'armorBR', 'hull', 'mixed', 'none', 'q'],

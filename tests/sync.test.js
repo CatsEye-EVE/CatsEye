@@ -169,3 +169,48 @@ test('the window says everything in seven languages', () => {
   const used = new Set([...src.matchAll(/T\('(\w+)'/g)].map((m) => m[1]).concat([...src.matchAll(/\? '(offQ|offLast)'|: '(offQ|offLast)'/g)].map((m) => m[1] || m[2]), ['movesV', 'staysV', 'whereV', 'moves', 'stays', 'where']));
   assert.deepEqual([...used].filter((k) => !W.TX[k]), []); assert.deepEqual(Object.keys(W.TX).filter((k) => !used.has(k)), []);
 });
+
+test('a sync login asks separately for waypoint permission and keeps neither token', { skip }, async () => {
+  const s = await world(), scopes = ['publicData', 'esi-ui.write_waypoint.v1'], token = await s.token(A, { scp: scopes });
+  const saved = new Map(), storage = { getItem: (k) => saved.get(k), setItem: (k, v) => saved.set(k, v), removeItem: (k) => saved.delete(k) };
+  const W = { atob, btoa, TextDecoder, TextEncoder, URL, URLSearchParams, setTimeout, clearTimeout, setInterval() {}, crypto, addEventListener() {},
+    localStorage: storage, sessionStorage: storage, location: { search: '' }, wcDesktop: { credentials: storage, async login(url) {
+      const q = new URL(url).searchParams;
+      assert.deepEqual(q.get('scope').split(' '), scopes);
+      return q.get('redirect_uri') + '?code=test&state=' + q.get('state');
+    } }, fetch: async () => Response.json({ access_token: token, refresh_token: 'secret-refresh' }) };
+  W.window = W; require('node:vm').runInNewContext(read('app/sso.js'), W);
+  assert.equal((await W.WCSSO.who()).who, token);
+  const plain = await s.token(A, { scp: 'publicData' });
+  W.fetch = async () => Response.json({ access_token: plain });
+  await assert.rejects(W.WCSSO.who(), /state/);
+  assert.equal(W.WCSSO.current(), null); assert.equal(W.WCSSO.plain(), null);
+  assert.ok(![...saved.values()].some((v) => v.includes(token) || v.includes(plain) || v.includes('secret-refresh')));
+  assert.doesNotMatch(read('app/syncwin.js'), /\.proof\(/);
+});
+
+for (const how of ['both', 'theirs']) test('no merge without a verified undo copy: ' + how, { skip }, async () => {
+  const s = await world(), pc = device(s, { bm: bm({ 1: 'pc' }) }), lap = device(s, { bm: bm({ 9: 'lap' }), jdc: 3 });
+  const code = await pc.start(), set = lap.kept.set.bind(lap.kept);
+  if (how === 'both') set('syncUndo', JSON.stringify({ at: s.at, raw: {}, mine: {} }));
+  lap.kept.set = (k, v) => { if (k !== 'syncUndo') set(k, v); };
+  await assert.rejects(lap.join(code, how), /storage/);
+  assert.deepEqual(names(lap), { 9: 'lap' }); assert.equal(lap.get('jdc'), 3);
+  assert.equal(lap.S.active(), false); assert.deepEqual(lap.applied, []);
+});
+
+for (const race of [false, true]) test('undo keeps a remote edit ' + (race ? 'during save' : 'before load'), { skip }, async () => {
+  const s = await world(), pc = device(s), lap = device(s, { bm: bm({ 8: 'keep', 9: 'remove' }) });
+  await lap.join(await pc.start()); await pc.sync();
+  later(s, 1000); pc.set('bm', bm({ 8: 'edited', 9: 'remove' }));
+  if (race) {
+    const raw = s.raw;
+    s.raw = async (...args) => {
+      if (args[0] === 'save') { s.raw = raw; await pc.sync(); }
+      return raw(...args);
+    };
+  } else await pc.sync();
+  later(s, 1000); await lap.S.undo(); await pc.sync();
+  assert.deepEqual(names(pc), { 8: 'edited' });
+  assert.deepEqual(names(lap), { 8: 'keep', 9: 'remove' });
+});

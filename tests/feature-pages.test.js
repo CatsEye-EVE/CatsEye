@@ -4,7 +4,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const os=require('node:os');
 const path=require('node:path');
-const {LANGS,TOPICS,rel,build,loadGuides}=require('../tools/feature_pages.js');
+const {LANGS,TOPICS,CHECK,rel,build,loadGuides}=require('../tools/feature_pages.js');
 const ROOT=path.resolve(__dirname,'..');
 const BASE='https://catseye-eve.github.io/CatsEye/';
 const GUIDE_DATA=loadGuides();
@@ -29,7 +29,23 @@ test('localized feature pages are complete, crawlable and linked',()=>{
     assert.ok(h.includes('hreflang="x-default" href="'+BASE+rel(slug,'en')+'"'),r);
     assert.ok(h.includes('https://discord.gg/vTZBW32BdU'),r);
     assert.ok(h.includes('https://github.com/CatsEye-EVE/CatsEye/releases/latest'),r);
-    assert.deepEqual(h.match(/<script\b[^>]*>[\s\S]*?<\/script>/gi),['<script src="'+BASE+'tools/feature-theme.js"></script>'],r);
+    // one script, and the facts for search engines, a data block that the page's policy never has to run
+    const blocks=h.match(/<script\b[^>]*>[\s\S]*?<\/script>/gi), data=blocks.filter(x=>x.startsWith('<script type="application/ld+json">'));
+    const own=blocks.filter(x=>!data.includes(x)), tag=/^<script defer src="([^"]+)\?v=[0-9a-f]{10}"><\/script>$/.exec(own[1]||'');
+    assert.equal(own[0],'<script src="'+BASE+'tools/feature-theme.js"></script>',r);
+    assert.equal(own.length,CHECK[slug]?2:1,r);
+    // the pages with the route check on them: its script, its form, and only they may reach zKillboard's feed
+    if(CHECK[slug])assert.ok(tag&&tag[1]===BASE+'tools/route-check.js'&&h.includes('id="rcFrom"')&&h.includes('id="rcTo"'),r);
+    assert.equal(/connect-src ([^;"]+)/.exec(h)?.[1],CHECK[slug]==='route'?'https://r2z2.zkillboard.com':undefined,r);
+    assert.equal(data.length,1,r);
+    const graph=JSON.parse(data[0].replace(/<[^>]*>/g,''))['@graph'], crumbs=graph[0].itemListElement;
+    assert.deepEqual(crumbs.map(c=>c.position),slug?[1,2,3]:[1,2],r);
+    assert.equal(crumbs.at(-1).item,BASE+r,r);
+    if(slug)assert.ok(graph[1].url===BASE+r&&graph[1].inLanguage===l&&graph[1].image.startsWith(BASE),r);
+    // a description that fits a search result and ends with a sentence or a whole word
+    const desc=/<meta name="description" content="([^"]*)">/.exec(h)[1].replace(/&amp;/g,'&');
+    assert.ok([...desc].length>=50&&[...desc].length<=160,r+' '+[...desc].length);
+    assert.ok(/[.!?。…]$/.test(desc),r+' '+desc);
     assert.ok(h.includes('href="'+BASE+'app/fonts.css"'),r);
     assert.ok(h.includes('src="'+BASE+'app/mark.png"'),r);
     assert.ok(h.includes('html[data-theme="graphite"]')&&h.includes('html[data-theme="classic"]')&&h.includes('color-scheme:light'),r);

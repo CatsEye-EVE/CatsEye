@@ -36,14 +36,17 @@ test('every place that shows a ship icon puts the mark on it', () => {
   assert.match(read('app/map.js'), /brk: U\.brkOf \|\| null, metaOf: U\.metaOf \|\| null, metaTag: U\.metaTag \|\| null/);
   assert.match(read('tools/build_map.py'), /META_TAGS = \(2, 3, 4, 5, 6, 14, 15\)/);
   const css = read('app/map.css');
-  assert.doesNotMatch(css, /\.mt-(?:t2|t3|fac|off|dead|abyssal)\s*\{/);
-  // navy: the game's green corner with the white ring at the top left, no letter
-  const navy = /\.mt-navy \{([^\n]*)\}/.exec(css)[1];
+  assert.doesNotMatch(css, /\.mt-(?:t2|t3|off|dead|abyssal)\s*[,{]/);
+  // navy and faction: the game's green corner with the white ring at the top left, no letter
+  const navy = /\.mt-fac, \.mt-navy \{([^\n]*)\}/.exec(css)[1];
   assert.match(navy, /M0 0H32L0 32z' fill='%2313500e'/);
   assert.match(navy, /circle [^>]*stroke='%23fff'/);
   assert.doesNotMatch(navy, /left:|right:/);
   assert.doesNotMatch(css, /\.mt-navy[^{]*::after/);
   assert.doesNotMatch(read('app/pvpreport.js'), /txt\('N'/);
+  // the shared picture and the kill card of the replay draw it for the same hulls
+  assert.match(read('app/pvpreport.js'), /a\.metaOf && a\.metaOf\(t\.ship\) === 4/);
+  assert.match(read('app/pvp3d.js'), /a\.metaOf && a\.metaOf\(k\.ship\) === 4/);
 });
 
 test('the chain tab has no Alpha badge any more', () => {
@@ -56,7 +59,8 @@ test('Navy is a display distinction within SDE faction metaGroup 4', () => {
     assert.ok(U.isNavy(id));
     assert.match(U.metaTag(id, 40), /mt-navy"(?! data-g)/);
   }
-  for (const id of [17715, 17738, 11936, 33468]) {
+  for (const id of [17715, 17738, 11936, 33468, 42124]) {   // 42124 Vehement
+    assert.equal(U.metaOf(id), 4);
     assert.ok(!U.isNavy(id));
     assert.match(U.metaTag(id, 40), /mt-fac/);
   }

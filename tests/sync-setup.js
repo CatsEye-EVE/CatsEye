@@ -28,7 +28,7 @@ async function setup() {
     return new Response(JSON.stringify({ items: [], unlimited: world.members }));
   };
   const token = async (id, over = {}, at = Date.now()) => {
-    const body = Object.assign({ sub: 'CHARACTER:EVE:' + id, iss: 'https://login.eveonline.com', aud: [P.CLIENT, 'EVE Online'], exp: Math.floor(at / 1000) + 900, scp: 'publicData', name: 'Pilot ' + id, owner: 'owner-of-' + id }, over);
+    const body = Object.assign({ sub: 'CHARACTER:EVE:' + id, iss: 'https://login.eveonline.com', aud: [P.CLIENT, 'EVE Online'], exp: Math.floor(at / 1000) + 900, scp: ['publicData', 'esi-ui.write_waypoint.v1'], name: 'Pilot ' + id, owner: 'owner-of-' + id }, over);
     const d = b64(JSON.stringify({ alg: 'RS256', kid: 'K' })) + '.' + b64(JSON.stringify(body));
     return d + '.' + b64(new Uint8Array(await crypto.subtle.sign('RSASSA-PKCS1-v1_5', pair.privateKey, new TextEncoder().encode(d))));
   };

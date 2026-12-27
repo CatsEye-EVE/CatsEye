@@ -251,7 +251,7 @@ function makeUpdater(d) {
     const file = path.basename(t.dest);
     progress({ stage: t.how, pct: 100 });
     if (t.how === 'restart') {
-      const child = d.spawn(t.dest, [], { detached: true, stdio: 'ignore', env: launchEnv(), cwd: path.dirname(t.dest) });
+      const child = await d.spawn(t.dest, [], { detached: true, stdio: 'ignore', env: launchEnv(), cwd: path.dirname(t.dest) });
       if (child && child.unref) child.unref();
       setTimeout(() => d.quit(), 600);
     } else if (kind === 'dmg') {

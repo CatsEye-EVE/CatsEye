@@ -57,6 +57,18 @@ function startWeb() {
 }
 
 let win = null;
+if (!SMOKE && !START) {
+  if (!app.requestSingleInstanceLock()) {
+    app.quit();
+    return;
+  }
+  app.on('second-instance', () => {
+    if (!win || win.isDestroyed()) return;
+    if (win.isMinimized()) win.restore();
+    win.show();
+    win.focus();
+  });
+}
 let running = null;
 let mapData = null;
 startWeb();
@@ -152,8 +164,9 @@ function fromMap(e) {
   try { return path.relative(path.join(WEB, 'map.html'), fileURLToPath(e.senderFrame.url)) === ''; }
   catch { return false; }
 }
-ipcMain.handle('private:open', (e, legacy) => fromMap(e) ? credentials.open(legacy) : null);
-ipcMain.handle('private:save', (e, slot, raw) => fromMap(e) ? credentials.save(slot, raw) : null);
+let restarting = false;
+ipcMain.handle('private:open', (e, legacy) => !restarting && fromMap(e) ? credentials.open(legacy) : null);
+ipcMain.handle('private:save', (e, slot, raw) => !restarting && fromMap(e) ? credentials.save(slot, raw) : null);
 let draining = false;
 app.on('before-quit', e => {
   if (!credentials.busy()) return;
@@ -175,7 +188,18 @@ let updater = null, installing = null;
 function getUpdater() {
   return updater || (updater = makeUpdater({
     fetch: netFetch, headers: headers(), version: () => webVersion, platform: process.platform, arch: process.arch,
-    packaged: app.isPackaged, env: process.env, downloads: app.getPath('downloads'), fs, spawn,
+    packaged: app.isPackaged, env: process.env, downloads: app.getPath('downloads'), fs,
+    spawn: async (...args) => {
+      // Finish queued writes before the replacement can read this profile.
+      restarting = true;
+      await credentials.idle();
+      app.releaseSingleInstanceLock();
+      try { return spawn(...args); } catch (err) {
+        if (app.requestSingleInstanceLock()) restarting = false;
+        else app.quit();
+        throw err;
+      }
+    },
     pubkey: app.isPackaged ? undefined : (PACK_PUB || undefined), pack: PACK_PUB ? { dir: PACKS, api: SHELL.api } : null,
     openPath: (p) => shell.openPath(p), showItem: (p) => shell.showItemInFolder(p), quit: () => app.quit()
   }));

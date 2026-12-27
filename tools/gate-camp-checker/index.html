@@ -5,11 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noai, noimageai">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
-<title>EVE Online Gate Camp Check – Gatecamp Checker | Cat's Eye</title>
-<meta name="description" content="Run an EVE gate check before you undock: recent gate kills, likely gatecamps and highsec ganks on your route, from zKillboard's live feed. Free.">
+<title>EVE Online Gate Check – Gatecamp Check by Route | Cat's Eye</title>
+<meta name="description" content="EVE gatecheck before you jump: type start and destination, see gate kills and likely gatecamps on your route, live from zKillboard. Free, no login.">
 <link rel="canonical" href="https://catseye-eve.github.io/CatsEye/tools/gate-camp-checker/">
-<meta property="og:title" content="EVE Online Gate Camp Check – Gatecamp Checker | Cat's Eye">
-<meta property="og:description" content="Run an EVE gate check before you undock: recent gate kills, likely gatecamps and highsec ganks on your route, from zKillboard's live feed. Free.">
+<meta property="og:title" content="EVE Online Gate Check – Gatecamp Check by Route | Cat's Eye">
+<meta property="og:description" content="EVE gatecheck before you jump: type start and destination, see gate kills and likely gatecamps on your route, live from zKillboard. Free, no login.">
 <meta property="og:url" content="https://catseye-eve.github.io/CatsEye/tools/gate-camp-checker/">
 <meta property="og:image" content="https://catseye-eve.github.io/CatsEye/assets/guide/kills-en.webp">
 <link rel="icon" href="../../assets/favicon-32.png">
@@ -20,9 +20,18 @@
 <body>
 <header><a href="../../">Cat's Eye</a> · <a href="../../about.html">About</a> · <a href="../../guide-en.html">User guide</a></header>
 <main>
-<h1>EVE Online Gate Camp Check</h1>
-<div class="hero"><div><p>Do a quick gatecamp check before you jump. Cat's Eye marks every stargate with a kill in the last hour and flags a likely camp when one gate has two or more kills within 30 minutes, or a fresh kill (under 15 minutes) with four or more pilots on it. Plan a route and each marked system on it is listed, so you can check the whole trip at a glance before moving valuable ships or cargo.</p><p><a class="cta" href="../../">Launch Cat's Eye</a></p><p>Free browser and desktop tool.</p></div><img src="../../assets/guide/kills-en.webp" alt="EVE gate camp check on the Cat's Eye map"></div>
-<h2>How to check your route</h2><ol><li>Open Cat's Eye and enable Camps &amp; ganks.</li><li>Enter your start and destination in the route planner.</li><li>Inspect marked systems, recent losses and linked killmails.</li><li>Consider an alternate route or delay departure when activity is concerning.</li></ol><h2>What the indicators mean</h2><p>Red marks indicate suspected camps or recent highsec gank activity under the tool's detection rules. Amber marks indicate recent activity. The map also provides historical activity by time of day.</p><h2>Data sources and limitations</h2><p>Cat's Eye uses zKillboard kill reports and ESI data. Kill-based detection cannot see every hostile fleet, and reports may arrive late. No warning does not mean a gate is safe.</p><h2>Frequently asked questions</h2><h3>Can I monitor systems without planning a route?</h3><p>Yes. Red camp indicators appear across the map. Bookmark alerts can notify you of new red indicators while the app is open.</p><h3>Does it cover highsec?</h3><p>Highsec ganks have their own indicators and detection rules.</p>
+<h1>EVE Online Gate Check</h1>
+<div class="hero"><div><p>Type where you are and where you're going. You get the gate route with every system on it, the gates that had kills in the last hour, and which of them look like a gatecamp right now. For each gate it says whether you land on it, jump through it or never touch it, and links the killmails.</p><p>Leave the destination empty to gatecheck a single system. No login, nothing to install.</p><p><a class="cta" href="../../">Open the full map</a></p></div><img src="../../assets/guide/route-en.webp" alt="Cat's Eye route window with kills and gate camps along the way"></div>
+<h2>How to read the result</h2>
+<ul><li><b>Likely camp:</b> two or more kills on the same gate within 30 minutes, a kill in the last 15 minutes with four or more attackers, or a smartbomb kill in the last 30 minutes.</li><li><b>Gate kill:</b> something died within 300 km of the gate this hour, but it doesn't fit the pattern above. Could be a passing duel, could be a camp warming up.</li><li><b>Recent gank:</b> in highsec, a gank in the last 15 minutes or two within 30. That means kills zKillboard labels as ganks, or where CONCORD killed one of the attackers right around the same time.</li><li><b>Dictor or HIC:</b> an interdictor or heavy interdictor was on the killmail. The killmail doesn't show whether a bubble was up.</li></ul>
+<h2>Going around a camp</h2>
+<p>Press Avoid next to a flagged system and the route is worked out again without it. Prefer highsec takes the long way round lowsec and nullsec whenever there is one. The page address holds your route, so you can bookmark it or paste it to your corp.</p>
+<h2>What it can't see</h2>
+<p>It only knows about kills that reached zKillboard. A camp that hasn't caught anyone yet doesn't show, and neither does the fleet sitting one jump out. If the cargo matters, send a scout. Pochven systems aren't checked.</p>
+<h2>Questions</h2>
+<h3>Where does the data come from?</h3><p>zKillboard's live kill feed, read by your browser. The first check reads back over the past hour, newest kills first, and shows how far it has got. After that new kills come in while the page is open.</p>
+<h3>Can it warn me while I fly?</h3><p>The map can. Bookmark a system there and turn on alerts, and it tells you when a camp or gank shows up while Cat's Eye is open. The small window keeps the next jumps beside the game.</p>
+<h3>Is this the same as EVE Gatecamp Check?</h3><p>No, that is a different site by someone else. This one is part of Cat's Eye, a free EVE map made by one player.</p>
 <p><a href="../../guide-en.html#camps">Detailed user guide</a> · <a href="https://github.com/CatsEye-EVE/CatsEye/releases/latest">Desktop download</a> · <a href="https://discord.gg/vTZBW32BdU">Community support</a></p>
 </main>
 <footer>Cat's Eye is an independent fan-made tool, not affiliated with or endorsed by the EVE Online developer. EVE Online and associated trademarks belong to their respective owners.</footer>

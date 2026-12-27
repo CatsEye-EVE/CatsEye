@@ -40,13 +40,15 @@ function fixture() {
   const point = (type, id, x, y, pointerType) => top().dispatchEvent(new PointerEvent(type, { pointerId: id, clientX: x, clientY: y, pointerType, bubbles: true, cancelable: true }));
   // where ships are on the screen, found the way a mouse finds them
   const extent = () => {
-    let l = 1e9, r = -1, any = null;
+    let l = 1e9, r = -1; const hits = [];
     for (let y = 100; y < innerHeight - 160; y += 18) for (let x = 6; x < innerWidth; x += 12) {
       point('pointermove', 1, x, y, 'mouse');
-      if (!q('.r3-tip').hidden && q('.r3-tip').textContent.startsWith('Pilot')) { l = Math.min(l, x); r = Math.max(r, x); any = any || [x, y]; }
+      if (!q('.r3-tip').hidden && q('.r3-tip').textContent.startsWith('Pilot')) { l = Math.min(l, x); r = Math.max(r, x); hits.push([x, y]); }
     }
     point('pointerleave', 1, 0, 0, 'mouse');
-    return { width: r - l, any };
+    // well inside a ship or a group of them: at the rim of one, a tap misses once the view is a pixel off
+    const around = (p) => hits.filter((o) => Math.hypot(o[0] - p[0], o[1] - p[1]) < 30).length;
+    return { width: r - l, any: hits.reduce((m, p) => (!m || around(p) > around(m) ? p : m), null) };
   };
   setTimeout(async () => {
     try {
@@ -102,10 +104,10 @@ function fixture() {
       check(after.width > before.width * 1.1 || after.width >= innerWidth - 40, 'closer: ' + before.width + ' -> ' + after.width);
       check(q('.r3-tip').hidden, 'lifting two fingers is not a tap');
       btn('view').click(); await frames(3);
-      check(Math.abs(extent().width - before.width) <= 24, 'view reset');
+      const again = extent(); check(Math.abs(again.width - before.width) <= 24, 'view reset');
       // a tap tells what a ship is
-      point('pointerdown', 21, before.any[0], before.any[1], 'touch'); point('pointerup', 21, before.any[0], before.any[1], 'touch'); point('pointerleave', 21, before.any[0], before.any[1], 'touch');
-      check(!q('.r3-tip').hidden && q('.r3-tip').textContent.startsWith('Pilot'), 'tap on a ship');
+      const [tx, ty] = again.any; for (const type of ['pointerdown', 'pointerup', 'pointerleave']) point(type, 21, tx, ty, 'touch');
+      check(!q('.r3-tip').hidden && q('.r3-tip').textContent.startsWith('Pilot'), 'tap on a ship at ' + tx + ', ' + ty + ', first seen at ' + before.any);
 
       // the keyboard stays in the dialog, and closing gives it back
       const all = [...document.querySelectorAll('.r3 button, .r3 input, .r3 select')].filter((x) => x.offsetParent);

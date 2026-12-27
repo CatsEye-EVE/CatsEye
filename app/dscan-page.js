@@ -164,7 +164,7 @@
     t: t, lang: function () { return lang; }, nameLang: function () { return nameLang || lang; },   // as in the full app: '' follows the page's language
     num: num, load: load, save: save, loadScript: loadScript,
     typeNames: typeNames, canLocal: function () { return true; }, runLocal: runLocal, clearLocal: clearLocal, localBusy: function () { return lcWait || !!(local && local.busy()); },
-    fit: fitApi, queue: queue,
+    fit: fitApi, queue: queue, mine: mine,
     esiGet: function (path) { return window.WCNet.publicJson(ESI + path + ESI_DATE); },
     opi: function (el) { return fights().then(function (f) { return f.opi(el); }); }, threat: function () { return fights().then(function (f) { return f.ctx; }); }, analyse: function (g) { window.WCUtil.analyse(g); },
     localDone: function (r) { window.WCUtil.localReady(r); },   // app/localintel.js: a list has been looked up (null: cleared, or a new one asked for)
@@ -177,7 +177,7 @@
   function chrome() {
     var root = $('dp');
     root.innerHTML = '<header class="dp-bar"><a class="dp-brand" id="dpBrand" href="' + esc(BASE) + '"><img class="brand-mark" src="' + esc(BASE + 'app/mark.png') + '" alt="" width="38" height="26">' +
-      '<span class="brand-name">Cat\'s Eye</span></a><span class="dp-sub" id="dpSub"></span>' +
+      '<span class="brand-name">Cat\'s Eye</span></a><h1 class="dp-sub" id="dpSub"></h1>' +
       '<div class="dp-end"><a class="mbtn" id="dpFull" href="' + esc(BASE) + '"></a><div class="lang-box"><label class="lang-pick" for="dpLang">' +
       '<svg class="lang-ico" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" stroke-width="1.2"/><path d="M1.5 8h13M8 1.5c2 2 2.8 4.2 2.8 6.5S10 12.5 8 14.5M8 1.5C6 3.5 5.2 5.7 5.2 8s.8 4.5 2.8 6.5" fill="none" stroke="currentColor" stroke-width="1.2"/></svg>' +
       '<span class="sr">Language</span></label><select id="dpLang" class="lang"></select></div></div></header>' +
@@ -194,7 +194,8 @@
   }
   function setLang() {
     document.documentElement.lang = lang;
-    document.title = t(tool.name) + " · Cat's Eye";   // the name a bookmark gets: the page's own, not the full app's
+    // the name a bookmark and a search result get: the page's own, not the full app's, and the game it is for
+    document.title = t(tool.name) + (lang === 'ko' ? ' | 이브 온라인' : ' | EVE Online') + " · Cat's Eye";
     $('dpLang').value = lang;
     $('dpSub').textContent = t(tool.name);
     $('dpFull').textContent = t('dp.full');

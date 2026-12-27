@@ -73,10 +73,11 @@
     var failed = false;
     try { localStorage.setItem('wcmap:' + key, JSON.stringify(v)); } catch (e) { failed = true; }
     if (syncSaved) syncSaved(key);
-    if (!/^(hideUi|layers|mode|mapFps|dense|menuFold|sheetFold)$/.test(key)) return;
+    if (!/^(hideUi|layers|mode|mapFps|dense|menuFold|sheetFold)$/.test(key)) return !failed;
     if (failed) unsavedDisplay.add(key); else unsavedDisplay.delete(key);
     var warning = $('mapSaveWarn');
     if (warning) warning.hidden = !unsavedDisplay.size;
+    return !failed;
   }
   function t(key) {
     var row = arguments[1] === 1 && TX[key + '1'] || TX[key];   // "<key>1" is the singular form where a language has one
@@ -277,7 +278,7 @@
     });
     fwClasses();
     insPrep();
-    if (state.avoidArea && state.avoidArea.indexOf('ins') >= 0) areaRebuild();   // the insurgency moved on: so do the avoided systems
+    if (state.avoidArea.concat(areaLink).indexOf('ins') >= 0) areaRebuild();   // the insurgency moved on: so do the avoided systems
     fwSnapNote();
     if (refreshed) regNote();
     var cl = curated();
@@ -1018,9 +1019,11 @@
   }
   function avoidLinkHtml() {
     var al = Array.from(state.avoidLink).map(function (id) { return byId[id]; }).filter(function (i) { return i != null; });
-    if (!al.length) return '';
-    return '<div class="avoid-head">' + esc(t('avoidLink')) + ' <span>' + al.length + '</span></div><div class="avoid-list">' + al.map(function (i) {
+    if (!al.length && !areaLink.length) return '';
+    return '<div class="avoid-head">' + esc(t('avoidLink')) + ' <span>' + (al.length + areaLink.length) + '</span></div><div class="avoid-list">' + al.map(function (i) {
       return '<span class="avoid-chip avoid-tmp">' + link(i) + '<button type="button" class="bm-x" data-avoid-del="' + i + '" aria-label="' + esc(t('unavoid')) + '">×</button></span>';
+    }).join('') + areaLink.map(function (k) {
+      return '<span class="avoid-chip avoid-tmp">' + esc(areaName(k)) + '<button type="button" class="bm-x" data-link-area="' + esc(k) + '" aria-label="' + esc(t('unavoid')) + '">×</button></span>';
     }).join('') + '</div><button type="button" class="link" id="avoidKeep">' + esc(t('avoidKeep')) + '</button>';
   }
   function routeCopy() {
@@ -1086,8 +1089,10 @@
     if (state.start < 0 || state.goal < 0 || state.fromThera || state.toThera) return '';
     // route options travel with it: jump ship, JDC, wormhole size or no wormholes, avoided systems
     var x = Array.from(state.avoid).concat(Array.from(state.avoidLink)).filter(function (id, n, a) { return byId[id] != null && a.indexOf(id) === n; });
+    var areas = state.avoidArea.concat(areaLink);
     return base + '#route=' + S[state.start].id + '-' + S[state.goal].id + '&s=' + state.ship + '&j=' + state.jdc +
-      '&w=' + (state.whRoute ? state.whSize : 'off') + (x.length ? '&x=' + x.join('.') : '') + (state.stops.length ? '&v=' + stopIds().join('.') : '');
+      '&w=' + (state.whRoute ? state.whSize : 'off') + (x.length ? '&x=' + x.join('.') : '') + (areas.length ? '&area=' + areas.join('.') : '') +
+      (state.stops.length ? '&v=' + stopIds().join('.') : '');
   }
   function copyLink(btn, url) {
     if (!url) return;
@@ -1109,7 +1114,7 @@
     // #mkt=<type id>: an item's market page, as pi.html links it
     var it = /^#mkt=(\d{1,9})$/.exec(hash);
     if (it && market) { setView('mkt', { page: 'i:' + it[1] }); return true; }
-    var utility = /^#utab-(dscan|opi|ap|gank|haul|pi|pvp|act|field|wh|re|ore|lp|priv|lic)(?:-(st|list|sites|fx|jump))?$/.exec(hash);
+    var utility = /^#utab-(dscan|opi|ap|gank|haul|pi|pvp|act|field|wh|re|ore|lp|sale|priv|lic)(?:-(st|list|sites|fx|jump))?$/.exec(hash);
     if (utilOn && utility && (!utility[2] || utility[1] === 'wh')) {
       if (utility[1] !== 'ap') setView('util');   // the appraisal is a page of the market
       window.WCUtil.go(utility[1], utility[2]);
@@ -1145,6 +1150,8 @@
       state.whRoute = o.w !== 'off'; save('whRoute', state.whRoute); $('routeWh').checked = state.whRoute;
       if (state.whRoute) { state.whSize = +o.w; save('whSize', state.whSize); $('routeSize').value = String(state.whSize); buildWhAdj(); renderWh(); }
     }
+    areaLink = Array.from(new Set((o.area || '').split('.'))).filter(function (k) { return areaTest(k); });
+    areaRebuild();
     state.avoidLink = new Set((o.x || '').split('.').map(Number).filter(function (id) { return byId[id] != null && !state.avoid.has(id); }));
     state.start = a; state.goal = b; state.fromThera = false; state.toThera = false; state.hole = { start: 0, goal: 0 }; state.capVia = []; state.capLaunch = 0; state.altOpen = -1;
     state.stops = (o.v || '').split('.').map(function (id) { return byId[+id]; }).filter(function (i) { return i != null && i !== a && i !== b; }).slice(0, MAX_STOPS);
@@ -1550,6 +1557,7 @@
   }
   // ---------- avoided areas: 'r<region id>', 'c<constellation id>', 'low' (0.1-0.4), 'null' (0.0 and below, not Pochven),
   // 'ins' (lowsec at the top corruption stage of a running pirate insurgency, where bubbles and bombs work: owner, 4.7.2) ----------
+  var areaLink = [];   // areas from the route link stay out of saved bookmarks
   var areaIds = new Set(), areaGen = 0;   // areaGen moves when the systems behind the areas change (the insurgency list does)
   function insBubble(s) { return !!(s.ins && s.ins.cs >= 5 && s.ds > 0 && s.ds < 0.5); }
   function areaTest(key) {
@@ -1557,6 +1565,7 @@
     if (key === 'low') return function (s) { return s.ds > 0 && s.ds < 0.5; };
     if (key === 'ins') return insBubble;
     if (key === 'null') return function (s) { return s.ds <= 0 && !s.poch; };
+    if (!/^[rc][1-9]\d*$/.test(key)) return null;
     var id = +key.slice(1), list = key[0] === 'r' ? regions : cons, k = -1;
     for (var n = 0; n < list.length; n++) if (list[n].id === id) k = n;
     if (k < 0) return null;
@@ -1570,7 +1579,8 @@
   }
   function areaRebuild() {
     state.avoidArea = state.avoidArea.filter(function (k, n, a) { return a.indexOf(k) === n && !!areaTest(k); });
-    var tests = state.avoidArea.map(areaTest), next = new Set();
+    areaLink = areaLink.filter(function (k) { return state.avoidArea.indexOf(k) < 0; });
+    var tests = state.avoidArea.concat(areaLink).map(areaTest), next = new Set();
     if (tests.length) S.forEach(function (s) { if (tests.some(function (f) { return f(s); })) next.add(s.id); });
     if (next.size !== areaIds.size || Array.from(next).some(function (id) { return !areaIds.has(id); })) areaGen++;
     areaIds = next;
@@ -1666,7 +1676,6 @@
   }
   function fit() { fitTo(S.map(function (s) { return s.i; }), 24); }
   // Jita in the middle at a zoom that shows the trade lanes around it (button under the zoom, map menu)
-  var JITA = 30000142;
   function jitaIdx() { for (var n = 0; n < S.length; n++) if (S[n].id === JITA) return n; return -1; }
   function centerJita() { var j = jitaIdx(); if (j < 0) return; view.k = 6; centerOn(j, 6); }
   function centerOn(i, k) {
@@ -1840,7 +1849,8 @@
     ctx.globalAlpha = 1;
     if (fwMode) mapLayers.fwOverlay(P, rad, visible, state, fwFight);
     var liveTags = [];
-    if (liveOn()) mapLayers.liveOverlay(P, rad, vis, liveTags, state, war, gangSel, flash, follows);
+    if (liveOn()) mapLayers.liveOverlay(P, rad, vis, liveTags, state, war, gangSel, flash, follows,
+      follows.length && window.WCFeed && window.WCFeed.trailSnapshot());
     mapLayers.pilot(P, rad, vis, liveTags, meSys(), me.name);
 
     // avoided systems
@@ -2176,7 +2186,7 @@
     show('ctxDrawClear', drawReady && window.WCDraw.count() > 0);
     ['ctxGRoute', 'ctxGView', 'ctxGDraw', 'ctxGLayer'].forEach(function (g) { $(g).hidden = !$(g).querySelector('button:not([hidden])'); });
   }
-  function clearRoute() { state.stops = []; stopNote = ''; save('stops', []); state.capVia = []; state.capLaunch = 0; state.altOpen = -1; state.start = state.goal = -1; state.toThera = state.fromThera = false; state.hole = { start: 0, goal: 0 }; state.avoidLink.clear(); setEnd('start', -1); }
+  function clearRoute() { state.stops = []; stopNote = ''; save('stops', []); state.capVia = []; state.capLaunch = 0; state.altOpen = -1; state.start = state.goal = -1; state.toThera = state.fromThera = false; state.hole = { start: 0, goal: 0 }; state.avoidLink.clear(); areaLink = []; areaRebuild(); setEnd('start', -1); }
   // buttons under Jita, each shown only when there is something to clear: the route, and the drawings
   function clearBtn() {
     var r = $('zclear'), d = $('zdclear');
@@ -2849,7 +2859,9 @@
     if (gcFeedT) return;
     gcFeedT = setTimeout(function () { gcFeedT = 0; gcFeedAt = Date.now(); gcFeed(); }, Math.max(0, gcFeedAt + GC_FEED_GAP - Date.now()));
   }
-  function gcShown() { if (!document.hidden && gcHidden) { gcHidden = false; gcChanged(-1); } }
+  function gcShown() {
+    if (!document.hidden && gcHidden) { gcHidden = false; renderWar(); gcChanged(-1); }
+  }
   function gcChanged(i) {
     clearTimeout(gcTimer);
     gcTimer = setTimeout(function () {
@@ -2948,7 +2960,7 @@
   }
   var war = { fights: [], gangs: [], bySys: {}, big: [], at: 0 }, warTimer = 0, warLast = 0, flash = {};
   var follows = [], followSet = null, followAlert = false, fightAlert = false, fightMin = { s: 30, i: 20e9 };
-  var ISK_UNIT = { ko: [1e8, '억'], ja: [1e8, '億'], ru: [1e9, ' млрд'], de: [1e9, ' Mrd.'], es: [1e6, ' M'], fr: [1e9, ' Md'] };
+  var ISK_UNIT = { ja: [1e8, '億'], ru: [1e9, ' млрд'], de: [1e9, ' Mrd.'], es: [1e6, ' M'], fr: [1e9, ' Md'] };
   function iskAmount(v) {   // threshold label in the language's own unit, without "ISK"
     var u = ISK_UNIT[lang] || [1e9, 'B'];
     return num(Math.round(v / u[0])) + u[1];
@@ -3145,6 +3157,10 @@
     if (rows.length || follows.length) loadShips();
     fightAlerts(now);
     followAlerts(now);
+    if (document.hidden) { gcHidden = true; return; }
+    renderWar();
+  }
+  function renderWar() {
     renderLive(); renderFollow(); renderLivePop();
     var c = $('warCount'), n = war.fights.filter(function (b) { return b.active; }).length;
     if (c) { c.textContent = n; c.hidden = !(n && state.layers.kills); }
@@ -3380,6 +3396,7 @@
     renderLivePop();
   }
   function renderLivePop() {
+    if (document.hidden) { gcHidden = true; return; }
     var box = $('livePop');
     if (!box) return;
     if (popSys < 0 || !state.layers.kills) { box.hidden = true; box.innerHTML = ''; popSys = -1; return; }
@@ -3467,6 +3484,7 @@
 
   // ---- live card ----
   function renderLive() {
+    if (document.hidden) { gcHidden = true; return; }
     var box = $('liveBox');
     if (!box) return;
     var act = war.fights.filter(function (b) { return b.active; }).length;
@@ -3599,18 +3617,17 @@
   }
   /* where a tracked id was seen: follow hits (every attacker checked, 24 h) plus the kept kill rows
      (top attackers only), oldest first: [{km, t, sys, role, n, ship, isk}] */
-  function followTrail(id) {
+  function followTrail(id, feed) {
     if (!window.WCFeed) return [];
-    var H = window.WCFeed.hits(), K = window.WCFeed.kills(), last = function (l, i) { return l.length ? l[0][i] + '/' + l[l.length - 1][i] : ''; };
-    var key = [H.length, last(H, 0), K.length, last(K, 1)].join(' ');
-    if (key !== trails.key) trails = { key: key, by: {} };   // read once for each state of the feed, however many are tracked
-    return trails.by[id] || (trails.by[id] = readTrail(id));
+    feed = feed || window.WCFeed.trailSnapshot();
+    if (feed !== trails.key) trails = { key: feed, by: {} };
+    return trails.by[id] || (trails.by[id] = readTrail(id, feed));
   }
   var trails = { key: null, by: {} };
-  function readTrail(id) {
+  function readTrail(id, feed) {
     var out = {}, add = function (km, tm, sys, role, n, ship, isk) { if (!out[km]) out[km] = { km: km, t: tm, sys: sys, role: role, n: n, ship: ship, isk: isk }; };
-    window.WCFeed.hits().forEach(function (h) { if (h[3] === id) add(h[0], h[1], h[2], h[4], h[5], h[6], h[7]); });
-    window.WCFeed.kills().forEach(function (r) {
+    feed.hits.forEach(function (h) { if (h[3] === id) add(h[0], h[1], h[2], h[4], h[5], h[6], h[7]); });
+    feed.kills.forEach(function (r) {
       if (r[6].indexOf(id) >= 0) add(r[1], r[2], r[3], 2, 1, r[4], r[5]);
       else {
         var n = r[8].filter(function (a) { return a[0] === id || a[1] === id || a[2] === id; }).length;
@@ -3620,6 +3637,7 @@
     return Object.keys(out).map(function (k) { return out[k]; }).sort(function (a, b) { return a.t - b.t; });
   }
   function renderFollow() {
+    if (document.hidden) { gcHidden = true; return; }
     var list = $('followList');
     if (!list) return;
     if (document.activeElement && document.activeElement.classList.contains('fo-color') && list.contains(document.activeElement)) return;
@@ -3846,7 +3864,8 @@
 
   // ---------- local intel: pasted character names -> corporation and alliance (ESI, public endpoints) ----------
   // groups by alliance (corporation without one, NPC corporations together), names seen on camp or gank killmails
-  // of the last hour, and the systems where the three largest groups kill most lately (zKillboard stats)
+  // of the last hour, and the systems where the largest groups kill most lately (zKillboard stats): three at once, up to
+  // eight as app/localact.js reads on, which also says what groups and pilots mostly do and fly
   var ESI_INTEL = 'https://esi.evetech.net', ESI_DATE = '?compatibility_date=2026-11-19';   // same date as app/live.js
   var intel = { busy: false, res: null, err: '', where: {}, from: 0 };   // from: when a shared list was made
   function intelNames(text) {   // one name a line; chat lines '[ time ] Name > text' give the speaker
@@ -3885,6 +3904,7 @@
   // Job identity invalidates late callbacks, including background group/risk
   // lookups. Clearing or replacing a list must not block the new lookup.
   function clearIntel() {
+    if (intelAct) intelAct.stop();
     intel = { busy: false, res: null, err: '', where: {}, from: 0 };
     risk = { busy: false, res: null, ids: [], err: '' };
     renderIntel(); intelDone();
@@ -3934,8 +3954,18 @@
       intel.where = {};
       intel.res.groups.filter(function (g) { return g.kind !== 'npc'; }).slice(0, 3).forEach(intelWhere);
     }).catch(function (e) { job.res = null; job.err = String((e && e.message) || e); }).then(function () {
-      if (job === intel) { intel.busy = false; renderIntel(); intelDone(); }
+      if (job === intel) { intel.busy = false; renderIntel(); intelDone(); if (intel.res) intelActs(job); }
     });
+  }
+  // what groups and pilots mostly do and fly (app/localact.js), read by itself once the list is there
+  var intelAct = null;
+  function intelActs(job) {
+    (window.WCLocalAct ? Promise.resolve() : loadScript('app/localact.js')).then(function () {
+      if (!intelAct) intelAct = window.WCLocalAct.view({ t: t, num: num, lang: function () { return lang; }, nameLang: nl, zk: zkApi, loadShips: loadShips,
+        el: function () { return $('intelOut'); }, redraw: renderIntel, where: function (g) { if (!intel.where[g.key]) intelWhere(g); },
+        mine: function () { return (window.WCSSO ? window.WCSSO.chars().map(function (c) { return c.name; }) : []).concat(load('intelMe', [])); } });
+      if (job === intel) intelAct.start(intel.res);
+    }).catch(function () { /* the list stands without it */ });
   }
   function fitCtx() {   // also what app/opfit.js gets
     return Object.assign(opiCtx(), { mine: function () { return window.WCSSO ? window.WCSSO.chars().map(function (c) { return c.name; }) : []; },
@@ -4045,6 +4075,10 @@
   var RISK_MAX = 60, RISK_KM = 5, riskMemo = {}, risk = { busy: false, res: null, ids: [], err: '' };
   function riskOf(d) {
     var g = (d && d.groups) || {}, D = window.WC_SHIPS, lz = !!(g[4594] && g[4594].shipsLost);
+    if (d && Array.isArray(d.recentShips)) d.recentShips.forEach(function (v) {
+      var r = shipN && shipN[v.shipTypeID];
+      if (v.kills > 0 && (+v.groupID || (r && D && D.g[r[1]][0])) === 4594) lz = true;
+    });
     ((d && d.topAllTime) || []).concat((d && d.topLists) || []).forEach(function (x) {
       (x.data || x.values || []).forEach(function (v) { var r = shipN && shipN[v.shipTypeID]; if (r && D && D.g[r[1]][0] === 4594) lz = true; });
     });
@@ -4115,9 +4149,10 @@
       var logo = g.kind === 'npc' ? '<span class="intel-logo"></span>' : '<img class="intel-logo" src="https://images.evetech.net/' + (g.kind === 'alliance' ? 'alliances/' : 'corporations/') + (+g.id) + '/logo?size=32" width="20" height="20" alt="" loading="lazy">';
       return '<li><div class="intel-row"><span class="sw-inline" style="background:' + color + '"' + coalTip + '></span>' + logo + '<span class="intel-name"' + coalTip + '>' + name +
         (utilOn && g.kind !== 'npc' ? ' <button type="button" class="link opi-go" data-opi="' + esc(g.kind + ':' + g.id) + '" title="' + esc(t('opi.goTip')) + '">' + esc(t('opi.run')) + '</button>' : '') + '</span>' +
-        '<span class="intel-bar"><i style="width:' + Math.max(4, Math.round(g.chars.length / max * 100)) + '%"></i></span><span class="num">' + g.chars.length + '</span></div>' + where + '</li>';
+        '<span class="intel-bar"><i style="width:' + Math.max(4, Math.round(g.chars.length / max * 100)) + '%"></i></span><span class="num">' + g.chars.length + '</span></div><div class="intel-more">' + (intelAct ? intelAct.groupHtml(g) : '') + where + '</div></li>';
     }).join('') + '</ul>';
     if (r.groups.length > 15) h += '<p class="note">' + esc(t('gc.more', r.groups.length - 15)) + '</p>';
+    if (intelAct) h += intelAct.pilotsHtml();
     h += sameHtml(r);
     if (canRefresh()) h += riskHtml(r);
     if (window.WCFeed && (state.layers.gatecamp || alertWatch())) {
@@ -4128,7 +4163,10 @@
     } else {
       h += '<p class="note">' + esc(t('intel.feedOff')) + '</p>';
     }
+    var open = {}, name = function (d) { return d.dataset.k || d.querySelector('summary').textContent; };
+    [].forEach.call(out.querySelectorAll('details'), function (d) { open[name(d)] = d.open; });
     out.innerHTML = h;
+    [].forEach.call(out.querySelectorAll('details'), function (d) { if (open[name(d)] != null) d.open = open[name(d)]; });   // an answer that comes in does not fold an open note
   }
   // ---------- fight analysis from the client's game logs (app/pvplog.js); files stay on the device ----------
   var pvp = { logs: [], fights: [], battles: [], skipped: [], busy: false, open: '', shared: '' };
@@ -4394,7 +4432,7 @@
     return { t: t, esc: esc, num: num, dur: dur, clock: pvpApi.clock, km: kmLink,
       isk: function (v) { return iskShort(v); },
       // the game's hull class bracket and Tech II / faction corner mark for a ship (data/ships.js)
-      gradeName: U.gradeName || null, isNavy: U.isNavy || null, brk: U.brkOf || null, metaOf: U.metaOf || null, metaTag: U.metaTag || null,
+      gradeName: U.gradeName || null, brk: U.brkOf || null, metaOf: U.metaOf || null, metaTag: U.metaTag || null,
       when: fightWhen, eve: eveWhen,
       name: function (id) { return id ? nameFor(id) : ''; },
       group: function (g) { return nameFor(g.al || g.co); },
@@ -5582,8 +5620,21 @@
   function lpTag(co, cls, text) {
     return utilOn ? '<button type="button" class="' + cls + ' lp-go" data-lp-co="' + (+co) + '" title="' + esc(t('af.lpGo')) + '">' + esc(text) + '</button>' : '<span class="' + cls + '" title="' + esc(t('af.lpTitle')) + '">' + esc(text) + '</span>';
   }
-  // from the LP page: the agents of a corporation, or the stations with its store
-  function openAgents(co, store) {
+  // for the ranking of the LP page: [{co: corporation id, dv, lv, n: agents, sec: security, band}], one row per station.
+  // Without the agents of CONCORD's corporations: the game's data still has them, but they give no missions (patch 18.09, 2020)
+  var NO_MISSIONS = 500006;
+  function agentList() {
+    return loadSysInfo().then(function () {
+      var out = [], off = sysInfo.co.map(function (c) { return c[CO_FA] >= 0 && sysInfo.fa[c[CO_FA]][0] === NO_MISSIONS; });
+      Object.keys(sysInfo.s).forEach(function (id) {
+        var s = S[byId[id]];
+        if (s) sysInfo.s[id][3].forEach(function (x) { var a = x[9] || []; for (var k = 0; k < a.length; k += 4) if (!off[a[k]]) out.push({ co: sysInfo.co[a[k]][CO_ID], dv: a[k + 1], lv: a[k + 2], n: a[k + 3], sec: s.ds, band: afBand(s) }); });
+      });
+      return out;
+    });
+  }
+  // from the LP page: the agents of a corporation, or the stations with its store. as: {dv, lv, sec} it was looked at with
+  function openAgents(co, store, as) {
     loadSysInfo().then(function () {
       var has = {};
       Object.keys(sysInfo.s).forEach(function (id) {
@@ -5593,7 +5644,8 @@
       // the division and level chosen before when the corporation has them, else its first division and highest level
       var l = Object.keys(has).sort(function (p, q) { return p.charAt(0) - q.charAt(0) || q.slice(2) - p.slice(2); });
       var at = store || !l.length ? [3, af.lv] : has[af.dv + ':' + af.lv] ? [af.dv, af.lv] : l[0].split(':').map(Number);
-      Object.assign(af, { dv: at[0], lv: at[1], fa: 0, co: co, sec: 'all', lp: false });
+      if (as && has[as.dv + ':' + as.lv]) at = [as.dv, as.lv]; else as = null;
+      Object.assign(af, { dv: at[0], lv: at[1], fa: 0, co: co, sec: as ? as.sec : 'all', lp: false });
       save('agentFind', af); afMore = 20; whOpen['af-list'] = true;
       setView('map');
       if (phoneSheet()) setSheet(false);
@@ -6429,9 +6481,10 @@
   }
   function retitle() { document.title = isDesktop && window.WC_VERSION ? "Cat's Eye " + window.WC_VERSION : soloTool ? t('util.' + soloTool) + " · Cat's Eye" : t('docTitle'); }
   // market heatmap data, built daily with the web version (tools/build_heat.py); the web build reads its own copy
-  function heatSrc() {
-    var o = load('heatSrc', null);   // local tests only
-    return typeof o === 'string' && o ? o : (/\.github\.io$/.test(location.hostname) ? '' : webBase()) + 'data/heat.json';
+  function heatSrc() { return siteData('heat'); }
+  function siteData(k) {
+    var o = load(k + 'Src', null);   // local tests only
+    return typeof o === 'string' && o ? o : (/\.github\.io$/.test(location.hostname) ? '' : webBase()) + 'data/' + k + '.json';
   }
   // guide page: beside the page on the web and in file pages, on the public site in the app and on claude.ai
   function webBase() {
@@ -6455,6 +6508,7 @@
     var g = $('guideLink'), ab = $('aboutLink');
     if (g) g.href = a.href;
     if (ab) ab.href = docPage('about');
+    if ($('toolsLink')) $('toolsLink').href = webBase() + 'tools/' + (lang === 'en' ? '' : lang + '/');   // made for the public site only
   }
   function setNameLang(l) {
     nameLang = LANGS.indexOf(l) >= 0 ? l : '';
@@ -6624,6 +6678,8 @@
       openAppraisal: function () { setView('mkt', { page: 'b:ap' }); },
       openTool: function (p) { setView('util', p); },
       openAgents: soloTool ? null : openAgents,
+      agentList: agentList, divisions: function () { return sysInfo ? sysInfo.dv.map(function (n) { return tr(n); }) : ['–', '–', '–']; }, lpRankSrc: siteData('lprank'), saleSrc: siteData('sales'),
+      account: sso, accountFail: ssoFail,   // the logged-in characters, for the points on the LP page
       activity: canRefresh() && !soloTool ? activity : null,   // sector activity (app/activity.js): board and detail page
       opi: function (el) {   // pilot and corporation analysis (app/opintel.js), loaded with the first visit of its page
         // the multibox, fight-role, risk and combat-context estimates load beside it; the analysis works without them
@@ -6670,6 +6726,9 @@
     chainOn = true;
     $('chainLayer').hidden = false;
     window.WCChain.on(chainChanged);
+    window.addEventListener('storage', function (e) {
+      if (e.key === 'wcmap:chain') window.WCChain.storage();
+    });
     window.WCChain.init({ t: t, lang: function () { return lang; }, nameLang: nl, load: load, save: save, loadScript: loadScript, nav: navLater, sizeName: sizeName, sso: sso,
       openRoom: function () { if (!drawReady) return; setView('map'); window.WCDraw.openRoom(); },
       openRef: window.WCWhRef ? function (tab, c) { if (!utilOn) return; setView('wh'); window.WCWhRef.open(tab, c); } : null,
@@ -6823,6 +6882,7 @@
   function syncTabs() {
     if (!viewsUp) return;
     var tab = topTab(), sub = curView === 'util' ? 'wh' : curView, prices = pricesOf();
+    $('app').dataset.tab = tab;   // the colour of what is chosen (--sel in map.css)
     document.querySelectorAll('.view-tab').forEach(function (b) { b.setAttribute('aria-selected', String(b.dataset.view === tab)); });
     $('mapSw').hidden = tab !== 'map' || !!soloTool || (!chainOn && !utilOn);
     $('mapSw').querySelectorAll('button').forEach(function (b) { b.setAttribute('aria-pressed', String(tab === 'map' && b.dataset.sub === sub)); });
@@ -7194,7 +7254,7 @@
   // location only while the character is online and the page is visible; each answer is kept until ESI's Expires
   var ME_LOC_MS = 10000, ME_SLOW_MS = 300000, ME_NEAR_MS = 30 * 60000;
   var JUMP_GROUP = { 547: 'cap', 485: 'cap', 1538: 'cap', 5120: 'cmd', 4594: 'lancer', 659: 'super', 30: 'super', 898: 'blops', 902: 'jf', 883: 'jf' };
-  var JDC_SKILL = 21611, SSO_FEATS = ['loc', 'ship', 'skill', 'fat', 'wp', 'km', 'ord', 'st', 'as'];
+  var JDC_SKILL = 21611, SSO_FEATS = ['loc', 'ship', 'skill', 'fat', 'wp', 'km', 'ord', 'st', 'as', 'lp'];
   var SSO_APPS = 'https://developers.eveonline.com/authorized-apps';
   var KEY_ICON = '<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="5.5" cy="10.5" r="3"/><path d="M7.6 8.4 14 2M11.5 4.5l1.8 1.8M9.8 6.2l1.4 1.4"/></svg>';
   // login failures in words a player can act on; '' when the page simply stayed
@@ -7572,7 +7632,7 @@
   function pilotText(p) {   // [state, ship, fatigue, why the row is incomplete]
     var words = [];
     if (p.state === 'bad') return [t('sso.bad')];
-    if (p.state === 'none') return [t('pl.none')];
+    if (p.state === 'none') return sso().EXTRA.some(function (s) { return sso().has(s, p.id); }) ? [] : [t('pl.none')];   // allowed something this row does not show (skills, assets, LP)
     if (p.state === 'reading') return [t('sso.reading')];
     if (p.state !== 'error' && p.state !== 'part') words.push(t('sso.' + p.state));
     if (p.ship) words.push(typeName(p.ship));
@@ -7806,7 +7866,7 @@
     setInterval(promoTier, 3600e3);   // a page left open keeps the pass fresh
     var back = A.resume();   // takes ?code&state out of the address; a reload should still find the window of one tool
     if (soloTool && !/[?&]tool=/.test(location.search)) { try { history.replaceState(history.state, '', location.pathname + '?tool=' + soloTool + location.hash); } catch (e) { /* file */ } }
-    back.then(function (c) { if (c && c.who) syncOpen(c); if (c && (c.key != null || c.mine != null)) { if (c.mine != null) adminMine = c; else adminKey = c; adminLoad().then(function () { window.WCAdmin.open(); }, function () { /* offline */ }); } if (c && !c.pass) { pop.hidden = false; btn.setAttribute('aria-expanded', 'true'); pilotsSync(); renderSso(); } },
+    back.then(function (c) { if (c && c.who) syncOpen(c); if (c && (c.key != null || c.mine != null)) { if (c.mine != null) adminMine = c; else adminKey = c; adminLoad().then(function () { window.WCAdmin.open(); }, function () { /* offline */ }); } if (c && !c.pass && !(window.WCUtil && window.WCUtil.asked())) { pop.hidden = false; btn.setAttribute('aria-expanded', 'true'); pilotsSync(); renderSso(); } },
       function (err) { meErr = ssoFail(err); pop.hidden = false; renderSso(); });
     meChanged();
   }
@@ -8118,8 +8178,8 @@
       if (reg.active) reg.active.postMessage({ warm: urls, page: location.href.split('#')[0] });
     }).catch(function () { /* no worker: the browser cache still applies */ });
   }
-  // web only: desktop app menu (Windows, macOS, Linux) with the visitor's system first; Windows and macOS resolve the
-  // file from releases/latest on click, Linux opens the release page (.deb or AppImage)
+  // web only: desktop app menu (Windows, macOS, Linux) with the visitor's system first and this page as an app after it;
+  // Windows and macOS resolve the file from releases/latest on click, Linux opens the release page (.deb or AppImage)
   var dlRel = null;
   function dlOs() {
     var p = String((navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || '') + ' ' + navigator.userAgent;
@@ -8134,6 +8194,28 @@
       if (!u) dlRel = null;
       return u && u.toLowerCase().indexOf(('https://github.com/' + repo + '/releases/download/').toLowerCase()) === 0 ? u : null;
     });
+  }
+  // Chrome, Edge and their relatives install the web page as an app of its own (Start menu, Dock, home screen). They hand
+  // over their dialog with this event, but only after a click and about half a minute on the site, and not once it is
+  // installed: until then the menu entry says where the browser keeps its own button
+  var pwaAsk = null;
+  window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); pwaAsk = e; });
+  function pwaCan() {
+    if (window.matchMedia('(display-mode: standalone)').matches) return false;   // this window is that app
+    var brands = ((navigator.userAgentData && navigator.userAgentData.brands) || []).map(function (b) { return b.brand; }).join();
+    return !!pwaAsk || (/Chromium/.test(brands) && !/WebView/.test(brands));
+  }
+  function initInstall(menu, close) {
+    var btn = $('dlPwa'), text = $('dlPwaText');
+    if (/android/i.test(navigator.userAgent)) menu.insertBefore(btn, menu.firstChild);   // the files are for computers
+    btn.addEventListener('click', function () {
+      var ask = pwaAsk;
+      if (!ask) { btn.classList.add('how'); text.textContent = t('dl.pwaHow'); return; }
+      pwaAsk = null;   // the browser takes each event once
+      close();
+      ask.prompt();
+    });
+    return function () { btn.hidden = !pwaCan(); btn.classList.remove('how'); text.textContent = t('dl.pwaP'); };
   }
   // the ? button: the guide, and the questions beside it
   function initHelp() {
@@ -8158,7 +8240,8 @@
     if (mine) { menu.insertBefore(mine, menu.firstChild); mine.classList.add('mine'); }
     menu.querySelectorAll('[data-os]').forEach(function (a) { a.href = page; });
     box.hidden = false;
-    var open = function (on) { menu.hidden = !on; btn.setAttribute('aria-expanded', String(on)); };
+    var open = function (on) { if (on) fresh(); menu.hidden = !on; btn.setAttribute('aria-expanded', String(on)); };
+    var fresh = initInstall(menu, function () { open(false); });
     btn.addEventListener('click', function () { open(menu.hidden); });
     document.addEventListener('click', function (e) { if (!menu.hidden && !box.contains(e.target)) open(false); });
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !menu.hidden) { open(false); btn.focus(); } });
@@ -8696,6 +8779,11 @@
       if (scl) { bmStColor(scl.dataset.bmStColor); return; }
       var sgo = e.target.closest('[data-bm-goal]');
       if (sgo) { var gi = +sgo.dataset.bmGoal; setEnd('goal', gi); showCard('measure'); return; }
+      var tmpArea = e.target.closest('[data-link-area]');
+      if (tmpArea) {
+        areaLink = areaLink.filter(function (k) { return k !== tmpArea.dataset.linkArea; });
+        areaRebuild(); recompute(); renderInfo(); return;
+      }
       var area = e.target.closest('[data-area]');
       if (area) { toggleArea(area.dataset.area); renderInfo(); return; }
       var adel = e.target.closest('[data-avoid-del]');
@@ -8706,7 +8794,8 @@
       }
       if (e.target.closest('#avoidKeep')) {
         state.avoidLink.forEach(function (id) { state.avoid.add(id); });
-        state.avoidLink.clear(); bmChanged(); recompute(); renderInfo(); return;
+        state.avoidArea = state.avoidArea.concat(areaLink);
+        state.avoidLink.clear(); areaLink = []; areaRebuild(); bmChanged(); recompute(); renderInfo(); return;
       }
       var sdel = e.target.closest('[data-stop-del]');
       if (sdel) { toggleStop(+sdel.dataset.stopDel); renderInfo(); return; }
@@ -9049,7 +9138,7 @@
         $('intelIn').addEventListener('input', clearIntel);
         $('intelLink').addEventListener('click', function () { intelLink(this); });
       }
-      $('intelOut').addEventListener('click', function (e) { var o = e.target.closest('[data-opi]'); if (e.target.closest('[data-risk-run]')) riskRun(); else if (o) opiGo(o); });
+      $('intelOut').addEventListener('click', function (e) { var o = e.target.closest('[data-opi]'); if (intelAct && intelAct.click(e.target)) return; if (e.target.closest('[data-risk-run]')) riskRun(); else if (o) opiGo(o); });
       $('bmAlert').addEventListener('change', function () { setAlert(this.checked); });
       renderBm();
       if (window.WCFeed) window.WCFeed.init({ keep: function (id) { var i = byId[id]; return i != null && campable(S[i]); },

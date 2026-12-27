@@ -32,7 +32,7 @@ tokens or addresses are kept.
 
 ## Rules
 
-- A device gets in with an EVE login for the name (scope `publicData`, any other is refused) and then has a key of its own.
+- A device joins with exactly `publicData` and `esi-ui.write_waypoint.v1`, then uses its own key. The extra scope rules out room passes, and Cat's Eye never uses this login to set a waypoint.
 - One character belongs to one bundle. The owner value changes when a character is sold; it then leaves the bundle.
 - One character of the bundle has to be on the members' list of the notice repository. The Worker reads the list itself. If the
   list or ESI does not answer, whoever is in stays in and nobody new gets in.

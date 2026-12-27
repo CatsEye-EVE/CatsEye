@@ -7,12 +7,14 @@
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.13.0 · LP-Rechner; Gegenstände, Piloten, Fits führen weiter](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.13.0)**
+**[5.19.4 · Berechnungen korrigiert, die App läuft flüssiger](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.19.4)**
 
-- Im Tab Werkzeuge gibt es einen LP-Rechner: welches Angebot im LP-Shop einer Corporation zu heutigen Preisen pro LP am meisten ISK bringt.
-- Ein Gegenstand im Markt führt direkt zu Aufbereitung, komprimiertem Erz, PI, seinen LP-Shops und dem Transportbericht.
-- Ein Klick auf einen Piloten im Kampflog öffnet die Analyse. Geschätzte Fits zeigen Preis und Gank-Risiko.
-- Sprung- und Gate-Route stehen nicht mehr unter Werkzeuge, sondern im Tab Karte.
+- Dringende Korrektur: Bei zwei offenen Tabs konnte ein Tab überschreiben, was im anderen an Wurmlochkette, Handelsbuch und Vermögensverlauf geändert wurde. Lässt sich die Kette nicht speichern, wird das sofort gemeldet.
+- Behoben: Der Transportrechner zählt nur so viele Einheiten, wie wirklich in den Frachtraum passen. Die LP-Rangliste nutzt die Preise des gewählten Hubs und kennzeichnet Preise, die nicht gelesen werden konnten. Eine Route aus einem geteilten Link behält ihre gemiedenen Systeme, und Routen nach Thera zählen den letzten Sprung mit.
+- Behoben: Nach dem Abmelden des letzten Charakters blieb der Wallet-Kontostand sichtbar, und koreanische oder japanische Eingaben in der Suche von „Meine Assets“ wurden verstümmelt.
+- „Meine Assets“ und „Piloten- & Corp-Analyse“ sind schneller, und viele verfolgte Piloten bremsen die Karte nicht mehr. Im Browser öffnet sich ab dem nächsten Update weiterhin die bisherige Version, wenn die Verbindung beim Laden abbricht.
+- Geräte abgleichen: Um ein neues Gerät oder einen Charakter zu verbinden, ist diese Version nötig. Der EVE-Login nennt dann auch das Recht, einen Wegpunkt zu setzen; es kennzeichnet nur die Anmeldung zum Abgleich, Cat's Eye nutzt es nie. Bereits verbundene Geräte laufen weiter wie bisher. Auch die Rückkehr zu den Einstellungen vor dem Zusammenführen ist korrigiert.
+- Die Desktop-App läuft jetzt nur noch in einer Instanz: Ein weiterer Start holt das offene Fenster nach vorn. Die App selbst hat sich geändert, daher lädt dieses Update die ganze Datei.
 <!-- release:end -->
 
 Kostenlose Karte und Routenplaner für EVE Online, im Browser oder als Desktop-App. Eine Route zeigt gleich die Gatecamps und Roaming-Gangs auf ihr. Sprungwege für Capitals halten dort, wo man andocken kann, Thera und Turnur bieten den kürzeren Weg, wenn es einen gibt, und vor dem Transport stehen die fünf Handelshubs nebeneinander.
@@ -56,8 +58,8 @@ Karte, Routen, öffentliche Preise und Rechner funktionieren ohne Anmeldung. Per
 
 - **[PI-Gewinn](https://catseye-eve.github.io/CatsEye/#utab-pi)**: was jedes Produkt am Tag bringt, bis hinunter zum Rohstoff. Mit Systemen bleibt nur übrig, was deren Planeten hergeben.
 - **[Aufbereitung](https://catseye-eve.github.io/CatsEye/#utab-re) und [komprimiertes Erz](https://catseye-eve.github.io/CatsEye/#utab-ore)**: verkaufen oder aufbereiten, Posten für Posten, und das günstigste komprimierte Erz für deine Mineralien. Die Materialpreise stehen im selben Tab.
-- **[LP-Rechner](https://catseye-eve.github.io/CatsEye/#utab-lp)**: welches Angebot im LP-Shop einer Corporation zu heutigen Preisen pro LP am meisten ISK bringt; ISK, Gegenstände und Blaupausenmaterial sind abgezogen.
-- **[Transportbericht](https://catseye-eve.github.io/CatsEye/guide-de.html#trip)**: drei Routen für Fitting und Ladung mit Gefahr, Zahl der Fahrten und Gewinn pro Sprung. Der [Gank-Risikorechner](https://catseye-eve.github.io/CatsEye/#utab-gank) stuft dein Schiff von „Minimaler Anreiz“ bis „Leckere Beute“ ein.
+- **[LP-Rechner](https://catseye-eve.github.io/CatsEye/#utab-lp)**: welches Angebot im LP-Shop einer Corporation zu heutigen Preisen pro LP am meisten ISK bringt; ISK, Gegenstände und Blaupausenmaterial sind abgezogen. Mit deinem Login liest er deine LP auch selbst aus.
+- **[Transportrechner](https://catseye-eve.github.io/CatsEye/guide-de.html#trip)**: drei Routen für Fitting und Ladung mit Gefahr, Zahl der Fahrten und Gewinn pro Sprung. Der [Gank-Risikorechner](https://catseye-eve.github.io/CatsEye/#utab-gank) stuft dein Schiff von „Minimaler Anreiz“ bis „Leckere Beute“ ein.
 
 ### Wurmlöcher
 
@@ -75,7 +77,7 @@ Karte, Routen, öffentliche Preise und Rechner funktionieren ohne Anmeldung. Per
 
 <p><img src="assets/guide/whsites-de.webp" width="400" alt="Sleeper-Seiten im Wurmloch-Nachschlagewerk"> <img src="assets/guide/gank-de.webp" width="400" alt="Der Gank-Risikorechner stuft einen Transporter als leckere Beute ein"></p>
 
-<p><img src="assets/guide/ap-de.webp" width="400" alt="Gegenstandsschätzung in fünf Handelszentren"> <img src="assets/guide/trip-de.webp" width="400" alt="Transportbericht mit drei Routen im Vergleich"></p>
+<p><img src="assets/guide/ap-de.webp" width="400" alt="Gegenstandsschätzung in fünf Handelszentren"> <img src="assets/guide/trip-de.webp" width="400" alt="Transportrechner mit drei Routen im Vergleich"></p>
 
 <p><img src="assets/guide/pi-de.webp" width="400" alt="Was jedes PI-Produkt am Tag bringt"> <img src="assets/guide/re-de.webp" width="400" alt="Verkaufen und Aufbereiten im Vergleich, Posten für Posten"></p>
 
@@ -127,17 +129,17 @@ Charakterdaten bleiben auf dem Gerät. Der Onlinezähler sendet standardmäßig 
 |---|---|---|
 | ESI, EVE-Scout, EVE Ref, zKillboard, Fuzzwork, dieses Repository | Abfragen öffentlicher Spieldaten | Beim Öffnen und beim Aktualisieren |
 | ESI (Fenris) | In D-Scan & Local-Intel eingefügte Charakternamen | Beim Einfügen einer Local-Liste (bei ausgeschalteter Automatik nur beim Klick auf Lokal prüfen) |
-| zKillboard | Charakter-IDs aus D-Scan & Local-Intel, bis zu 60 | Nur beim Klick auf die Lancer- und Sprung-Frachter-Prüfung |
+| zKillboard | IDs von bis zu 8 Gruppen und 20 Piloten einer eingefügten Local-Liste | Beim Abfragen einer Local-Liste, um zu zeigen, was sie meist tun und fliegen; weitere Piloten nur per Knopf oder bei der Lancer- und Sprung-Frachter-Prüfung (bis zu 60) |
 | ESI (Fenris), zKillboard | Der in die Piloten- & Corp-Analyse eingegebene Name · IDs des Piloten, seiner Mitflieger und der in Bios genannten Charaktere, IDs der Piloten in einer Local-Liste | Beim Start der Piloten- & Corp-Analyse oder des Local-Bedrohungschecks (Anmeldung nötig). Sind Local-Liste und D-Scan eingefügt, bis zu 15 Piloten für die Zuordnung zu Schiffen |
 | Meldungsspeicher von Cat's Eye (Cloudflare) | Der Pilot und was du über ihn meldest, deine Charakter-ID, das Datum und was die öffentlichen Aufzeichnungen ergaben · eine EVE-Anmeldung, die nur deinen Namen bestätigt | Nur wenn du unter der Analyse eines Piloten bei Melden auf Senden klickst |
-| Speicher für kurze Links von Cat's Eye (Cloudflare) | Die Kurzfassung von der ersten Seite einer Analyse und die Zeit, 365 Tage lang · kein Login, nichts darüber, wer sie erstellt hat | Nur wenn du in einer Analyse Kurzen Link kopieren klickst oder einen solchen Link öffnest |
-| Abgleichspeicher von Cat's Eye (Cloudflare) | Deine Einstellungen, auf deinem Gerät verschlüsselt (der Code dazu wird nicht gesendet), die IDs der verbundenen Charaktere, Zahl der Geräte, Daten · ein EVE-Login, der nur den Namen bestätigt | Nur wenn ein Mitglied den Geräteabgleich einschaltet. Ausschalten oder alles löschen im Charaktermenü |
+| Speicher für kurze Links von Cat's Eye (Cloudflare) | Die Kurzfassung von der ersten Seite einer Analyse oder die Typen, Zahlen und Entfernungsbereiche der Schiffe und Objekte eines D-Scans und die Namen einer Lokal-Liste, dazu die Zeit, 365 Tage lang · kein Login, nichts darüber, wer sie erstellt hat | Nur wenn du Kurzen Link kopieren oder Als kurzen Link teilen klickst oder einen solchen Link öffnest |
+| Abgleichspeicher von Cat's Eye (Cloudflare) | Deine Einstellungen, auf deinem Gerät verschlüsselt (der Code dazu wird nicht gesendet), die IDs der verbundenen Charaktere, Zahl der Geräte, Daten · ein einmaliger EVE-Login für den Abgleich (fragt nach dem Wegpunkt-Recht, nutzt es nie) | Nur wenn ein Mitglied den Geräteabgleich einschaltet. Ausschalten oder alles löschen im Charaktermenü |
 | Fenris eveonline.com | Abfrage des Status der Piratenaufstände | Nur Desktop-App, beim Öffnen und Aktualisieren. Die Webversion nutzt die Kopie vom Seitenbau |
 | Öffentliches MQTT-Relay | Eine zufällige Nummer alle 30 Sekunden für den Online-Zähler, alle 3 Minuten dieselbe Nummer mit Seitensprache, Cat's-Eye-Version und Web oder App | Solange die Seite offen ist; ein Klick auf den Zähler schaltet es ab |
 | Speicher für Nutzerzahlen von Cat's Eye (Cloudflare) | Seitensprache, Version, Web oder App, ob es das erste Mal in dieser Woche, in diesem Monat oder überhaupt ist, die gezeigte Online-Zahl · keine ID, gespeichert werden nur Tagessummen | Einmal am Tag, wenn die Seite länger als 20 Sekunden auf dem Bildschirm war; mit dem Zähler abgeschaltet |
 | Öffentliches MQTT-Relay | Die eigenen Zeichnungen, verschlüsselt | Nur in einem geteilten Raum |
 | Öffentliches MQTT-Relay | Die eigene Kette, verschlüsselt: Systeme, Verbindungen, Signaturen und vergebene Namen · Namen, IDs, Standorte und Schiffe aktiver Piloten | Nur wenn in einem geteilten Raum „Im Raum teilen“ an ist |
-| Bildserver von CCP (images.evetech.net) | Abruf von Schiffsbildern und Logos von Allianzen und Corporations | Wenn D-Scan & Local-Intel Ergebnisse zeigt |
+| Bildserver von CCP (images.evetech.net) | Abruf von Schiffsbildern, Pilotenporträts und Logos von Allianzen und Corporations | Wenn D-Scan & Local-Intel Ergebnisse zeigt |
 | Statische Daten von CCP (sde.evetech.net) | ID eines Schiffstyps, eines Systems oder eines Himmelskörpers | Wenn die Kette die Masse eines gesprungenen Schiffs zählt, Meine Assets ein Wurmloch enthält oder eine 3D-Wiedergabe geöffnet wird |
 | GitHub (raw.githubusercontent.com), bei Fehler diese Seite | Abfrage der Liste von Bannern und Hinweisen und ihrer Bilder | Beim Öffnen und alle 15 Minuten |
 | Diese Seite (GitHub Pages) | Abfrage der Patchnotes-Datei | Beim ersten Öffnen der Patchnotes |
@@ -146,7 +148,7 @@ Charakterdaten bleiben auf dem Gerät. Der Onlinezähler sendet standardmäßig 
 | ESI (Fenris) | Namen aus der Verfolgung, um ihre ID zu finden | Nur beim Druck auf Verfolgen |
 | Der eigene Discord-Webhook | Text der Meldung: Titel, System und Link | Nur nach dem Einfügen der eigenen Webhook-URL und solange Seite oder App offen sind |
 | Web3Forms (api.web3forms.com), per Mail an evecatseye@gmail.com | Meldungstext und Art, Charaktername und ID, Cat's-Eye-Version, Seitensprache, Web oder App, Browser | Nur beim Klick auf Senden unter Fehler melden |
-| Nirgendwohin | In der Kampflog-Analyse geöffnete Spielprotokolle, eingefügte D-Scans, die Tageswerte und die letzte Liste von Meine Assets (die Liste wird beim Abmelden gelöscht), das Transaktions- und Gebührenbuch und die Sicherungsdateien von Meine Aufzeichnungen, im Routenfenster geöffnete Nexum-Dateien | Nur auf dem eigenen Gerät gelesen und gespeichert |
+| Nirgendwohin | In der Kampflog-Analyse geöffnete Spielprotokolle, der Text eingefügter D-Scans, die Tageswerte und die letzte Liste von Meine Assets (die Liste wird beim Abmelden gelöscht), das Transaktions- und Gebührenbuch und die Sicherungsdateien von Meine Aufzeichnungen, im Routenfenster geöffnete Nexum-Dateien | Nur auf dem eigenen Gerät gelesen und gespeichert |
 | Fenris (login.eveonline.com, esi.evetech.net) | Login und die erlaubten Charakterdaten, siehe [Login](https://catseye-eve.github.io/CatsEye/guide-de.html#login) | Nur nach dem Login |
 
 </details>
@@ -177,7 +179,7 @@ Nutzt du Cat's Eye im Stream oder im Video? Logos, ein Twitch-Panel, OBS-Overlay
 | Statische Daten von Fenris | Karte, Namen, NPC-Stationen, Agenten |
 | Fenris-Bildserver | Gegenstandssymbole |
 | EVE Ref | Tägliche Killmail-Archive |
-| zKillboard | Gatecamps, Ganks, Milizkämpfe, Uhrzeiten der Kills, wo Gruppen aus dem Local am meisten töten, Lancer- und Sprung-Frachter-Geschichte der Piloten im Local, Piloten- & Corp-Analyse und Local-Bedrohungscheck |
+| zKillboard | Gatecamps, Ganks, Milizkämpfe, Uhrzeiten der Kills, wo Gruppen aus dem Local am meisten töten, was Gruppen und Piloten im Local meist tun und fliegen, Lancer- und Sprung-Frachter-Geschichte der Piloten im Local, Piloten- & Corp-Analyse und Local-Bedrohungscheck |
 | EVE-Scout | Turnur- und Thera-Verbindungen und Signaturen, mit Erlaubnis |
 | Fuzzwork | Preisübersichten der Hubs |
 | Pochven-Einstiegshandbuch von Electus Matari | Kandidaten für C729-Ausgänge |
@@ -185,6 +187,9 @@ Nutzt du Cat's Eye im Stream oder im Video? Logos, ein Twitch-Panel, OBS-Overlay
 | anoik.is | Statics der Wurmlöcher |
 | Wormhole Site Guide (Google-Sheet von Rykki Atruin, Karr und Grubu Niminenson) | Sleeper-Seiten: Wellen, Trigger, Blue Loot, Gas- und Erzwerte |
 | verite.space (StarFleetCommander) | Koalitionskarte, mit der die Kernallianzen täglich abgeglichen werden |
+| EVE Store, Steam und EVE-News | Preise und Daten der PLEX- und Omega-Angebote |
+| Europäische Zentralbank (frankfurter.dev), Bank of Russia | Wechselkurse auf der Seite der Angebote |
+| CEVE-History (MRD-E) | Liste der PLEX- und Omega-Angebote zum Abgleich |
 
 Danke an alle.
 

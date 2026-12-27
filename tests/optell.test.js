@@ -35,6 +35,8 @@ test('marks: Monitor, capitals of any year, a channel in the bio, logi in fleets
   const crowd = Array.from({ length: 12 }, (_, i) => who(7000 + i)), fleet = [1, 2, 3, 4].map((d) => km(20 + d, T0 - d * DAY, 1, who(9), crowd.concat(who(ME, 11987)))).concat(km(30, T0, 1, who(9), [who(ME, 11987)]));
   const o = X.markLook(CB, ME, fleet, [km(40, T0, 1, who(9), [who(ME, 45534)]), km(41, T0, 1, who(ME, 45534), crowd)], { groups: { 30: { shipsLost: 1 }, 25: { shipsLost: 50 } } }, { media: 1 }, [], group);
   assert.deepEqual([o.fl, o.lg, o.kl, o.lo, o.cp, o.bio], [4, 4, 1, 1, 1, 1]);
+  const old = globalThis.WCRisk; globalThis.WCRisk = require('../app/oprisk.js');
+  try { assert.equal(X.markLook(CB, ME, [1, 2].map((d) => km(50 + d, T0 - d * DAY, 1, who(9), crowd.concat(who(ME, 634)))), [], null, null, [], group).lg, 2, 'an Exequror is logistics too'); } finally { if (old) globalThis.WCRisk = old; else delete globalThis.WCRisk; }
   assert.deepEqual(X.markOf('lc', o), { fl: 4, a: 5, lg: 4 }); assert.deepEqual(X.markOf('fc', o), { fl: 4, a: 5, kl: 1, lo: 1 }); assert.deepEqual(X.markOf('media', o), { fl: 4, a: 5, bio: 1 }); assert.deepEqual(X.markOf('cap', o), { fl: 4, a: 5, cp: 1 });
   assert.deepEqual(X.markOf('fc', X.markLook(CB, ME, [], [], null, null, ['fc', 'tube'], group)), { fl: 0, a: 0, known: 1 }); assert.deepEqual(X.markOf('media', X.markLook(CB, ME, [], [], null, null, ['fc', 'tube'], group)), { fl: 0, a: 0, known: 1 });
 });

@@ -11,11 +11,15 @@ class Page(HTMLParser):
     def __init__(self, path):
         super().__init__()
         self.canonical, self.alt, self.ids, self.links, self.lang = [], {}, set(), [], ''
+        self.title, self.about, self.tag = '', '', ''
         self.feed(path.read_text(encoding='utf-8'))
         self.close()
 
     def handle_starttag(self, tag, attrs):
         a = dict(attrs)
+        self.tag = tag
+        if tag == 'meta' and a.get('name') == 'description':
+            self.about = a.get('content') or ''
         if tag == 'html':
             self.lang = a.get('lang')
         if 'id' in a:
@@ -29,6 +33,13 @@ class Page(HTMLParser):
             self.alt[lang] = a['href']
         if tag in ('a', 'link', 'script', 'img', 'source', 'video'):
             self.links.extend(a[k] for k in ('href', 'src', 'poster') if a.get(k))
+
+    def handle_data(self, data):
+        if self.tag == 'title':
+            self.title += data
+
+    def handle_endtag(self, tag):
+        self.tag = ''
 
 
 def check(site, base):
@@ -56,6 +67,17 @@ def check(site, base):
     required.update(base + p.parent.relative_to(site).as_posix() + '/' for p in (site / 'tools').rglob('index.html'))
     if required - pages.keys():
         raise ValueError(f'Missing from sitemap: {sorted(required - pages.keys())}')
+    # what a search result shows: every page says for itself what it is, and which game it is for
+    seen = {}
+    for url, page in pages.items():
+        if not page.title.strip() or not page.about.strip():
+            raise ValueError('No title or description: ' + url)
+        if 'EVE Online' not in page.title and '이브 온라인' not in page.title and url != base + 'about.html':
+            raise ValueError(f'The title of {url} does not name the game: {page.title}')
+        for text in (page.title, page.about):
+            if text in seen:
+                raise ValueError(f'{url} and {seen[text]} say the same: {text}')
+            seen[text] = url
     for url, page in pages.items():
         if url not in single:
             if set(page.alt) != langs | {'x-default'} or page.alt.get(page.lang) != url or page.alt['x-default'] != page.alt['en']:

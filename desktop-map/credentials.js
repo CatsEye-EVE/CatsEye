@@ -16,8 +16,10 @@ function valid(slot, raw) {
   } catch { return false; }
 }
 
+const idsOf = raw => JSON.parse(raw).chars.map(c => c.id);
+
 function createStore({dir, safeStorage, platform = process.platform, timeout = 5000}) {
-  const data = new Map(), locked = new Set();
+  const data = new Map(), savedIds = new Map(), locked = new Set();
   let enabled = false, opened = false, failed = false, pending = Promise.resolve(), busy = 0;
   const file = slot => path.join(dir, slot + '.bin');
   function enqueue(task) {
@@ -51,6 +53,7 @@ function createStore({dir, safeStorage, platform = process.platform, timeout = 5
       fs.mkdirSync(dir,{recursive:true,mode:0o700});
       fs.writeFileSync(tmp,bytes,{mode:0o600,flag:'wx',flush:true});
       fs.renameSync(tmp,dest);
+      if (slot !== 'dcHook') savedIds.set(slot,idsOf(raw));
       return true;
     } catch {
       try { fs.rmSync(tmp,{force:true}); } catch { /* no plaintext written */ }
@@ -59,7 +62,7 @@ function createStore({dir, safeStorage, platform = process.platform, timeout = 5
     }
   }
   function erase(slot) {
-    try { fs.rmSync(file(slot),{force:true}); locked.delete(slot); }
+    try { fs.rmSync(file(slot),{force:true}); locked.delete(slot); savedIds.delete(slot); }
     catch { failed = true; locked.add(slot); }
   }
   async function restore(slot, legacy) {
@@ -82,6 +85,7 @@ function createStore({dir, safeStorage, platform = process.platform, timeout = 5
       const record = JSON.parse(decrypted.result);
       if (record.v !== 1 || record.slot !== slot || !valid(slot,record.raw)) throw Error('invalid');
       data.set(slot,record.raw);
+      if (slot !== 'dcHook') savedIds.set(slot,idsOf(record.raw));
       if (decrypted.shouldReEncrypt) await persist(slot,record.raw);
     } catch { locked.add(slot); }
   }
@@ -98,13 +102,19 @@ function createStore({dir, safeStorage, platform = process.platform, timeout = 5
   function save(slot, raw) {
     return enqueue(async () => {
       if (!opened || !SLOTS.includes(slot) || (raw !== null && !valid(slot,raw))) return {mode:'error', locked:[...locked]};
-      if (raw === null || (slot !== 'dcHook' && !JSON.parse(raw).chars.length)) {
+      const ids = raw !== null && slot !== 'dcHook' ? idsOf(raw) : null;
+      if (raw === null || (ids && !ids.length)) {
         data.delete(slot);
         erase(slot);
       } else {
         data.set(slot,raw);
         // Never overwrite an unreadable record. Only explicit removal may discard it.
-        if (!locked.has(slot) && (!enabled || !await persist(slot,raw))) erase(slot);
+        if (!locked.has(slot)) {
+          if (!enabled) enabled = await available();
+          const saved = enabled && await persist(slot,raw);
+          // The kept file must not bring back a character that was signed out since.
+          if (!saved && (savedIds.get(slot) || []).some(id => !ids.includes(id))) erase(slot);
+        }
       }
       return status();
     });

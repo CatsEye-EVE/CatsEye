@@ -40,11 +40,25 @@ test('rows without a value come last in both directions, equal ones keep one ord
   assert.ok(S.thin(0, 1) && S.thin(4, 10) && !S.thin(5, 10) && !S.thin(null, 10), 'unknown volume hides nothing');
 });
 test('saved settings that make no sense are dropped', () => {
-  const hubs = ['jita', 'amarr'];
-  assert.deepEqual(S.readCfg(null, hubs), { co: S.FIRST, hub: 'jita', side: 'buy', kind: '', thin: false, have: {} });
+  const hubs = ['jita', 'amarr'], rank = { lp: 100000, lv: 4, dv: 0, sec: 'hi', bp: false };
+  assert.deepEqual(S.readCfg(null, hubs), { co: S.FIRST, hub: 'jita', side: 'buy', kind: '', thin: false, have: {}, view: 'store', rank });
   assert.deepEqual(S.readCfg({ co: 1000035, hub: 'amarr', side: 'sell', kind: 'bp', thin: true, have: { 1000035: 500, x: 1, 1000036: -4, 1000037: 1.5, 1000038: 1e12 } }, hubs),
-    { co: 1000035, hub: 'amarr', side: 'sell', kind: 'bp', thin: true, have: { 1000035: 500 } });
+    { co: 1000035, hub: 'amarr', side: 'sell', kind: 'bp', thin: true, have: { 1000035: 500 }, view: 'store', rank });
+  const own = { lp: 5000, lv: 0, dv: 2, sec: 'null', bp: true };
+  assert.deepEqual(S.readCfg({ view: 'rank', rank: own }, hubs).rank, own); assert.equal(S.readCfg({ view: 'rank' }, hubs).view, 'rank');
+  assert.deepEqual(S.readCfg({ view: 'x', rank: { lp: 999, lv: 6, dv: 3, sec: 'x', bp: 1 } }, hubs).rank, rank); assert.deepEqual(S.readCfg({ rank: { lp: 1e9, lv: '4' } }, hubs).rank, rank);
   assert.equal(S.readCfg({ co: '"><b>', hub: 'x', side: 1, kind: 7, thin: 'yes' }, hubs).co, S.FIRST);
+});
+
+test('points out of the game: only sound rows, and the stores they can be spent in, most points first', () => {
+  const by = S.points([{ corporation_id: 1000130, loyalty_points: 500 }, { corporation_id: 1000035, loyalty_points: 9000 }, { corporation_id: 1000036, loyalty_points: 0 }, { corporation_id: '1', loyalty_points: 5 }, { corporation_id: 7, loyalty_points: 1.5 }, null, { corporation_id: 1000999, loyalty_points: 77 }]);
+  assert.deepEqual(by, { 1000130: 500, 1000035: 9000, 1000999: 77 });
+  assert.deepEqual(S.points(null), {}); assert.deepEqual(S.points({ error: 'x' }), {});
+  assert.deepEqual(S.stores(by, L.co), [[1000035, 9000], [1000130, 500]], 'a corporation without a store is left out');
+  assert.deepEqual(S.stores({}, L.co), []);
+});
+test('the login may be asked for the points, and names the permission in its list', () => {
+  assert.ok(read('app/sso.js').includes("'" + S.SCOPE + "'")); assert.match(read('app/map.js'), /SSO_FEATS = \[[^\]]*'lp'\]/);
 });
 
 test('the data file: every corporation has a store and a name in seven languages', () => {
@@ -67,4 +81,66 @@ test('the data file: what can be reprocessed, and what comes out of compressed o
 test('the market counts the stores of an item as the page does', () => {
   const src = read('app/mktview.js'), n = new Function(/function lpCount\(L, type\) \{[\s\S]*?\n  \}/.exec(src)[0] + '; return lpCount;')();
   for (const type of [17715, 34, 30488, 28758]) assert.equal(n(L, type), S.sellers(L, type).length, type);
+});
+
+test('One store follows the ranking hub even during an older price load', async () => {
+  const cfg = { co: 1, hub: 'Jita', view: 'store' }, requests = [];
+  const w = { WC_LP: { bp: {} }, WCMkt: {
+    hub: (station) => ({ station }),
+    stationPrices: (station) => new Promise((resolve) => requests.push({ station, resolve }))
+  } };
+  const src = read('app/lpstore.js').replace('  var pub =', `
+    el = {}; ready = true; cfg = window.cfg;
+    texts = paint = look = readPoints = function () {};
+    readTrades = function () { return Promise.resolve(null); };
+    cache[1] = { at: Date.now(), l: [window.offer] };
+    window.price = function () { return quoted(587, 1, 'buy'); };
+    var pub =`);
+  w.cfg = cfg; w.offer = offer({});
+  new Function('window', 'module', 'setTimeout', src)(w, undefined, () => {});
+  const show = async (hub) => { cfg.hub = hub; w.WCLpStore.show(); await new Promise(setImmediate); };
+  await show('Jita');
+  requests[0].resolve({ 587: { buy: 30e6 } });
+  await show('Jita');
+  assert.equal(w.price(), 30e6);
+  await show('Amarr');
+  assert.deepEqual(requests.map((r) => r.station), ['Jita', 'Amarr']);
+  requests[1].resolve({ 587: { buy: 20e6 } });
+  await new Promise(setImmediate);
+  assert.equal(w.price(), 20e6);
+  await show('Jita'); await show('Amarr');
+  requests[3].resolve({ 587: { buy: 21e6 } });
+  requests[2].resolve({ 587: { buy: 31e6 } });
+  await new Promise(setImmediate);
+  assert.equal(w.price(), 21e6);
+});
+
+test('hidden store pauses discovery and painting, then reuses completed books on return', async () => {
+  const calls = [], pages = [];
+  let shown = false;
+  const root = { getClientRects: () => shown ? [{}] : [], pages, WCMkt: {
+    hub: () => ({}), hubBook: async (_, type) => { calls.push(type); return { st: type }; },
+    historyAt: async () => [], summary: () => ({})
+  } };
+  const setup = `
+    el = root; ready = true; cfg = { view: 'store', hub: pricedHub }; offers = []; at = Date.now();
+    texts = readPoints = function () {};
+    table = function () { return { rows: [{ type: books[1] ? 2 : 1, need: [] }] }; };
+    $ = function () {}; html = function () { return books[1]; };
+    write = function (_, page) { root.pages.push(page); }; later = paint;
+    root.resume = function () { look(job); paint(); };
+  `;
+  new Function('window', read('app/lpstore.js').replace('  var pub =', setup + '  var pub ='))(root);
+  root.resume();
+  assert.deepEqual(calls, []);
+  assert.deepEqual(pages, []);
+  shown = true; root.WCLpStore.show();
+  shown = false; pages.length = 0;
+  await new Promise(setImmediate);
+  assert.deepEqual(calls, [1]);
+  assert.deepEqual(pages, []);
+  shown = true; root.WCLpStore.show();
+  await new Promise(setImmediate);
+  assert.deepEqual(calls, [1, 2]);
+  assert.equal(pages[0], 1);
 });

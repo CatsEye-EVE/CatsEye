@@ -430,7 +430,7 @@
       '<input id="apRange" class="ap-range" type="range" min="1" max="200" step="1">' +
       '<label class="ht-f" for="apNote" data-ap="ap.note"></label><textarea id="apNote" class="intel-in ap-note" rows="2" maxlength="' + NOTE_MAX + '"></textarea>' +
       '<label class="check"><input id="apMerge" type="checkbox"><span data-ap="ap.merge"></span></label></details>' +
-      '<div class="actions intel-btns"><button type="button" class="mbtn" id="apRun"></button><button type="button" id="apClear" data-ap="intel.clear"></button></div>' +
+      '<div class="actions intel-btns"><button type="button" class="mbtn btn-do" id="apRun"></button><button type="button" id="apClear" data-ap="intel.clear"></button></div>' +
       '<p class="note" id="apSay" role="status"></p><p class="note" id="apWhat"></p></div>' +
       '<div><div id="apOut" class="ds-out"></div></div></div></div>';
   }
@@ -531,7 +531,7 @@
       numIn('apShip', t('ap.ship'), String(cfg.ship)) + numIn('apColl', t('ap.coll'), String(cfg.coll)) + '</div>' +
       '<fieldset class="ap-set"><legend>' + esc(t('ap.include')) + '</legend>' + CLASSES.map(function (k, i) { return box('cls', i, cfg.cls.indexOf(i) >= 0, /^r\d/.test(k) ? k.toUpperCase() : t('ap.cls.' + k)); }).join('') + box('min', 1, cfg.min, t('ap.cls.min')) + '</fieldset>' +
       '<fieldset class="ap-set"><legend>' + esc(t('ap.grades')) + '</legend>' + GRADES.map(function (g) { return box('grd', g, cfg.grd.indexOf(g) >= 0, '+' + g + '%'); }).join('') + '</fieldset>' +
-      '<div class="actions intel-btns"><button type="button" class="mbtn" data-apdo="ore">' + esc(t('ap.oreRun')) + '</button></div>';
+      '<div class="actions intel-btns"><button type="button" class="mbtn btn-do" data-apdo="ore">' + esc(t('ap.oreRun')) + '</button></div>';
   }
   function oreHtml() {
     var h = '';

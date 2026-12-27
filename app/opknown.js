@@ -28,11 +28,12 @@
     return k.concat((own || []).filter(function (m) { return k.indexOf(m) < 0 && !(named && m === 'media'); }));
   }
   /* for the card "Known about them": [{tag: streamer|youtuber, src, post}], and at: {best, name, n, of, own} of the alliance
-     looked up or of the pilot's, flew: the tournaments the pilot was in, src: their killmails */
+     looked up, or of the pilot's when the pilot flew in a tournament: beside anybody else of a large alliance it read like
+     their own record (owner, 2026-12-26: "참가했던사람만 나오게 해놨니?"), flew: the tournaments the pilot was in, src: their killmails */
   function about(kind, id, ally) {
-    var K = data(), a = K && K.at && K.at[kind === 'alliance' ? id : ally];
+    var K = data(), F = kind === 'character' ? flew(id) : [], a = K && K.at && (kind === 'alliance' || F.length) && K.at[kind === 'alliance' ? id : ally];
     return { list: K && kind === 'character' ? media(id).map(function (x) { return { tag: TAG[x[0]], src: OK.test(x[1]) ? x[1] : '', post: /^https:\/\/forums\./.test(x[1]) }; }) : [],
-      fc: !!K && kind === 'character' && !!FC[id], flew: kind === 'character' ? flew(id) : [], src: 'https://zkillboard.com/character/' + (+id) + '/region/' + AT_REGION + '/', to: (K && K.to) || '', at: a ? { best: a[0], name: a[1], n: a[2], of: K.tours, own: kind === 'alliance' } : null };
+      fc: !!K && kind === 'character' && !!FC[id], flew: F, src: 'https://zkillboard.com/character/' + (+id) + '/region/' + AT_REGION + '/', to: (K && K.to) || '', at: a ? { best: a[0], name: a[1], n: a[2], of: K.tours, own: kind === 'alliance' } : null };
   }
   function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   /* who of a local list is known, one line for each mark, '' for nobody. people: [{id, name}], t: the page's texts, num: its

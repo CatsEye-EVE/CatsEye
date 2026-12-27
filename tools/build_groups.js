@@ -6,7 +6,7 @@
      node tools/build_groups.js KM_DIR OUT_DIR [--min 1000]
 
    OUT_DIR/index.json   {v, from, to, a: [alliance ids], c: [corporation ids]}
-   OUT_DIR/a<id>.json   {v, from, to (ms), n: killmails, fights, kf, w: the lists of the report, x: WCCorp.facts, f, p, c, co, h, s: WCGroup.pack}
+   OUT_DIR/a<id>.json   {v, from, to (ms), n: killmails, fights, kf, w: the lists of the report, x: WCCorp.facts, y: WCCorp.mates, f, p, c, co, h, s: WCGroup.pack}
    OUT_DIR/c<id>.json
    OUT_DIR/holes.json   {v, from, to, h: {system id - 31000000: {l, w, o, m}}}: who lives in a wormhole, see holesOf
    OUT_DIR/regions.json {v, from, to, r: {region: {n, g, s}}}: who fights where in the last 30 days, see regionsOf
@@ -17,7 +17,7 @@ const fs = require('fs'), path = require('path'), zlib = require('zlib'), os = r
 const { Worker, isMainThread, workerData, parentPort } = require('worker_threads');
 const ROOT = path.join(__dirname, '..'), HEAD = 9, NPC_CORP = 98e6;   // a player corporation has an id from 98,000,000 on
 const LISTS = ['withC', 'withG', 'systems', 'space', 'gang', 'styles', 'roles', 'flown', 'fleetFlown', 'lost', 'fleet', 'hours'];
-const POCHVEN = 10000070, CAPITAL = { 485: 1, 4594: 1, 547: 1, 659: 1, 30: 1, 1538: 1, 883: 1, 513: 1, 902: 1 };   // freighters too, as zKillboard has it
+const POCHVEN = 10000070, CAPITAL = { 485: 1, 4594: 1, 547: 1, 659: 1, 30: 1, 1538: 1, 5120: 1, 883: 1, 513: 1, 902: 1 };   // freighters too, as zKillboard has it
 
 // all killmails in one array of numbers: [id, minute, system, victim 4, attackers, 0, then 4 each]; a million fit in 300 MB.
 // The folder keeps older days (114 on 2026-12-23, one more every day): only the last 90 count, as the page says
@@ -125,7 +125,7 @@ function fileOf(T, kind, id, kms, from, to) {
   kms.forEach((k) => k.attackers.concat(k.victim).forEach((p) => { if (p.character_id && mine(p)) corp[p.character_id] = p.corporation_id; }));
   const F = T.G.fights(kms, mine, T.group), r = T.O.analyze(kind === 'a' ? 'alliance' : 'corporation', id, {}, kms, to, T.ships), w = {};
   LISTS.forEach((k) => { w[k] = r[k]; });
-  return Object.assign({ v: 1, id, from, to, n: kms.length, fights: F.length, kf: r.fights.kf, w, x: T.C.facts(kms, mine, to, T.region, from) }, T.G.pack(F, corp, T.group));
+  return Object.assign({ v: 1, id, from, to, n: kms.length, fights: F.length, kf: r.fights.kf, w, x: T.C.facts(kms, mine, to, T.region, from), y: T.C.mates(kms, mine, to, T.group) }, T.G.pack(F, corp, T.group));
 }
 function work() {
   const { buf, start, groups, out, from, to } = workerData, T = tools();

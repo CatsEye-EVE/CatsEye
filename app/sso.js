@@ -1,4 +1,4 @@
-/* Optional EVE Online login: OAuth 2 authorization code with PKCE (no client secret; only proof() is for a server of ours).
+/* Optional EVE Online login: OAuth 2 authorization code with PKCE (no client secret; proof(), mine() and who() are for servers of ours).
    New web logins use sessionStorage. Existing persistent logins remain until sign-out. Access tokens stay in memory. Requests go
    from this device to login.eveonline.com and esi.evetech.net only. window.WCSSO.
    Web: the page goes to the login page and comes back to CALLBACK with ?code&state (resume()).
@@ -15,7 +15,7 @@
    handed to the owner window once (app/admin.js, for tools/gift-bot.js) and never stored here.
    Proof (WCSSO.proof): an access token that says who somebody is and opens nothing else, for the store of player reports
    (app/optell.js, server/reports). The token of a login with other permissions is never sent there.
-   Name (WCSSO.who): the same once, for joining a device or a character to the sync (app/sync.js, server/sync). The access token
+   Sync (WCSSO.who): waypoint permission rules out room passes and is never used to set a waypoint. The access token
    is handed to that window and the refresh token is not kept, so the room pass and the logins stay as they were.
    Owner's list (WCSSO.mine): a login of the owner's own character for reading those reports. Only its access token is kept,
    in the memory of the page; the refresh token is given back at once. */
@@ -44,7 +44,7 @@
   }
   var EXTRA = featureScopes(Object.keys(FEATURES)).concat(['esi-killmails.read_killmails.v1', 'esi-markets.read_character_orders.v1',
     'esi-characters.read_standings.v1', 'esi-assets.read_assets.v1', 'esi-wallet.read_character_wallet.v1',
-    'esi-universe.read_structures.v1', 'esi-contracts.read_character_contracts.v1']);
+    'esi-universe.read_structures.v1', 'esi-contracts.read_character_contracts.v1', 'esi-characters.read_loyalty.v1']);
   var KEY = 'wcmap:sso', PENDING = 'wcmap:ssoPending', PASS = 'wcmap:ssoRoom', PASS_SCOPE = 'publicData', KEY_PASS = 2, KEY_SCOPE = 'esi-wallet.read_character_wallet.v1',
     WHO_PASS = 4, MINE_PASS = 3, MINE_SCOPE = 'esi-ui.write_waypoint.v1';   // a scope no room pass has: see server/reports/worker.js
   var LAST = 'wcmap:ssoLast', LAST_MS = 30 * 60e3;   // the last login made for one character: who was meant, who came back
@@ -190,7 +190,7 @@
   function timed(p, ms, ac) {
     var timer;
     return Promise.race([p, new Promise(function (_, no) {
-      timer = setTimeout(function () { if (ac) { try { ac.abort(); } catch (e) { /* done */ } } no(new Error('timeout')); }, ms || TIMEOUT_MS);
+      timer = setTimeout(function () { no(new Error('timeout')); if (ac) { try { ac.abort(); } catch (e) { /* done */ } } }, ms || TIMEOUT_MS);
     })]).then(function (v) { clearTimeout(timer); return v; }, function (e) { clearTimeout(timer); throw e; });
   }
   function post(path, form) {
@@ -244,7 +244,7 @@
     return null;
   }
   // more: scopes from EXTRA to ask for this time (never inherit another character’s grants)
-  // pass: the room pass login (scope publicData only, stored apart), KEY_PASS or MINE_PASS
+  // pass: the room pass login (scope publicData only, stored apart), KEY_PASS, MINE_PASS or WHO_PASS
   // want: the character this login is for. CCP's login page cannot be told which character to pick, so the one that
   // comes back is checked against it (lastLogin()). In the desktop app, a second try after the wrong character came
   // back starts from a signed-out login page, where another EVE account can be entered
@@ -255,7 +255,7 @@
     want = +want || 0;
     var epoch = loginEpoch, prior = want && charOf(want);
     var before = lastLogin(), fresh = !!(want && before && before.want === want && before.got !== want);
-    var v = rand(32), state = rand(16), add = extras(more), ask = pass === KEY_PASS ? [KEY_SCOPE] : pass === MINE_PASS ? [PASS_SCOPE, MINE_SCOPE] : pass ? [PASS_SCOPE] : extras(extras(prior && prior.scp || []).concat(add));
+    var v = rand(32), state = rand(16), add = extras(more), ask = pass === KEY_PASS ? [KEY_SCOPE] : pass === MINE_PASS || pass === WHO_PASS ? [PASS_SCOPE, MINE_SCOPE] : pass ? [PASS_SCOPE] : extras(extras(prior && prior.scp || []).concat(add));
     if (!ask.length) ask = SCOPES;
     busy = challenge(v).then(function (c) {
       if (epoch !== loginEpoch) throw new Error('state');
@@ -281,12 +281,15 @@
         checkIdle();
         if (epoch !== loginEpoch) throw new Error('state');
         if (pass === KEY_PASS) { var kc = claims(j.access_token); return { id: kc.id, name: kc.name, pass: true, key: kc.id === PLAN.to.id && covers(kc.scp, KEY_SCOPE) ? j.refresh_token || '' : '' }; }
-        if (pass === MINE_PASS) {
+        if (pass === MINE_PASS || pass === WHO_PASS) {
           var mc = claims(j.access_token);
           if (j.refresh_token) post('revoke', { token_type_hint: 'refresh_token', token: j.refresh_token, client_id: CLIENT_ID }).catch(function () { /* best effort */ });
+          if (pass === WHO_PASS) {
+            if (mc.scp.length !== 2 || !covers(mc.scp, [PASS_SCOPE, MINE_SCOPE])) throw new Error('state');
+            return { id: mc.id, name: mc.name, pass: true, who: j.access_token };
+          }
           return { id: mc.id, name: mc.name, pass: true, mine: mc.id === PLAN.to.id ? j.access_token : '', exp: mc.exp || Date.now() + 1199e3 };
         }
-        if (pass === WHO_PASS) { var wc = claims(j.access_token); return { id: wc.id, name: wc.name, pass: true, who: j.access_token }; }
         if (idleDays && storeIdle(idleDays, Date.now())) scheduleIdle();
         if (pass) { var pc = passTake(j); emit(); return { id: pc.id, name: pc.name, pass: true }; }
         var meant = want ? charOf(want) : null, c = take(j, true), x = read();
@@ -445,6 +448,8 @@
     if (method === 'GET' && pendingReads.has(flight)) return pendingReads.get(flight);
     var used = '';
     var go = function (again) {
+      // A large body gets a fresh, longer deadline after the headers arrive.
+      var ac, bodyWait = 3 * (opt.timeout || TIMEOUT_MS);
       return token(id).then(function (at) {
         checkIdle();
         if (gen !== (generations[id] || 0)) throw new Error('login');
@@ -454,7 +459,8 @@
         // no-store: the answer is the character's own data, and this file keeps its own copy and ETag (above). The
         // browser's cache (the desktop app keeps one on disk) must never answer for ESI: an answer stored there, a
         // refusal (401) included, would come back for that page on every later try, through a new token or login
-        var ac = typeof AbortController === 'function' ? new AbortController() : null, o = { method: method, headers: h, cache: 'no-store' };
+        ac = typeof AbortController === 'function' ? new AbortController() : null;
+        var o = { method: method, headers: h, cache: 'no-store' };
         if (ac) o.signal = ac.signal;
         return timed(fetch(url, o), opt.timeout, ac);
       }).then(function (r) {
@@ -474,14 +480,14 @@
         if (!r.ok) {
           var e = new Error('ESI ' + r.status); e.status = r.status; e.left = left;
           // how long ESI asks us to hold off (Retry-After, or the error limit's reset when few errors are left)
-          var ra = +r.headers.get('retry-after') || 0, left = r.headers.get('x-esi-error-limit-remain'), reset = +r.headers.get('x-esi-error-limit-reset') || 0;
-          e.wait = Math.max(ra, left != null && +left < 20 ? reset : 0) * 1000;
+          var ra = +r.headers.get('retry-after') || 0, errs = r.headers.get('x-esi-error-limit-remain'), reset = +r.headers.get('x-esi-error-limit-reset') || 0;
+          e.wait = Math.max(ra, errs != null && +errs < 20 ? reset : 0) * 1000;
           // ESI's own words ({"error": "..."}), short, for a tooltip
-          return r.text().then(function (x) { try { x = JSON.parse(x).error || x; } catch (er) { /* plain text */ } e.detail = String(x || '').slice(0, 120); },
-            function () { /* no body */ }).then(function () { throw e; });
+          return timed(r.text(), bodyWait, ac).then(function (x) { try { x = JSON.parse(x).error || x; } catch (er) { /* plain text */ } e.detail = String(x || '').slice(0, 120); },
+            function () { /* no body, or one that never ends: the status says enough */ }).then(function () { throw e; });
         }
         if (r.status === 204) return { body: null, expires: exp, pages: 1, left: left };
-        return r.json().then(function (body) {
+        return timed(r.json(), bodyWait, ac).then(function (body) {
           checkIdle();
           if (gen !== (generations[id] || 0)) throw new Error('login');
           if (method === 'GET') cache[key] = { body: body, etag: r.headers.get('etag'), expires: exp, pages: pages };

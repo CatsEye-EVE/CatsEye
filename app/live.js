@@ -154,9 +154,12 @@
      kept from the previous snapshot for corporations already known */
   async function fwBoard(r, prev, get) {
     if (!r || !r.body || !r.body.kills) return null;
-    if (prev && prev.at && prev.at === r.at) return prev;
-    var known = {};
-    ((prev && prev.c) || []).forEach(function (c) { known[c[0]] = c; });
+    var known = {}, unresolved = false;
+    ((prev && prev.c) || []).forEach(function (c) {
+      if (c[1] === String(c[0])) unresolved = true;
+      else known[c[0]] = c;
+    });
+    if (!unresolved && prev && prev.at && prev.at === r.at) return prev;
     var lists = { ky: r.body.kills.yesterday, kw: r.body.kills.last_week, vy: (r.body.victory_points || {}).yesterday, vw: (r.body.victory_points || {}).last_week };
     var ids = {};
     Object.keys(lists).forEach(function (k) { (lists[k] || []).forEach(function (x) { if (x && +x.corporation_id > 0) ids[+x.corporation_id] = 1; }); });

@@ -99,7 +99,7 @@ test('the comparison table: a line for each thing, the reader\'s own tier marked
   const both = /<tr class="opi-tt-a">(.*?)<\/tr>/.exec(p.el.innerHTML)[1].replace(/&amp;/g, '&');
   assert.match(both, /^<th colspan="4" scope="row">/); for (const k of ['opi.tb.pilot', 'opi.tb.base', 'opi.tb.count', 'opi.tb.span']) assert.ok(both.includes(t(k)), k + ' is still named'); assert.ok(both.includes('all of 90 days'));
   assert.deepStrictEqual([cells('opi.tb.cost'), cells('opi.tb.whom')], [['*free', '100000000', '3000000000'], ['*everybody', 'one character', 'whole corporation']]); assert.ok(!/id="opiTiers" open/.test(p.el.innerHTML));
-  assert.strictEqual((p.el.innerHTML.match(/aria-label="not included"/g) || []).length, 5 + 5 + 3 + 6 + 2 + 1, 'a cross is read out: 5 for the cards about pilots, 3 for the map, 6 for what 5.5.0 added, 2 for the looks, 1 for the sync');
+  assert.strictEqual((p.el.innerHTML.match(/aria-label="not included"/g) || []).length, 5 + 5 + 3 + 6 + 2 + 1 + 3, 'a cross is read out: 5 for the cards about pilots, 3 for the map, 6 for what 5.5.0 added, 2 for the looks, 1 for the sync, 3 for who fights beside them');
   // the ring as it turns, on the reader's own portrait (owner, 2026-12-24: "테두리 효과를 등급비교표에 넣어주면 좋을거같고")
   assert.deepStrictEqual(cells('opi.tb.promo'), ['*no', 'yes', 'yes']); const rings = cells('opi.tb.ring');
   assert.deepStrictEqual(rings.map((x) => /class="(tier-[^"]+)"/.exec(x)[1]), ['tier-none', 'tier-ring tier-ruby', 'tier-ring tier-obsidian']);
@@ -110,10 +110,17 @@ test('the comparison table: a line for each thing, the reader\'s own tier marked
   assert.match(p.el.innerHTML, /126 groups against 5,?433 fleets of the next two weeks\. 22% matched the list in Silver, 33% the list in Ruby and 39% the list in Obsidian; with another group’s list it was 2%, 4% and 7%/);
   assert.deepStrictEqual(cells('opi.tb.fly'), ['*up to 3', 'up to 4', 'up to 5'], 'nobody has fewer than before');
   assert.deepStrictEqual(['opi.tb.chg', 'opi.tb.vs', 'opi.tb.self', 'opi.tb.reg'].map(cells), [['*no', 'yes', 'yes'], ['*no', 'no', 'yes'], ['*no', 'no', 'yes'], ['*no', 'yes', 'yes']]);
+  assert.deepStrictEqual(['opi.tb.pal', 'opi.tb.palX'].map(cells), [['*no', 'up to 3', 'up to 8'], ['*no', 'no', 'yes']]);
   assert.deepStrictEqual(['opi.tb.foes', 'opi.tb.help', 'opi.tb.altd', 'opi.tb.far', 'opi.tb.many'].map(cells), [['*no', 'yes', 'yes'], ['*no', 'no', 'yes'], ['*no', 'no', 'yes'], ['*no', 'yes', 'yes'], ['*no', 'no', 'yes']]);
   assert.deepStrictEqual(['opi.tb.track', 'opi.tb.near'].map(cells), [['*up to 50', 'up to 100', 'up to 200'], ['*' + t('jumps', 3), 'up to 10 jumps', 'up to 20 jumps']]);
   const q = groupPanel({ on: { until: '', tier: 'Obsidian' } }, {}); assert.match(q.el.innerHTML, /<th scope="col" class="on"><svg class="gem gem-obsidian"[^]*?<\/svg>Obsidian<small>yours/);
   p.press('[data-opi-tiers]'); assert.match(p.el.innerHTML, /id="opiTiers" open/);
+});
+
+// a second table of the same name had taken the number's place, and a member's reports of a day were all kept
+test('of a member\'s day the newest six reports stay on the device', async () => {
+  const p = panel({ c: { sso: { current: () => WHO, member: () => ({ until: '', tier: 'Obsidian' }) } } }), ids = [3001, 3002, 3003, 3004, 3005, 3006, 3007, 3008]; for (const id of ids) await p.go(id);
+  const l = JSON.parse(p.store.opiLast); assert.deepStrictEqual(l.map((x) => x.r.id), ids.slice(2)); assert.ok(l.every((x) => x.who === l[0].who));
 });
 
 // owner, 2026-12-23: "내가 지정할 수 있게 VIP 로 해서 황금색으로", then "VIP는 옵시디언/루비 모든 기능을 다 해제해야지"

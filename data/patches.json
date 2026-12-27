@@ -2,6 +2,282 @@
  "v": 1,
  "patches": [
   {
+   "v": "5.19.4",
+   "date": "2026-12-27",
+   "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.19.4",
+   "title": {
+    "ko": "틀린 계산을 바로잡고 더 가볍게",
+    "en": "Corrected calculations and a lighter app",
+    "ru": "Верные расчёты и более лёгкое приложение",
+    "ja": "計算の誤りを修正し、動作も軽く",
+    "de": "Berechnungen korrigiert, die App läuft flüssiger",
+    "es": "Cálculos corregidos y una app más ligera",
+    "fr": "Des calculs corrigés et une appli plus légère"
+   },
+   "text": {
+    "ko": "· 긴급 수정: 탭을 두 개 열어 두면 한쪽 탭이 다른 탭에서 바꾼 웜홀 체인, 거래 장부, 순자산 기록을 덮어써 지우던 문제를 고쳤습니다. 체인을 저장하지 못하면 바로 알려 줍니다.\n· 고침: 운송 계산기가 실제로 실을 수 있는 수량만 계산합니다. LP 랭킹은 고른 허브의 시세를 쓰고, 불러오지 못한 값은 따로 표시합니다. 공유 링크로 연 경로도 피하도록 설정한 항성계를 계속 피하고, 테라로 들어가는 길은 마지막 점프까지 셉니다.\n· 고침: 마지막 캐릭터를 로그아웃해도 지갑 금액이 화면에 남던 문제와, 내 자산에서 찾을 때 한글과 일본어 입력이 깨지던 문제를 고쳤습니다.\n· 내 자산과 파일럿·콥·얼라 분석이 빨라졌고, 많은 파일럿을 추적해도 지도가 느려지지 않습니다. 웹 버전은 다음 업데이트부터 받는 도중에 인터넷이 끊겨도 쓰던 버전이 그대로 열립니다.\n· 기기 간 연동: 새 기기나 캐릭터를 연결하려면 이 버전이 필요합니다. 이때 EVE 로그인 화면에 경유지 설정 권한이 함께 나오는데, 연동용 로그인을 구분하려는 것이고 Cat's Eye는 쓰지 않습니다. 이미 연결된 기기는 그대로 쓰면 됩니다. 합치기 전으로 되돌리기도 고쳤습니다.\n· 데스크톱 앱은 이제 하나만 실행됩니다. 다시 켜면 열려 있던 창이 앞으로 나옵니다. 앱 자체가 바뀌어 이번에는 전체 파일을 받습니다.",
+    "en": "· Urgent fix: with two tabs open, one tab could overwrite what the other had changed in the wormhole chain, the trade ledger and the net worth record. If the chain cannot be saved, you are told at once.\n· Fixed: the hauling calculator counts only the units that really fit. The LP ranking uses the prices of the hub you picked and marks prices it could not read. A route opened from a shared link keeps avoiding the systems it was made to avoid, and routes into Thera include the last jump.\n· Fixed: the wallet balance stayed on screen after signing out the last character, and Korean or Japanese typed into the search box of \"My assets\" came out garbled.\n· \"My assets\" and \"Pilot & corp analysis\" are faster, and tracking many pilots no longer slows the map. On the web, from the next update on, you can still open the version you had if the connection drops during an update.\n· Sync between devices: joining a new device or character needs this version. The EVE login then also lists the permission to set a waypoint; it only marks the login as one for the sync, and Cat's Eye never uses it. Devices already joined go on as before. Going back to the settings from before the merge is fixed too.\n· The desktop app now runs one copy at a time: starting it again brings the open window to the front. The app itself has changed, so this update downloads the whole file.",
+    "ru": "· Срочное исправление: при двух открытых вкладках одна могла перезаписать то, что изменено в другой: цепочку червоточин, журнал сделок и историю капитала. Если цепочку не удалось сохранить, вы сразу это увидите.\n· Исправлено: калькулятор перевозки считает только единицы, которые действительно помещаются. Рейтинг LP берёт цены выбранного хаба и отмечает цены, которые не удалось прочитать. Маршрут, открытый по ссылке, по-прежнему обходит избегаемые системы, а путь в Thera учитывает последний прыжок.\n· Исправлено: после выхода последнего персонажа баланс кошелька оставался на экране, а при поиске в разделе «Моё имущество» текст на корейском и японском искажался.\n· «Моё имущество» и «Анализ пилота и корпы» работают быстрее, а отслеживание большого числа пилотов больше не замедляет карту. В веб-версии, начиная со следующего обновления, при обрыве связи во время загрузки откроется прежняя версия.\n· Синхронизация устройств: чтобы подключить новое устройство или персонажа, нужна эта версия. При входе EVE покажет и право задавать путевую точку: оно лишь отличает вход для синхронизации, Cat's Eye им не пользуется. Уже подключённые устройства работают как раньше. Исправлен и возврат к настройкам до объединения.\n· Настольное приложение теперь запускается только в одном экземпляре: повторный запуск выводит открытое окно вперёд. Изменилось само приложение, поэтому это обновление скачивается целиком.",
+    "ja": "· 緊急修正: タブを2つ開いていると、一方のタブがもう一方で変えたワームホールのチェーン、取引の帳簿、純資産の記録を上書きして消すことがありました。チェーンを保存できないときはすぐに知らせます。\n· 修正: 輸送計算機は、実際に積める個数だけを計算します。LPランキングは選んだハブの相場を使い、取得できなかった価格にはその旨を表示します。共有リンクから開いたルートも回避の設定を引き継ぎ、テーラへのルートは最後のジャンプまで数えます。\n· 修正: 最後のキャラクターがログアウトしてもウォレットの残高が画面に残る問題と、「自分の資産」の検索で韓国語や日本語の入力が崩れる問題を直しました。\n· 「自分の資産」と「パイロット・コープ分析」が速くなり、多くのパイロットを追跡してもマップが重くなりません。Web版は次のアップデートから、ダウンロードの途中で接続が切れても、それまでのバージョンがそのまま開きます。\n· 端末間の同期: 新しい端末やキャラクターをつなぐには、このバージョンが必要です。そのときEVEのログイン画面に経由地を設定する権限も表示されますが、同期用のログインを区別するためのもので、Cat's Eyeが使うことはありません。すでにつないだ端末はそのまま使えます。統合前の設定に戻す機能も直しました。\n· デスクトップアプリは同時に1つだけ起動するようになりました。もう一度起動すると、開いているウィンドウが前に出ます。アプリ本体が変わったため、今回はファイル全体をダウンロードします。",
+    "de": "· Dringende Korrektur: Bei zwei offenen Tabs konnte ein Tab überschreiben, was im anderen an Wurmlochkette, Handelsbuch und Vermögensverlauf geändert wurde. Lässt sich die Kette nicht speichern, wird das sofort gemeldet.\n· Behoben: Der Transportrechner zählt nur so viele Einheiten, wie wirklich in den Frachtraum passen. Die LP-Rangliste nutzt die Preise des gewählten Hubs und kennzeichnet Preise, die nicht gelesen werden konnten. Eine Route aus einem geteilten Link behält ihre gemiedenen Systeme, und Routen nach Thera zählen den letzten Sprung mit.\n· Behoben: Nach dem Abmelden des letzten Charakters blieb der Wallet-Kontostand sichtbar, und koreanische oder japanische Eingaben in der Suche von „Meine Assets“ wurden verstümmelt.\n· „Meine Assets“ und „Piloten- & Corp-Analyse“ sind schneller, und viele verfolgte Piloten bremsen die Karte nicht mehr. Im Browser öffnet sich ab dem nächsten Update weiterhin die bisherige Version, wenn die Verbindung beim Laden abbricht.\n· Geräte abgleichen: Um ein neues Gerät oder einen Charakter zu verbinden, ist diese Version nötig. Der EVE-Login nennt dann auch das Recht, einen Wegpunkt zu setzen; es kennzeichnet nur die Anmeldung zum Abgleich, Cat's Eye nutzt es nie. Bereits verbundene Geräte laufen weiter wie bisher. Auch die Rückkehr zu den Einstellungen vor dem Zusammenführen ist korrigiert.\n· Die Desktop-App läuft jetzt nur noch in einer Instanz: Ein weiterer Start holt das offene Fenster nach vorn. Die App selbst hat sich geändert, daher lädt dieses Update die ganze Datei.",
+    "es": "· Corrección urgente: con dos pestañas abiertas, una podía sobrescribir lo que la otra había cambiado en la cadena de agujeros de gusano, el libro de operaciones y el registro de patrimonio. Si la cadena no se puede guardar, se avisa al momento.\n· Corregido: la calculadora de transporte cuenta solo las unidades que caben de verdad. La clasificación de PL usa los precios del hub elegido e indica los que no se pudieron leer. Una ruta abierta desde un enlace compartido respeta su lista de sistemas evitados, y las rutas a Thera cuentan el último salto.\n· Corregido: el saldo de la cartera seguía en pantalla al cerrar la sesión del último personaje, y el texto en coreano o japonés salía deformado en la búsqueda de «Mis activos».\n· «Mis activos» y «Análisis de piloto y corp» son más rápidos, y seguir a muchos pilotos ya no ralentiza el mapa. En la web, a partir de la próxima actualización, si la conexión se corta durante la descarga se sigue abriendo la versión que tenías.\n· Sincronizar dispositivos: para unir un dispositivo o personaje nuevo hace falta esta versión. El acceso de EVE mostrará también el permiso para fijar un punto de ruta; solo sirve para distinguir el acceso de sincronización y Cat's Eye nunca lo usa. Los dispositivos ya unidos siguen igual. También se ha corregido la vuelta a los ajustes anteriores a la combinación.\n· La app de escritorio ahora solo permite una instancia a la vez: al abrirla de nuevo, la ventana abierta pasa al frente. Ha cambiado la propia app, así que esta actualización descarga el archivo completo.",
+    "fr": "· Correction urgente : avec deux onglets ouverts, l’un pouvait écraser ce que l’autre avait modifié dans la chaîne de trous de ver, le registre des transactions et l’historique du patrimoine. Si la chaîne ne peut pas être enregistrée, vous en êtes averti aussitôt.\n· Corrigé : le calculateur de transport ne compte que les unités qui tiennent vraiment. Le classement des PL utilise les prix du hub choisi et signale ceux qui n’ont pas pu être lus. Un itinéraire ouvert depuis un lien partagé garde ses systèmes évités, et les trajets vers Thera comptent le dernier saut.\n· Corrigé : le solde du portefeuille restait affiché après la déconnexion du dernier personnage, et le texte coréen ou japonais était brouillé dans la recherche de « Mes biens ».\n· « Mes biens » et « Analyse de pilote et corpo » sont plus rapides, et suivre de nombreux pilotes ne ralentit plus la carte. Sur le web, à partir de la prochaine mise à jour, si la connexion coupe pendant le téléchargement, la version que vous aviez s’ouvre toujours.\n· Synchro entre appareils : cette version est nécessaire pour relier un nouvel appareil ou personnage. La connexion EVE affiche alors aussi le droit de définir une étape ; il sert seulement à distinguer la connexion de synchro, Cat's Eye ne l’utilise jamais. Les appareils déjà reliés continuent comme avant. Le retour aux réglages d’avant la fusion est aussi corrigé.\n· L’application de bureau ne fonctionne plus qu’en un seul exemplaire à la fois : la relancer ramène la fenêtre ouverte au premier plan. L’application elle-même a changé, cette mise à jour télécharge donc le fichier complet."
+   }
+  },
+  {
+   "v": "5.19.3",
+   "date": "2026-12-26",
+   "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.19.3",
+   "title": {
+    "ko": "할인 체감가: 결론부터, 스팀 가격까지",
+    "en": "What sales were worth: the answer first, now with Steam",
+    "ru": "Реальная цена скидок: сначала ответ, теперь и Steam",
+    "ja": "セールの実質価格: 結論を先に、Steamにも対応",
+    "de": "Was Angebote wert waren: erst die Antwort, jetzt mit Steam",
+    "es": "Lo que valió cada oferta: primero la respuesta, ahora con Steam",
+    "fr": "Ce que valait chaque promo : la réponse d’abord, Steam en plus"
+   },
+   "text": {
+    "ko": "· 할인 체감가를 열면 지금이 싼지, 얼마인지, 어디가 가장 싼지가 먼저 크게 나옵니다. EVE 스토어, 스팀, 뉴 에덴 스토어(NES)를 한자리에서 비교합니다.\n· 1B ISK에 든 돈, PLEX 시세, 환율을 한 그래프에 선으로 그립니다. 선마다 켜고 끌 수 있고 기간을 고를 수 있습니다. 달력은 할인율 대신 고른 팩의 실제 금액을 보여줍니다.\n· 오메가 화면에 \"PLEX를 미리 사 뒀다면\"이 생겼습니다. PLEX를 언제 사 뒀다가 NES 할인 때 썼으면 가장 쌌는지 볼 수 있습니다.\n· 고침: 유로와 파운드 금액이 환율로 환산돼 실제와 달랐습니다. 이제 EVE 스토어가 실제로 받는 가격을 씁니다.",
+    "en": "· \"What sales were worth\" now opens with the answer: whether now is cheap, how much it is, and where it is cheapest. The EVE Store, Steam and the New Eden Store (NES) are compared side by side.\n· One chart draws the money for 1B ISK, the PLEX price and the exchange rate as lines you can switch on and off, over the time you pick. The calendar shows real money for the chosen pack instead of the discount.\n· New in the Omega view: \"If you had bought the PLEX ahead\" shows when buying PLEX and keeping them for a NES sale would have been cheapest.\n· Fixed: amounts in euros and pounds were converted by the exchange rate and did not match. They are now the prices the EVE Store really asks.",
+    "ru": "· «Реальная цена скидок» теперь начинается с ответа: выгодно ли сейчас, сколько это стоит и где дешевле всего. EVE Store, Steam и New Eden Store (NES) сравниваются рядом.\n· На одном графике линиями показаны деньги за 1B ISK, цена PLEX и курс валюты; линии можно включать и выключать, а период выбирать. В календаре вместо процента скидки — реальная сумма для выбранного набора.\n· Новое в разделе Омеги: «Если бы PLEX купили заранее» показывает, когда выгоднее всего было купить PLEX и придержать их до скидки NES.\n· Исправлено: суммы в евро и фунтах пересчитывались по курсу и не совпадали с реальными. Теперь это цены, которые EVE Store берёт на самом деле.",
+    "ja": "· 「セールの実質価格」を開くと、今が安いか、いくらか、どこが最安かが最初に大きく表示されます。EVEストア、Steam、New Eden Store (NES)を並べて比べます。\n· 1B ISKあたりの金額、PLEX相場、為替レートを1つのグラフに線で描きます。線ごとに表示を切り替え、期間も選べます。カレンダーは割引率ではなく、選んだパックの実際の金額を表示します。\n· オメガの画面に「PLEXを先に買っておいた場合」を追加しました。PLEXをいつ買ってNESのセールまで取っておけば最も安かったかが分かります。\n· 修正: ユーロとポンドの金額が為替換算のため実際と違っていました。EVEストアが実際に請求する価格に直しました。",
+    "de": "· „Was Angebote wert waren“ beginnt jetzt mit der Antwort: ob es gerade günstig ist, wie viel es kostet und wo es am günstigsten ist. EVE Store, Steam und New Eden Store (NES) stehen nebeneinander.\n· Ein Diagramm zeigt das Geld für 1B ISK, den PLEX-Preis und den Wechselkurs als Linien, die sich ein- und ausschalten lassen, über den gewählten Zeitraum. Der Kalender zeigt statt des Rabatts den echten Betrag für das gewählte Paket.\n· Neu bei Omega: „Wenn man die PLEX vorher gekauft hätte“ zeigt, wann es am günstigsten gewesen wäre, PLEX zu kaufen und bis zu einem NES-Angebot aufzuheben.\n· Behoben: Beträge in Euro und Pfund waren nach Wechselkurs umgerechnet und stimmten nicht. Jetzt sind es die Preise, die der EVE Store wirklich verlangt.",
+    "es": "· «Lo que valió cada oferta» empieza ahora por la respuesta: si sale barato, cuánto cuesta y dónde es más barato. La EVE Store, Steam y la New Eden Store (NES) se comparan juntas.\n· Un solo gráfico dibuja el dinero por 1B ISK, el precio del PLEX y el tipo de cambio como líneas que puedes activar o quitar, en el periodo que elijas. El calendario muestra el importe real del paquete elegido en lugar del descuento.\n· Nuevo en Omega: «Si hubieras comprado los PLEX antes» muestra cuándo habría sido más barato comprar PLEX y guardarlos para una oferta de la NES.\n· Corregido: los importes en euros y libras se convertían al cambio y no coincidían. Ahora son los precios que cobra de verdad la EVE Store.",
+    "fr": "· « Ce que valait chaque promo » s’ouvre désormais sur la réponse : si c’est avantageux, combien cela coûte et où c’est le moins cher. L’EVE Store, Steam et le New Eden Store (NES) sont comparés côte à côte.\n· Un seul graphique trace l’argent pour 1B ISK, le cours du PLEX et le taux de change, en courbes à afficher ou masquer, sur la période choisie. Le calendrier montre le montant réel du pack choisi au lieu de la remise.\n· Nouveau côté Oméga : « Si vous aviez acheté les PLEX à l’avance » montre quand il aurait été le moins cher d’acheter des PLEX et de les garder pour une promo du NES.\n· Corrigé : les montants en euros et en livres étaient convertis au taux de change et ne correspondaient pas. Ce sont maintenant les prix réellement demandés par l’EVE Store."
+   }
+  },
+  {
+   "v": "5.19.2",
+   "date": "2026-12-26",
+   "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.19.2",
+   "title": {
+    "ko": "PLEX·오메가 할인 체감가",
+    "en": "What PLEX and Omega sales were really worth",
+    "ru": "Реальная цена скидок на PLEX и Омегу",
+    "ja": "PLEXとオメガのセールの実質価格",
+    "de": "Was PLEX- und Omega-Angebote wirklich wert waren",
+    "es": "Lo que valió de verdad cada oferta de PLEX y Omega",
+    "fr": "Ce que valaient vraiment les promos PLEX et Oméga"
+   },
+   "text": {
+    "ko": "· 도구 탭에 \"할인 체감가\"가 생겼습니다. 2022년 5월 이후의 PLEX·오메가 할인을 그날의 PLEX 시세와 환율로 다시 계산해, 1B ISK를 얻는 데 든 돈이나 오메가 한 달에 든 돈으로 비교합니다. 지금 할인이 지난 할인보다 싼지, 오메가는 현금과 PLEX 중 어느 쪽이 싼지 바로 볼 수 있습니다.\n· 값은 달러와 함께 언어에 맞는 통화로 나오고, 다른 통화로 바꿀 수 있습니다. 스토어의 나라별 가격과 부가세, 카드 수수료는 들어 있지 않습니다.\n· 한국어 화면의 ISK 금액을 M·B·T로 통일했습니다.",
+    "en": "· New in Tools: \"What sales were worth\". Every PLEX and Omega sale since May 2022 at the PLEX price and exchange rate of its day, as the money it took to get 1B ISK or one month of Omega. It shows whether today's sale beats the past ones, and whether Omega is cheaper with money or with PLEX.\n· Amounts are in US dollars and in the currency of your language; you can pick another one. Regional store prices, tax and card fees are not included.\n· Korean texts now write ISK amounts in M, B and T.",
+    "ru": "· Новое в «Инструментах»: «Реальная цена скидок». Все скидки на PLEX и Омегу с мая 2022 года по цене PLEX и курсу того дня: сколько денег стоили 1B ISK или месяц Омеги. Видно, выгоднее ли нынешняя скидка прошлых и как дешевле брать Омегу: за деньги или за PLEX.\n· Суммы показаны в долларах и в валюте вашего языка, можно выбрать другую. Региональные цены магазина, налог и комиссия карты не учтены.\n· В корейских текстах суммы ISK теперь записаны в M, B и T.",
+    "ja": "· 「ツール」に「セールの実質価格」を追加しました。2022年5月以降のPLEXとオメガのセールを、その日のPLEX相場と為替レートで計算し直し、1B ISKを得るのにかかった金額やオメガ1か月分の金額で比べます。今のセールが過去より安いか、オメガは現金とPLEXのどちらが安いかがすぐに分かります。\n· 金額は米ドルと、言語に合わせた通貨で表示します。ほかの通貨も選べます。ストアの地域別価格、税、カード手数料は含みません。\n· 韓国語の画面のISK表記をM・B・Tに統一しました。",
+    "de": "· Neu unter Werkzeuge: „Was Angebote wert waren“. Alle PLEX- und Omega-Angebote seit Mai 2022 zum PLEX-Preis und Wechselkurs ihres Tages, als Betrag für 1B ISK oder für einen Monat Omega. So siehst du, ob das heutige Angebot besser ist als frühere und ob Omega mit Geld oder mit PLEX günstiger ist.\n· Beträge stehen in US-Dollar und in der Währung deiner Sprache, eine andere ist wählbar. Regionale Store-Preise, Steuern und Kartengebühren sind nicht enthalten.\n· Koreanische Texte schreiben ISK-Beträge jetzt in M, B und T.",
+    "es": "· Nuevo en Herramientas: «Lo que valió cada oferta». Todas las ofertas de PLEX y Omega desde mayo de 2022 con el precio del PLEX y el cambio de su día, como el dinero que costaba 1B ISK o un mes de Omega. Muestra si la oferta de hoy mejora las anteriores y si Omega sale más barata con dinero o con PLEX.\n· Los importes están en dólares y en la moneda de tu idioma; puedes elegir otra. No incluyen precios regionales de la tienda, impuestos ni comisiones de tarjeta.\n· Los textos en coreano escriben ahora los importes de ISK en M, B y T.",
+    "fr": "· Nouveau dans Outils : « Ce que valait chaque promo ». Toutes les promos PLEX et Oméga depuis mai 2022 au cours du PLEX et au taux de change du jour, ramenées au prix de 1B ISK ou d’un mois d’Oméga. On voit si la promo du moment bat les précédentes et si l’Oméga revient moins cher en argent ou en PLEX.\n· Les montants sont en dollars et dans la devise de votre langue ; vous pouvez en choisir une autre. Les prix régionaux de la boutique, les taxes et les frais de carte ne sont pas compris.\n· Les textes coréens écrivent désormais les montants d’ISK en M, B et T."
+   }
+  },
+  {
+   "v": "5.19.1",
+   "date": "2026-12-26",
+   "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.19.1",
+   "title": {
+    "ko": "광고 차단 확장 때문에 화면이 비던 문제 수정",
+    "en": "Fixed: a blank page with some ad blockers",
+    "ru": "Исправлено: пустая страница с некоторыми блокировщиками рекламы",
+    "ja": "一部の広告ブロッカーで画面が空白になる問題を修正",
+    "de": "Behoben: leere Seite mit manchen Werbeblockern",
+    "es": "Corregido: página en blanco con algunos bloqueadores de anuncios",
+    "fr": "Corrigé : page vide avec certains bloqueurs de publicité"
+   },
+   "text": {
+    "ko": "· 광고 차단 확장 프로그램을 쓰면 지도 화면이 통째로 비어 보일 수 있던 문제를 고쳤습니다. 이 사이트를 예외로 등록해 두셨다면 이제 풀어도 됩니다. 원인을 찾아 알려 주신 분께 감사드립니다.",
+    "en": "· With some ad blockers the whole map page could stay blank. That is fixed, and an exception you made for this site is no longer needed. Thanks to the player who tracked it down.",
+    "ru": "· С некоторыми блокировщиками рекламы страница карты могла оставаться пустой. Это исправлено, исключение для этого сайта больше не нужно. Спасибо игроку, который нашёл причину.",
+    "ja": "· 一部の広告ブロッカーを使うと、マップの画面全体が空白になることがある問題を修正しました。このサイトを除外設定にしていた場合は、もう必要ありません。原因を突き止めて知らせてくれた方に感謝します。",
+    "de": "· Mit manchen Werbeblockern konnte die ganze Kartenseite leer bleiben. Das ist behoben, eine Ausnahme für diese Seite ist nicht mehr nötig. Danke für den Hinweis auf die Ursache.",
+    "es": "· Con algunos bloqueadores de anuncios la página del mapa podía quedarse en blanco. Está corregido y ya no hace falta una excepción para este sitio. Gracias a quien encontró la causa.",
+    "fr": "· Avec certains bloqueurs de publicité, la page de la carte pouvait rester vide. C’est corrigé, et une exception pour ce site n’est plus nécessaire. Merci à la personne qui a trouvé la cause."
+   }
+  },
+  {
+   "v": "5.19.0",
+   "date": "2026-12-26",
+   "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.19.0",
+   "title": {
+    "ko": "웹 지도를 앱으로 설치, 어비설 러너·탐사꾼 표시, 팩션 함선 표식",
+    "en": "Install the web map as an app, Abyss runners and explorers marked, faction ship corners",
+    "ru": "Веб-карта как приложение, метки Бездны и исследователей, уголок у фракционных кораблей",
+    "ja": "Web版をアプリとしてインストール、アビサルランナーと探検家の表示、勢力艦船の印",
+    "de": "Webkarte als App installieren, Abyss-Runner und Erkunder, Ecke für Fraktionsschiffe",
+    "es": "El mapa web como aplicación, corredores del Abismo y exploradores, marca de facción",
+    "fr": "La carte web en application, coureurs des Abysses et explorateurs, coin des vaisseaux de faction"
+   },
+   "text": {
+    "ko": "· 웹 지도: 위쪽 \"앱 받기\" 메뉴에 \"앱으로 설치\"가 생겼습니다. 크롬이나 엣지에서 누르면 파일을 받지 않고 시작 메뉴나 홈 화면에 넣을 수 있고, 별도 창으로 열립니다. 파이어폭스와 사파리에서는 나오지 않습니다.\n· 파일럿 분석: 어비설에서 NPC에게 배를 잃은 적이 있으면 어비설 러너, 데이터·유물 분석기를 단 배를 잃은 적이 있으면 탐사꾼으로 표시합니다. 최근 120일에 2척 이상일 때 붙습니다.\n· 함선 아이콘: 베헤멘트, 비질런트처럼 표식이 빠져 있던 팩션 함선에도 해군 함선과 같은 초록 모서리 표식이 나옵니다. 이제 베헤멘트가 모로스와 구분됩니다.",
+    "en": "· Web map: the \"Desktop app\" menu at the top has \"Install as an app\". In Chrome or Edge it puts the map in your Start menu, Dock or home screen with no file to download, and it opens in its own window. Firefox and Safari do not show it.\n· Pilot analysis marks Abyss runners, who lost ships to NPCs in the Abyss, and explorers, who lost ships with a data or relic analyzer fitted. It takes two or more such losses in the last 120 days.\n· Ship icons: faction ships that came without a mark, such as the Vehement and the Vigilant, now carry the same green corner as navy ships, so a Vehement no longer looks like a Moros.",
+    "ru": "· Веб-карта: в меню «Приложение» наверху появился пункт «Установить как приложение». В Chrome и Edge он добавляет карту в меню «Пуск», Dock или на главный экран без скачивания файла, и она открывается в отдельном окне. В Firefox и Safari этого пункта нет.\n· Анализ пилота отмечает тех, кто ходит в Бездну и терял там корабли от НПС, и исследователей, терявших корабли с анализатором данных или реликтов. Нужно не меньше двух таких потерь за последние 120 дней.\n· Значки кораблей: фракционные корабли, на которых не было метки, например Vehement и Vigilant, теперь отмечены тем же зелёным уголком, что и корабли флота. Vehement больше не спутать с Moros.",
+    "ja": "· Web版マップ: 上部の「アプリ」メニューに「アプリとしてインストール」を追加しました。ChromeやEdgeなら、ファイルをダウンロードせずにスタートメニューやホーム画面に追加でき、専用ウインドウで開きます。FirefoxとSafariには表示されません。\n· パイロット分析: アビサルでNPCに艦船を失ったパイロットをアビサルランナー、データ・遺物アナライザーを付けた艦船を失ったパイロットを探検家として表示します。直近120日に2隻以上の場合に付きます。\n· 艦船アイコン: VehementやVigilantなど、印が付いていなかった勢力艦船にも、海軍艦船と同じ緑の角の印が付きます。VehementとMorosを見分けられるようになりました。",
+    "de": "· Webkarte: Im Menü „Desktop-App“ oben gibt es „Als App installieren“. In Chrome und Edge legt es die Karte ohne Download im Startmenü, im Dock oder auf dem Startbildschirm ab, und sie öffnet sich in einem eigenen Fenster. In Firefox und Safari erscheint der Eintrag nicht.\n· Die Pilotenanalyse kennzeichnet Abyss-Runner, die im Abyss Schiffe an NPCs verloren haben, und Erkunder, die Schiffe mit Daten- oder Reliktanalysator verloren haben. Nötig sind mindestens zwei solche Verluste in den letzten 120 Tagen.\n· Schiffssymbole: Fraktionsschiffe, denen die Markierung fehlte, etwa Vehement und Vigilant, tragen jetzt dieselbe grüne Ecke wie Marineschiffe. Eine Vehement sieht damit nicht mehr wie eine Moros aus.",
+    "es": "· Mapa web: el menú «App de escritorio» de arriba tiene «Instalar como aplicación». En Chrome o Edge añade el mapa al menú Inicio, al Dock o a la pantalla de inicio sin descargar ningún archivo, y se abre en su propia ventana. En Firefox y Safari no aparece.\n· El análisis de pilotos marca a los corredores del Abismo, que perdieron naves ante PNJ en el Abismo, y a los exploradores, que perdieron naves con un analizador de datos o reliquias. Hacen falta dos o más pérdidas así en los últimos 120 días.\n· Iconos de naves: las naves de facción que no tenían marca, como la Vehement y la Vigilant, llevan ahora la misma esquina verde que las naves de la Armada, y una Vehement ya no parece una Moros.",
+    "fr": "· Carte web : le menu « App de bureau » en haut propose « Installer comme application ». Dans Chrome ou Edge, la carte s’ajoute au menu Démarrer, au Dock ou à l’écran d’accueil sans fichier à télécharger, et s’ouvre dans sa propre fenêtre. Firefox et Safari ne l’affichent pas.\n· L’analyse de pilote signale les coureurs des Abysses, qui y ont perdu des vaisseaux face aux PNJ, et les explorateurs, qui ont perdu des vaisseaux équipés d’un analyseur de données ou de reliques. Il faut au moins deux pertes de ce type dans les 120 derniers jours.\n· Icônes de vaisseaux : les vaisseaux de faction sans marque, comme le Vehement et le Vigilant, portent désormais le même coin vert que les vaisseaux de la Marine. Un Vehement ne ressemble plus à un Moros."
+   }
+  },
+  {
+   "v": "5.18.0",
+   "date": "2026-12-26",
+   "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.18.0",
+   "title": {
+    "ko": "가이드를 항목별로, 콥·얼라 분석에 함께 싸우는 동맹, 데드·미션 러너 표시",
+    "en": "Guide by topic, allies in group analysis, DED and mission runners marked",
+    "ru": "Руководство по темам, союзники в анализе групп, метки DED и миссий",
+    "ja": "ガイドを項目別に、コープ・アライアンス分析に共闘相手、DED・ミッションの表示",
+    "de": "Leitfaden nach Themen, Verbündete in der Gruppenanalyse, DED- und Mission-Runner",
+    "es": "Guía por temas, aliados en el análisis de grupos, corredores de DED y misiones",
+    "fr": "Guide par sujet, alliés dans l’analyse des groupes, coureurs de DED et de missions"
+   },
+   "text": {
+    "ko": "· 가이드: 47개 항목 중 고른 것만 열리고, 전체 내용을 검색할 수 있습니다. LP 계산기, PI 수익, 재처리, 기기 간 연동, 알림 설명을 새로 넣었습니다.\n· 콥·얼라 분석: 늘 같은 편에서 싸우는 그룹을 찾아 줍니다. Silver는 몇 곳인지, Ruby는 어떤 그룹이고 합치면 보통 몇 명인지, Obsidian은 그들의 함선과 캐피탈, 로지, 함께 쓰는 웜홀까지 보여 줍니다.\n· 파일럿 분석: 잃은 배의 화물과 킬메일에 찍힌 NPC로 데드 러너와 미션 러너를 추정해 표시합니다. 얼라이언스의 AT 최고 성적은 직접 출전한 파일럿에게만 나옵니다.\n· 분석 정확도: 오스프리 같은 T1 로지·전자전 함선과 자르마즈드, 로디바를 제 역할로 셉니다. 엔젤·구리스타스 소속 팩션워도 알아보고, 하이섹 갱킹으로 얻은 킬과 콩코드에 잃은 배는 따로 알려 줍니다. \"아웍스 이력\"은 배신을 뜻하는 게 아니어서 \"아군 배를 쏨\"으로 바꿨습니다.",
+    "en": "· Guide: only the topic you pick out of 47 opens, and a search covers the whole text. New topics explain the LP calculator, PI profit, reprocessing, sync between devices and alerts.\n· Corporation and alliance analysis finds the groups that keep fighting on the same side. Silver shows how many there are, Ruby which ones and the usual number of pilots with them included, Obsidian also their ships, capitals, logistics and a shared wormhole.\n· Pilot analysis marks likely DED runners and mission runners, judged by the cargo of lost ships and the NPCs on killmails. An alliance's best AT result is shown only for pilots who flew in the tournament.\n· More accurate analysis: tech 1 logistics and e-war ships such as the Osprey, and the Zarmazd and Rodiva, count in their real role. Faction warfare for the Angel Cartel and the Guristas is recognised, and highsec gank kills and losses to CONCORD are named separately. \"Awoxing\" is now \"Shot own side\", since it is no proof of betrayal.",
+    "ru": "· Руководство: открывается только выбранная тема из 47, а поиск идёт по всему тексту. Новые темы: калькулятор LP, прибыль PI, переработка, синхронизация устройств и оповещения.\n· Анализ корпораций и альянсов находит группы, которые постоянно воюют на той же стороне. Silver показывает, сколько их, Ruby — какие именно и сколько пилотов обычно вместе с ними, Obsidian — ещё их корабли, капиталы, логистов и общую червоточину.\n· Анализ пилота отмечает вероятных любителей DED-комплексов и миссий по грузу потерянных кораблей и НПС в киллмейлах. Лучший результат альянса в AT виден только у пилотов, которые сами участвовали в турнире.\n· Точнее анализ: логисты и корабли РЭБ T1, например Osprey, а также Zarmazd и Rodiva считаются в своей настоящей роли. Распознаются фракционные войны на стороне «Картеля ангелов» и «Гуристас», а ганк в хайсеке и потери от КОНКОРДа указаны отдельно. Метка «Авокс» теперь называется «Стрелял по своим»: предательства она не доказывает.",
+    "ja": "· ガイド: 47項目のうち選んだものだけが開き、全文を検索できます。LP計算機、PIの利益、再処理、端末間の同期、アラートの説明を追加しました。\n· コープ・アライアンス分析: いつも同じ側で戦うグループを見つけます。Silverは何グループあるか、Rubyはどのグループで合わせると普段何人になるか、Obsidianはその艦船、キャピタル、ロジ、共用のワームホールまで表示します。\n· パイロット分析: 失った艦船の積荷とキルメールのNPCから、DEDランナーとミッションランナーを推定して表示します。アライアンスのAT最高成績は、自分で出場したパイロットにだけ出ます。\n· 分析の精度: OspreyなどのT1ロジ・電子戦艦と、Zarmazd、Rodivaを本来の役割で数えます。エンジェルカルテルとガリスタス側のファクションウォーも判定し、ハイセクのギャンクによるキルとCONCORDに失った艦は別に示します。「AWOX歴」は裏切りの証拠ではないため「味方の艦を攻撃」に変えました。",
+    "de": "· Leitfaden: Von 47 Themen öffnet sich nur das gewählte, und die Suche umfasst den ganzen Text. Neu erklärt sind LP-Rechner, PI-Gewinn, Wiederaufbereitung, Abgleich zwischen Geräten und Alarme.\n· Die Analyse von Corporations und Allianzen findet Gruppen, die ständig auf derselben Seite kämpfen. Silver zeigt, wie viele es sind, Ruby welche und wie viele Piloten es mit ihnen meist sind, Obsidian auch ihre Schiffe, Capitals, Logistik und ein gemeinsames Wurmloch.\n· Die Pilotenanalyse markiert wahrscheinliche DED- und Mission-Runner anhand der Ladung verlorener Schiffe und der NPCs auf Killmails. Das beste AT-Ergebnis einer Allianz steht nur noch bei Piloten, die selbst im Turnier geflogen sind.\n· Genauere Analyse: T1-Logistik- und EWAR-Schiffe wie die Osprey sowie Zarmazd und Rodiva zählen in ihrer echten Rolle. Fraktionskrieg für das Angel Cartel und die Guristas wird erkannt, Highsec-Ganks und Verluste an CONCORD werden getrennt genannt. „Awoxing“ heißt jetzt „Schoss auf eigene Seite“, denn ein Beweis für Verrat ist es nicht.",
+    "es": "· Guía: solo se abre el tema que elijas de los 47, y el buscador abarca todo el texto. Hay temas nuevos sobre la calculadora de PL, el beneficio de PI, el reprocesado, la sincronización entre dispositivos y las alertas.\n· El análisis de corporaciones y alianzas encuentra los grupos que siempre luchan en el mismo bando. Silver muestra cuántos son, Ruby cuáles y cuántos pilotos suelen ser con ellos, Obsidian también sus naves, capitales, logística y un agujero de gusano compartido.\n· El análisis de pilotos marca a los probables corredores de DED y de misiones por la carga de las naves perdidas y los PNJ de los killmails. El mejor resultado de una alianza en el AT solo aparece en pilotos que participaron en el torneo.\n· Análisis más preciso: las naves logísticas y de guerra electrónica T1, como la Osprey, y la Zarmazd y la Rodiva cuentan en su papel real. Se reconoce la guerra de facciones con el Cártel de los Ángeles y los Guristas, y los gankeos en highsec y las pérdidas ante CONCORD se indican aparte. «Awoxeo» pasa a ser «Disparó a su bando», porque no prueba una traición.",
+    "fr": "· Guide : seul le sujet choisi parmi 47 s’ouvre, et la recherche couvre tout le texte. De nouveaux sujets expliquent le calculateur de PL, les gains de PI, le retraitement, la synchronisation entre appareils et les alertes.\n· L’analyse des corporations et alliances trouve les groupes qui combattent toujours du même côté. Silver indique combien ils sont, Ruby lesquels et le nombre habituel de pilotes avec eux, Obsidian aussi leurs vaisseaux, capitaux, logistique et un trou de ver partagé.\n· L’analyse de pilote signale les probables coureurs de DED et de missions d’après la cargaison des vaisseaux perdus et les PNJ des killmails. Le meilleur résultat d’une alliance à l’AT n’apparaît que pour les pilotes qui ont eux-mêmes volé au tournoi.\n· Analyse plus précise : les vaisseaux logistiques et de guerre électronique T1 comme l’Osprey, ainsi que le Zarmazd et la Rodiva, comptent dans leur vrai rôle. La guerre de factions pour le Cartel angel et les Guristas est reconnue, et les ganks en highsec et les pertes face à CONCORD sont indiqués à part. « Awoxing » devient « Tir sur son camp », car ce n’est pas une preuve de trahison."
+   }
+  },
+  {
+   "v": "5.17.0",
+   "date": "2026-12-26",
+   "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.17.0",
+   "title": {
+    "ko": "LP 랭킹에 구매 주문과 판매 주문 값을 나란히 표시",
+    "en": "LP ranking shows buy order and sell order values side by side",
+    "ru": "Рейтинг LP: ордера на покупку и на продажу рядом",
+    "ja": "LPランキングに買い注文と売り注文の値を並べて表示",
+    "de": "LP-Rangliste zeigt Kauf- und Verkaufsaufträge nebeneinander",
+    "es": "La clasificación de PL muestra juntas las órdenes de compra y de venta",
+    "fr": "Le classement des PL affiche côte à côte ordres d’achat et de vente"
+   },
+   "text": {
+    "ko": "· LP 랭킹: 콥마다 구매 주문에 바로 팔 때와 판매 주문을 걸 때의 1 LP당 ISK, 전체 이익, 파는 데 걸리는 날이 나란히 나옵니다. 제목을 누르거나 \"순위 기준\"을 바꾸면 그 값으로 순위를 매깁니다.\n· 콥을 펼치면 두 방법에서 각각 무엇으로 바꾸면 되는지 볼 수 있습니다.\n· 판매 주문 값은 지금 시세에 건 주문이 다 팔린다고 본 것이라, 실제로는 더 기다리거나 값을 내려야 할 수 있습니다.",
+    "en": "· LP ranking: every corporation now shows ISK per LP, the total and the days to sell for both ways, selling into buy orders and putting up sell orders. Press a heading or change \"Rank by\" to order the list by that value.\n· Open a corporation to see what to exchange for with each of the two.\n· The sell order value assumes that orders at today's price all sell. In practice you may have to wait longer or lower the price.",
+    "ru": "· Рейтинг LP: у каждой корпорации рядом показаны ISK за LP, общая прибыль и срок продажи для обоих способов: в ордера на покупку и со своими ордерами на продажу. Нажмите на заголовок или смените «Сортировать по», чтобы упорядочить список по этому значению.\n· Раскройте корпорацию, чтобы увидеть, на что менять LP в каждом случае.\n· Значение для ордеров на продажу предполагает, что всё продастся по сегодняшней цене. На деле, возможно, придётся ждать дольше или снизить цену.",
+    "ja": "· LPランキング: コーポごとに、買い注文に即売りする場合と売り注文を出す場合の1 LPあたりISK、全体の利益、売り切るまでの日数が並びます。見出しを押すか「順位の基準」を変えると、その値で並べ替えます。\n· コーポを開くと、それぞれの売り方で何と交換すればよいかが分かります。\n· 売り注文の値は、今の相場で出した注文がすべて売れるとみたものです。実際にはもっと待つか、値下げが必要なことがあります。",
+    "de": "· LP-Rangliste: Jede Corporation zeigt jetzt ISK pro LP, den Gesamtgewinn und die Tage zum Verkaufen für beide Wege, in Kaufaufträge und mit eigenen Verkaufsaufträgen. Ein Klick auf die Überschrift oder „Rangfolge nach“ sortiert nach diesem Wert.\n· Klappe eine Corporation auf, um zu sehen, wogegen du in beiden Fällen tauschst.\n· Der Wert für Verkaufsaufträge nimmt an, dass alles zum heutigen Preis verkauft wird. In der Praxis musst du vielleicht länger warten oder den Preis senken.",
+    "es": "· Clasificación de PL: cada corporación muestra ahora los ISK por PL, el total y los días para venderlo de las dos formas, a órdenes de compra y con órdenes de venta. Pulsa un encabezado o cambia «Ordenar por» para ordenar la lista por ese valor.\n· Abre una corporación para ver por qué canjear en cada caso.\n· El valor con órdenes de venta supone que todo se vende al precio de hoy. En la práctica quizá debas esperar más o bajar el precio.",
+    "fr": "· Classement des PL : chaque corporation affiche désormais les ISK par PL, le total et les jours de vente pour les deux façons de vendre, aux ordres d’achat et avec des ordres de vente. Cliquez sur un titre ou changez « Classer par » pour trier la liste selon cette valeur.\n· Ouvrez une corporation pour voir contre quoi échanger dans chaque cas.\n· La valeur avec ordres de vente suppose que tout se vend au prix du jour. En pratique, il faudra peut-être attendre plus longtemps ou baisser le prix."
+   }
+  },
+  {
+   "v": "5.16.0",
+   "date": "2026-12-26",
+   "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.16.0",
+   "title": {
+    "ko": "로컬 인텔에 주로 하는 활동과 함선, 퍽치기 계산기에 어비설 등급 선택",
+    "en": "Local intel shows what pilots mostly do and fly, gank risk counts abyssal modules",
+    "ru": "Разведка локала: занятия и корабли, калькулятор ганка: уровни абиссальных модулей",
+    "ja": "ローカル情報に主な活動と艦船、ガンク計算機にアビサルの等級",
+    "de": "Lokal-Intel zeigt Tätigkeit und Schiffe, Gank-Rechner stuft Abyssal-Module ein",
+    "es": "El intel de local muestra actividad y naves; el riesgo de gankeo, niveles abisales",
+    "fr": "Intel du local : activité et vaisseaux ; risque de gank : niveaux des modules abyssaux"
+   },
+   "text": {
+    "ko": "· 로컬 인텔: 명단을 붙여 넣고 조회하면 그룹과 파일럿 옆에 주로 하는 활동(웜홀, 탐사, 하이섹 자살 퍽치기 등)과 주로 타는 함선이 나옵니다. 탐사는 잃은 함선에 달린 데이터·유물 분석기로 판단합니다. 이를 위해 그룹 8곳과 파일럿 20명까지의 ID를 zKillboard로 보냅니다.\n· 퍽치기 위험도 계산기: 어비설 모듈이 T2급·팩션급·오피서급 중 어느 정도인지 고르면 그 등급의 지타 시세로 값과 위험 등급을 계산합니다.\n· LP 랭킹: 하루에 몇 개쯤 팔 수 있는지, LP를 다 바꾸면 파는 데 며칠 걸리고 하루에 얼마가 남는지 나옵니다. 하루 거래량의 20%만 판다고 본 어림값입니다.",
+    "en": "· Local intel: looking up a pasted list now shows beside groups and pilots what they mostly do (wormholes, exploration, suicide ganking and more) and which ships they mostly fly. Exploration is judged by the data and relic analyzers on the ships they lost. For this, the IDs of up to 8 groups and 20 pilots go to zKillboard.\n· Gank risk calculator: say whether an abyssal module is about Tech II, faction or officer grade, and the Jita price of that grade counts toward the value and the risk rating.\n· LP ranking: see about how many you can sell a day, how many days all of it takes and what that leaves a day. It is an estimate that counts 20% of a day's trade as yours.",
+    "ru": "· Разведка локала: после проверки списка рядом с группами и пилотами видно, чем они в основном заняты (червоточины, исследования, суицид-ганк и другое) и на каких кораблях чаще летают. Исследования определяются по анализаторам данных и артефактов на потерянных кораблях. Для этого ID до 8 групп и 20 пилотов отправляются на zKillboard.\n· Калькулятор риска ганка: укажите, к какому уровню ближе абиссальный модуль (T2, фракционный или офицерский), и цена этого уровня в Jita войдёт в стоимость и оценку риска.\n· Рейтинг LP: видно, сколько примерно можно продать за день, за сколько дней продаётся всё и сколько это приносит в день. Это оценка: на вас приходится 20% дневного объёма торгов.",
+    "ja": "· ローカル情報: 一覧を貼り付けて照会すると、グループとパイロットの横に主な活動（ワームホール、探検、自爆ガンクなど）とよく乗る艦船が出ます。探検は、失った艦船に付いていたデータ・遺物アナライザーで判断します。このため、最大8グループと20人のIDをzKillboardへ送信します。\n· ガンク危険度計算機: アビサルモジュールがT2級・ファクション級・オフィサー級のどれに近いかを選ぶと、その等級のJita相場で価値と危険度を計算します。\n· LPランキング: 1日に約何個売れるか、全部売るのに何日かかり、1日にいくら残るかが分かります。1日の取引量の20%を売ると見た目安です。",
+    "de": "· Lokal-Intel: Nach dem Abfragen einer Liste steht neben Gruppen und Piloten, was sie meist tun (Wurmlöcher, Erkundung, Suicide-Ganking und mehr) und welche Schiffe sie meist fliegen. Erkundung wird an den Daten- und Reliktanalysatoren auf ihren verlorenen Schiffen erkannt. Dafür gehen die IDs von bis zu 8 Gruppen und 20 Piloten an zKillboard.\n· Gank-Risikorechner: Wähle, ob ein Abyssal-Modul etwa T2-, Fraktions- oder Offiziersstufe hat, dann zählt der Jita-Preis dieser Stufe zum Wert und zur Einstufung.\n· LP-Rangliste: Du siehst, wie viel sich pro Tag etwa verkaufen lässt, wie viele Tage alles braucht und was das pro Tag bringt. Es ist eine Schätzung mit 20 % des Tageshandels für dich.",
+    "es": "· Intel de local: al consultar una lista, junto a grupos y pilotos se ve a qué se dedican sobre todo (agujeros de gusano, exploración, suicide ganking y más) y qué naves vuelan más. La exploración se reconoce por los analizadores de datos y reliquias de las naves que perdieron. Para ello, los ID de hasta 8 grupos y 20 pilotos se envían a zKillboard.\n· Calculadora de riesgo de gankeo: indica si un módulo abisal es más o menos de nivel T2, facción u oficial, y el precio de Jita de ese nivel contará en el valor y en el riesgo.\n· Clasificación de PL: muestra cuántas unidades puedes vender al día, cuántos días lleva venderlo todo y cuánto deja al día. Es una estimación que te asigna el 20% de lo que se negocia en un día.",
+    "fr": "· Intel du local : après la recherche d’une liste, on voit à côté des groupes et des pilotes ce qu’ils font surtout (trous de ver, exploration, suicide gank, etc.) et les vaisseaux qu’ils pilotent le plus. L’exploration se reconnaît aux analyseurs de données et de reliques des vaisseaux perdus. Pour cela, les identifiants de 8 groupes et 20 pilotes au plus sont envoyés à zKillboard.\n· Calculateur de risque de gank : indiquez si un module abyssal est plutôt de niveau T2, faction ou officier, et le prix de Jita de ce niveau comptera dans la valeur et le risque.\n· Classement des PL : on voit combien d’unités vendre par jour, combien de jours il faut pour tout vendre et ce que cela rapporte par jour. C’est une estimation qui vous attribue 20 % des échanges d’une journée."
+   }
+  },
+  {
+   "v": "5.15.1",
+   "date": "2026-12-25",
+   "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.15.1",
+   "title": {
+    "ko": "폰에서 공유 링크를 열면 결과부터 보입니다",
+    "en": "Shared links open at the result on phones",
+    "ru": "На телефоне ссылка сразу открывает результат",
+    "ja": "スマホで共有リンクを開くと結果がすぐ見えます",
+    "de": "Geteilte Links zeigen auf dem Handy gleich das Ergebnis",
+    "es": "En el móvil, los enlaces compartidos se abren en el resultado",
+    "fr": "Sur mobile, les liens partagés s’ouvrent sur le résultat"
+   },
+   "text": {
+    "ko": "· 폰에서 디스캔·로컬 공유 링크를 열면 입력 칸이 아니라 결과가 바로 보입니다. 직접 내릴 필요가 없습니다.",
+    "en": "· On a phone, a shared D-scan or local link now opens at the result instead of the text box. No more scrolling down to find it.",
+    "ru": "· На телефоне ссылка на д-скан или локал теперь открывается сразу на результате, а не на поле ввода. Прокручивать вниз больше не нужно.",
+    "ja": "· スマホでDスキャンやローカルの共有リンクを開くと、入力欄ではなく結果がすぐ表示されます。下へスクロールする必要はありません。",
+    "de": "· Auf dem Handy öffnet sich ein geteilter D-Scan- oder Lokal-Link jetzt gleich beim Ergebnis statt beim Textfeld. Herunterscrollen ist nicht mehr nötig.",
+    "es": "· En el móvil, un enlace compartido de D-scan o local se abre ahora en el resultado y no en el cuadro de texto. Ya no hace falta bajar para verlo.",
+    "fr": "· Sur mobile, un lien partagé de D-scan ou de local s’ouvre désormais sur le résultat et non sur la zone de texte. Plus besoin de faire défiler la page."
+   }
+  },
+  {
+   "v": "5.15.0",
+   "date": "2026-12-25",
+   "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.15.0",
+   "title": {
+    "ko": "LP 랭킹과 디스캔·로컬 결과 짧은 링크",
+    "en": "LP ranking, and short links for D-scan and local results",
+    "ru": "Рейтинг LP и короткие ссылки на результаты д-скана и локала",
+    "ja": "LPランキングと、Dスキャン・ローカル結果の短いリンク",
+    "de": "LP-Rangliste und kurze Links für D-Scan- und Lokal-Ergebnisse",
+    "es": "Clasificación de PL y enlaces cortos para resultados de D-scan y local",
+    "fr": "Classement des PL et liens courts pour les résultats de D-scan et de local"
+   },
+   "text": {
+    "ko": "· 디스캔·로컬 인텔 결과 위의 '짧은 링크로 공유'를 누르면 지금 보는 결과가 짧은 링크로 복사됩니다. 받은 사람은 로그인 없이 같은 결과를 봅니다. 링크는 1년 동안 열리고, 함선에 붙인 이름은 담기지 않습니다.\n· LP 환산기에 'LP 랭킹'이 생겼습니다. 어느 콥 미션의 LP가 가장 돈이 되는지 에이전트 레벨과 보안 등급별로 비교합니다.\n· LP 계산은 꾸준히 팔리는 품목만 추천하고, 최근 거래가보다 터무니없이 비싼 주문은 시세로 쓰지 않습니다.\n· 퍽치기 위험도 계산기와 운송 보고서를 도구 > 계산기로 모았습니다. 운송 보고서의 새 이름은 운송 계산기입니다.",
+    "en": "· Press Share as a short link above a D-scan or local result to copy a short link to what you see. Whoever opens it sees the same result without a login. Links work for a year and leave out the names given to ships.\n· The LP calculator has an LP ranking: whose missions pay best in LP, by agent level and security.\n· LP advice now covers only items that sell steadily, and sell orders far above recent trades no longer count as the price.\n· The gank risk calculator and the hauling report are now under Tools > Calculators. The report is called Hauling calculator.",
+    "ru": "· Нажмите «Короткая ссылка на результат» над результатом д-скана или локала, чтобы скопировать короткую ссылку на то, что вы видите. Получатель увидит тот же результат без входа. Ссылка работает год, названия, данные кораблям, в неё не входят.\n· В калькуляторе LP появился рейтинг LP: чьи миссии выгоднее по LP, с выбором уровня агента и безопасности.\n· Калькулятор LP советует только то, что стабильно продаётся, а ордера намного дороже недавних сделок больше не считаются ценой.\n· Калькулятор риска ганка и отчёт о перевозке теперь в разделе «Инструменты > Калькуляторы». Отчёт называется «Калькулятор перевозки».",
+    "ja": "· Dスキャンやローカルの結果の上にある「短いリンクで共有」を押すと、表示中の結果への短いリンクをコピーします。受け取った人はログインなしで同じ結果を見られます。リンクは1年間有効で、艦船に付けた名前は含みません。\n· LP換算機に「LPランキング」が加わりました。どのコーポのミッションのLPがいちばん得かを、エージェントのレベルとセキュリティ別に比べます。\n· LPの計算は安定して売れる品目だけを勧め、最近の取引より極端に高い注文は価格として使いません。\n· ガンク危険度計算機と輸送レポートを、ツール > 計算機にまとめました。輸送レポートの新しい名前は輸送計算機です。",
+    "de": "· „Als kurzen Link teilen“ über einem D-Scan- oder Lokal-Ergebnis kopiert einen kurzen Link auf das, was du siehst. Wer ihn öffnet, sieht dasselbe Ergebnis ohne Anmeldung. Der Link gilt ein Jahr und enthält keine Eigennamen von Schiffen.\n· Der LP-Rechner hat eine LP-Rangliste: wessen Missionen in LP am meisten einbringen, nach Agentenstufe und Sicherheit.\n· Der LP-Rechner empfiehlt nur noch, was sich regelmäßig verkauft. Verkaufsangebote weit über den letzten Handelspreisen zählen nicht mehr als Preis.\n· Gank-Risikorechner und Transportbericht stehen jetzt unter Werkzeuge > Rechner. Der Bericht heißt nun Transportrechner.",
+    "es": "· Pulsa «Compartir con enlace corto» sobre un resultado de D-scan o local y se copia un enlace corto a lo que ves. Quien lo abra verá el mismo resultado sin iniciar sesión. El enlace dura un año y no incluye los nombres puestos a las naves.\n· La calculadora de PL tiene una clasificación de PL: las misiones de qué corporación rinden más en PL, por nivel de agente y seguridad.\n· La calculadora de PL solo recomienda lo que se vende con regularidad, y las órdenes muy por encima de las ventas recientes ya no cuentan como precio.\n· La calculadora de riesgo de gankeo y el informe de transporte están ahora en Herramientas > Calculadoras. El informe se llama Calculadora de transporte.",
+    "fr": "· « Partager par lien court », au-dessus d’un résultat de D-scan ou de local, copie un lien court vers ce que vous voyez. Qui l’ouvre voit le même résultat sans connexion. Le lien reste valable un an et ne contient pas les noms donnés aux vaisseaux.\n· Le calculateur de PL a un classement des PL : les missions de quelle corporation rapportent le plus en PL, selon le niveau d’agent et la sécurité.\n· Le calculateur de PL ne conseille plus que ce qui se vend régulièrement, et les ordres bien au-dessus des ventes récentes ne comptent plus comme prix.\n· Le calculateur de risque de gank et le rapport de transport sont désormais dans Outils > Calculateurs. Le rapport s’appelle Calculateur de transport."
+   }
+  },
+  {
+   "v": "5.14.1",
+   "date": "2026-12-25",
+   "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.14.1",
+   "title": {
+    "ko": "LP 환산기가 가진 LP를 불러옵니다",
+    "en": "The LP calculator loads the LP you have",
+    "ru": "Калькулятор LP загружает ваши LP",
+    "ja": "LP換算機が所持LPを読み込みます",
+    "de": "Der LP-Rechner lädt deine LP",
+    "es": "La calculadora de PL carga los PL que tienes",
+    "fr": "Le calculateur de PL charge vos PL"
+   },
+   "text": {
+    "ko": "· LP 환산기에서 '내 LP 불러오기'를 누르면 콥마다 가진 LP를 게임에서 읽어 채웁니다. 이미 로그인했어도 LP 권한 때문에 한 번 더 로그인해야 합니다.\n· LP가 있는 상점이 목록 맨 위에 LP와 함께 나오고, 캐릭터가 여럿이면 골라 볼 수 있습니다.\n· 읽은 LP는 저장하지 않습니다. 지금처럼 직접 적어도 됩니다.\n· 자산이나 스킬만 허용한 캐릭터가 로그인 창에 '허용한 조회 권한 없음'으로 나오던 문제를 고쳤습니다.",
+    "en": "· Press Load my LP in the LP calculator and it fills in the LP you have with each corporation. It needs one more EVE login, even if you are logged in, to allow reading them.\n· Stores you have LP for come first in the list, with the amount. With several characters you can choose one.\n· Your LP are not stored. You can still type them in.\n· The login window no longer says \"No reads allowed\" for a character that only allowed assets or skills.",
+    "ru": "· Нажмите «Загрузить мои LP» в калькуляторе LP, и он подставит ваши LP в каждой корпорации. Для этого нужно ещё раз войти в EVE и разрешить их чтение, даже если вы уже вошли.\n· Магазины, где у вас есть LP, стоят первыми в списке, рядом указано количество. Если персонажей несколько, можно выбрать.\n· Ваши LP не сохраняются. Вписать их вручную по-прежнему можно.\n· Окно входа больше не пишет «Доступ не разрешён» у персонажа, который разрешил только имущество или навыки.",
+    "ja": "· LP換算機の「自分のLPを読み込む」を押すと、コーポごとの所持LPをゲームから読み込みます。ログイン済みでも、LPの権限のためにもう一度ログインが必要です。\n· LPを持っているストアがLPの数と一緒に一覧の先頭に出ます。キャラクターが複数いれば選べます。\n· 読み込んだLPは保存しません。これまでどおり手入力もできます。\n· 資産やスキルだけを許可したキャラクターが、ログイン画面で「許可された読み取りなし」と出ていた問題を直しました。",
+    "de": "· „Meine LP laden“ im LP-Rechner trägt deine LP bei jeder Corporation ein. Dafür ist noch ein EVE-Login nötig, auch wenn du schon angemeldet bist.\n· Shops, für die du LP hast, stehen mit der Menge oben in der Liste. Bei mehreren Charakteren kannst du wählen.\n· Deine LP werden nicht gespeichert. Eintippen geht weiterhin.\n· Das Login-Fenster zeigt nicht mehr „Kein Lesezugriff erlaubt“ bei einem Charakter, der nur Assets oder Skills erlaubt hat.",
+    "es": "· Pulsa «Cargar mis PL» en la calculadora de PL y rellena los PL que tienes con cada corporación. Hace falta iniciar sesión en EVE una vez más, aunque ya la tengas abierta.\n· Las tiendas en las que tienes PL salen primero en la lista, con la cantidad. Si tienes varios personajes, puedes elegir.\n· Tus PL no se guardan. También puedes seguir escribiéndolos.\n· La ventana de inicio de sesión ya no dice «Sin lecturas permitidas» para un personaje que solo permitió activos o habilidades.",
+    "fr": "· « Charger mes PL » dans le calculateur de PL remplit vos PL pour chaque corporation. Il faut se connecter à EVE une fois de plus, même si vous l’êtes déjà.\n· Les magasins où vous avez des PL viennent en tête de liste, avec le montant. Avec plusieurs personnages, vous pouvez choisir.\n· Vos PL ne sont pas enregistrés. Vous pouvez toujours les saisir.\n· La fenêtre de connexion n’affiche plus « Aucune lecture autorisée » pour un personnage qui n’a permis que ses biens ou ses compétences."
+   }
+  },
+  {
+   "v": "5.14.0",
+   "date": "2026-12-25",
+   "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.14.0",
+   "title": {
+    "ko": "탭마다 색으로 구분",
+    "en": "Colours that tell the tabs apart",
+    "ru": "Вкладки различаются по цвету",
+    "ja": "タブを色で見分けやすく",
+    "de": "Farben unterscheiden die Tabs",
+    "es": "Colores que distinguen las pestañas",
+    "fr": "Des couleurs pour distinguer les onglets"
+   },
+   "text": {
+    "ko": "· 지금 보고 있는 탭과 메뉴, 주요 버튼에 색이 들어갑니다. 지도는 파랑, 마켓은 노랑, 산업은 청록, 도구는 보라입니다.\n· 왼쪽 메뉴는 묶음마다 색과 선으로 나뉩니다.\n· PI 수익 계산은 입력 칸과 결과를 나누고, 하루 수익을 이익은 초록, 손해는 빨강으로 표시합니다.",
+    "en": "· The open tab, the chosen menu entry and the main button of a page now have a colour: Map blue, Market amber, Industry teal, Tools purple.\n· The groups of the left menu are set apart by colour and a line.\n· PI profit keeps its settings apart from the results and shows the day's profit in green, a loss in red.",
+    "ru": "· Открытая вкладка, выбранный пункт меню и главная кнопка страницы теперь выделены цветом: карта синяя, рынок жёлтый, промышленность бирюзовая, инструменты фиолетовые.\n· Группы левого меню разделены цветом и линией.\n· В доходе с ПИ настройки отделены от результатов, дневная прибыль зелёная, убыток красный.",
+    "ja": "· 開いているタブ、選んだメニュー、ページの主なボタンに色が付きました。マップは青、相場は黄、産業は青緑、ツールは紫です。\n· 左のメニューはグループごとに色と線で分かれます。\n· PI収益計算は設定と結果を分け、1日の収益を利益は緑、損失は赤で表示します。",
+    "de": "· Der offene Tab, der gewählte Menüpunkt und der wichtigste Knopf einer Seite haben jetzt eine Farbe: Karte blau, Markt gelb, Industrie türkis, Werkzeuge violett.\n· Die Gruppen im linken Menü sind durch Farbe und eine Linie getrennt.\n· PI-Gewinn trennt Einstellungen und Ergebnisse und zeigt den Tagesgewinn grün, einen Verlust rot.",
+    "es": "· La pestaña abierta, la entrada de menú elegida y el botón principal de cada página ahora tienen color: Mapa azul, Mercado amarillo, Industria turquesa, Herramientas morado.\n· Los grupos del menú izquierdo se separan con un color y una línea.\n· Beneficio de PI separa los ajustes de los resultados y muestra el beneficio diario en verde y la pérdida en rojo.",
+    "fr": "· L’onglet ouvert, l’entrée de menu choisie et le bouton principal d’une page ont maintenant une couleur : Carte bleue, Marché jaune, Industrie turquoise, Outils violets.\n· Les groupes du menu de gauche sont séparés par une couleur et une ligne.\n· Bénéfice PI sépare les réglages des résultats et affiche le bénéfice du jour en vert, une perte en rouge."
+   }
+  },
+  {
    "v": "5.13.0",
    "date": "2026-12-25",
    "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.13.0",

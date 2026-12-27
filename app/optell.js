@@ -88,7 +88,7 @@
     kms.forEach(function (k) {
       var v = k.victim || {}, me = v.character_id === id ? v : on(k, id), n = (k.attackers || []).filter(function (a) { return a.character_id; }).length;
       if (!me || n < FLEET) return;
-      var d = eveDay(time(k)); fleet[d] = 1; if (LOGI[group(me.ship_type_id)]) logi[d] = 1;
+      var d = eveDay(time(k)); fleet[d] = 1; if (LOGI[group(me.ship_type_id)] || (root.WCRisk && root.WCRisk.roleOf && root.WCRisk.roleOf(me.ship_type_id) === 'logi')) logi[d] = 1;
     });
     o.fl = Object.keys(fleet).length; o.lg = Object.keys(logi).length; o.a = kms.length;
     (mon || []).forEach(function (k) { var v = k.victim || {}; if (v.character_id === id && v.ship_type_id === MONITOR) o.lo = (o.lo || 0) + 1; else if ((on(k, id) || {}).ship_type_id === MONITOR) o.kl = (o.kl || 0) + 1; });

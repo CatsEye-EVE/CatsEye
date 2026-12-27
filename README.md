@@ -8,12 +8,14 @@ English · [한국어](README.ko.md) · [日本語](README.ja.md) · [Русск
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.13.0 · LP calculator, and items, pilots and fits lead on](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.13.0)**
+**[5.19.4 · Corrected calculations and a lighter app](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.19.4)**
 
-- The Tools tab has an LP calculator: which offer of a corporation's loyalty store leaves the most ISK per LP at today's prices.
-- An item in the market leads straight to reprocessing, compressed ore, PI, its LP stores and the hauling report.
-- Press a pilot in the combat log to analyse them. Estimated fits show their price and gank risk.
-- Jump and gate routes are no longer listed under Tools; they are in the Map tab.
+- Urgent fix: with two tabs open, one tab could overwrite what the other had changed in the wormhole chain, the trade ledger and the net worth record. If the chain cannot be saved, you are told at once.
+- Fixed: the hauling calculator counts only the units that really fit. The LP ranking uses the prices of the hub you picked and marks prices it could not read. A route opened from a shared link keeps avoiding the systems it was made to avoid, and routes into Thera include the last jump.
+- Fixed: the wallet balance stayed on screen after signing out the last character, and Korean or Japanese typed into the search box of "My assets" came out garbled.
+- "My assets" and "Pilot & corp analysis" are faster, and tracking many pilots no longer slows the map. On the web, from the next update on, you can still open the version you had if the connection drops during an update.
+- Sync between devices: joining a new device or character needs this version. The EVE login then also lists the permission to set a waypoint; it only marks the login as one for the sync, and Cat's Eye never uses it. Devices already joined go on as before. Going back to the settings from before the merge is fixed too.
+- The desktop app now runs one copy at a time: starting it again brings the open window to the front. The app itself has changed, so this update downloads the whole file.
 <!-- release:end -->
 
 Cat's Eye is a free EVE Online map and route planner, in your browser or as a desktop app. Plot a route and the gate camps and roaming gangs on it show up with it. Capital jumps stop where you can dock, Thera and Turnur offer the shorter way when there is one, and the five trade hubs sit side by side before you haul. Built by a capsuleer, for capsuleers.
@@ -57,7 +59,7 @@ Use the map, routes, public prices and calculators without logging in. Personal 
 
 - **[Work out PI profit](https://catseye-eve.github.io/CatsEye/#utab-pi)**: what each product earns a day, down to its materials. Add systems and it lists only what their planets can make.
 - **[Reprocess](https://catseye-eve.github.io/CatsEye/#utab-re) or [buy as compressed ore](https://catseye-eve.github.io/CatsEye/#utab-ore)**: sell or reprocess, item by item, and the cheapest compressed ore for the minerals you need. Material prices are in the same tab.
-- **[LP calculator](https://catseye-eve.github.io/CatsEye/#utab-lp)**: which offer of a corporation's loyalty store leaves the most ISK per LP at today's prices, with the ISK, items and blueprint materials taken off.
+- **[LP calculator](https://catseye-eve.github.io/CatsEye/#utab-lp)**: which offer of a corporation's loyalty store leaves the most ISK per LP at today's prices, with the ISK, items and blueprint materials taken off. With your login it can read the LP you have.
 - **[Plan a haul](https://catseye-eve.github.io/CatsEye/guide-en.html#trip)**: three routes for your fit and cargo, with the danger, the number of trips and the profit per jump. The [gank risk calculator](https://catseye-eve.github.io/CatsEye/#utab-gank) rates your ship from Minimal incentive to Juicy prey.
 
 ### Wormholes
@@ -76,7 +78,7 @@ Use the map, routes, public prices and calculators without logging in. Personal 
 
 <p><img src="assets/guide/whsites-en.webp" width="400" alt="Sleeper sites in the wormhole reference"> <img src="assets/guide/gank-en.webp" width="400" alt="Gank risk calculator rating a hauler as Juicy prey"></p>
 
-<p><img src="assets/guide/ap-en.webp" width="400" alt="Item appraisal in five trade hubs"> <img src="assets/guide/trip-en.webp" width="400" alt="Hauling report comparing three routes"></p>
+<p><img src="assets/guide/ap-en.webp" width="400" alt="Item appraisal in five trade hubs"> <img src="assets/guide/trip-en.webp" width="400" alt="Hauling calculator comparing three routes"></p>
 
 <p><img src="assets/guide/pi-en.webp" width="400" alt="What each PI product earns a day"> <img src="assets/guide/re-en.webp" width="400" alt="Selling compared with reprocessing, item by item"></p>
 
@@ -128,17 +130,17 @@ Character records stay on your device. By default the online counter sends a tem
 |---|---|---|
 | ESI, EVE-Scout, EVE Ref, zKillboard, Fuzzwork, this repository | Requests for public game data | On open and on refresh |
 | ESI (Fenris) | Character names pasted into D-scan & local intel | When a local list is pasted (with auto-check off, only when you press Check local) |
-| zKillboard | Character IDs from D-scan & local intel, up to 60 | Only when you press the Lancer and jump freighter check |
+| zKillboard | IDs of up to 8 groups and 20 pilots of a pasted local list | When a local list is looked up, to show what they mostly do and fly; more pilots only when you press Check more or the Lancer and jump freighter check (up to 60) |
 | ESI (Fenris), zKillboard | The name typed into Pilot & corp analysis · IDs of the analyzed pilot and the characters flying along or named in a bio, IDs of the pilots in a local list | When you run Pilot & corp analysis or the local threat check (login needed). With both a local list and a d-scan pasted, up to 15 pilots to match them with ships |
 | Cat's Eye report store (Cloudflare) | The pilot and what you report about them, your character ID, the date and what the public records showed · an EVE login that only confirms your name | Only when you press Send in Report, under a pilot's analysis |
-| Cat's Eye store for short links (Cloudflare) | The summary on the first page of an analysis and the time, kept for 365 days · no login, nothing about who made it | Only when you press Copy short link on an analysis or open such a link |
-| Cat's Eye sync store (Cloudflare) | Your settings, locked on your device (the code that opens them is not sent), the IDs of the characters you joined, how many devices, dates · an EVE login that only confirms your name | Only when a member switches on Sync between devices. Switch it off or delete everything in the character menu |
+| Cat's Eye store for short links (Cloudflare) | The summary on the first page of an analysis, or the ship and object types, numbers and distance bands of a d-scan and the names on a local list, and the time, kept for 365 days · no login, nothing about who made it | Only when you press Copy short link or Share as a short link, or open such a link |
+| Cat's Eye sync store (Cloudflare) | Your settings, locked on your device (the code that opens them is not sent), the IDs of the characters you joined, how many devices, dates · a one-time EVE login for the sync (asks for the waypoint permission, never used) | Only when a member switches on Sync between devices. Switch it off or delete everything in the character menu |
 | Fenris eveonline.com | Request for the pirate insurgency status | Desktop app only, on open and on refresh. The web version uses the copy taken at site build |
 | Public MQTT relay | One random number every 30 seconds for the online counter, and every 3 minutes the same number with the page language, the Cat's Eye version and web or app | While the page is open; click the counter to switch it off |
 | Cat's Eye store for user numbers (Cloudflare) | Page language, version, web or app, whether it is the first time this week, this month or ever, and the online number shown · no ID, only sums for each day are kept | Once a day, when the page has been on the screen for more than 20 seconds; clicking the counter off stops this too |
 | Public MQTT relay | Your drawings, encrypted | Only while you are in a shared room |
 | Public MQTT relay | Your chain, encrypted: systems, links, signatures and the names you gave · online pilots’ names, IDs, locations and ships | Only while Share in room is on in a shared room |
-| CCP image server (images.evetech.net) | Requests for ship pictures and alliance and corporation logos | When D-scan & local intel shows results |
+| CCP image server (images.evetech.net) | Requests for ship pictures, pilot portraits and alliance and corporation logos | When D-scan & local intel shows results |
 | CCP static data (sde.evetech.net) | ID of a ship type, a system or a celestial | When the chain counts the mass of a ship that jumped, My assets lists something in a wormhole, or a 3D replay opens |
 | GitHub (raw.githubusercontent.com), or this site when that fails | A request for the list of banners and notices, and their pictures | On open and every 15 minutes |
 | This site (GitHub Pages) | A request for the patch notes file | The first time you open Patch notes |
@@ -147,7 +149,7 @@ Character records stay on your device. By default the online counter sends a tem
 | ESI (Fenris) | Names typed into Tracking, to look up their ID | Only when you press Track |
 | Your Discord webhook | Alert text: title, system and a link | Only after you paste your own webhook URL, while the page or app is open |
 | Web3Forms (api.web3forms.com), mailed to evecatseye@gmail.com | Your report, its type, character name and ID, Cat's Eye version, page language, web or app, browser | Only when you press Send under Report a bug |
-| Nowhere | Game logs opened in Combat log analysis, d-scan pastes, the daily net worth totals and the last list of My assets (the list is erased when you sign out), the trade and fee ledger and backup files of My records, Nexum files opened in Route | Read and kept on your device only |
+| Nowhere | Game logs opened in Combat log analysis, the text of d-scan pastes, the daily net worth totals and the last list of My assets (the list is erased when you sign out), the trade and fee ledger and backup files of My records, Nexum files opened in Route | Read and kept on your device only |
 | Fenris (login.eveonline.com, esi.evetech.net) | Login, then the character data you allowed: see [Login](https://catseye-eve.github.io/CatsEye/guide-en.html#login) | Only after you log in |
 
 </details>
@@ -178,7 +180,7 @@ Using Cat's Eye on stream or in a video? The logos, a Twitch panel, OBS overlays
 | Fenris static data | Map, names, NPC stations, agents |
 | Fenris image server | Item icons, ship pictures, alliance and corporation logos |
 | EVE Ref | Daily killmail archives |
-| zKillboard | Gate camps, ganks, militia fights, kill times, where groups in local kill most, Lancer and jump freighter history of pilots in local, pilot and corp analysis and the local threat check |
+| zKillboard | Gate camps, ganks, militia fights, kill times, where groups in local kill most, what groups and pilots in local mostly do and fly, Lancer and jump freighter history of pilots in local, pilot and corp analysis and the local threat check |
 | EVE-Scout | Turnur and Thera links and signatures, used with permission |
 | Fuzzwork | Hub price summaries |
 | Electus Matari's Pochven entry manual | C729 exit candidates |
@@ -186,6 +188,9 @@ Using Cat's Eye on stream or in a video? The logos, a Twitch panel, OBS overlays
 | anoik.is | Wormhole statics |
 | Wormhole Site Guide (Google sheet by Rykki Atruin, Karr and Grubu Niminenson) | Sleeper sites: waves, triggers, blue loot, gas and ore values |
 | verite.space (StarFleetCommander) | Coalition map the core alliances are matched to every day |
+| EVE Store, Steam and EVE news | Prices and dates of PLEX and Omega sales |
+| European Central Bank (frankfurter.dev), Bank of Russia | Exchange rates on the page of past sales |
+| CEVE-History (MRD-E) | List of PLEX and Omega sales, for comparison |
 
 Thanks to all of them.
 
