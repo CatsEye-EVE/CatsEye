@@ -229,21 +229,22 @@
     var om = cfg.view === 'omega', ask = o.cur === 'PLEX' ? api.num(o.ask) + ' PLEX' : o.at === 'eve' ? tag(o.ask) + (floats() ? ' (' + t('sale.conv') + ')' : '') : cash(o.ask, o.cur);
     return (om ? months(size()) : api.num(size()) + ' PLEX') + ' ' + ask + ' · ' + (o.off > .5 ? t('sale.nowOff', pc(o.off)) + until(o.sale) : t('sale.nowFull')) + (o.via ? ' · ' + t('sale.via', place(o.via)) : '');
   }
-  // the answer at a glance: cheap or not, the money, where, and how it stands between the cheapest and the dearest sale
+  // the answer at a glance: cheap or not, the money over its place among the past sales, and every place that sells it
   function top() {
-    var n = size(), c = cur(), om = cfg.view === 'omega', l = offers(D, cfg.view, n, c, iso(Date.now())), x = l[0];
+    var n = size(), c = cur(), l = offers(D, cfg.view, n, c, iso(Date.now())), x = l[0];
     if (!x) return '';
-    var b = standing(worths(D, kinds(), n), x.v, c, l.map(function (o) { return o.sale; }).filter(Boolean)), lv = level(b);
-    return '<section class="sl-hero' + (lv ? ' ' + lv : '') + '"><p class="sl-say"><i></i>' + esc(t(lv ? 'sale.' + lv : 'sale.now')) + '</p>' +
-      '<p class="sl-big"><b>' + esc(cash(x.v, c)) + '</b> <span>/ ' + esc(om ? t('sale.month') : '1B ISK') + '</span></p>' +
-      '<p class="sl-sub"><b>' + esc(place(x.at)) + '</b> ' + esc(deal(x)) + '</p>' + (b.of > 1 ? scale(b, x.v, c) : '') +
-      '<ul class="sl-else">' + l.slice(1).map(function (o) { return '<li><span>' + esc(place(o.at)) + '<small>' + esc(deal(o)) + '</small></span><span><b>' + esc(cash(o.v, c)) + '</b><small>' + esc(o.v / x.v < 1.005 ? t('sale.same') : t('sale.dearer', pc((o.v / x.v - 1) * 100))) + '</small></span></li>'; }).join('') + '</ul></section>';
+    var b = standing(worths(D, kinds(), n), x.v, c, l.map(function (o) { return o.sale; }).filter(Boolean)), lv = level(b), ranked = b.of > 1, dear = l[l.length - 1].v;
+    return '<section class="sl-hero' + (lv ? ' ' + lv : '') + '" style="--at:' + (ranked ? b.n / b.of * 100 : 0).toFixed(2) + '">' + (ranked ? '<h3 class="sl-say">' + (lv ? esc(t('sale.' + lv)) : '') + '<span>' + esc(t('sale.rank', b.n, b.of)) + '</span></h3>' : '') + '<div class="sl-two"><div class="sl-where">' +
+      '<p class="sl-big"><span>' + esc(t('sale.now')) + '</span> <b>' + esc(cash(x.v, c)) + '</b> / ' + esc(cfg.view === 'omega' ? t('sale.month') : '1B ISK') + '</p>' + (ranked ? scale(b, lv) : '') + '</div>' +
+      '<ul class="sl-else">' + l.map(function (o, i) { return '<li><b>' + esc(place(o.at)) + '</b><b>' + esc(cash(o.v, c)) + '</b><i><u style="width:' + (o.v / dear * 100).toFixed(1) + '%"></u></i><small>' + esc(deal(o)) + '</small>' + (i ? '<small>' + esc(o.v / x.v < 1.005 ? t('sale.same') : t('sale.dearer', pc((o.v / x.v - 1) * 100))) + '</small>' : '') + '</li>'; }).join('') + '</ul></div></section>';
   }
-  function scale(b, v, c) {
-    var lo = Math.min(v, money(b.best, c)), hi = Math.max(v, money(b.worst, c)), at = function (m) { return (hi > lo ? 1 + (m - lo) / (hi - lo) * 98 : 50).toFixed(2) + '%'; };
-    var end = function (k, q) { return '<span>' + esc(t(k)) + '<b>' + esc(main(q)) + '</b>' + esc(date(q.d)) + '</span>'; }, said = t('sale.rank', b.n, b.of);
-    return '<div class="sl-bar" role="img" aria-label="' + esc(said) + '">' + b.rows.map(function (q) { return '<i style="left:' + at(money(q, c)) + '"></i>'; }).join('') + '<b style="left:' + at(v) + '"></b></div>' +
-      '<div class="sl-ends">' + end('sale.best', b.best) + end('sale.worst', b.worst) + '</div><p class="sl-rank">' + esc(said) + '</p>';
+  // a cell for every past sale, the cheapest first, and the mark after those that were cheaper than now. By their order and not
+  // by their money: the thirds of level() are thirds of the bar then, and sales of nearly the same money do not lie on each other
+  function scale(b, lv) {
+    var part = function (i) { return ['lo', 'mid', 'hi'][Math.floor((i + .5) / b.of * 3)]; }, end = function (k, q) { return '<span>' + esc(t(k)) + '<b>' + esc(main(q)) + '</b>' + esc(date(q.d)) + '</span>'; };
+    return '<div class="sl-bar' + (b.of > 40 ? ' fine' : '') + '" role="img" aria-label="' + esc(t('sale.rank', b.n, b.of)) + '">' + b.rows.map(function (q, i) { return '<i' + (lv && part(i) === lv ? ' class="on"' : '') + '></i>'; }).join('') + '<b></b></div>' +
+      (lv ? '<div class="sl-part">' + [['lo', 'sale.part.lo'], ['mid', 'sale.part.mid'], ['hi', 'sale.part.hi']].map(function (k) { return '<span' + (k[0] === lv ? ' class="on"' : '') + '>' + esc(t(k[1])) + '</span>'; }).join('') + '</div>' : '') +
+      '<div class="sl-ends">' + end('sale.best', b.best) + end('sale.worst', b.worst) + '</div>';
   }
 
   // the lines one can switch, each button being the legend of its own. A rate only where it has a part in the money
