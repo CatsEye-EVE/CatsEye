@@ -29,6 +29,13 @@ test('the site builds as the workflow builds it and passes its checks', { skip: 
     run(process.execPath, ['tools/split_i18n.js', site]);
     assert.ok(code.includes("Path('_site')"));
     run(PY, ['-', BASE], code.replace("Path('_site')", 'Path(' + JSON.stringify(site) + ')'));
+    for (const lang of ['', '-ko', '-en', '-ru', '-ja', '-de', '-es', '-fr']) {
+      const file = 'guide' + lang + '.html';
+      const html = fs.readFileSync(path.join(site, file), 'utf8');
+      const policy = html.match(/Content-Security-Policy" content="([^"]+)"/)[1];
+      assert.match(policy, /img-src 'self';/, file);
+      assert.match(policy, /connect-src 'none';/, file);
+    }
     assert.match(run(PY, ['tools/check_site.py', site, BASE]), /^Validated \d+ sitemap entries/);
   } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
 });

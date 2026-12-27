@@ -29,10 +29,10 @@ async function world(o = {}) {
     const cut = (a, b) => { const i = src.indexOf(a), j = src.indexOf(b, i); if (i < 0 || j < 0) throw new Error('draw.js changed: ' + a); return [i, j]; };
     const [i, j] = cut('  function mqtt(', '  // ---------- room: session');
     const code = (src.slice(0, i) + '  function mqtt(url, id, topic, on, state) { return window.wire(topic, on, state); }\n\n' + src.slice(j))
-      .replace('  window.WCDraw = {', '  window.T = { api: function (a) { api = a; }, room: function () { return room; }, join: join, leave: leave, createLocked: createLocked, give: give, dropEntry: dropEntry, audit: audit, send: send, sendLobby: sendLobby, handle: handle, sealK: sealK, addShape: addShape };\n  window.WCDraw = {');
+      .replace('  window.WCDraw = {', '  window.T = { api: function (a) { api = a; }, room: function () { return room; }, join: join, leave: leave, createLocked: createLocked, give: give, dropEntry: dropEntry, audit: audit, send: send, sendLobby: sendLobby, handle: handle, sealK: sealK, addShape: addShape, mine: function () { return st.mine; }, eraseAt: eraseAt, undo: undo };\n  window.WCDraw = {');
     ctx.wire = (topic, on, state) => { const w = { topic, on }; wires.push(w); setTimeout(() => state('live'), 1); return { pub: (b) => relay(w, topic, b), sub() {}, unsub() {}, close() { w.on = null; const k = wires.indexOf(w); if (k >= 0) wires.splice(k, 1); } }; };
     vm.runInNewContext(code, ctx);
-    ctx.T.api({ load: (k, d) => (k in store ? JSON.parse(JSON.stringify(store[k])) : d), save: (k, v) => { store[k] = JSON.parse(JSON.stringify(v)); }, redraw() {}, canNet: true, t: (k) => k });
+    ctx.T.api({ load: (k, d) => (k in store ? JSON.parse(JSON.stringify(store[k])) : d), save: (k, v) => { store[k] = JSON.parse(JSON.stringify(v)); }, toScreen: (x, y) => ({ x, y }), redraw() {}, canNet: true, t: (k) => k });
     const T = ctx.T;
     return { T, ctx, store, char: c, room: () => T.room(), lk: () => T.room() && T.room().lk, live: () => T.room() && T.room().st === 'live',
       inside: () => !!(T.room() && T.room().lk && T.room().lk.key && T.room().lk.dsE === T.room().lk.e),

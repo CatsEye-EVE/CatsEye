@@ -113,3 +113,21 @@ test('a member list filled with made-up members does not shut out what real ones
   a.T.addShape({ id: 's1', t: 'line', c: '#ffffff', a: [1, 1], b: [2, 2] }, false);
   await w.until(() => o.room().shapes.length === 1, 'the drawing arrives');
 }));
+
+test('undo tracks only my surviving shapes after eviction, erasure and room deletes', inWorld(async (w) => {
+  const { T } = w.browser(null);
+  T.join('ABCDEFGHJK', 'one', '');
+  const dot = (i) => ({ id: 's' + i, t: 'pen', c: '#ffffff', p: [[i * 10, 0]] });
+  for (let i = 0; i < 10000; i++) T.addShape(dot(i));
+  assert.equal(T.mine().length, 600);
+  assert.equal(T.mine()[0], 's9400');
+  T.eraseAt({ x: 99970, y: 0 });
+  assert.ok(!T.mine().includes('s9997'));
+  T.handle({ u: 'otherpilot', k: 'del', id: 's9999' });
+  assert.ok(!T.mine().includes('s9999'));
+  T.addShape(dot(9999), true);
+  T.undo();
+  assert.deepEqual(Array.from(T.room().shapes.slice(-2), s => s.id), ['s9996', 's9999']);
+  assert.equal(T.mine().length, 597);
+  T.leave(true);
+}));

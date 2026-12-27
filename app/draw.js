@@ -75,20 +75,24 @@
     var list = shapes();
     for (var n = 0; n < list.length; n++) if (list[n].id === s.id) return;
     list.push(s);
-    if (list.length > MAX_SHAPES) list.shift();
+    if (list.length > MAX_SHAPES) forgetShape(list.shift().id);
     if (!remote) { st.mine.push(s.id); send({ k: 'add', s: s }); saveLocal(); }
     api.redraw();
   }
-  function delShape(id, remote) {
+  // a shape that is gone (over the limit, erased, deleted by anybody) is nothing to undo any more
+  function forgetShape(id) {
+    var n = st.mine.lastIndexOf(id);
+    if (n >= 0) st.mine.splice(n, 1);
+  }
+  function delShape(id, remote, at) {
     var list = shapes();
-    for (var n = 0; n < list.length; n++) {
-      if (list[n].id !== id) continue;
-      list.splice(n, 1);
-      if (!remote) { send({ k: 'del', id: id }); saveLocal(); }
-      api.redraw();
-      return true;
-    }
-    return false;
+    if (at == null) at = list.findIndex(function (s) { return s.id === id; });
+    if (at < 0) return false;
+    list.splice(at, 1);
+    forgetShape(id);
+    if (!remote) { send({ k: 'del', id: id }); saveLocal(); }
+    api.redraw();
+    return true;
   }
   function clearAll(remote) {
     shapes().length = 0;
@@ -194,7 +198,7 @@
   }
   function eraseAt(p) {
     var list = shapes();
-    for (var n = list.length - 1; n >= 0; n--) if (hit(list[n], p)) { delShape(list[n].id); return; }
+    for (var n = list.length - 1; n >= 0; n--) if (hit(list[n], p)) { delShape(list[n].id, false, n); return; }
   }
   function down(p) {
     closeColors();
