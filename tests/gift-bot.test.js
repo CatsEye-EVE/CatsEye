@@ -137,3 +137,10 @@ test('the owner window makes the login with the wallet scope alone and stores it
   assert.ok(s.indexOf('if (pass === KEY_PASS)') < s.indexOf('if (pass) { var pc'), 'handed over before anything is kept');
   assert.match(a, /SECRET = 'EVE_WALLET', SKIP = 'EVE_SKIP'/); assert.match(read('tools/gift-bot.js'), /env\.EVE_WALLET[\s\S]*env\.EVE_SKIP/);
 });
+
+test('a deleted membership stays deleted while its donation is in the journal', async () => {
+  const files = Object.assign(state(), { 'banners.json': { v: 1, items: [], notices: [], unlimited: [], paid: [71] } });
+  const w = world({ files, journal: [gift(71, 90000001, 1e8, 1, '')] });
+  assert.strictEqual((await w.run()).added, 0);
+  assert.deepStrictEqual(w.files['banners.json'].unlimited, []);
+});

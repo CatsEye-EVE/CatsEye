@@ -111,7 +111,7 @@ async function run(env, opt = {}) {
   const since = Date.parse(st.since), fresh = app.rows(rows, me).filter((g) => g.at >= since && !st.held.includes(g.ref)).reverse();
 
   let list = await file(LIST); if (!list.doc) throw new Error(LIST + ' is missing');
-  const todo = fresh.filter((g) => !A.giftDone(list.doc.unlimited, g.ref)), picks = [], look = A.finder((u) => json(u).catch((e) => { if (e.status === 404) return null; throw e; }), post);
+  const todo = fresh.filter((g) => !A.giftDone(list.doc.unlimited, g.ref, list.doc.paid)), picks = [], look = A.finder((u) => json(u).catch((e) => { if (e.status === 404) return null; throw e; }), post);
   if (todo.length) {
     const ids = [...new Set(todo.map((g) => g.from))], names = {}, side = {}, name = async (l) => { if (l.length) (await post(ESI + '/universe/names?' + DS, l)).forEach((x) => { names[x.id] = x; }); };
     await name(ids);
@@ -136,7 +136,7 @@ async function run(env, opt = {}) {
   if (picks.length) {
     for (let again = 0; ; again++) {
       const doc = JSON.parse(JSON.stringify(list.doc)); added = 0; let last;
-      for (const [g, y] of picks) if (!A.giftDone(doc.unlimited, g.ref)) { const r = A.gifted(doc.unlimited, y.who, y.months, g.ref, now, y.tier); doc.unlimited = r.list; last = r.entry; added++; }
+      for (const [g, y] of picks) if (!A.giftDone(doc.unlimited, g.ref, doc.paid)) { const r = A.gifted(doc.unlimited, y.who, y.months, g.ref, now, y.tier); doc.unlimited = r.list; last = r.entry; added++; }
       if (!added) break;
       const message = added === 1 ? 'Supporter (' + last.tier + '): ' + last.name + (last.until ? ' until ' + last.until : '') : 'Supporters: ' + added + ' gifts';
       if (await save(LIST, doc, list.sha, message)) break;

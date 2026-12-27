@@ -18,6 +18,7 @@
       loading: '불러오는 중입니다.', loadFail: '불러오지 못했습니다: {0}', saving: '저장하는 중입니다.',
       saved: '저장했습니다. 새로 여는 화면에는 5분, 이미 열려 있는 화면에는 15분 안에 뜹니다.',
       saveFail: '저장하지 못했습니다: {0}', conflict: '그사이 다른 곳에서 파일이 바뀌었습니다. 새로 불러왔으니 다시 저장해 주세요.',
+      changed: '항목이 바뀌었거나 삭제되었습니다. 작성한 내용은 그대로 남아 있습니다.',
       keyLoading: '설정을 불러오는 중입니다.', pw: '관리자 비밀번호',
       unlockGo: '들어가기', opening: '여는 중입니다.', pwBad: '비밀번호가 맞지 않습니다.',
       noKey: '이 기기에는 아직 설정이 없습니다. 아래 순서대로 설정해 주세요.',
@@ -78,6 +79,7 @@
       loading: 'Loading.', loadFail: 'Could not load: {0}', saving: 'Saving.',
       saved: 'Saved. New pages show it within 5 minutes, pages already open within 15 minutes.',
       saveFail: 'Could not save: {0}', conflict: 'The file changed elsewhere in the meantime. It was loaded again; save once more.',
+      changed: 'This entry changed or was removed. Your draft is still here.',
       keyLoading: 'Loading the setup.', pw: 'Admin password',
       unlockGo: 'Open', opening: 'Opening.', pwBad: 'Wrong password.',
       noKey: 'Not set up on this device yet. Follow the steps below.',
@@ -277,7 +279,14 @@
     var y = TIERS.filter(function (x) { return plan.tiers[x].kind === kind; })[0], n = y ? Math.floor(v / plan.tiers[y].isk) : 0;
     return n ? { tier: y, months: n } : null;
   }
-  function giftDone(list, ref) { return (list || []).some(function (x) { return Array.isArray(x.pay) && x.pay.indexOf(ref) >= 0; }); }
+  // a membership is deleted: what paid for it stays in the file as numbers alone, or the next run would register the same
+  // ISK again. The numbers grow with time, so the newest are kept
+  function keepPay(next, x) {
+    if (!Array.isArray(x.pay) || !x.pay.length) return;
+    var refs = (Array.isArray(next.paid) ? next.paid : []).concat(x.pay).filter(function (n) { return Number.isInteger(n) && n > 0; });
+    next.paid = Array.from(new Set(refs)).sort(function (a, b) { return b - a; }).slice(0, 5000);
+  }
+  function giftDone(list, ref, paid) { return (Array.isArray(paid) && paid.indexOf(ref) >= 0) || (list || []).some(function (x) { return Array.isArray(x.pay) && x.pay.indexOf(ref) >= 0; }); }
   // on the list already: the months go on after its last day. pay: the journal entries that paid for it, so that no device
   // offers them again (a number only the receiver can look up; no amount and no note, the list is public)
   // somebody may have a row for each tier; the higher one counts while both run
@@ -583,6 +592,16 @@
       return gh(repo() + '/contents/' + KEYFILE, { token: tok, method: 'DELETE', body: { message: 'Remove the public admin key', sha: j.sha, author: who, committer: who } });
     }).then(function () { oldKey = false; return true; }, function (e) { if (e.status === 404) { oldKey = false; return false; } throw e; });
   }
+  // the open form follows its row after a reload, wherever it stands now; a row that is gone or was changed takes no draft
+  function rebind() {
+    if (!form || !form.old) return;
+    var old = JSON.stringify(form.old), matches = [];
+    (doc[form.list] || []).forEach(function (x, i) {
+      if (JSON.stringify(x) === old) matches.push(i);
+    });
+    form.stale = matches.length !== 1;
+    if (!form.stale) form.i = matches[0];
+  }
   function load() {
     busy = true; msg = L().loading; msgBad = false; paint();
     return gh(repo() + '/git/ref/heads/main').then(function (r) {
@@ -591,6 +610,7 @@
       doc = x.doc; sha = x.sha;
       if (!Array.isArray(doc.items)) doc.items = [];
       if (!Array.isArray(doc.notices)) doc.notices = [];
+      rebind();
       busy = false; msg = ''; paint();
     }, function (e) { if (expired(e)) return; busy = false; msg = f(L().loadFail, e.message); msgBad = true; paint(); });
   }
@@ -632,7 +652,10 @@
     }, function (e) {
       if (expired(e)) return;
       busy = false;
-      if (e.conflict || e.status === 422) return load().then(function () { msg = L().conflict; msgBad = true; paint(); });
+      if (e.conflict || e.status === 422) return load().then(function () {
+        if (msgBad) return;   // could not be loaded again: that is said
+        msg = form && form.stale ? L().changed : L().conflict; msgBad = true; paint();
+      });
       msg = f(L().saveFail, e.message); msgBad = true; paint();
     });
   }
@@ -822,7 +845,7 @@
     var T = L(), P = api.plan, k = api.key && api.key(), st = auto && auto.st, run = auto && auto.run, page = 'https://github.com/' + repo().replace(/^\/repos\//, '') + '/settings/secrets/actions', h;
     if (!api.walletKey) return '';
     autoLoad();
-    var held = st && gifts && gifts.state === 'ok' ? gifts.list.filter(function (g) { return (st.held || []).indexOf(g.ref) >= 0 && !giftDone(doc.unlimited, g.ref); }).length : 0;
+    var held = st && gifts && gifts.state === 'ok' ? gifts.list.filter(function (g) { return (st.held || []).indexOf(g.ref) >= 0 && !giftDone(doc.unlimited, g.ref, doc.paid); }).length : 0;
     h = '<section class="adm-gifts"><h3>' + esc(T.autoHead) + '</h3><p class="note">' + esc(f(T.autoWhat, P.to.name)) + '</p>';
     var s = autoState(st, run, Date.now());
     if (auto && auto.ok) h += '<p><b class="' + (s === 'autoOn' ? 'adm-st stOn' : s === 'autoLate' ? 'adm-st stSoon' : 'bad') + '">' + esc(T[s]) + '</b>' +
@@ -842,7 +865,7 @@
     if (gifts && gifts.state === 'ok') {
       if (gifts.part) h += '<p class="bad">' + esc(T.giftPart) + '</p>';
       h += gifts.list.length ? '<ul class="adm-list">' + gifts.list.map(function (g, i) {
-        var done = giftDone(doc.unlimited, g.ref), who = g.who || {}, giver = who.character || who.corporation || { name: '#' + g.from };
+        var done = giftDone(doc.unlimited, g.ref, doc.paid), who = g.who || {}, giver = who.character || who.corporation || { name: '#' + g.from };
         var side = [who.character && who.corporation, who.alliance].filter(Boolean).map(function (x) { return x.name; }).join(', ');
         var btn = Object.keys(KINDS).map(function (k) {
           var y = who[k] && giftFor(g.v, P, k);
@@ -863,21 +886,21 @@
   // what the rules make of the gifts that are not on the list yet, one after the other
   function guess(g) {
     if (!api.look || !g || g.state !== 'ok') return;
-    g.list.filter(function (x) { return x.note && !giftDone(doc.unlimited, x.ref); }).slice(0, 20).reduce(function (p, x) {
+    g.list.filter(function (x) { return x.note && !giftDone(doc.unlimited, x.ref, doc.paid); }).slice(0, 20).reduce(function (p, x) {
       return p.then(function () { return judge(x, api.plan, api.look); }).then(function (r) { x.guess = r; if (gifts === g && !form && tab === 'free' && (/^(unsure|ally)$/.test(r.hold) || r.how === 'named')) paint(); }, function () { /* no guess */ });
     }, Promise.resolve());
   }
   function takeGift(g, kind) {
     var own = kind !== 'guess', T = L(), who = g && (own ? g.who && g.who[kind] : g.guess && g.guess.who), y = who && (own ? giftFor(g.v, api.plan, kind) : g.guess), next, r;
     if (who) kind = who.kind;
-    if (!y || giftDone(doc.unlimited, g.ref)) return;
+    if (!y || giftDone(doc.unlimited, g.ref, doc.paid)) return;
     next = JSON.parse(JSON.stringify(doc)); r = gifted(next.unlimited, who, y.months, g.ref, 0, y.tier);
     if (!root.confirm(f(T.giftAsk, T[KINDS[kind]], who.name, r.entry.until || T.ever, y.tier))) return;
     next.unlimited = r.list;
     commit(next, 'Supporter (' + y.tier + '): ' + who.name + (r.entry.until ? ' until ' + r.entry.until : ''));
   }
   function freeForm() {
-    var T = L(), old = form.i >= 0 ? doc.unlimited[form.i] : null, x = form.draft || old || { from: eveDay(Date.now()), until: monthsEnd(eveDay(Date.now()), 1) };
+    var T = L(), old = form.old, x = form.draft || old || { from: eveDay(Date.now()), until: monthsEnd(eveDay(Date.now()), 1) };
     return '<form class="adm-form" data-adm-form="free">' + (old ? '<p><b>' + esc(who(old)) + '</b></p>' :
       '<label>' + esc(T.fWho) + '<span class="adm-find"><input type="text" name="q" maxlength="100" value="' + esc(x.q || '') + '" autocomplete="off" spellcheck="false"><button type="button" data-adm="find">' + esc(T.find) + '</button></span></label>' +
       (form.hits && form.hits.length ? '<fieldset class="adm-langs adm-hits"><legend>' + esc(T.findPick) + '</legend>' + form.hits.map(function (y, i) {
@@ -905,7 +928,7 @@
       '<textarea name="text-' + l + '" rows="' + (l === 'ko' || l === 'en' ? 5 : 3) + '" maxlength="' + TEXT_MAX + '" placeholder="' + esc(T.fText) + '">' + esc(text || '') + '</textarea></div>';
   }
   function noticeForm() {
-    var T = L(), x = form.draft || (form.i >= 0 ? doc.notices[form.i] : {});
+    var T = L(), x = form.draft || form.old || {};
     return '<form class="adm-form" data-adm-form="notice">' + langFields(x, 'ko') + langFields(x, 'en') +
       '<details class="adm-more"><summary>' + esc(T.fMore) + '</summary>' + ['ru', 'ja', 'de', 'es', 'fr'].map(function (l) { return langFields(x, l); }).join('') + '</details>' +
       '<label>' + esc(T.fUrl) + '<input type="url" name="url" value="' + esc(x.url || '') + '"></label>' + langBoxes(x.langs) + dates(x) +
@@ -913,7 +936,7 @@
       '<div class="adm-acts"><button type="submit" class="adm-go">' + esc(T.save) + '</button><button type="button" data-adm="cancel">' + esc(T.cancel) + '</button></div></form>';
   }
   function bannerForm() {
-    var T = L(), old = form.i >= 0 ? doc.items[form.i] : {}, x = form.draft || (form.i < 0 && bannerLang ? { langs: [bannerLang] } : old);
+    var T = L(), old = form.old || {}, x = form.draft || (form.i < 0 && bannerLang ? { langs: [bannerLang] } : old);
     return '<form class="adm-form" data-adm-form="banner">' +
       '<label>' + esc(T.fName) + '<input type="text" name="name" maxlength="' + TITLE_MAX + '" value="' + esc(x.name || '') + '" required></label>' +
       '<label>' + esc(T.fImg) + '<input type="file" name="img" accept="image/png,image/jpeg,image/webp,image/gif"></label>' +
@@ -1020,7 +1043,7 @@
     return o;
   }
   function submitNotice(el) {
-    var o = readForm(el), old = form.i >= 0 ? doc.notices[form.i] : null;
+    var o = readForm(el), old = form.old;
     o.id = old && old.id;
     var r = cleanNotice(o, L());
     if (r.error) { msg = r.error; msgBad = true; paintMsg(); return; }
@@ -1030,7 +1053,7 @@
     commit(next, 'Notice: ' + r.notice.id);
   }
   function submitBanner(el) {
-    var o = readForm(el), old = form.i >= 0 ? doc.items[form.i] : null, extra = null;
+    var o = readForm(el), old = form.old, extra = null;
     if (pick) {
       o.img = IMG_DIR + slug(o.name) + '-' + Math.floor(Date.now() / 1000).toString(36) + '.' + pick.type;
       extra = { path: o.img, b64: pick.b64 };
@@ -1059,7 +1082,7 @@
     }, function (e) { busy = false; msg = f(T.loadFail, e.message); msgBad = true; paint(); });
   }
   function submitFree(el) {
-    var o = readForm(el), old = form.i >= 0 ? doc.unlimited[form.i] : null, list = doc.unlimited || [];
+    var o = readForm(el), old = form.old, list = doc.unlimited || [];
     if (!old && String(o.q || '').trim() !== (form.asked || '')) { findWho(); return; }   // Enter in the name box, or another name typed
     o.who = old || (o.hit && form.hits && form.hits[+o.hit]) || null;
     var r = cleanFree(o, list, form.i, L());
@@ -1099,7 +1122,7 @@
     if (a === 'close') { close(); return; }
     if (a === 'lock') { lock(); paint(); return; }
     if (a === 'new') { form = { kind: tab, i: -1 }; pick = null; msg = ''; paint(); return; }
-    if (a === 'edit') { form = { kind: tab, i: i }; pick = null; msg = ''; paint(); return; }
+    if (a === 'edit') { form = { kind: tab, i: i, list: list, old: doc[list][i] }; pick = null; msg = ''; paint(); return; }
     if (a === 'bylang') { bannerLang = t.getAttribute('data-lang'); paint(); return; }
     if (a === 'cancel') { form = null; pick = null; msg = ''; paint(); return; }
     if (a === 'find') { findWho(); return; }
@@ -1123,13 +1146,18 @@
     else if (a === 'hide') { next.items[i] = hideBanner(x); commit(next, 'Banner hidden: ' + name); }
     else if (a === 'show') { next.items[i] = showBanner(x); commit(next, 'Banner shown: ' + name); }
     else if (a === 'extend') { next.unlimited[i] = extended(x); commit(next, 'Supporter: ' + name + ' until ' + next.unlimited[i].until); }
-    else if (a === 'del' && root.confirm(f(L().delAsk, name))) { next[list].splice(i, 1); commit(next, (list === 'items' ? 'Banner removed: ' : list === 'unlimited' ? 'Supporter removed: ' : 'Notice removed: ') + name); }
+    else if (a === 'del' && root.confirm(f(L().delAsk, name))) {
+      if (list === 'unlimited') keepPay(next, x);
+      next[list].splice(i, 1);
+      commit(next, (list === 'items' ? 'Banner removed: ' : list === 'unlimited' ? 'Supporter removed: ' : 'Notice removed: ') + name);
+    }
   }
   function onSubmit(e) {
     var el = e.target.closest('[data-adm-form]');
     if (!el) return;
     e.preventDefault();
     if (busy) return;
+    if (form && form.stale) { msg = L().changed; msgBad = true; paintMsg(); return; }
     var k = el.getAttribute('data-adm-form');
     if (k === 'unlock') unlock(el);
     else if (k === 'setup') setup(el);
