@@ -78,6 +78,11 @@
   function mates(kms, mine, to, group) {
     var from = to - SPAN, dup = {}, open = {}, F = [], home = '', T = {}, cap = [0, 0], logi = [0, 0], alone = 0, size = [[], []];
     var usual = function (a) { a.sort(function (p, q) { return p - q; }); var m = a.length >> 1; return a.length % 2 ? a[m] : Math.round((a[m - 1] + a[m]) / 2); }, high = function (a) { return a[Math.floor(0.9 * (a.length - 1))]; };
+    // A pilot can reship in the same fight. Count each hull once for that pilot.
+    var fly = function (m, p) {
+      var l = m[p.character_id] = m[p.character_id] || [];
+      if (l.indexOf(p.ship_type_id) < 0) l.push(p.ship_type_id);
+    };
     kms.map(function (k) { return { k: k, t: Date.parse(k.killmail_time) }; }).filter(function (x) { return x.t >= from && x.t < to; }).sort(function (a, b) { return a.t - b.t; }).forEach(function (x) {
       var k = x.k, sys = k.solar_system_id, f, us;
       if (dup[k.killmail_id] || (k.zkb && k.zkb.npc) || mine(k.victim)) return;
@@ -86,23 +91,39 @@
       dup[k.killmail_id] = 1; f = open[sys];
       if (!f || x.t - f.end > GAP) { f = open[sys] = { sys: sys, start: x.t, own: {}, g: {}, dead: {} }; F.push(f); }
       f.end = x.t; f.dead[keyOf(k.victim)] = 1;
-      us.forEach(function (p) { f.own[p.character_id] = p.ship_type_id; if (p.alliance_id) home = 'a' + p.alliance_id; });
-      k.attackers.forEach(function (p) { var g = p.character_id && !mine(p) ? keyOf(p) : ''; if (g) (f.g[g] = f.g[g] || {})[p.character_id] = p.ship_type_id; });
+      f.home = home = us[0].alliance_id ? 'a' + us[0].alliance_id : '';
+      us.forEach(function (p) { fly(f.own, p); });
+      k.attackers.forEach(function (p) {
+        if (!p.character_id || mine(p)) return;
+        var g = keyOf(p);
+        fly(f.g[g] = f.g[g] || {}, p);
+      });
     });
     if (F.length < MATES_MIN) return null;
     F.forEach(function (f) {
-      var ships = function (m) { return Object.keys(m).map(function (id) { return group(m[id]); }); }, any = function (l, set) { return l.some(function (g) { return set[g]; }); };
-      var reps = function (m, l) { return any(l, LOGI) || !!(root.WCRisk && root.WCRisk.roleOf && Object.keys(m).some(function (id) { return root.WCRisk.roleOf(m[id]) === 'logi'; })); };
-      var own = ships(f.own), c = any(own, CAPITAL), l = reps(f.own, own), n = own.length, c2 = c, l2 = l;
+      var ships = function (m) {
+        var ids = Object.keys(m), h = [], cap = false, logi = false;
+        ids.forEach(function (id) { m[id].forEach(function (ty) {
+          var g = group(ty);
+          if (CAPITAL[g]) cap = true;
+          if (LOGI[g] || (root.WCRisk && root.WCRisk.roleOf && root.WCRisk.roleOf(ty) === 'logi')) logi = true;
+          if (!NO_HULL[g]) h.push(ty);
+        }); });
+        return { n: ids.length, h: h, cap: cap, logi: logi };
+      };
+      var own = ships(f.own), c = own.cap, l = own.logi, n = own.n, c2 = c, l2 = l;
       Object.keys(f.g).forEach(function (g) {
-        if (f.dead[g] && g !== home) return;
-        var m = f.g[g], s = ships(m), o = T[g] = T[g] || { n: 0, d: {}, p: [], last: 0, h: {}, cap: 0, logi: 0, hole: {} }, d = Math.floor(f.start / DAY), gc = any(s, CAPITAL), gl = reps(m, s);
-        n += s.length; o.n++; o.d[d] = 1; o.p.push(s.length); o.last = Math.max(o.last, d); c2 = c2 || gc; l2 = l2 || gl;
+        if (g && f.dead[g] && g !== f.home) return;
+        var s = ships(f.g[g]), gc = s.cap, gl = s.logi;
+        n += s.n; c2 = c2 || gc; l2 = l2 || gl;
+        if (!g) return;   // players in NPC corporations count on the side, without a named group
+        var o = T[g] = T[g] || { n: 0, d: {}, p: [], last: 0, h: {}, cap: 0, logi: 0, hole: {} }, d = Math.floor(f.start / DAY);
+        o.n++; o.d[d] = 1; o.p.push(s.n); o.last = Math.max(o.last, d);
         if (gc) o.cap++; if (gl) o.logi++;
         if (f.sys >= 31e6 && f.sys < 32e6) (o.hole[f.sys] = o.hole[f.sys] || {})[d] = 1;
-        Object.keys(m).forEach(function (id) { if (!NO_HULL[group(m[id])]) o.h[m[id]] = (o.h[m[id]] || 0) + 1; });
+        s.h.forEach(function (ty) { o.h[ty] = (o.h[ty] || 0) + 1; });
       });
-      size[0].push(own.length); size[1].push(n); if (n === own.length) alone++;
+      size[0].push(own.n); size[1].push(n); if (n === own.n) alone++;
       if (c) cap[0]++; if (c2) cap[1]++; if (l) logi[0]++; if (l2) logi[1]++;
     });
     var L = Object.keys(T).filter(function (g) { var o = T[g]; return o.n >= FEWEST && Object.keys(o.d).length >= DAYS && o.n >= SHARE * F.length; });

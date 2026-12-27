@@ -188,3 +188,16 @@ test('a known commander is marked before and without a page of their own', () =>
   assert.deepStrictEqual([of(1).marks, of(2).marks, of(3).marks], [['fc'], ['tube'], []]);
   assert.strictEqual(of(1).band, 'ask', 'the mark says nothing about how dangerous they are now');
 });
+
+test('two NPC losses mark an Abyss runner without adding any PvP activity', () => {
+  const S = A.start([who(1)]), O = load(['app/opintel.js']).WCOpIntel;
+  const losses = [D, 100 * D].map((ago) => km(ago, [], 1, { solar_system_id: 32000001, zkb: { npc: true } }));
+  A.add(S, 1, losses.concat(losses));
+  const x = A.result(S, NOW, { ...h, marks: (id, list, roles, pv) => {
+    assert.strictEqual(list.length, 0);
+    assert.strictEqual(pv.aby.n, 2);
+    return O.marksOf(h.C, id, list, [], roles, types, { own: {}, id: 0 }, pv);
+  } }).by[1];
+  assert.deepStrictEqual(j(x.marks), ['aby']);
+  assert.deepStrictEqual(j([S.ev, x.last, x.kills, x.risk, x.hulls]), [[], 0, 0, null, []]);
+});

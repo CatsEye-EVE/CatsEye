@@ -342,6 +342,9 @@ test('faction warfare goes by the militia on the pilot\'s killmails: zKillboard 
     [{ character_id: ME, corporation_id: 10, alliance_id: 100, ship_type_id: 22466, faction_id: fac || undefined }]));
   const run = (kms) => O.analyze('character', ME, STATS, kms, NOW, ships), tag = (r) => j(r.styles).filter((x) => x[0] === 'fw');
   const a = run(at(12, 500011)); deq(a.mil, [500011, 12, 12, 12]); deq(tag(a), [['fw', 1]]);
+  const mixed = at(10, 500001);
+  mixed[0].attackers.push({ ...mixed[0].attackers[0], character_id: 888, faction_id: 500003 });
+  deq(O.analyze('corporation', 10, STATS, mixed, NOW, ships).mil, [500001, 10, 10, 10]);
   const idle = run(at(12, 500003, 0, 1)); deq(idle.mil, [500003, 12, 12, 1]); deq(tag(idle), [], 'enlisted, but the fights are others: highsec gankers do that');
   deq(run(at(12, 500002)).mil, [500002, 12, 12, 0], 'their own militia is no enemy');
   assert.strictEqual(run(at(12, 0)).mil, null); assert.strictEqual(run(at(4, 500011)).mil, null, 'four killmails are too few');
@@ -350,9 +353,27 @@ test('faction warfare goes by the militia on the pilot\'s killmails: zKillboard 
 });
 
 test('a ganker: how many kills were highsec ganks and how many losses went to CONCORD stands beside the skill estimate', () => {
-  const st = (g, c) => Object.assign({}, STATS, { labels: Object.assign({}, STATS.labels, { ganked: { shipsDestroyed: g }, concord: { shipsLost: c } }) }), gk = (g, c) => O.analyze('character', ME, st(g, c), KMS, NOW, ships).gk;
+  const st = (g, c) => Object.assign({}, STATS, { labels: Object.assign({}, STATS.labels, { 'loc:highsec': { shipsDestroyed: 500 }, 'loc:lowsec': {}, ganked: { shipsDestroyed: g }, concord: { shipsLost: c } }) }), gk = (g, c) => O.analyze('character', ME, st(g, c), KMS, NOW, ships).gk;
   deq(gk(450, 62), [0.75, 62, 0.62]); deq(gk(450, 0), [0.75, 0, 0]); deq(gk(0, 30), [0, 30, 0.3]);
   assert.strictEqual(gk(100, 5), null);
+  const partial = st(0, 10);
+  delete partial.shipsLost;
+  assert.strictEqual(O.analyze('character', ME, partial, KMS, NOW, ships).gk, null);
+  partial.shipsLost = 9;
+  assert.strictEqual(O.analyze('character', ME, partial, KMS, NOW, ships).gk, null);
+});
+
+test('ganked outside highsec does not count on the skill card', () => {
+  const st = { shipsDestroyed: 20, labels: { ganked: { shipsDestroyed: 7 }, 'loc:nullsec': { shipsDestroyed: 20 } } };
+  const run = (l) => O.analyze('character', ME, st, l, NOW, ships).gk;
+  assert.strictEqual(run([]), null);
+  st.labels['loc:highsec'] = { shipsDestroyed: 6 };
+  st.labels['loc:nullsec'].shipsDestroyed = 14;
+  deq(run([]), [0.3, 0, 0]);
+  const l = Array.from({ length: 20 }, (_, i) => ({ ...KMS[0], killmail_id: i + 1, zkb: { labels: i < 7 ? ['ganked', 'loc:nullsec'] : i < 13 ? ['loc:highsec'] : ['loc:nullsec'] } }));
+  assert.strictEqual(run(l), null);
+  l.forEach((k, i) => { k.killmail_time = new Date(NOW - i * 36e5).toISOString(); });
+  assert.ok(!O.analyze('character', ME, st, l, NOW, ships).styles.some((x) => x[0] === 'gank'));
 });
 
 test('tech 1 logistics and e-war hulls have their role in a report without the hull model', () => {

@@ -127,7 +127,7 @@
   function ownShot(k, mine, group) {
     var v = k.victim, at = k.attackers || [], n = headcount(k), pod = v.ship_type_id === 670 || v.ship_type_id === 33328;
     if (n === 1 && ((k.zkb && k.zkb.labels) || []).indexOf('loc:highsec') >= 0 && !UNARMED[group(v.ship_type_id)]) return false;
-    var g = group(v.ship_type_id), bare = Array.isArray(v.items) && !v.items.some(function (i) { return i.flag >= 11 && i.flag <= 34; });
+    var g = group(v.ship_type_id), bare = v.bare || Array.isArray(v.items) && !v.items.some(function (i) { return i.flag >= 11 && i.flag <= 34; });
     if (g === 31 || g === 237 || bare || at.some(function (a) { return a.corporation_id === CONCORD; })) return false;
     return !pod && n <= 9 && at.some(function (a) { return mine(a) && ((v.corporation_id >= 98e6 && a.corporation_id === v.corporation_id) || (!!v.alliance_id && a.alliance_id === v.alliance_id)); });
   }
@@ -137,7 +137,7 @@
       var won = f.kills.length > 0, list = won ? f.kills : f.losses, key = won ? 'shipsDestroyed' : 'shipsLost', n = maxAtt(list), L = {}, d = new Date(f.start);
       st[key]++;
       L[n <= 1 ? '#:1' : n <= 4 ? '#:2+' : n <= 9 ? '#:5+' : n <= 24 ? '#:10+' : n <= 49 ? '#:25+' : n <= 99 ? '#:50+' : '#:100+'] = 1;
-      list.forEach(function (k) { ((k.zkb && k.zkb.labels) || []).forEach(function (x) { if (x.charAt(0) !== '#' && !/awox/.test(x)) L[x] = 1; }); if (won && ownShot(k, mine, group)) L.awox = 1; });
+      list.forEach(function (k) { ((k.zkb && k.zkb.labels) || []).forEach(function (x, i, labels) { if (x.charAt(0) !== '#' && !/awox/.test(x) && (x !== 'ganked' || labels.indexOf('loc:highsec') >= 0)) L[x] = 1; }); if (won && ownShot(k, mine, group)) L.awox = 1; });
       Object.keys(L).forEach(function (x) { var o = st.labels[x] = st.labels[x] || {}; o[key] = (o[key] || 0) + 1; });
       var row = st.activity[d.getUTCDay()] = st.activity[d.getUTCDay()] || {}; row[d.getUTCHours()] = (row[d.getUTCHours()] || 0) + 1;
     });
@@ -154,7 +154,8 @@
     if (small >= 0.5) out.push(['small', small]); else if (mid >= 0.5) out.push(['mid', mid]); else if (big >= 0.4) out.push(['blob', big]);
     var share = function (k) { return lab(st, k, D) / kd; };
     if (share('capinv') >= 0.2) out.push(['cap', share('capinv')]);
-    if (share('ganked') + share('concord') >= 0.1) out.push(['gank', share('ganked') + share('concord')]);
+    var gank = Math.min(share('ganked'), share('loc:highsec')) + share('concord');
+    if (gank >= 0.1) out.push(['gank', gank]);
     if (share('loc:w-space') >= 0.35) out.push(['wh', share('loc:w-space')]);
     if (share('fw:amamin') + share('fw:calgal') >= 0.2) out.push(['fw', share('fw:amamin') + share('fw:calgal')]);
     if (share('loc:abyssal') >= 0.1) out.push(['aby', share('loc:abyssal')]);
@@ -170,22 +171,29 @@
   // rows: the newest killmails first. [faction, killmails with it, of, killmails against another militia]
   var MILITIA = { 500001: 1, 500002: 1, 500003: 1, 500004: 1, 500010: 1, 500011: 1 }, MIL_LAST = 50, MIL_MIN = 5;
   function militia(rows, mine) {
-    var last = rows.slice(0, MIL_LAST), by = {}, foe = {}, newest = 0, best, fac = function (p) { return p && p.character_id && MILITIA[p.faction_id] ? p.faction_id : 0; };
+    var last = rows.slice(0, MIL_LAST), by = {}, foe = {}, newest = {}, best, fac = function (p) { return p && p.character_id && MILITIA[p.faction_id] ? p.faction_id : 0; };
     last.forEach(function (k, i) {
       var seen = {}, at = k.attackers || [], vf = fac(k.victim), lost = mine(k.victim);
       [k.victim].concat(at).forEach(function (p) { if (mine(p) && fac(p)) seen[p.faction_id] = 1; });
       Object.keys(seen).forEach(function (f) {
-        by[f] = (by[f] || 0) + 1; if (!i) newest = +f;
+        by[f] = (by[f] || 0) + 1; if (!i) newest[f] = 1;
         if (lost ? at.some(function (p) { return fac(p) && fac(p) !== +f; }) : vf && vf !== +f) foe[f] = (foe[f] || 0) + 1;
       });
     });
     best = top(by, 1)[0];
-    return best && best[1] >= MIL_MIN && best[1] / last.length >= 0.5 && newest === +best[0] ? [+best[0], best[1], last.length, foe[best[0]] || 0] : null;
+    return best && best[1] >= MIL_MIN && best[1] / last.length >= 0.5 && newest[best[0]] ? [+best[0], best[1], last.length, foe[best[0]] || 0] : null;
   }
   // kills that say little about a fight: ships caught in high sec before CONCORD came, and the gank ships it destroyed
   // afterwards, which are flown to be lost. [share of the kills, ships lost to CONCORD, share of the losses]
-  function ganks(st) {
-    var D = 'shipsDestroyed', L = 'shipsLost', kd = +st.shipsDestroyed || 0, kl = +st.shipsLost || 0, a = kd ? lab(st, 'ganked', D) / kd : 0, n = lab(st, 'concord', L);
+  function ganks(st, kills) {
+    var D = 'shipsDestroyed', L = 'shipsLost', kd = +st.shipsDestroyed || 0, kl = +st.shipsLost || 0, n = lab(st, 'concord', L);
+    // Only a complete list can give the overlap. Otherwise cap the label at the highsec total.
+    var g = Math.min(lab(st, 'ganked', D), lab(st, 'loc:highsec', D));
+    if (kd && kills.length === kd && kills.every(function (k) { return k.zkb && Array.isArray(k.zkb.labels); })) {
+      g = kills.filter(function (k) { return k.zkb.labels.indexOf('ganked') >= 0 && k.zkb.labels.indexOf('loc:highsec') >= 0; }).length;
+    }
+    var a = kd ? g / kd : 0;
+    if (!isFinite(kl) || kl <= 0 || kl < n) n = 0;
     var r = [a >= 0.3 && kd >= LOW_DATA ? Math.round(a * 1000) / 1000 : 0, n >= 10 && n / kl >= 0.2 ? n : 0, kl ? Math.round(n / kl * 1000) / 1000 : 0];
     return r[0] || r[1] ? r : null;
   }
@@ -277,7 +285,7 @@
       // fights: read, with a kill, with the pilot's kills in big battles and those that were only a tag; all: the same
       // share over zKillboard's all-time kills
       fights: { n: F.length, kf: KF.length, by: cs === ps, hours: hs === ps, big: big, tag: tag, all: sum(allGang) ? (allGang[5] + allGang[6]) / sum(allGang) : 0 },
-      skill: skill(st, kind, now), hours: hours(hs.activity), styles: sty, mil: mil, gk: ganks(st),
+      skill: skill(st, kind, now), hours: hours(hs.activity), styles: sty, mil: mil, gk: ganks(st, kills),
       tz: TZS.map(function (x, i) { return [x[1], tzD[i] + tzL[i]]; }), gang: gangOf(cs, 'shipsDestroyed'),
       space: SPACE.map(function (s, i) { return [s, spD[i]]; }),
       roles: rolesTop, fc: kind === 'character' && KF.length >= 5 && (cmd / mineN >= 0.25 || flag >= 3),
@@ -619,8 +627,9 @@
     ['withC', 'withG', 'systems', 'space', 'roles', 'flown', 'fleetFlown', 'lost', 'fleet'].forEach(function (k) { if (w[k]) r[k] = w[k]; });
     // sizes and style: of zKillboard's labels the archive cannot give the ganks and the faction war, those stay the page's
     if (file ? file.kf >= MIN_FIGHTS : w.fights.by) {
-      var page = (r.styles || []).filter(function (x) { return file && (x[0] === 'gank' || x[0] === 'fw') && !w.styles.some(function (y) { return y[0] === x[0]; }); });
-      r.gang = w.gang; r.styles = w.styles.concat(page); r.fights.by = true;
+      var liveOwn = file && !w.fits, tags = liveOwn ? w.styles.filter(function (x) { return x[0] !== 'awox'; }) : w.styles;
+      var page = (r.styles || []).filter(function (x) { return file && (x[0] === 'gank' || x[0] === 'fw' || (liveOwn && x[0] === 'awox')) && !tags.some(function (y) { return y[0] === x[0]; }); });
+      r.gang = w.gang; r.styles = tags.concat(page); r.fights.by = true;
     }
     // the clock is zKillboard's own count when that has enough (analyze)
     if (!file) { r.hours = w.hours; r.fights.hours = w.fights.hours; } else if (r.fights.hours && w.hours) r.hours = w.hours;
@@ -628,6 +637,8 @@
     r.wide = { n: grp.n, from: grp.from, to: Math.max(grp.to, r.to || 0) };
     if (root.WCCorp) r.facts = file ? file.x : root.WCCorp.facts(read, function (p) { return !!p && p[side] === r.id; }, r.at || Date.now(), got.region, whole(once((Array.isArray(kms) ? kms : []).concat(got.pages))));
     if (root.WCCorp) r.mates = file ? file.y : root.WCCorp.mates(once((Array.isArray(kms) ? kms : []).concat(got.pages)), function (p) { return !!p && p[side] === r.id; }, r.at || Date.now(), function (ty) { return ships.group(ty) || 0; });
+    // Killmails give membership at the fight. The badge uses the corporation today.
+    if (r.mates && r.kind === 'corporation') r.mates.l.forEach(function (x) { x[9] = r.ally && x[0] === 'a' + r.ally ? 1 : 0; });
     grp.lv = level || 0;
     return stayed(c, r, grp, side).then(function () {
       if (level !== 2) r.found = { docs: grp.named, fcs: grp.fcs.length, steady: grp.steady };

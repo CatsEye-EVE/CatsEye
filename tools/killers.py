@@ -6,7 +6,7 @@
         Download the last DAYS (default 90) complete days that are not cached
         yet and keep a compact copy per day: CACHE_DIR/km-YYYY-MM-DD.jsonl.gz,
         one killmail per line:
-        [id, "time", systemId, [victimChar, victimCorp, victimAlliance, victimShip],
+        [id, "time", systemId, [victimChar, victimCorp, victimAlliance, victimShip, fitted],
          [[char, corp, alliance, ship], ...attackers that are players]]
         The archive itself is streamed and never written to disk.
 
@@ -51,10 +51,12 @@ def day_url(day):
 
 def compact(km):
     v = km.get('victim', {})
+    items = v.get('items')
+    fitted = any(11 <= i.get('flag', 0) <= 34 for i in items) if isinstance(items, list) else None
     att = [[a.get('character_id'), a.get('corporation_id'), a.get('alliance_id'), a.get('ship_type_id')]
            for a in km.get('attackers', []) if a.get('character_id')]
     return [km['killmail_id'], km['killmail_time'], km['solar_system_id'],
-            [v.get('character_id'), v.get('corporation_id'), v.get('alliance_id'), v.get('ship_type_id')], att]
+            [v.get('character_id'), v.get('corporation_id'), v.get('alliance_id'), v.get('ship_type_id'), fitted], att]
 
 
 def fetch_day(day, cache):

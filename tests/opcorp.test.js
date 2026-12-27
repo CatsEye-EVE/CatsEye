@@ -51,7 +51,7 @@ test('who fights beside them: the groups of the same side, how often, what they 
   l.push(kill(TO - 3 * DAY, 30000142, us(11), [man(21, PAL, PAL_A)]), kill(TO - 100 * DAY, 30000142, foe(1), [us(11), man(21, PAL, PAL_A)]), kill(TO - 2 * DAY, 30000142, foe(1), [man(21, PAL, PAL_A)]));
   const m = K.mates(l.concat(l[0]), mine, TO, grpOf); assert.strictEqual(m.n, 20, 'losses, older killmails and killmails without them are no fights'); assert.ok(l.every((k) => k.zkb));
   deq(m.l.map((x) => [x[0], x[1], x[2], x[3]]), [['a' + PAL_A, 15, 15, 4], ['c' + NOW_AND_THEN, 8, 8, 1]], 'the alliance as one, a corporation without one by itself; NPCs, the shot and the seldom are out');
-  deq([m.own, m.alone, m.cap], [[2, 2], 2, [0, 3]]); assert.ok(m.all[0] >= 6 && m.all[1] >= 7); assert.strictEqual(m.logi[0], 0); assert.strictEqual(m.logi[1], 12);
+  deq([m.own, m.alone, m.cap], [[2, 2], 0, [0, 3]]); assert.ok(m.all[0] >= 6 && m.all[1] >= 7); assert.strictEqual(m.logi[0], 0); assert.strictEqual(m.logi[1], 12);
   const [p, q] = m.l; deq(p[5].map((x) => x[0]), [1, 3, 2], 'their ships, no capsules'); deq([p[6], p[7], p[8]], [3, 12, [HOLE, 10]], 'in how many fights with capitals and logistics, and the wormhole they meet in'); deq(p[9], 0); assert.strictEqual(q[8][0], HOLE);
   assert.strictEqual(K.mates(l.slice(0, 5), mine, TO, grpOf), null, 'too few fights to say anything');
   assert.strictEqual(K.matesFor(m, 0), null); const r = K.matesFor(m, 1); deq(r.l.map((x) => [x[0], x[1], x[5], x[6], x[7], x[8]]), m.l.map((x) => [x[0], x[1], [], 0, 0, 0])); assert.ok(!('cap' in r) && !('logi' in r)); deq(r.all, m.all); assert.strictEqual(K.matesFor(m, 2), m);
@@ -100,13 +100,13 @@ function panel(o) {
   const ctx = { console, setTimeout, clearTimeout, URL, document: { activeElement: null }, WC_SHIPS: box.WC_SHIPS }, on = {}, asked = [], loaded = [], store = o.store || {};
   ctx.globalThis = ctx.self = ctx.window = ctx; vm.createContext(ctx); ['app/oprisk.js', 'app/opmbx.js', 'app/opintel.js'].forEach((f) => vm.runInContext(read(f), ctx));
   const el = { innerHTML: '', querySelector: () => null, querySelectorAll: () => [], addEventListener: (k, f) => { (on[k] = on[k] || []).push(f); } };
-  const page = (p) => (new RegExp('^allianceID/' + FOE + '/$').test(p) ? o.pages || theirs : new RegExp('^corporationID/' + OWN + '/$').test(p) ? ourPages : []);
+  const page = (p) => (new RegExp('^allianceID/' + FOE + '/$').test(p) ? o.pages || theirs : new RegExp('^corporationID/' + OWN + '/$').test(p) ? o.ownPages || ourPages : []);
   ctx.WCOpIntel.mount(el, { t, num: String, lang: () => 'en', ago: () => 'now', when: String, sysLink: () => 'x', sysRegion: region, regionName: (id) => ({ [FORGE]: 'The Forge', [DELVE]: 'Delve' })[id], portrait: () => Promise.resolve(null), loadShips: () => Promise.resolve(),
     loadScript: (f) => { loaded.push(f); vm.runInContext(read(f), ctx); return Promise.resolve(); }, fileWait: 200, site: () => Promise.reject(new Error('HTTP 404')),
     sso: { current: () => ({ id: 900, name: 'Reader' }), member: () => (o.tier ? { until: '', tier: o.tier } : false), onMember() {} },
     load: (k, d) => (k in store ? JSON.parse(store[k]) : d), save: (k, v) => { store[k] = JSON.stringify(v); }, esiGet: () => Promise.resolve({ ticker: 'TICK' }),
     esiPost: (p, ids) => Promise.resolve(/affiliation/.test(p) ? [Object.assign({ character_id: 900 }, o.own || { corporation_id: OWN, alliance_id: OWN_A })] : ids.map((id) => ({ id, name: NAMES[id] || 'Pilot ' + id }))),
-    zk: (u) => { const p = u.replace('https://zkillboard.com/api/', ''); asked.push(p); return Promise.resolve(/^stats/.test(p) ? { info: { name: NAMES[/\d+/.exec(p)[0]], memberCount: 40 } } : page(p)); } });
+    zk: (u) => { const p = u.replace('https://zkillboard.com/api/', ''); asked.push(p); return Promise.resolve(/^stats/.test(p) ? { info: { name: NAMES[/\d+/.exec(p)[0]], memberCount: 40, allianceID: o.ally } } : page(p)); } });
   const press = (sel) => on.click.forEach((f) => f({ target: { closest: (s) => (s === sel ? { dataset: {} } : null) } }));
   return { el, asked, loaded, store, press, foe: () => ctx.WCOpIntel.open({ kind: 'alliance', id: FOE, name: 'Salt Road' }), own: () => ctx.WCOpIntel.open({ kind: 'corporation', id: OWN, name: 'Harrow Compact' }), kept: () => JSON.parse(store.opiLast)[0].r };
 }
@@ -169,11 +169,45 @@ test('the texts stand in seven languages, every build carries the file, and the 
 });
 
 test('who fights where: the groups and systems of each region in the last 30 days, all wormholes as one', () => {
-  const B = require('../tools/build_groups.js'), end = 20800, buf = [], start = [], row = (back, sys, vic, atk) => { start.push(buf.length); buf.push(start.length, (end - back) * 1440 + 60, sys, ...vic, atk.length, 0); atk.forEach((p) => buf.push(...p)); };
+  const B = require('../tools/build_groups.js'), end = 20800, buf = [], start = [], row = (back, sys, vic, atk) => { start.push(buf.length); buf.push(start.length, (end - back) * 86400 + 60, sys, ...vic, atk.length, 0); atk.forEach((p) => buf.push(...p)); };
   const p = (c, corp, ally) => [c, corp, ally || 0, RIFTER];
   for (let i = 1; i <= 5; i++) row(i, 30000142, p(1, OWN), [p(2, FOE_C, FOE), p(3, FOE_C, FOE), p(4, 1000009)]);
   row(2, 30004759, p(2, FOE_C, FOE), [p(1, OWN)]); row(3, 31000005, p(9, OWN), [p(2, FOE_C, FOE)]); row(4, 31000006, p(9, OWN), [p(2, FOE_C, FOE)]); row(5, 31000006, p(9, OWN), [p(2, FOE_C, FOE)]); row(40, 30000142, p(1, OWN), [p(2, FOE_C, FOE)]);
+  for (let i = 1; i <= 3; i++) row(i, 30004759, p(1, PAL, PAL_A), [p(2, PAL, PAL_A), p(3, PAL, PAL_A)]);
+  row(1, 30004759, p(2, FOE_C, FOE), [p(4, FOE_C, FOE)]);
   const r = B.regionsOf({ buf, start, to: end * DAY }, region, K.HOLES);
-  deq(r[FORGE], { n: 5, g: [[-OWN, 0, 5, 1, end - 1], [FOE, 5, 0, 2, end - 1]], s: [[30000142, 5]] }, 'a group counts once on a killmail; a corporation of NPCs is nobody; a month is a month');
-  deq(r[DELVE], { n: 1, g: [], s: [[30004759, 1]] }, 'one killmail makes nobody a group of the region'); deq([r[K.HOLES].n, r[K.HOLES].s], [3, [[31000006, 2], [31000005, 1]]]);
+  deq(r[FORGE], { n: 5, g: [[-OWN, 0, 5, 1, end - 1, 5], [FOE, 5, 0, 2, end - 1, 5]], s: [[30000142, 5]] }, 'a group counts once on a killmail; a corporation of NPCs is nobody; a month is a month');
+  deq(r[DELVE], { n: 5, g: [[PAL_A, 3, 3, 3, end - 1, 3]], s: [[30004759, 5]] }, 'both sides count once for participation and the three-mail cutoff'); deq([r[K.HOLES].n, r[K.HOLES].s], [3, [[31000006, 2], [31000005, 1]]]);
+});
+
+test('a former alliance on both sides is exempt only during membership', () => {
+  const l = [];
+  for (let d = 1; d <= 10; d++) l.push(kill(TO - d * DAY, HOLE, man(3, PAL, OWN_A), [man(1, OWN, d > 5 ? OWN_A : 0), man(2, PAL, OWN_A)]));
+  const m = K.mates(l, (p) => p.corporation_id === OWN, TO, grpOf);
+  deq([m.alone, m.l[0][1], m.l[0][9]], [5, 5, 0]);
+});
+
+test('the badge follows current corporation information even before the next fight', async () => {
+  const ownPages = ourPages.map((k) => ({ ...k, attackers: k.attackers.concat(man(800, PAL, PAL_A)) }));
+  const p = panel({ tier: 'Ruby', ownPages, ally: PAL_A });
+  await p.own();
+  assert.match(card(p.el.innerHTML, 'pal'), /their own alliance/);
+});
+
+test('reshipping retains roles and allied hulls without counting pilots twice', () => {
+  const l = [], old = globalThis.WCRisk;
+  for (let d = 1; d <= 10; d++) [2, 625, 1, 1].forEach((ty, i) => l.push(kill(TO - d * DAY + i * 60000, HOLE, foe(3), [us(1, ty), man(2, PAL, PAL_A, ty)])));
+  try {
+    globalThis.WCRisk = require('../app/oprisk.js');
+    const m = K.mates(l, (p) => p.corporation_id === OWN, TO, (ty) => ty === 625 ? 26 : grpOf(ty));
+    deq([m.own, m.all, m.cap, m.logi], [[1, 1], [2, 2], [10, 10], [10, 10]]);
+    deq(m.l[0].slice(5, 8), [[[1, 10], [2, 10], [625, 10]], 10, 10]);
+  } finally { if (old) globalThis.WCRisk = old; else delete globalThis.WCRisk; }
+});
+
+test('a player in an NPC corporation counts on the side without naming the corporation', () => {
+  const l = [];
+  for (let d = 1; d <= 10; d++) l.push(kill(TO - d * DAY, HOLE, man(3, 1000009), [us(1, 1), man(2, 1000009, 0, 3), { corporation_id: 1000009 }]));
+  const m = K.mates(l, (p) => p.corporation_id === OWN, TO, grpOf);
+  deq([m.alone, m.all, m.logi, m.l], [0, [2, 2], [0, 10], []]);
 });

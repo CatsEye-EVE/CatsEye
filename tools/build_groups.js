@@ -19,7 +19,7 @@ const ROOT = path.join(__dirname, '..'), HEAD = 9, NPC_CORP = 98e6;   // a playe
 const LISTS = ['withC', 'withG', 'systems', 'space', 'gang', 'styles', 'roles', 'flown', 'fleetFlown', 'lost', 'fleet', 'hours'];
 const POCHVEN = 10000070, CAPITAL = { 485: 1, 4594: 1, 547: 1, 659: 1, 30: 1, 1538: 1, 5120: 1, 883: 1, 513: 1, 902: 1 };   // freighters too, as zKillboard has it
 
-// all killmails in one array of numbers: [id, minute, system, victim 4, attackers, 0, then 4 each]; a million fit in 300 MB.
+// all killmails in one array of numbers: [id, second, system, victim 4, attackers, fit (0 unknown, 1 bare, 2 fitted), then 4 each]; a million fit in 300 MB.
 // The folder keeps older days (114 on 2026-12-23, one more every day): only the last 90 count, as the page says
 const DAYS = 90;
 function load(dir) {
@@ -36,7 +36,7 @@ function load(dir) {
       const need = at + HEAD + k[4].length * 4;
       if (need > buf.length) { const b = new Uint32Array(new SharedArrayBuffer(Math.ceil(buf.length * 1.5) * 4)); b.set(buf); buf = b; }
       start.push(at); n++;
-      buf[at++] = k[0]; buf[at++] = Math.floor(Date.parse(k[1]) / 60000); buf[at++] = k[2]; put(k[3]); buf[at++] = k[4].length; buf[at++] = 0;
+      buf[at++] = k[0]; buf[at++] = Math.floor(Date.parse(k[1]) / 1000); buf[at++] = k[2]; put(k[3]); buf[at++] = k[4].length; buf[at++] = k[3][4] == null ? 0 : k[3][4] ? 2 : 1;
       k[4].forEach(put);
       const A = new Set([k[3][2]]), C = new Set([k[3][1]]); k[4].forEach((p) => { A.add(p[2]); C.add(p[1]); });
       A.forEach((x) => { if (x) count.a.set(x, (count.a.get(x) || 0) + 1); }); C.forEach((x) => { if (x >= NPC_CORP) count.c.set(x, (count.c.get(x) || 0) + 1); });
@@ -57,7 +57,7 @@ function holesOf(D, R) {
   const H = new Map(), G = new Map(), ally = new Map(), own = new Map(), { buf, start } = D, end = Math.floor(D.to / 864e5);
   for (let j = 0; j < start.length; j++) {
     const o = start[j], sys = buf[o + 2]; if (sys <= WH + OPEN || sys >= 32e6) continue;
-    const day = Math.floor(buf[o + 1] / 1440), h = H.get(sys) || H.set(sys, new Map()).get(sys), seen = new Set();
+    const day = Math.floor(buf[o + 1] / 86400), h = H.get(sys) || H.set(sys, new Map()).get(sys), seen = new Set();
     for (let q = -1; q < buf[o + 7]; q++) {
       const i = q < 0 ? o + 3 : o + HEAD + q * 4, c = buf[i + 1], a = buf[i + 2];
       if (a) seen.add('a' + a); if (c >= NPC_CORP) { seen.add('c' + c); ally.set('c' + c, a ? 'a' + a : ''); }
@@ -86,24 +86,25 @@ function holesOf(D, R) {
   return out;
 }
 // The last 30 days of each region, for the activity board (app/activity.js): n killmails; g: the groups on most of them, [alliance,
-// or minus a corporation without one, killmails won, lost, pilots, last day]; s: [system, killmails]. All wormholes are one (WCCorp.HOLES).
+// or minus a corporation without one, killmails won, lost, pilots, last day, distinct killmails]; s: [system, killmails]. All wormholes are one (WCCorp.HOLES).
 // The five groups on most killmails of a region were on 38% of its killmails of the two weeks after (9% for another region's five)
 const REGION = { days: 30, groups: 8, systems: 6, min: 3 };
 function regionsOf(D, region, holes) {
-  const R = new Map(), { buf, start } = D, from = (D.to - REGION.days * 864e5) / 60000, add = (m, k) => m.set(k, (m.get(k) || 0) + 1);
+  const R = new Map(), { buf, start } = D, from = (D.to - REGION.days * 864e5) / 1000, add = (m, k) => m.set(k, (m.get(k) || 0) + 1);
   for (let j = 0; j < start.length; j++) {
     const o = start[j], sys = buf[o + 2]; if (buf[o + 1] < from) continue;
     const id = sys >= WH && sys < 32e6 ? holes : region(sys); if (!id) continue;
-    const x = R.get(id) || R.set(id, { n: 0, g: new Map(), s: new Map() }).get(id), day = Math.floor(buf[o + 1] / 1440), seen = new Set(); x.n++; add(x.s, sys);
+    const x = R.get(id) || R.set(id, { n: 0, g: new Map(), s: new Map() }).get(id), day = Math.floor(buf[o + 1] / 86400), seen = new Set(), victim = buf[o + 5] || -buf[o + 4]; x.n++; add(x.s, sys);
     for (let q = -1; q < buf[o + 7]; q++) {
       const i = q < 0 ? o + 3 : o + HEAD + q * 4, g = buf[i + 2] || (buf[i + 1] >= NPC_CORP ? -buf[i + 1] : 0); if (!g) continue;
-      const y = x.g.get(g) || x.g.set(g, { k: 0, l: 0, p: new Set(), d: 0 }).get(g); if (buf[i]) y.p.add(buf[i]); y.d = Math.max(y.d, day);
-      if (q < 0) y.l++; else if (!seen.has(g)) { seen.add(g); y.k++; }
+      const y = x.g.get(g) || x.g.set(g, { k: 0, l: 0, n: 0, p: new Set(), d: 0 }).get(g); if (buf[i]) y.p.add(buf[i]); y.d = Math.max(y.d, day);
+      if (q < 0) { y.l++; y.n++; }
+      else if (!seen.has(g)) { seen.add(g); y.k++; if (g !== victim) y.n++; }
     }
   }
   const out = {};
   [...R].sort((a, b) => a[0] - b[0]).forEach(([id, x]) => {
-    out[id] = { n: x.n, g: [...x.g].filter(([, y]) => y.k + y.l >= REGION.min).sort((a, b) => b[1].k + b[1].l - a[1].k - a[1].l || a[0] - b[0]).slice(0, REGION.groups).map(([g, y]) => [g, y.k, y.l, y.p.size, y.d]),
+    out[id] = { n: x.n, g: [...x.g].filter(([, y]) => y.n >= REGION.min).sort((a, b) => b[1].n - a[1].n || a[0] - b[0]).slice(0, REGION.groups).map(([g, y]) => [g, y.k, y.l, y.p.size, y.d, y.n]),
       s: [...x.s].sort((a, b) => b[1] - a[1] || a[0] - b[0]).slice(0, REGION.systems) };
   });
   return out;
@@ -125,11 +126,14 @@ function fileOf(T, kind, id, kms, from, to) {
   kms.forEach((k) => k.attackers.concat(k.victim).forEach((p) => { if (p.character_id && mine(p)) corp[p.character_id] = p.corporation_id; }));
   const F = T.G.fights(kms, mine, T.group), r = T.O.analyze(kind === 'a' ? 'alliance' : 'corporation', id, {}, kms, to, T.ships), w = {};
   LISTS.forEach((k) => { w[k] = r[k]; });
+  // Older daily caches have no fitting data. Leave that tag to the live page until they roll out.
+  w.fits = kms.every((k) => k.victim.bare != null || Array.isArray(k.victim.items));
+  if (!w.fits) w.styles = w.styles.filter((x) => x[0] !== 'awox');
   return Object.assign({ v: 1, id, from, to, n: kms.length, fights: F.length, kf: r.fights.kf, w, x: T.C.facts(kms, mine, to, T.region, from), y: T.C.mates(kms, mine, to, T.group) }, T.G.pack(F, corp, T.group));
 }
 function work() {
   const { buf, start, groups, out, from, to } = workerData, T = tools();
-  const party = (i) => ({ character_id: buf[i], corporation_id: buf[i + 1], alliance_id: buf[i + 2], ship_type_id: buf[i + 3] });
+  const party = (i, fit) => ({ bare: fit ? fit === 1 : undefined, character_id: buf[i], corporation_id: buf[i + 1], alliance_id: buf[i + 2], ship_type_id: buf[i + 3] });
   // the killmails of this worker's groups, in one pass
   const rows = new Map(groups.map((g) => [g, []])), has = (g, o) => { const l = rows.get(g); if (l && l[l.length - 1] !== o) l.push(o); };
   for (let j = 0; j < start.length; j++) {
@@ -138,7 +142,7 @@ function work() {
   }
   let bytes = 0;
   for (const g of groups) {
-    const kms = rows.get(g).map((o) => ({ killmail_id: buf[o], killmail_time: new Date(buf[o + 1] * 60000).toISOString(), solar_system_id: buf[o + 2], victim: party(o + 3), attackers: Array.from({ length: buf[o + 7] }, (_, q) => party(o + HEAD + q * 4)) }));
+    const kms = rows.get(g).map((o) => ({ killmail_id: buf[o], killmail_time: new Date(buf[o + 1] * 1000).toISOString(), solar_system_id: buf[o + 2], victim: party(o + 3, buf[o + 8]), attackers: Array.from({ length: buf[o + 7] }, (_, q) => party(o + HEAD + q * 4)) }));
     rows.delete(g);
     const s = JSON.stringify(fileOf(T, g[0], +g.slice(1), kms, from, to)); bytes += s.length;
     fs.writeFileSync(path.join(out, g + '.json'), s);

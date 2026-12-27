@@ -161,6 +161,7 @@ const report = (a, level, kind) => O.fetchReport(Object.assign(a.c, { fileWait: 
 test('a large group is read from the site\'s file with one other list, for every tier; without the file, or with an old one, page by page', async () => {
   const at = Date.now(), ago = (d) => (NOW - at) / DAY + d, old = [4, 5, 7, 9, 10, 11, 12, 13].map((d) => cerbs(ago(d), 901)).concat([6, 8].map((d) => ravens(ago(d)))), T = require('../tools/build_groups.js').tools();
   const day = at - at % DAY, file = j(T.O && require('../tools/build_groups.js').fileOf(Object.assign({}, T, { G, O, ships: O.shipTable(), group }), 'a', US, old, day - 90 * DAY, day - DAY));
+  file.w.styles.push(['awox', 0.1]); delete file.w.fits;   // old files had no fitting data
   const site = (age) => (p) => (p === 'grp/index.json' ? Promise.resolve({ v: 1, to: file.to, a: [US], c: [] }) : p.startsWith('grp/a' + US + '.json?v=') ? Promise.resolve(Object.assign({}, file, { to: file.to - age * DAY })) : Promise.reject(new Error(p)));
   const fresh = [cerbs(ago(0), 902)], few = (n) => (n ? [] : fresh);
   for (const level of [0, 1, 2]) {
@@ -196,7 +197,7 @@ test('the build: a file for every group with enough killmails, NPC kills left ou
 
 test('who lives in a wormhole: the group there most days and seldom elsewhere, a corporation inside an alliance too, or nobody', () => {
   const B = require('../tools/build_groups.js'), end = 20800, rows = [], CAT = [98000001, 99000001], DOG = [98000002, 99000002], OWL = [98000003, 0], ROAM = [98000004, 99000004];
-  const at = (sys, back, atk, vic, ty) => rows.push([(end - back) * 1440 + 60, sys, vic || [98001000 + rows.length, 0], ty || 587, atk]), days = (sys, n, who, from) => { for (let i = 0; i < n; i++) at(sys, (from || 1) + i, [who]); };
+  const at = (sys, back, atk, vic, ty) => rows.push([(end - back) * 86400 + 60, sys, vic || [98001000 + rows.length, 0], ty || 587, atk]), days = (sys, n, who, from) => { for (let i = 0; i < n; i++) at(sys, (from || 1) + i, [who]); };
   days(31000100, 16, CAT); days(31000101, 7, CAT);                                   // home, and half as often next door
   days(31000102, 6, DOG); days(31000103, 5, [98000022, 99000002]);                    // two corporations of one alliance, each with a hole of its own
   days(31000104, 6, OWL, 31); days(31000105, 4, OWL);                                 // gone for a month; too few days
@@ -272,4 +273,29 @@ test('the group files read the last 90 days of the folder, however many it holds
     fs.readdirSync(dir).sort().slice(-30, -10).forEach((f) => fs.rmSync(path.join(dir, f)));   // days that are missing are not made up with older ones
     assert.equal(load(dir).days, 70);
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('the archive keeps second gaps and excludes empty friendly ships', async () => {
+  const fs = require('fs'), path = require('path'), zlib = require('zlib'), os = require('os'), { execFileSync } = require('child_process'), { Worker } = require('worker_threads');
+  const out = fs.mkdtempSync(path.join(os.tmpdir(), 'grp-')), builder = require.resolve('../tools/build_groups.js');
+  try {
+    const rows = Array.from({ length: 10 }, (_, i) => ({
+      killmail_id: 100 + i, killmail_time: new Date(NOW + (i >> 1) * 72e5 + (i % 2 ? 1859000 : 1000)).toISOString(), solar_system_id: 31000005,
+      victim: { character_id: 700 + i, corporation_id: CORP + 1, alliance_id: US, ship_type_id: 587, items: i ? [] : [{ flag: 11 }] },
+      attackers: [1, 2, 3].map((id) => ({ character_id: 100 + id + 3 * (i % 2), corporation_id: CORP, alliance_id: US, ship_type_id: CERB }))
+    }));
+    const fd = fs.openSync(path.join(out, 'rows'), 'w');
+    try {
+      execFileSync('python3', ['-B', '-c', 'import json, sys, tools.killers as k\nfor row in json.loads(sys.argv[1]): print(json.dumps(k.compact(row)))', JSON.stringify(rows)], { cwd: path.join(__dirname, '..'), stdio: ['ignore', fd, 'inherit'] });
+    } finally { fs.closeSync(fd); }
+    fs.writeFileSync(path.join(out, 'km-2026-12-20.jsonl.gz'), zlib.gzipSync(fs.readFileSync(path.join(out, 'rows'))));
+    const { buf, start, from, to } = require(builder).load(out);
+    await new Promise((ok, no) => {
+      const w = new Worker(builder, { workerData: { buf, start, from, to, out, groups: ['c' + CORP] } });
+      w.on('error', no); w.on('exit', ok);
+    });
+    const file = JSON.parse(fs.readFileSync(path.join(out, 'c' + CORP + '.json')));
+    deq([file.fights, G.unpack(file).F.length], [10, 0], '30 minutes and 58 seconds apart');
+    deq(file.w.styles.filter((x) => x[0] === 'awox'), [['awox', 0.1]], 'only the fitted victim');
+  } finally { fs.rmSync(out, { recursive: true, force: true }); }
 });

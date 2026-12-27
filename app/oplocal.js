@@ -23,7 +23,7 @@
   function groupOf(p) { return p.ally ? 'a' + p.ally : p.corp >= 98e6 ? 'c' + p.corp : ''; }   // NPC corporations are no group
   /* people: [{id, name, corp, ally}] */
   function start(people) {
-    var S = { who: {}, ids: [], ev: [], km: {}, read: {}, sorted: true };
+    var S = { who: {}, ids: [], ev: [], npc: {}, km: {}, read: {}, sorted: true };
     people.forEach(function (p) { if (!S.who[p.id]) { S.who[p.id] = p; S.ids.push(p.id); } });
     return S;
   }
@@ -32,9 +32,14 @@
     list = Array.isArray(list) ? list : [];
     S.read[id] = list.length < PAGE ? 0 : list.reduce(function (t, k) { return Math.min(t, Date.parse(k.killmail_time) / 1000 || t); }, Infinity);
     list.forEach(function (k) {
-      if (!k || !k.killmail_id || S.km[k.killmail_id] || (k.zkb && k.zkb.npc)) return;
+      if (!k || !k.killmail_id || S.km[k.killmail_id]) return;
       var t = Date.parse(k.killmail_time) / 1000, v = k.victim || {}, a = [], seen = {};
       if (isNaN(t)) return;
+      if (k.zkb && k.zkb.npc) {
+        if (S.who[v.character_id]) (S.npc[v.character_id] = S.npc[v.character_id] || []).push(k);
+        S.km[k.killmail_id] = 1;
+        return;
+      }
       (k.attackers || []).forEach(function (x) { if (S.who[x.character_id] && !seen[x.character_id]) { seen[x.character_id] = 1; a.push(x.character_id); } });
       S.km[k.killmail_id] = 1;
       S.ev.push({ t: t, sys: k.solar_system_id, n: (k.attackers || []).length, a: a, v: S.who[v.character_id] ? v.character_id : 0, k: k });
@@ -129,8 +134,8 @@
     var list = kms.map(function (e) { return e.k; });
     // the chance to win only from the pilot's own page: friends' pages show the fights won together, not those lost alone
     if (h.R && x.read && list.length) x.risk = h.R.assess(id, list, [], {}, now * 1000, { group: g, model: MODEL });
-    if (h.C && h.types && list.length) {
-      var so = h.C.sorties(h.C.records(list, id, h.types)), pv = x.read ? h.C.pve(list, id, h.types, now) : null;
+    if (h.C && h.types && (list.length || S.npc[id])) {
+      var so = h.C.sorties(h.C.records(list, id, h.types)), pv = x.read ? h.C.pve(S.npc[id] ? list.concat(S.npc[id]) : list, id, h.types, now) : null;
       x.hulls = h.C.sortieHulls(so, now).slice(0, 3).map(function (y) { return y.hull; });
       if (h.marks) x.marks = h.marks(id, list, h.role ? h.C.pilotRoles(list, id, so, h.types, h.role) : null, pv);
     }

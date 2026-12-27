@@ -134,7 +134,7 @@ test('without trade data the sectors and the empires still stand', async () => {
 });
 
 // ---------- a region in detail, for members ----------
-const REG = { v: 1, from: Date.UTC(2026, 10, 22), to: Date.UTC(2026, 11, 22), r: { 1: { n: 10, g: [], s: [[31000005, 4]] }, 10000002: { n: 200, g: [[99000007, 60, 30, 41, 20800], [-98000500, 5, 45, 12, 20799]], s: [[30000142, 120], [30000144, 30]] } } };
+const REG = { v: 1, from: Date.UTC(2026, 10, 22), to: Date.UTC(2026, 11, 22), r: { 1: { n: 10, g: [], s: [[31000005, 4]] }, 10000002: { n: 200, g: [[99000007, 60, 30, 41, 20800], [-98000500, 5, 45, 12, 20799, 46]], s: [[30000142, 120], [30000144, 30]] } } };
 function page() {   // the page with a place for the card, as a browser would have it
   const here = { innerHTML: '', isConnected: true }, e = { innerHTML: '', on: {}, isConnected: true, classList: { add() {} }, addEventListener(k, f) { this.on[k] = f; }, get firstChild() { return this.innerHTML ? {} : null; }, querySelector: (q) => (q === '.ax-here' ? here : { clientWidth: 900, innerHTML: '', isConnected: true, addEventListener() {}, querySelector: () => null }), querySelectorAll: () => [] };
   return { e, here, press: (key, val) => e.on.click({ target: { closest: () => ({ dataset: { [key]: val }, hasAttribute: (a) => a === 'data-ax-' + key.slice(2).toLowerCase() }) } }) };
@@ -151,6 +151,7 @@ test('a region in detail: Silver sees a covered card and reads nothing more, a m
   const s = await region(0); assert.match(s.here.innerHTML, /ax-shut/); assert.match(s.here.innerHTML, /data-ax-tiers/); assert.ok(!/Name|99000007|zkillboard/.test(s.here.innerHTML)); assert.ok(!s.asked.includes('grp/regions.json'));
   assert.match(s.e.innerHTML, /class="ax-go" data-ax-reg=/, 'the regions are there for everybody, as before'); s.press('axTiers', ''); assert.deepStrictEqual(s.done, ['tiers']);
   const m = await region(1); m.press('axReg', '10000002'); await m.wait(); const h = m.here.innerHTML;
+  assert.match(h, /<b>23%<\/b><\/td><td>5<\/td><td>45</);
   assert.match(h, /Name 99000007/); assert.match(h, /<b>45%<\/b><\/td><td>60<\/td><td>30</); assert.match(h, /zkillboard\.com\/corporation\/98000500/); assert.ok(!/<b>Harrow/.test(h) && /&lt;b&gt;Harrow/.test(h), 'a name is text');
   assert.match(h, /<a>S30000142<\/a>[^]*?width:100%[^]*?120[^]*?width:25%/); assert.strictEqual(m.asked.filter((x) => x === 'grp/regions.json').length, 1, 'one file for all regions');
   m.press('axWho', 'corporation:98000500'); assert.deepStrictEqual(j(m.done), [{ kind: 'corporation', id: 98000500, name: '<b>Harrow</b>' }]);
