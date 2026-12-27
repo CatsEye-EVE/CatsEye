@@ -7,8 +7,8 @@
    No names, no EVE tokens, no addresses.
 
    Who may ask. The first time on a device: a character signed in with EVE. The page sends a short-lived EVE access token with
-   the scope publicData and nothing else (app/sso.js); CCP's signature on it is checked here, then it is forgotten. The device
-   gets a key of its own in return, which opens this one parcel and nothing at EVE, and shows that from then on.
+   publicData and waypoint permission to rule out room passes, and never uses it to set a waypoint.
+   We check CCP's signature and forget the token. From then on the device shows a key of its own that opens only this parcel.
    A sold character: CCP changes the owner value in the login. The buyer's login does not match what is kept, so the character
    leaves the old bundle and opens nothing.
 
@@ -19,7 +19,7 @@ const CLIENT = 'ba0bf39e7e7245c2a1ebd19695489560';         // the app's public c
 const JWKS = 'https://login.eveonline.com/oauth/jwks';
 const LISTS = ['https://raw.githubusercontent.com/CatsEye-EVE/notice/main/banners.json', 'https://catseye-eve.github.io/CatsEye/data/banners.json'];
 const AFFIL = 'https://esi.evetech.net/characters/affiliation?compatibility_date=2026-11-19';
-const PLAIN = 'publicData';
+const PLAIN = 'publicData', MINE = 'esi-ui.write_waypoint.v1';
 // doc: characters of the locked parcel (base64). saves: a day for one bundle. The rest: at most in one bundle
 const LIMIT = { doc: 524288, saves: 200, chars: 20, devices: 10, add: 20 };
 const DAY = 86400000, KEEP = { lapse: 90, idle: 365 };     // days: after a membership ended, and without any device coming by
@@ -50,7 +50,7 @@ async function pilot(token, now, get) {
   const aud = [].concat(c.aud || []), id = /^CHARACTER:EVE:(\d+)$/.exec(String(c.sub || '')), scp = [].concat(c.scp || []);
   if (!alg || !id || !/^(https:\/\/)?login\.eveonline\.com\/?$/.test(String(c.iss || '')) || !aud.includes(CLIENT) || !aud.includes('EVE Online')) throw new Refuse(401, 'login');
   if (!(c.exp * 1000 > now)) throw new Refuse(401, 'old');
-  if (scp.length !== 1 || scp[0] !== PLAIN) throw new Refuse(403, 'scope');
+  if (scp.length !== 2 || !scp.includes(PLAIN) || !scp.includes(MINE)) throw new Refuse(403, 'scope');
   if (typeof c.owner !== 'string' || c.owner.length < 8) throw new Refuse(403, 'owner');   // without it a sold character could not be told
   const k = await ccpKeys(head.kid, now, get);
   if (!k || (k.alg && k.alg !== head.alg)) throw new Refuse(401, 'login');
@@ -191,8 +191,9 @@ async function withDevice(db, path, auth, b, now, get, off) {
   if (path === 'wipe') { await drop(db, x.id); return { ok: 1 }; }
   if (path === 'others') { await db.prepare('DELETE FROM devices WHERE bundle = ? AND id <> ?').bind(x.id, d.id).run(); return about(db, x, now); }
   if (path === 'remove') {
-    if ((await charsOf(db, x.id)).length < 2) throw new Refuse(409, 'last');   // no other way in would be left
-    await db.prepare('DELETE FROM chars WHERE id = ? AND bundle = ?').bind(Math.floor(+b.char) || 0, x.id).run();
+    // Check inside the delete so two devices cannot remove both ways in.
+    const r = await db.prepare('DELETE FROM chars WHERE id = ?1 AND bundle = ?2 AND EXISTS (SELECT 1 FROM chars WHERE bundle = ?2 AND id <> ?1)').bind(Math.floor(+b.char) || 0, x.id).run();
+    if (!r.meta.changes && (await charsOf(db, x.id)).length < 2) throw new Refuse(409, 'last');
     return about(db, x, now);
   }
   if (off) throw new Refuse(503, 'closed');

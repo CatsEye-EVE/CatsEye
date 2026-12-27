@@ -35,7 +35,7 @@ test('of two devices saving at once one has to merge first', { skip }, async () 
   assert.equal((await s.call('save', dev(two), { rev: 2, doc: DOC }, NOW)).rev, 3);
 });
 
-test('only a login for the name, for this app, still valid, opens anything', { skip }, async () => {
+test('only a sync login, for this app, still valid, opens anything', { skip }, async () => {
   const s = await setup(), no = async (over, why) => { const r = await s.call('peek', await T(s, A, over), {}, NOW); assert.equal(r.error, why); };
   await no({ scp: ['publicData', 'esi-location.read_location.v1'] }, 'scope');
   await no({ exp: NOW / 1000 - 1 }, 'old');
@@ -144,4 +144,31 @@ test('limits: saves a day, devices, switched off', { skip }, async () => {
 test('any page may ask, and an old browser gets its answer to OPTIONS', { skip }, async () => {
   const s = await setup(), r = await s.P.handle(new Request('https://store.example/load', { method: 'OPTIONS' }), s.env, NOW, s.get);
   assert.equal(r.status, 204); assert.match(r.headers.get('access-control-allow-headers'), /Authorization/);
+});
+
+test('only the two sync scopes together open any login path', { skip }, async () => {
+  const s = await setup(), wp = 'esi-ui.write_waypoint.v1', plain = await T(s, A, { scp: 'publicData' });
+  for (const path of ['peek', 'join', 'reset']) {
+    const r = await s.call(path, plain, {}, NOW);
+    assert.deepEqual([r.status, r.error], [403, 'scope'], path);
+  }
+  for (const scp of [[wp], [wp, wp], ['publicData', 'publicData'], ['publicData', wp, 'esi-location.read_location.v1']])
+    assert.equal((await s.call('peek', await T(s, A, { scp }), {}, NOW)).error, 'scope');
+  const one = await s.call('join', await T(s, A, { scp: [wp, 'publicData'] }), { new: 1, doc: DOC }, NOW);
+  const r = await s.call('add', dev(one), { token: await s.token(B, { scp: 'publicData' }, NOW) }, NOW);
+  assert.deepEqual([r.status, r.error], [403, 'scope']);
+  assert.equal((await s.call('load', dev(one), {}, NOW)).status, 200);
+});
+
+test('another device removes the other character just before the delete', { skip }, async () => {
+  const s = await setup(), one = await s.call('join', await T(s, A), { new: 1, doc: DOC }, NOW);
+  await s.call('add', dev(one), { token: await s.token(B, {}, NOW) }, NOW);
+  const db = s.env.DB, prepare = db.prepare;
+  db.prepare = (q) => {
+    if (q.startsWith('DELETE FROM chars WHERE id')) db.db.prepare('DELETE FROM chars WHERE id = ?').run(B);
+    return prepare(q);
+  };
+  const r = await s.call('remove', dev(one), { char: A }, NOW);
+  assert.deepEqual([r.status, r.error], [409, 'last']);
+  assert.deepEqual(rows(s, 'SELECT id FROM chars').map((x) => x.id), [A]);
 });

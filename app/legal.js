@@ -12,7 +12,7 @@
    In the texts: {mail} the address, {kit} the streamer kit, {key} a text of app/i18n.js, so a button is named as it reads. */
 (function (root) {
   'use strict';
-  var CHECKED = '2026-12-25', MAIL = 'evecatseye@gmail.com', REPO = 'https://github.com/CatsEye-EVE/CatsEye/blob/main/';
+  var CHECKED = '2026-12-27', MAIL = 'evecatseye@gmail.com', REPO = 'https://github.com/CatsEye-EVE/CatsEye/blob/main/';
   // LICENSE, word for word (tests/legal.test.js compares the two)
   var LICENSE = [
     'Cat\'s Eye',
@@ -55,7 +55,7 @@
         '로그인은 선택이에요. 비밀번호는 EVE 공식 로그인 페이지에 넣고, Cat\'s Eye에는 오지 않아요.',
         '처음에는 캐릭터가 누구인지만 확인해요. 위치, 함선, 스킬, 자산, 지갑 같은 권한은 필요한 기능을 켤 때 따로 물어봐요. 메일, 연락처, 콥 권한은 요청하지 않아요.',
         '웹에서는 탭을 닫으면 로그인이 끝나요. 5.0.0 전에 한 웹 로그인은 로그아웃할 때까지 남아요. 데스크톱 앱은 운영체제의 보호 기능으로 암호화해 보관해요.',
-        '권한이 있는 로그인 정보는 EVE 서버에만 보내요. 파일럿 제보, 기기 간 연동, 잠금 방에는 캐릭터가 누구인지만 알 수 있는 로그인 정보를 보내요.']],
+        '일반 로그인 권한은 EVE에서만 써요. 파일럿 제보와 잠금 방에는 캐릭터만 확인하는 로그인 정보를 보내요. {sso.syncLogin}']],
       send: ['밖으로 나가는 것', ['받는 곳', '내용', '언제'], [
         ['EVE 서버(ESI), zKillboard, EVE-Scout, Fuzzwork, EVE Ref', '지도, 시세, 킬메일 같은 공개 자료 요청', '열 때와 새로고침할 때'],
         ['EVE 서버(ESI), zKillboard', '조회하는 파일럿·콥·얼라의 이름이나 ID, 로컬 명단에 있는 이름과 ID', '로컬 명단을 붙여 넣거나 분석, 추적을 할 때'],
@@ -64,7 +64,7 @@
         ['공개 중계 서버', '공유 방의 그림과 마우스 위치. 방에 공유를 켜면 체인, 접속 중인 캐릭터의 이름·ID·위치·함선도 함께. 암호화해서 보내고, 방에 있는 사람은 볼 수 있어요.', '공유 방에 들어가 있을 때만'],
         ['Cat\'s Eye 제보 저장소(Cloudflare)', '제보한 내용과 대상 파일럿, 내 캐릭터 ID, 캐릭터만 확인하는 로그인 정보', '파일럿 분석에서 제보를 보낼 때만'],
         ['Cat\'s Eye 짧은 링크 저장소(Cloudflare)', '분석 결과 첫 장의 요약. 디스캔·로컬 결과는 함선과 물체의 종류·수·거리 구간, 로컬 명단의 이름. 로그인 정보는 보내지 않아요.', '{opi.sh.short}나 {share.go}를 누르거나 그 링크를 열 때만'],
-        ['Cat\'s Eye 연동 저장소(Cloudflare)', '내 기기에서 암호화한 설정, 묶은 캐릭터의 ID, 캐릭터만 확인하는 로그인 정보', '멤버가 {sso.sync}을 켰을 때만'],
+        ['Cat\'s Eye 연동 저장소(Cloudflare)', '내 기기에서 암호화한 설정, 묶은 캐릭터의 ID, 연동용 일회성 로그인 정보', '멤버가 {sso.sync}을 켰을 때만'],
         ['Web3Forms를 거쳐 {mail}', '리포트 내용과 종류, 캐릭터 이름과 ID, 버전, 화면 언어, 웹·앱 구분, 브라우저', '버그 리포트를 보낼 때만'],
         ['내 디스코드 웹후크', '알림 문구: 제목, 항성계, 링크', '웹후크 주소를 넣은 뒤 알림이 뜰 때'],
         ['GitHub, EVE 이미지·정적 자료 서버', '배너와 공지, 패치노트, 업데이트, 함선 그림 같은 파일 요청', '열 때와 쓰는 동안']],
@@ -104,7 +104,7 @@
         'Logging in is optional. Your password goes into EVE\'s own login page and never reaches Cat\'s Eye.',
         'At first a login only confirms which character you are. Location, ship, skills, assets, wallet and the like are asked for separately, when you turn on a feature that needs them. Mail, contacts and corporation access are never asked for.',
         'On the web a login ends when you close the tab. A web login from before 5.0.0 stays until you sign out. The desktop app keeps logins encrypted by the operating system.',
-        'A login with permissions is sent to EVE only. Pilot reports, the sync between devices and locked rooms get one that only shows which character you are.']],
+        'Regular login permissions are used only with EVE. Pilot reports and locked rooms get a login that only identifies your character. {sso.syncLogin}']],
       send: ['What leaves your device', ['Goes to', 'What', 'When'], [
         ['EVE servers (ESI), zKillboard, EVE-Scout, Fuzzwork, EVE Ref', 'Requests for public data such as map, prices and killmails', 'On open and on refresh'],
         ['EVE servers (ESI), zKillboard', 'Names or IDs of the pilots, corporations and alliances you look up, and those in a local list', 'When you paste a local list, run an analysis or track somebody'],
@@ -113,7 +113,7 @@
         ['Public relay', 'Drawings and pointers in a shared room. With sharing on, also the chain and the names, IDs, locations and ships of your online characters. Sent encrypted; the people in the room can see it.', 'Only while you are in a shared room'],
         ['Cat\'s Eye report store (Cloudflare)', 'What you report and about whom, your character ID, and a login that only shows which character you are', 'Only when you send a report from the pilot analysis'],
         ['Cat\'s Eye store for short links (Cloudflare)', 'The summary on the first page of an analysis. For a d-scan or local list: the types, numbers and distance bands of ships and objects, and the names on the local list. No login is sent.', 'Only when you press {opi.sh.short} or {share.go}, or open such a link'],
-        ['Cat\'s Eye sync store (Cloudflare)', 'Your settings, encrypted on your device, the IDs of the characters you joined, and a login that only shows which character you are', 'Only when a member switches on {sso.sync}'],
+        ['Cat\'s Eye sync store (Cloudflare)', 'Your settings, encrypted on your device, the IDs of the characters you joined, and a one-time sync login', 'Only when a member switches on {sso.sync}'],
         ['Web3Forms, which mails {mail}', 'Your report and its type, character name and ID, version, page language, web or app, browser', 'Only when you send a bug report'],
         ['Your own Discord webhook', 'Alert text: title, system and link', 'When an alert fires, after you entered a webhook address'],
         ['GitHub, EVE image and static data servers', 'Requests for files such as banners and notices, patch notes, updates and ship pictures', 'On open and while you use the app']],
@@ -153,7 +153,7 @@
         'Вход не обязателен. Пароль вводится на странице входа самой EVE и до Cat\'s Eye не доходит.',
         'Сначала вход подтверждает только то, какой это персонаж. Местоположение, корабль, навыки, имущество, кошелёк и прочее запрашиваются отдельно, когда вы включаете нужную функцию. Почта, контакты и права корпорации не запрашиваются.',
         'В браузере вход заканчивается с закрытием вкладки. Вход, сделанный в браузере до версии 5.0.0, остаётся до выхода. Приложение для ПК хранит вход зашифрованным средствами операционной системы.',
-        'Вход с правами отправляется только на серверы EVE. Сообщения о пилотах, синхронизация и закрытые комнаты получают вход, по которому видно только, какой это персонаж.']],
+        'Права обычного входа используются только в EVE. Для сообщений о пилотах и закрытых комнат вход лишь подтверждает персонажа. {sso.syncLogin}']],
       send: ['Что покидает устройство', ['Куда', 'Что', 'Когда'], [
         ['Серверы EVE (ESI), zKillboard, EVE-Scout, Fuzzwork, EVE Ref', 'Запросы открытых данных: карта, цены, киллмейлы', 'При открытии и обновлении'],
         ['Серверы EVE (ESI), zKillboard', 'Имена или ID пилотов, корпораций и альянсов, которых вы ищете, и тех, кто в списке локала', 'Когда вы вставляете локал, запускаете анализ или слежение'],
@@ -162,7 +162,7 @@
         ['Открытый сервер-посредник', 'Рисунки и указатели в общей комнате. Если включён обмен, также цепочка и имена, ID, местоположение и корабли ваших персонажей в игре. Отправляется в зашифрованном виде; участники комнаты это видят.', 'Только пока вы в общей комнате'],
         ['Хранилище сообщений Cat\'s Eye (Cloudflare)', 'Что и о ком вы сообщили, ID вашего персонажа и вход, по которому видно только, какой это персонаж', 'Только когда вы отправляете сообщение из анализа пилота'],
         ['Хранилище коротких ссылок Cat\'s Eye (Cloudflare)', 'Сводка с первой страницы анализа. Для д-скана и локала: типы, число и полосы расстояний кораблей и объектов, имена из списка локала. Данные входа не отправляются.', 'Только когда вы нажимаете «{opi.sh.short}» или «{share.go}» либо открываете такую ссылку'],
-        ['Хранилище синхронизации Cat\'s Eye (Cloudflare)', 'Настройки, зашифрованные на вашем устройстве, ID связанных персонажей и вход, по которому видно только, какой это персонаж', 'Только когда участник включает «{sso.sync}»'],
+        ['Хранилище синхронизации Cat\'s Eye (Cloudflare)', 'Настройки, зашифрованные на вашем устройстве, ID связанных персонажей и разовый вход для синхронизации', 'Только когда участник включает «{sso.sync}»'],
         ['Web3Forms, оттуда письмом на {mail}', 'Текст и тип отчёта, имя и ID персонажа, версия, язык страницы, веб или приложение, браузер', 'Только когда вы отправляете отчёт об ошибке'],
         ['Ваш вебхук Discord', 'Текст оповещения: заголовок, система, ссылка', 'При оповещении, если вы указали адрес вебхука'],
         ['GitHub, серверы изображений и статических данных EVE', 'Запросы файлов: баннеры и объявления, список изменений, обновления, картинки кораблей', 'При открытии и во время работы']],
@@ -202,7 +202,7 @@
         'ログインは任意です。パスワードは EVE 公式のログインページで入力し、Cat\'s Eye には届きません。',
         '最初はどのキャラクターかだけを確認します。位置、艦船、スキル、資産、ウォレットなどの権限は、必要な機能をオンにするときに別に確認します。メール、連絡先、コープの権限は求めません。',
         'ウェブではタブを閉じるとログインが終わります。5.0.0 より前のウェブのログインは、ログアウトするまで残ります。デスクトップアプリは OS の保護機能で暗号化して保管します。',
-        '権限のあるログイン情報は EVE のサーバーにだけ送ります。パイロットの報告、端末間の同期、ロックルームには、どのキャラクターかだけが分かるログイン情報を送ります。']],
+        '通常のログイン権限は EVE でのみ使います。パイロットの報告とロックルームにはキャラクターだけを確認するログイン情報を送ります。 {sso.syncLogin}']],
       send: ['外に送るもの', ['送り先', '内容', 'いつ'], [
         ['EVE のサーバー(ESI)、zKillboard、EVE-Scout、Fuzzwork、EVE Ref', 'マップ、価格、キルメールなど公開データの要求', '開いたときと更新したとき'],
         ['EVE のサーバー(ESI)、zKillboard', '調べるパイロット・コープ・アライアンスの名前や ID、ローカルの一覧にある名前と ID', 'ローカルを貼り付けたとき、分析や追跡をするとき'],
@@ -211,7 +211,7 @@
         ['公開中継サーバー', '共有ルームの図とマウスの位置。共有をオンにすると、チェーンと、接続中のキャラクターの名前・ID・位置・艦船も送ります。暗号化して送り、ルームにいる人は見られます。', '共有ルームにいるときだけ'],
         ['Cat\'s Eye の報告の保管先(Cloudflare)', '報告の内容と対象のパイロット、自分のキャラクター ID、キャラクターだけを確認するログイン情報', 'パイロット分析から報告を送るときだけ'],
         ['Cat\'s Eye の短いリンクの保管先(Cloudflare)', '分析の最初のページの概要。Dスキャンとローカルの結果では、艦船と物体の種類・数・距離帯、ローカルの一覧の名前。ログイン情報は送りません。', '「{opi.sh.short}」か「{share.go}」を押したとき、またはそのリンクを開いたときだけ'],
-        ['Cat\'s Eye の同期の保管先(Cloudflare)', '端末で暗号化した設定、まとめたキャラクターの ID、キャラクターだけを確認するログイン情報', 'メンバーが「{sso.sync}」をオンにしたときだけ'],
+        ['Cat\'s Eye の同期の保管先(Cloudflare)', '端末で暗号化した設定、まとめたキャラクターの ID、同期専用の一度限りのログイン情報', 'メンバーが「{sso.sync}」をオンにしたときだけ'],
         ['Web3Forms を通して {mail}', '報告の内容と種類、キャラクター名と ID、バージョン、表示言語、ウェブかアプリか、ブラウザ', '不具合報告を送るときだけ'],
         ['自分の Discord ウェブフック', '通知の文: タイトル、星系、リンク', 'ウェブフックのアドレスを入れたあと、通知が出るとき'],
         ['GitHub、EVE の画像・静的データのサーバー', 'バナーとお知らせ、パッチノート、更新、艦船の画像などのファイルの要求', '開いたときと使っている間']],
@@ -251,7 +251,7 @@
         'Der Login ist freiwillig. Dein Passwort gibst du auf der Login-Seite von EVE ein, Cat\'s Eye bekommt es nie.',
         'Zuerst bestätigt ein Login nur, welcher Charakter du bist. Standort, Schiff, Skills, Besitz, Wallet und Ähnliches werden einzeln abgefragt, wenn du eine Funktion einschaltest, die sie braucht. Mail, Kontakte und Corporation-Rechte werden nie abgefragt.',
         'Im Web endet ein Login, wenn du den Tab schließt. Ein Web-Login von vor 5.0.0 bleibt, bis du dich abmeldest. Die Desktop-App bewahrt Logins auf, verschlüsselt durch das Betriebssystem.',
-        'Ein Login mit Rechten geht nur an EVE. Pilotenmeldungen, der Abgleich zwischen Geräten und geschlossene Räume bekommen einen, der nur zeigt, welcher Charakter du bist.']],
+        'Die Rechte der normalen Anmeldung gelten nur für EVE. Für Pilotenmeldungen und geschlossene Räume bestätigt die Anmeldung nur deinen Charakter. {sso.syncLogin}']],
       send: ['Was dein Gerät verlässt', ['Geht an', 'Was', 'Wann'], [
         ['EVE-Server (ESI), zKillboard, EVE-Scout, Fuzzwork, EVE Ref', 'Abfragen öffentlicher Daten wie Karte, Preise und Killmails', 'Beim Öffnen und Aktualisieren'],
         ['EVE-Server (ESI), zKillboard', 'Namen oder IDs der Piloten, Corporations und Allianzen, die du suchst, und derer in einer Local-Liste', 'Wenn du Local einfügst, eine Analyse startest oder jemanden verfolgst'],
@@ -260,7 +260,7 @@
         ['Öffentliches Relay', 'Zeichnungen und Mauszeiger im geteilten Raum. Mit eingeschalteter Freigabe auch die Kette sowie Namen, IDs, Standorte und Schiffe deiner Charaktere, die online sind. Verschlüsselt gesendet; wer im Raum ist, kann es sehen.', 'Nur solange du in einem geteilten Raum bist'],
         ['Meldungsspeicher von Cat\'s Eye (Cloudflare)', 'Was du über wen meldest, deine Charakter-ID und ein Login, der nur zeigt, welcher Charakter du bist', 'Nur wenn du aus der Pilotenanalyse eine Meldung sendest'],
         ['Speicher für kurze Links von Cat\'s Eye (Cloudflare)', 'Die Kurzfassung von der ersten Seite einer Analyse. Bei D-Scan und Lokal: Typen, Zahlen und Entfernungsbereiche der Schiffe und Objekte sowie die Namen der Lokal-Liste. Ein Login wird nicht gesendet.', 'Nur wenn du „{opi.sh.short}“ oder „{share.go}“ klickst oder einen solchen Link öffnest'],
-        ['Abgleichspeicher von Cat\'s Eye (Cloudflare)', 'Deine Einstellungen, auf deinem Gerät verschlüsselt, die IDs der verbundenen Charaktere und ein Login, der nur zeigt, welcher Charakter du bist', 'Nur wenn ein Mitglied „{sso.sync}“ einschaltet'],
+        ['Abgleichspeicher von Cat\'s Eye (Cloudflare)', 'Deine Einstellungen, auf deinem Gerät verschlüsselt, die IDs der verbundenen Charaktere und eine einmalige Anmeldung zum Abgleich', 'Nur wenn ein Mitglied „{sso.sync}“ einschaltet'],
         ['Web3Forms, von dort per Mail an {mail}', 'Deine Meldung und ihre Art, Charaktername und ID, Version, Seitensprache, Web oder App, Browser', 'Nur wenn du einen Fehler meldest'],
         ['Dein eigener Discord-Webhook', 'Text der Benachrichtigung: Titel, System, Link', 'Bei einer Benachrichtigung, nachdem du eine Webhook-Adresse eingetragen hast'],
         ['GitHub, Bild- und Datenserver von EVE', 'Abfragen von Dateien wie Banner und Hinweise, Patchnotes, Updates, Schiffsbilder', 'Beim Öffnen und während der Nutzung']],
@@ -300,7 +300,7 @@
         'Iniciar sesión es opcional. La contraseña se escribe en la página oficial de EVE y nunca llega a Cat\'s Eye.',
         'Al principio solo se confirma qué personaje eres. La ubicación, la nave, las habilidades, los activos, la cartera y demás se piden aparte, cuando activas una función que los necesita. Nunca se pide acceso al correo, los contactos ni la corporación.',
         'En la web, la sesión termina al cerrar la pestaña. Una sesión web anterior a la 5.0.0 sigue hasta que la cierres. La aplicación de escritorio guarda las sesiones cifradas por el sistema operativo.',
-        'Una sesión con permisos solo se envía a EVE. Los informes de pilotos, la sincronización y las salas cerradas reciben una que solo muestra qué personaje eres.']],
+        'Los permisos del acceso habitual solo se usan en EVE. Para los informes de pilotos y las salas cerradas, el acceso solo identifica a tu personaje. {sso.syncLogin}']],
       send: ['Qué sale de tu dispositivo', ['Adónde va', 'Qué', 'Cuándo'], [
         ['Servidores de EVE (ESI), zKillboard, EVE-Scout, Fuzzwork, EVE Ref', 'Peticiones de datos públicos como mapa, precios y killmails', 'Al abrir y al actualizar'],
         ['Servidores de EVE (ESI), zKillboard', 'Nombres o ID de los pilotos, corporaciones y alianzas que buscas, y de los que están en una lista de local', 'Al pegar una lista de local, analizar o seguir a alguien'],
@@ -309,7 +309,7 @@
         ['Servidor de retransmisión público', 'Dibujos y punteros en una sala compartida. Si activas compartir, también la cadena y los nombres, ID, ubicaciones y naves de tus personajes conectados. Se envía cifrado; quienes están en la sala pueden verlo.', 'Solo mientras estás en una sala compartida'],
         ['Almacén de informes de Cat\'s Eye (Cloudflare)', 'Qué informas y sobre quién, el ID de tu personaje y una sesión que solo muestra qué personaje eres', 'Solo cuando envías un informe desde el análisis de piloto'],
         ['Almacén de enlaces cortos de Cat\'s Eye (Cloudflare)', 'El resumen de la primera página de un análisis. En d-scan y local: los tipos, cantidades y tramos de distancia de naves y objetos, y los nombres de la lista de local. No se envía ningún inicio de sesión.', 'Solo cuando pulsas «{opi.sh.short}» o «{share.go}», o abres uno de esos enlaces'],
-        ['Almacén de sincronización de Cat\'s Eye (Cloudflare)', 'Tus ajustes, cifrados en tu dispositivo, los ID de los personajes unidos y una sesión que solo muestra qué personaje eres', 'Solo cuando un miembro activa «{sso.sync}»'],
+        ['Almacén de sincronización de Cat\'s Eye (Cloudflare)', 'Tus ajustes, cifrados en tu dispositivo, los ID de los personajes unidos y un acceso de un solo uso para sincronizar', 'Solo cuando un miembro activa «{sso.sync}»'],
         ['Web3Forms, que lo envía a {mail}', 'Tu informe y su tipo, nombre e ID del personaje, versión, idioma de la página, web o aplicación, navegador', 'Solo cuando envías un informe de error'],
         ['Tu propio webhook de Discord', 'Texto del aviso: título, sistema y enlace', 'Cuando salta un aviso, después de poner la dirección del webhook'],
         ['GitHub, servidores de imágenes y datos estáticos de EVE', 'Peticiones de archivos como banners y avisos, notas de parche, actualizaciones e imágenes de naves', 'Al abrir y mientras se usa']],
@@ -349,7 +349,7 @@
         'La connexion est facultative. Le mot de passe se saisit sur la page officielle d’EVE et n’arrive jamais à Cat\'s Eye.',
         'Au départ, elle confirme seulement quel personnage vous êtes. Position, vaisseau, compétences, biens, portefeuille et le reste sont demandés à part, quand vous activez une fonction qui en a besoin. L’accès aux mails, aux contacts et à la corporation n’est jamais demandé.',
         'Sur le web, la connexion prend fin quand vous fermez l’onglet. Une connexion web d’avant la 5.0.0 reste jusqu’à la déconnexion. L’application de bureau garde les connexions, chiffrées par le système d’exploitation.',
-        'Une connexion avec autorisations n’est envoyée qu’à EVE. Les signalements de pilotes, la synchronisation et les salons fermés en reçoivent une qui montre seulement quel personnage vous êtes.']],
+        'Les droits de la connexion habituelle ne sont utilisés qu’avec EVE. Pour les signalements de pilotes et les salons fermés, la connexion identifie seulement votre personnage. {sso.syncLogin}']],
       send: ['Ce qui sort de votre appareil', ['Destination', 'Quoi', 'Quand'], [
         ['Serveurs d’EVE (ESI), zKillboard, EVE-Scout, Fuzzwork, EVE Ref', 'Demandes de données publiques : carte, prix, killmails', 'À l’ouverture et à l’actualisation'],
         ['Serveurs d’EVE (ESI), zKillboard', 'Noms ou ID des pilotes, corporations et alliances que vous cherchez, et de ceux d’une liste de local', 'Quand vous collez une liste de local, lancez une analyse ou un suivi'],
@@ -358,7 +358,7 @@
         ['Relais public', 'Dessins et pointeurs dans un salon partagé. Si le partage est activé, aussi la chaîne et les noms, ID, positions et vaisseaux de vos personnages en ligne. Envoyé chiffré ; les personnes du salon peuvent le voir.', 'Seulement tant que vous êtes dans un salon partagé'],
         ['Stockage des signalements de Cat\'s Eye (Cloudflare)', 'Ce que vous signalez et sur qui, l’ID de votre personnage et une connexion qui montre seulement quel personnage vous êtes', 'Seulement quand vous envoyez un signalement depuis l’analyse de pilote'],
         ['Stockage des liens courts de Cat\'s Eye (Cloudflare)', 'Le résumé de la première page d’une analyse. Pour un d-scan ou un local : les types, nombres et tranches de distance des vaisseaux et objets, et les noms de la liste du local. Aucune connexion n’est envoyée.', 'Seulement quand vous appuyez sur « {opi.sh.short} » ou « {share.go} », ou ouvrez un tel lien'],
-        ['Stockage de synchronisation de Cat\'s Eye (Cloudflare)', 'Vos réglages, chiffrés sur votre appareil, les ID des personnages liés et une connexion qui montre seulement quel personnage vous êtes', 'Seulement quand un membre active « {sso.sync} »'],
+        ['Stockage de synchronisation de Cat\'s Eye (Cloudflare)', 'Vos réglages, chiffrés sur votre appareil, les ID des personnages liés et une connexion unique pour la synchronisation', 'Seulement quand un membre active « {sso.sync} »'],
         ['Web3Forms, qui transmet à {mail}', 'Votre rapport et son type, le nom et l’ID du personnage, la version, la langue de la page, web ou application, le navigateur', 'Seulement quand vous envoyez un rapport de bug'],
         ['Votre propre webhook Discord', 'Texte de l’alerte : titre, système, lien', 'Lors d’une alerte, une fois l’adresse du webhook saisie'],
         ['GitHub, serveurs d’images et de données statiques d’EVE', 'Demandes de fichiers : bannières et annonces, notes de version, mises à jour, images de vaisseaux', 'À l’ouverture et pendant l’utilisation']],

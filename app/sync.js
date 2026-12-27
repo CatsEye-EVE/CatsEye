@@ -2,8 +2,8 @@
    window.WCSync in a page, module.exports in Node. Loaded by app/map.js only when it is switched on here or its window opens,
    so nobody else asks the store (server/sync, a Cloudflare Worker) for anything.
 
-   Joining. A character signs in with EVE once per device (WCSSO.who: name only); the store hands this device a key of its
-   own. The parcel is locked here with a key made from a code of twelve characters, shown on the first device and typed once
+   Joining. A character signs in once per device (WCSSO.who), then the device uses its own key from the store.
+   The parcel is locked here with a key made from a code of twelve characters, shown on the first device and typed once
    on each other one. The store never gets the code, so nobody there can read what is in it.
 
    The parcel is a list of entries, {key: [stamp, value]}: one per bookmark, route, tracked name and so on ('bm/30000142'), one
@@ -224,37 +224,41 @@
       write(st, merge(st, d)); env.save('syncDoc', st); keep({ rev: rev });
     });
   }
-  function send(tries) {
+  function send(tries, undoMine) {
     var c = conf(), st = entries();
     if (edit(st, env.load, now(c))) env.save('syncDoc', st);
+    // Only the outgoing parcel gets undo deletions. On a conflict, merge the real entries and check again.
+    if (undoMine) Object.keys(undoMine).forEach(function (k) {
+      if (st.e[k] && st.e[k][0] === undoMine[k]) mark(st, k, now(c));
+    });
     if (!Object.keys(st.p).length) return Promise.resolve();
     var doc = parcel(st, now(c)), was = {};
     Object.keys(st.p).forEach(function (k) { if (st.e[k]) was[k] = st.e[k][0]; });
-    env.save('syncDoc', st);
+    if (!undoMine) env.save('syncDoc', st);
     return lock(c.k, bytes(c.salt), doc).then(function (x) { return mine('save', { rev: c.rev, doc: x }); }).then(function (j) {
       sent = clock(); note(j); keep({ rev: j.rev });
       var s = entries(); Object.keys(was).forEach(function (k) { if (s.e[k] && s.e[k][0] === was[k]) delete s.p[k]; }); env.save('syncDoc', s);
     }, function (e) {
       if (e.message !== 'newer' || !(tries > 0)) throw e;
       note(e.body);
-      return absorb(e.body.doc, e.body.rev).then(function () { return send(tries - 1); });
+      return absorb(e.body.doc, e.body.rev).then(function () { return send(tries - 1, undoMine); });
     });
   }
   // one round: look (when due), take over, send. Tabs of one browser take turns
-  function round(look) {
+  function round(look, undoMine) {
     var c = conf(), go = function () {
-      return (look || !looked ? mine('load', { rev: c.rev }).then(function (j) { looked = clock(); note(j); return j.doc ? absorb(j.doc, j.rev) : keep({ rev: j.rev }); }) : Promise.resolve()).then(function () { return send(4); });
+      return (look || !looked ? mine('load', { rev: c.rev }).then(function (j) { looked = clock(); note(j); return j.doc ? absorb(j.doc, j.rev) : keep({ rev: j.rev }); }) : Promise.resolve()).then(function () { return send(4, undoMine); });
     }, L = root.navigator && root.navigator.locks;
     if (!c) return Promise.resolve(false);
     return L && L.request ? L.request('wcmap:sync', function () { c = conf(); return c ? go() : false; }) : go();
   }
-  function run(look) {
+  function run(look, undoMine) {
     clearTimeout(timer); timer = 0;
     if (!conf()) return Promise.resolve(false);
     if (running) { again = again || look || 'send'; return running; }
     state.busy = true; tell();
     var done = function () { running = null; state.busy = false; if (again) { var l = again === true; again = false; later1(l ? 0 : PUSH_MS, l); } tell(); };
-    return (running = round(look).then(function () { fails = 0; state.err = ''; state.until = 0; keep({ at: clock(), hold: 0, err: '' }); done(); return true; }, function (e) { failed(e); done(); return false; }));
+    return (running = round(look, undoMine).then(function () { fails = 0; state.err = ''; state.until = 0; keep({ at: clock(), hold: 0, err: '' }); done(); return true; }, function (e) { failed(e); done(); return false; }));
   }
   function failed(e) {
     var why = e && e.message, wait = WAITS[Math.min(fails++, WAITS.length - 1)];
@@ -314,6 +318,9 @@
       keys = merge(st, got.d);
       Object.keys(st.p).forEach(function (k) { undo.mine[k] = st.e[k][0] = j.now; });   // from here on as new as any other entry
       env.save('syncUndo', undo);
+      if (canon(env.load('syncUndo')) !== canon(undo)) {
+        return ask('leave', 'Device ' + j.dev + '.' + j.key).catch(function () { /* best effort */ }).then(function () { throw new Error('storage'); });
+      }
       if (how === 'theirs') { busy = true; KEYS.forEach(env.drop); busy = false; keys = all; }
       write(st, keys); env.save('syncDoc', st);
       device(j, got.code, got.k, saltOf(doc), rev); state.err = '';
@@ -323,19 +330,12 @@
   function undoOf() { var u = env.load('syncUndo'); return obj(u) && obj(u.raw) && clock() - u.at < UNDO_MS ? u : null; }
   // back to before this device joined: what it brought goes from the other devices too, then it leaves and gets its old settings
   function undo() {
-    var u = undoOf(), c = conf(), st, was;
-    if (!u || !c) return Promise.reject(new Error('off'));
+    var u = undoOf();
+    if (!u || !conf()) return Promise.reject(new Error('off'));
     return (running || Promise.resolve()).then(function () {
-      st = entries(); edit(st, env.load, now(c)); env.save('syncDoc', st); was = env.load('syncDoc');
-      var cur = take(env.load).cur;
-      Object.keys(u.mine).forEach(function (k) {
-        if (!st.e[k] || st.e[k][0] !== u.mine[k]) return;   // changed since then: it belongs to all of them now
-        mark(st, k, now(c)); if (k in cur) st.l[k] = canon(cur[k]);   // the app goes on showing it until the store has taken this
-      });
-      env.save('syncDoc', st);
-      return run(true);
+      return run(true, u.mine);
     }).then(function (ok) {
-      if (!ok) { if (conf()) { env.save('syncDoc', was); keep({ rev: 0 }); } throw new Error(state.err || 'net'); }
+      if (!ok) throw new Error(state.err || 'net');
       return off();
     }).then(function () {
       var keys = {}; busy = true;
