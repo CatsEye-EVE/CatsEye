@@ -8,10 +8,14 @@ English · [한국어](README.ko.md) · [日本語](README.ja.md) · [Русск
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.20.1 · What sales were worth: see where today's price stands](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.20.1)**
+**[5.20.2 · Corrected analysis and LP ranking, safer app updates](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.20.2)**
 
-- The first card of "What sales were worth" is new. Past sales stand in a row, one cell each, cheapest first, and an arrow marks where the price is right now. Cheap, average and pricey are written under the bar.
-- Fixed: on the website's gate camp check page, the number of kills and the number of killmail links did not match.
+- Fixed: the LP ranking counted too few trades for many items. The Omega figures of "What sales were worth" use the PLEX price of today.
+- Fixed: the corporation and alliance analysis goes by the allies of each fight and counts every ship a pilot changed to. The share of highsec ganks in the pilot analysis counts highsec kills only. The local threat check also looks at losses to NPCs and recognises Abyss runners.
+- Fixed: if storage runs out while a device joins the sync, its settings stay as they were. Restoring a backup tells you when some items could not be saved. A chain signature deleted in another tab no longer comes back.
+- The yield grades of the appraisal and of reprocessing now include -50% (half) and +100% (double).
+- The guide: about 270 corrections in seven languages, from wrong explanations and button names to awkward sentences.
+- Desktop app: a full disk or a new version that will not open no longer costs you the installed app. The app itself has changed, so this time it downloads the full file.
 <!-- release:end -->
 
 Cat's Eye is a free EVE Online map and route planner, in your browser or as a desktop app. Plot a route and the gate camps and roaming gangs on it show up with it. Capital jumps stop where you can dock, Thera and Turnur offer the shorter way when there is one, and the five trade hubs sit side by side before you haul. Built by a capsuleer, for capsuleers.

@@ -7,10 +7,14 @@
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.20.1 · Lo que valió cada oferta: dónde está el precio de hoy](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.20.1)**
+**[5.20.2 · Análisis y clasificación de PL corregidos, actualizaciones más seguras](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.20.2)**
 
-- La primera tarjeta de «Lo que valió cada oferta» es nueva. Las ofertas pasadas van en fila, una casilla cada una, de la más barata a la más cara, y una flecha marca dónde está el precio ahora. Debajo de la barra se lee barato, normal y caro.
-- Corregido: en la página web para comprobar gatecamps, el número de kills no coincidía con el de enlaces a killmails.
+- Corregido: la clasificación de PL contaba menos operaciones de las reales en muchos objetos. Los cálculos de Omega en «Lo que valió cada oferta» usan el precio de PLEX de hoy.
+- Corregido: el análisis de corporaciones y alianzas se guía por los aliados de cada combate y cuenta todas las naves a las que cambió un piloto. La proporción de ganks en highsec del análisis de pilotos solo cuenta bajas en highsec. El análisis de amenazas del local también mira las pérdidas contra NPC y reconoce a los corredores del Abismo.
+- Corregido: si falta espacio al unir un dispositivo a la sincronización, sus ajustes quedan como estaban. Al restaurar una copia se avisa si algo no se pudo guardar. Una firma de la cadena borrada en otra pestaña ya no vuelve.
+- Los grados de rendimiento de la tasación y el reprocesado incluyen ahora -50 % (la mitad) y +100 % (el doble).
+- Guía: unas 270 correcciones en siete idiomas, desde explicaciones y nombres de botones equivocados hasta frases torpes.
+- Aplicación de escritorio: un disco lleno o una versión nueva que no se abre ya no te dejan sin la aplicación instalada. La propia aplicación ha cambiado, así que esta vez se descarga el archivo completo.
 <!-- release:end -->
 
 Mapa y planificador de rutas gratuito para EVE Online, en el navegador o como app de escritorio. Al trazar una ruta ves los gatecamps y gangs en roaming que hay en ella. Los saltos de capitales paran donde puedes atracar, Thera y Turnur ofrecen el camino corto cuando lo hay, y antes de transportar comparas los cinco hubs comerciales lado a lado.

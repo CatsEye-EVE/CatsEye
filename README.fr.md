@@ -7,10 +7,14 @@
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.20.1 · Ce que valait chaque promo : où se situe le prix du jour](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.20.1)**
+**[5.20.2 · Analyses et classement des PL corrigés, mises à jour plus sûres](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.20.2)**
 
-- La première carte de « Ce que valait chaque promo » est nouvelle. Les promos passées sont alignées, une case chacune, de la moins chère à la plus chère, et une flèche montre où se situe le prix en ce moment. Pas cher, moyen et cher sont écrits sous la barre.
-- Corrigé : sur la page du site qui vérifie les gatecamps, le nombre de kills ne correspondait pas au nombre de liens vers les killmails.
+- Corrigé : le classement des PL comptait trop peu de ventes pour de nombreux objets. Les calculs Oméga de « Ce que valait chaque promo » utilisent le prix du PLEX du jour.
+- Corrigé : l’analyse des corporations et alliances suit les alliés de chaque combat et compte tous les vaisseaux pris en cours de route par un pilote. La part de ganks en highsec de l’analyse de pilote ne compte que les kills en highsec. L’analyse des menaces du local regarde aussi les pertes contre des PNJ et reconnaît les coureurs des Abysses.
+- Corrigé : si l’espace manque quand un appareil rejoint la synchro, ses réglages restent tels quels. La restauration d’une sauvegarde signale ce qui n’a pas pu être enregistré. Une signature de la chaîne supprimée dans un autre onglet ne revient plus.
+- Les niveaux de rendement de l’estimation et du retraitement comprennent maintenant -50 % (moitié) et +100 % (double).
+- Guide : environ 270 corrections en sept langues, des explications et noms de boutons erronés aux phrases maladroites.
+- Application de bureau : un disque plein ou une nouvelle version qui ne s’ouvre pas ne vous font plus perdre l’application installée. L’application elle-même a changé : cette fois, le fichier complet est téléchargé.
 <!-- release:end -->
 
 Carte et planificateur d’itinéraires gratuits pour EVE Online, dans le navigateur ou en app de bureau. Un itinéraire montre tout de suite les gatecamps et les gangs en roaming sur son chemin. Les sauts de capitaux s’arrêtent là où l’on peut docker, Thera et Turnur proposent le chemin court quand il existe, et les cinq hubs commerciaux se comparent côte à côte avant un transport.

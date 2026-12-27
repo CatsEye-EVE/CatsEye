@@ -7,10 +7,14 @@
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.20.1 · Was Angebote wert waren: der heutige Preis auf einen Blick](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.20.1)**
+**[5.20.2 · Analyse und LP-Rangliste berichtigt, sicherere App-Updates](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.20.2)**
 
-- Die erste Karte von „Was Angebote wert waren“ ist neu. Frühere Angebote stehen als Felder nebeneinander, das günstigste zuerst, und ein Pfeil zeigt, wo der Preis gerade liegt. Unter dem Balken steht, was günstig, mittel und teuer ist.
-- Behoben: Auf der Webseite zum Prüfen von Gatecamps passten die Zahl der Kills und die Zahl der Killmail-Links nicht zusammen.
+- Behoben: Die LP-Rangliste zählte bei vielen Gegenständen zu wenig Handel. Die Omega-Werte in „Was Angebote wert waren“ rechnen mit dem heutigen PLEX-Preis.
+- Behoben: Die Analyse von Corporations und Allianzen richtet sich nach den Verbündeten des jeweiligen Kampfes und zählt jedes Schiff, in das ein Pilot umgestiegen ist. Der Anteil der Highsec-Ganks in der Pilotenanalyse zählt nur Kills im Highsec. Der Local-Bedrohungscheck wertet auch Verluste gegen NPCs aus und erkennt Abyss-Runner.
+- Behoben: Reicht der Speicher beim Verbinden eines Geräts mit dem Abgleich nicht, bleiben seine Einstellungen, wie sie waren. Beim Wiederherstellen einer Sicherung siehst du, wenn etwas nicht gespeichert werden konnte. Eine in einem anderen Tab gelöschte Signatur der Kette kommt nicht zurück.
+- Die Ertragsstufen in Schätzung und Aufbereitung haben jetzt auch -50 % (halb) und +100 % (doppelt).
+- Anleitung: rund 270 Korrekturen in sieben Sprachen, von falschen Erklärungen und Namen von Schaltflächen bis zu holprigen Sätzen.
+- Desktop-App: Eine volle Festplatte oder eine neue Version, die sich nicht öffnet, kostet dich nicht mehr die installierte App. Die App selbst hat sich geändert, daher lädt sie diesmal die ganze Datei.
 <!-- release:end -->
 
 Kostenlose Karte und Routenplaner für EVE Online, im Browser oder als Desktop-App. Eine Route zeigt gleich die Gatecamps und Roaming-Gangs auf ihr. Sprungwege für Capitals halten dort, wo man andocken kann, Thera und Turnur bieten den kürzeren Weg, wenn es einen gibt, und vor dem Transport stehen die fünf Handelshubs nebeneinander.
