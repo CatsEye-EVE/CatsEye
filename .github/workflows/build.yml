@@ -121,6 +121,7 @@ concurrency:
 
 jobs:
   windows:
+    if: github.ref == 'refs/heads/main'
     runs-on: windows-latest
     timeout-minutes: 30
     outputs:
@@ -134,12 +135,12 @@ jobs:
       run:
         working-directory: desktop-map
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
           fetch-depth: 0
           filter: blob:none
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: 22
           cache: npm
@@ -180,7 +181,7 @@ jobs:
           if ($p.ExitCode -ne 0) { throw "packaged smoke test failed: exit $($p.ExitCode)" }
           Get-ChildItem release\*.exe, release\*.zip | Format-Table Name, Length
       # artifacts share the Actions storage quota; the Release still ships when it is full
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         continue-on-error: true
         with:
           name: CatsEye-windows
@@ -210,7 +211,7 @@ jobs:
       # signed build provenance for the exe and zip; GitHub offers attestations on public repositories only
       - name: Build provenance
         if: ${{ !github.event.repository.private }}
-        uses: actions/attest-build-provenance@v4
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4
         with:
           subject-path: |
             desktop-map/release/CatsEye-${{ env.VERSION }}.exe
@@ -343,10 +344,10 @@ jobs:
       run:
         working-directory: desktop-map
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: 22
           cache: npm
@@ -373,7 +374,7 @@ jobs:
         run: node ../tools/sign-sums.js release/SHA256SUMS-linux.txt
       - name: Build provenance
         if: ${{ !github.event.repository.private && needs.windows.outputs.published == 'true' }}
-        uses: actions/attest-build-provenance@v4
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4
         with:
           subject-path: |
             desktop-map/release/CatsEye-${{ env.VERSION }}-linux-x86_64.AppImage
@@ -402,10 +403,10 @@ jobs:
       run:
         working-directory: desktop-map
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: 22
           cache: npm
@@ -429,10 +430,10 @@ jobs:
       run:
         working-directory: desktop-map
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: 22
           cache: npm
@@ -459,7 +460,7 @@ jobs:
         run: node ../tools/sign-sums.js release/SHA256SUMS-mac.txt
       - name: Build provenance
         if: ${{ needs.windows.outputs.published == 'true' }}
-        uses: actions/attest-build-provenance@v4
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4
         with:
           subject-path: desktop-map/release/CatsEye-${{ env.VERSION }}-mac.dmg
       - name: Add the files to the new Release

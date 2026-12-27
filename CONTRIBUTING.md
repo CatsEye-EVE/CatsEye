@@ -19,6 +19,9 @@ Notes for whoever changes this repository (people and coding assistants alike).
 No packages to install. `test.yml` runs them on every branch and pull request, compiles the Python tools and
 starts the desktop app on Linux and Windows (smoke test). It never publishes anything.
 
+To update an external action, review the upstream release and verify the commit its tag points to.
+Replace the full 40-digit commit SHA and the version comment in every workflow that uses it, including sub-actions.
+
 ## Releasing an application patch
 
 Each application patch ships with a new version, a GitHub Release and a Pages deployment.

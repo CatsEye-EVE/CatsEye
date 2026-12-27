@@ -79,15 +79,15 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
           fetch-depth: 0        # history for the sitemap dates (commits and trees only, no old file contents)
           filter: blob:none
-      - uses: actions/setup-python@v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with:
           python-version: '3.12'
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: 22
           cache: npm
@@ -104,18 +104,18 @@ jobs:
           b="$(curl -fsSL --retry 3 --retry-delay 10 https://developers.eveonline.com/static-data/tranquility/latest.jsonl | python3 -c 'import json, sys; print(int(json.loads(sys.stdin.readline())["buildNumber"]))' || true)"
           echo "build=${b:-$(date -u +%G-%V)}" >> "$GITHUB_OUTPUT"
       - name: Static data cache (one download per CCP build)
-        uses: actions/cache@v6
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: sde.zip
           key: sde-${{ steps.sde.outputs.build }}
       - name: Killmail cache (only new days are downloaded)
-        uses: actions/cache@v6
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: km
           key: km-${{ github.run_id }}
           restore-keys: km-
       - name: Market history cache (only new days are downloaded)
-        uses: actions/cache@v6
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: mh
           key: mh-${{ github.run_id }}
@@ -140,7 +140,7 @@ jobs:
         run: echo "day=$(ls km | grep '^km-' | sort | tail -1 | cut -c4-13)" >> "$GITHUB_OUTPUT"
       - name: Group files (the last ones made)
         id: grpcache
-        uses: actions/cache/restore@v6
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: grp
           key: grp-${{ steps.km.outputs.day }}-${{ hashFiles('tools/build_groups.js', 'app/opgroup.js', 'app/opcorp.js', 'app/opintel.js', 'app/oprisk.js', 'data/ships.js') }}
@@ -152,7 +152,7 @@ jobs:
         run: node tools/build_groups.js km grp
       - name: Keep the group files
         if: steps.grp.outcome == 'success'
-        uses: actions/cache/save@v6
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: grp
           key: ${{ steps.grpcache.outputs.cache-primary-key }}
@@ -162,7 +162,7 @@ jobs:
         run: python3 tools/build_reproc.py --sde sde.zip || echo "reprocessing data kept from the repository"
       # NPC orders change with game patches, and reading every region takes about two minutes: once per CCP build
       - name: NPC order cache
-        uses: actions/cache@v6
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: npc
           key: npc-${{ steps.sde.outputs.build }}
@@ -173,7 +173,7 @@ jobs:
           test ! -s npc/npc.js || cp npc/npc.js data/npc.js
       # the stores change with game patches too: read once per CCP build, after the item and reprocessing data it builds on
       - name: LP store cache
-        uses: actions/cache@v6
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: lp
           key: lp2-${{ steps.sde.outputs.build }}
@@ -388,7 +388,7 @@ jobs:
       # so they are served here and never committed; the newest set is taken, and without one the replay draws
       # its own hulls.
       - name: Ship sprite sheets (the newest set ships.yml made)
-        uses: actions/cache/restore@v6
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: ship-sheets
           key: ships-none
@@ -404,7 +404,7 @@ jobs:
       # The hull meshes for the replay's battlefield (ships.yml keeps ships.json and hulls/ of the converted build).
       # CCP's art as well: served here, never committed; without them the battlefield draws CCP's renders.
       - name: Battlefield hull meshes (the newest set ships.yml kept)
-        uses: actions/cache/restore@v6
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: ship-3d
           key: hull3d-none
@@ -426,7 +426,7 @@ jobs:
           fi
       - id: pages-artifact
         run: echo "name=github-pages-${GITHUB_RUN_ATTEMPT}" >> "$GITHUB_OUTPUT"
-      - uses: actions/upload-pages-artifact@v5
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5
         with:
           name: ${{ steps.pages-artifact.outputs.name }}
           path: _site
@@ -442,7 +442,7 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: Coalition list for the apps
         env:
           LIST: ${{ needs.build.outputs.coalitions }}
@@ -474,7 +474,7 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - id: deployment
-        uses: actions/deploy-pages@v5
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5
         with:
           artifact_name: ${{ needs.build.outputs.pages_artifact }}
 

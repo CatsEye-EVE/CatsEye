@@ -125,8 +125,9 @@ test('the build takes nothing from strangers', () => {
     assert.ok(!/\$\{\{[^}]*github\.(event\.(issue|pull_request|comment|review|discussion|head_commit|commits)|head_ref)/.test(s), f + ': a stranger\'s text in a script');
     assert.match(s, /permissions:/, f);
     if (/\n  pull_request:/.test(s)) assert.ok(!/secrets\.|: write/.test(s), f + ': pull requests get no secret and no right to write');
-    for (const m of s.matchAll(/uses:\s*([^\s#]+)/g)) {   // GitHub's own actions and our files; anybody else's only by its commit
-      const u = m[1]; assert.ok(/^(actions\/|\.\/)/.test(u) || /@[0-9a-f]{40}$/.test(u), f + ': ' + u);
+    for (const m of s.matchAll(/^\s*(?:-\s+)?uses:\s*(.+)$/gm)) {
+      if (m[1].startsWith('./')) continue;
+      assert.match(m[1], /^\S+@[0-9a-f]{40}\s+# v\d+(?:\.\d+)*\s*$/, f + ': ' + m[1]);
     }
   }
 });

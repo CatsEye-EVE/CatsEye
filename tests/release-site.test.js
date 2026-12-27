@@ -16,6 +16,11 @@ function job(yml, name) {
   return lines.slice(at, end < 0 ? undefined : end).join('\n');
 }
 
+test('manual desktop builds can only release from main', () => {
+  const build = read('.github/workflows/build.yml');
+  assert.match(job(build, 'windows'), /^    if: github\.ref == 'refs\/heads\/main'$/m);
+});
+
 test('a new release rebuilds the site and waits for its notice', () => {
   const build = read('.github/workflows/build.yml'), site = job(build, 'site-notice');
   assert.match(site, /needs: windows/);
