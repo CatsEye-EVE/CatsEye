@@ -17,7 +17,7 @@
   var CLASSES = ['null', 'low', 'high', 'trig', 'r4', 'r8', 'r16', 'r32', 'r64', 'ice', 'other'], GRADES = [-50, 0, 5, 10, 15, 100];   // as tools/build_reproc.py
   // the best ore yield: a Tatara or Athanor with T2 rigs (53% base, 5.5% structure), every skill at V and a 4% implant
   var BEST = 0.53 * 1.055 * 1.15 * 1.1 * 1.1 * 1.04, YIELD = { 'null': BEST * 1.12, low: BEST * 1.06, high: BEST };
-  // until 5.20.1 these three were rounded, and a kept or shared setting still has the rounded one
+  // until 5.20.1 these three were rounded, and a kept setting still has the rounded one
   var ROUND = { 0.9063: 'null', 0.8577: 'low', 0.8092: 'high' };
   function oreYield(v) { return YIELD[ROUND[v]] || v; }
   function shown(v) { return String(Math.round(v * 1e4) / 1e4); }   // as the box shows it
