@@ -27,7 +27,11 @@
   function f(s) { var a = arguments; return String(s).replace(/\{(\d)\}/g, function (m, i) { return a[+i + 1] != null ? a[+i + 1] : m; }); }
   function esc(s) { return api.esc(s); }
   function me() { var m = api.reports && api.reports.who(); return m && m.mine && m.exp > Date.now() + 5000 ? m : null; }
-  function ask(path, body) { return root.WCTell.ask('/owner/' + path, me().mine, body || {}); }
+  function ask(path, body) {
+    var m = me();
+    if (!m) return Promise.reject(new Error(L().go));
+    return root.WCTell.ask('/owner/' + path, m.mine, body || {});
+  }
   function nm(id) { return names[id] || '#' + id; }
   function pilot(id) { return '<a class="zk" href="https://zkillboard.com/character/' + (+id) + '/" target="_blank" rel="noopener">' + esc(nm(id)) + '</a>'; }
   function naming(list) {
@@ -68,7 +72,8 @@
   function paint() { if (el && el.isConnected) { el.innerHTML = html(); if (R.busy) el.querySelectorAll('button').forEach(function (b) { b.disabled = true; }); } }
   function job(text, p) {
     R.busy = text; R.msg = ''; R.bad = false; paint();
-    return p().then(function () { R.busy = ''; paint(); }, function (e) { R.busy = ''; R.msg = f(L().fail, e.message); R.bad = true; paint(); });
+    return Promise.resolve().then(p).catch(function (e) { R.msg = f(L().fail, e.message); R.bad = true; })
+      .finally(function () { R.busy = ''; paint(); });
   }
   function load(more) {
     return job(L().loading, function () {
@@ -93,7 +98,7 @@
           }, Promise.resolve());
         }).then(function () { return done; });
       });
-    }).then(function () { if (done) return load().then(function () { R.msg = f(T.dueOk, done); paint(); }); });
+    }).then(function () { if (done && me()) return load().then(function () { R.msg = f(T.dueOk, done); paint(); }); });
   }
   function file() {
     return job(L().loading, function () {

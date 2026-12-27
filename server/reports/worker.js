@@ -162,6 +162,7 @@ const TABLES = [
   `CREATE TABLE IF NOT EXISTS entries (id INTEGER PRIMARY KEY, at INTEGER NOT NULL, day INTEGER NOT NULL, by INTEGER NOT NULL, kind TEXT NOT NULL,
     who INTEGER NOT NULL, cand INTEGER NOT NULL, ev TEXT NOT NULL, state TEXT NOT NULL, why TEXT NOT NULL, fame INTEGER NOT NULL DEFAULT 0,
     ck TEXT, ckat INTEGER NOT NULL DEFAULT 0, own TEXT NOT NULL DEFAULT '', UNIQUE (by, kind, who, cand))`,
+  'CREATE TABLE IF NOT EXISTS retries (id INTEGER PRIMARY KEY REFERENCES entries(id) ON DELETE CASCADE, at INTEGER NOT NULL)',
   'CREATE INDEX IF NOT EXISTS entries_day ON entries (day, by)',
   'CREATE INDEX IF NOT EXISTS entries_state ON entries (state, id)',
   'CREATE TABLE IF NOT EXISTS people (id INTEGER PRIMARY KEY, trust INTEGER NOT NULL, flags TEXT NOT NULL)',
@@ -221,12 +222,24 @@ async function owner(db, path, b, now) {
     return { list: l.slice(0, LIMIT.page).map(row), more: l.length > LIMIT.page, sum, quiet, muted: MUTED };
   }
   if (path === 'due') {   // waiting for the owner's page to look at them: never checked first, then those checked longest ago
-    const l = (await db.prepare(ROWS + " WHERE e.own = '' AND e.kind NOT IN ('" + BLIND.join("', '") + "') AND (e.ckat = 0 OR (e.state = 'hold' AND e.ckat < ?)) ORDER BY e.ckat, e.id LIMIT 20").bind(now - 14 * DAY).all()).results;
+    // Older workers also stamped checks that missed. Give other entries a turn before retrying.
+    const l = (await db.prepare(ROWS + ` LEFT JOIN retries r ON r.id = e.id
+      WHERE e.own = '' AND e.kind NOT IN ('${BLIND.join("', '")}')
+      AND (e.ckat = 0 OR (e.state = 'hold' AND e.ckat < ?) OR json_extract(e.ck, '$.miss') = 1)
+      AND (r.at IS NULL OR r.at <= ?) ORDER BY COALESCE(r.at, e.ckat), e.id LIMIT 20`).bind(now - 14 * DAY, now - DAY).all()).results;
     return { list: l.map(row) };
   }
   if (path === 'check') {
-    const r = await one(), ev = clean(r.kind, b.ev), s = ev.miss ? [r.state, r.why] : sort(r.kind, ev);
-    await db.prepare('UPDATE entries SET ck = ?, ckat = ?, state = ?, why = ? WHERE id = ?').bind(JSON.stringify(ev), now, s[0], s[1], id).run();
+    const r = await one(), ev = clean(r.kind, b.ev);
+    if (ev.miss) {
+      await db.prepare('INSERT OR REPLACE INTO retries (id, at) VALUES (?, ?)').bind(id, now).run();
+      return { entry: row(r) };
+    }
+    const s = sort(r.kind, ev);
+    await db.batch([
+      db.prepare('UPDATE entries SET ck = ?, ckat = ?, state = ?, why = ? WHERE id = ?').bind(JSON.stringify(ev), now, s[0], s[1], id),
+      db.prepare('DELETE FROM retries WHERE id = ?').bind(id)
+    ]);
     await rate(db, r.by); return { entry: row(await one()) };
   }
   if (path === 'set') {   // the owner's own word goes before every estimate; '' takes it back

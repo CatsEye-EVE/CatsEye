@@ -149,3 +149,25 @@ test('short links: six characters for a packed first page, without a login, a tr
   assert.equal((await say('/l/' + a.j.c, null, NOW + 365 * DAY)).status, 200); assert.equal((await say('/l/' + a.j.c, null, NOW + 366 * DAY)).status, 404);
   await say('/l', { t: T }, NOW + 400 * DAY); assert.equal(x.env.DB.db.prepare('SELECT COUNT(*) AS n FROM links').get().n, 1, 'deleted, not only hidden');
 });
+
+test('a missed owner check waits a day, leaves evidence open and gives other reports a turn', { skip: !sqlite }, async () => {
+  const x = await setup(NOW), t = await x.token(ME), day = 86400000;
+  const boss = await x.token(x.P.OWNER, { scp: ['publicData', x.P.MINE], exp: NOW / 1000 + 3 * 86400 });
+  const due = async (now) => (await x.call('/owner/due', boss, {}, now)).j.list;
+  const check = async (id, ev, now) => (await x.call('/owner/check', boss, { id, ev }, now)).j.entry;
+  await x.call('/report', t, { who: A, items: [alt(B, { foe: 5 }), alt(C, { s: ['said'] })] });
+  const [bad, good] = await due(NOW);
+  const miss = await check(bad.id, { miss: 1 }, NOW);
+  assert.equal(miss.state, 'bad'); assert.equal(miss.ckat, 0); assert.equal(miss.ck, null);
+  await x.call('/report', t, { who: A, items: [alt(B, { s: ['said'] })] });
+  assert.deepEqual((await due(NOW + 3600000)).map(e => e.id), [good.id]);
+  const later = await due(NOW + day);
+  assert.deepEqual(later.map(e => e.id), [good.id, bad.id]); assert.equal(later[1].state, 'valid');
+  await check(bad.id, { foe: 4 }, NOW + day);
+  const again = await check(bad.id, { miss: 1 }, NOW + day + 1);
+  assert.equal(again.ckat, NOW + day); assert.equal(again.ck.foe, 4);
+  assert.deepEqual((await due(NOW + 2 * day)).map(e => e.id), [good.id]);
+  // Old Workers stored the miss as a completed check.
+  x.env.DB.db.prepare('UPDATE entries SET ck = ?, ckat = ? WHERE id = ?').run('{"miss":1}', NOW, good.id);
+  assert.deepEqual((await due(NOW + 2 * day)).map(e => e.id), [good.id]);
+});

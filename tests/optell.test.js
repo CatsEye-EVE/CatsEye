@@ -125,3 +125,30 @@ test('the token sent to the store is of a login that opens nothing else', async 
   S = start({ 'wcmap:sso': row(['publicData']) }, ['publicData', 'esi-skills.read_skills.v1']); await assert.rejects(S.proof(), /pass/, 'more came back than was asked for');
   S = start({ 'wcmap:sso': row(['esi-skills.read_skills.v1']), 'wcmap:ssoRoom': JSON.stringify({ cur: 95000001, chars: [{ id: 95000001, name: 'Reader', rt: 'p' }] }) }, 'publicData'); assert.equal(S.plain().pass, true); assert.ok(await S.proof());
 });
+
+test('owner login still works when it expires during the second lookup', async () => {
+  let me = { mine: 'owner', exp: Date.now() + 60000 }, button, login = 0;
+  const calls = [], events = {}, settle = () => new Promise(resolve => setImmediate(resolve));
+  const el = {
+    isConnected: true, addEventListener(k, fn) { events[k] = fn; },
+    set innerHTML(s) { button = { login: s.includes('data-rp="login"'), disabled: false }; },
+    querySelectorAll: () => [button]
+  };
+  const box = { WCTell: {
+    store: true,
+    async ask(path) {
+      calls.push(path);
+      return { list: path === '/owner/due' ? [{ id: 1 }, { id: 2 }] : [], sum: [] };
+    },
+    async check(ctx, x) { if (x.id === 2) me = null; return {}; }
+  } };
+  vm.runInNewContext(read('app/admin-reports.js'), box);
+  box.WCAdminReports.mount(el, { lang: () => 'en', esc: String, reports: {
+    who: () => me, ctx: () => ({}), async login() { login++; me = { mine: 'new', exp: Date.now() + 60000 }; return true; }
+  } });
+  const click = rp => events.click({ target: { closest: () => ({ dataset: { rp } }) } });
+  await settle(); click('due'); await settle();
+  assert.deepEqual(calls, ['/owner/list', '/owner/due', '/owner/check']);
+  assert.deepEqual(button, { login: true, disabled: false });
+  click('login'); await settle(); assert.equal(login, 1); assert.equal(calls.at(-1), '/owner/list');
+});
