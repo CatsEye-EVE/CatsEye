@@ -196,7 +196,11 @@
     input.value = s ? s.label || s.nm : '';
     input.dataset.sys = s ? s.id : '';
   }
-  function selected(input) { return input.dataset.sys ? g.byId[input.dataset.sys] : pick(g, input.value); }
+  // the system chosen, as long as its name still stands in the field: a browser can fill in another one without a word
+  function selected(input) {
+    var i = input.dataset.sys ? g.byId[input.dataset.sys] : null, s = i == null ? null : g.S[i];
+    return s && clean(input.value) === clean(s.label || s.nm) ? i : pick(g, input.value);
+  }
   function field(input, list) {
     var rows = [], on = -1;
     function close() { list.hidden = true; list.innerHTML = ''; rows = []; on = -1; input.setAttribute('aria-expanded', 'false'); input.removeAttribute('aria-activedescendant'); }

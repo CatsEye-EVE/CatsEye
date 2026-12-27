@@ -150,6 +150,7 @@ test('a shared or selected Pera stays Pera until edited', async () => {
   const submit = async () => { p.node('form').submit({ preventDefault() {} }); await new Promise(setImmediate); };
   await submit(); assert.equal(p.hash(), '#sys=30001666');
   field.value = 'Fera'; field.input(); await submit(); assert.equal(p.hash(), '#sys=30000050');
+  field.value = 'Pera'; await submit(); assert.equal(p.hash(), '#sys=30001666', 'filled in without an input event');
   for (const lang of ['-ja', '-ko']) {
     const local = R.graph(data(lang));
     const duplicates = local.S.filter((s) => s.label);
