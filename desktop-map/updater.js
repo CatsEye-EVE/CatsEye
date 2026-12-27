@@ -81,7 +81,7 @@ function fail(code, detail) { const e = new Error(detail || code); e.code = code
 
 function makeUpdater(d) {
   // d: { pubkey (tests only; default PUBKEY), fetch, headers, version (string, or a function for the version in use),
-  //      platform, arch, packaged, env, downloads, fs, spawn, openPath, showItem, quit,
+  //      platform, arch, packaged, env, downloads, fs, spawn, beforeSpawn, spawnFailed, openPath, showItem, quit,
   //      pack: { dir, api } to take web packs (main.js leaves it out when running from source) }
   const kind = kindOf(d);
   const pub = d.pubkey === undefined ? PUBKEY : d.pubkey;
@@ -158,14 +158,16 @@ function makeUpdater(d) {
     return r.text();
   }
 
-  // stream to tmp while hashing; the caller renames it once the hash matches
+  // what goes wrong with the file itself is told apart from the network: a full or protected disk
+  function onDisk(f) { try { return f(); } catch (e) { throw fail('disk', e.message); } }
+
+  // stream to tmp and hash the saved bytes; the caller renames it once the hash matches
   async function download(url, tmp, size, progress) {
     const r = await d.fetch(url, { headers: d.headers });
     if (!r.ok || !r.body) throw fail('net', 'HTTP ' + r.status);
     const total = Number(r.headers.get('content-length')) || size || 0;
     if (total > MAX_BYTES) throw fail('net', 'too large');
-    const hash = crypto.createHash('sha256');
-    const fd = d.fs.openSync(tmp, 'w');
+    const fd = onDisk(() => d.fs.openSync(tmp, 'w'));
     let done = 0, shown = -1;
     try {
       const reader = r.body.getReader();
@@ -175,19 +177,31 @@ function makeUpdater(d) {
         const buf = Buffer.from(value.buffer, value.byteOffset, value.byteLength);
         done += buf.length;
         if (done > MAX_BYTES) throw fail('net', 'too large');
-        hash.update(buf);
-        d.fs.writeSync(fd, buf);
+        for (let off = 0; off < buf.length;) {
+          const n = onDisk(() => d.fs.writeSync(fd, buf, off, buf.length - off));
+          if (!(n > 0)) throw fail('disk', 'nothing written');
+          off += n;
+        }
         const pct = total ? Math.min(99, Math.floor(done * 100 / total)) : 0;
         if (pct !== shown) { shown = pct; progress({ stage: 'dl', done, total, pct }); }
       }
     } finally {
       d.fs.closeSync(fd);
     }
-    return hash.digest('hex');
+    return fileHash(tmp);
   }
 
   function fileHash(p) {
-    try { return crypto.createHash('sha256').update(d.fs.readFileSync(p)).digest('hex'); } catch (e) { return null; }
+    let fd;
+    try { fd = d.fs.openSync(p, 'r'); } catch (e) { return null; }
+    try {
+      const hash = crypto.createHash('sha256'), buf = Buffer.allocUnsafe(256 * 1024);
+      let n;
+      while ((n = d.fs.readSync(fd, buf, 0, buf.length, null))) hash.update(buf.subarray(0, n));
+      return hash.digest('hex');
+    } catch (e) { return null; } finally {
+      d.fs.closeSync(fd);
+    }
   }
 
   function writable(dir) {
@@ -235,30 +249,45 @@ function makeUpdater(d) {
     if (!want) throw fail('notyet');
 
     const t = target(f.file);
-    d.fs.mkdirSync(path.dirname(t.dest), { recursive: true });
+    onDisk(() => d.fs.mkdirSync(path.dirname(t.dest), { recursive: true }));
     if (fileHash(t.dest) !== want) {   // already there from an earlier click: not downloaded again
       const tmp = t.dest + '.part';
-      let got;
-      try { got = await download(asset.url, tmp, asset.size, progress); } catch (e) {
+      try {
+        const got = await download(asset.url, tmp, asset.size, progress);
+        if (got !== want) throw fail('hash');
+        onDisk(() => {
+          if (kind === 'appimage') d.fs.chmodSync(tmp, 0o755);
+          d.fs.renameSync(tmp, t.dest);   // over the running AppImage: Linux keeps the old one open until we exit
+        });
+      } catch (e) {
         try { d.fs.unlinkSync(tmp); } catch (_) { /* never written */ }
         throw e.code ? e : fail('net', e.message);
       }
-      if (got !== want) { try { d.fs.unlinkSync(tmp); } catch (_) { /* gone */ } throw fail('hash'); }
-      if (kind === 'appimage') d.fs.chmodSync(tmp, 0o755);
-      d.fs.renameSync(tmp, t.dest);   // over the running AppImage: Linux keeps the old one open until we exit
-    } else if (kind === 'appimage') d.fs.chmodSync(t.dest, 0o755);
+    } else if (kind === 'appimage') onDisk(() => d.fs.chmodSync(t.dest, 0o755));
 
     const file = path.basename(t.dest);
-    progress({ stage: t.how, pct: 100 });
     if (t.how === 'restart') {
-      const child = await d.spawn(t.dest, [], { detached: true, stdio: 'ignore', env: launchEnv(), cwd: path.dirname(t.dest) });
-      if (child && child.unref) child.unref();
+      let child;
+      try {
+        if (d.beforeSpawn) await d.beforeSpawn();
+        child = d.spawn(t.dest, [], { detached: true, stdio: 'ignore', env: launchEnv(), cwd: path.dirname(t.dest) });
+        await new Promise((resolve, reject) => {
+          child.once('error', reject);
+          child.once('spawn', resolve);
+        });
+      } catch (e) {
+        if (d.spawnFailed) d.spawnFailed();
+        throw fail('launch', e.message);   // blocked by an antivirus, for example: the app stays open
+      }
+      child.unref();
       setTimeout(() => d.quit(), 600);
     } else if (kind === 'dmg') {
-      await d.openPath(t.dest);   // mounts it and shows the window with CatsEye and Applications
+      const error = await d.openPath(t.dest);   // Electron returns an error string on failure
+      if (error) throw fail('launch', error);
     } else {
       d.showItem(t.dest);
     }
+    progress({ stage: t.how, pct: 100 });
     return { how: t.how, kind, file, version: rel.version };
   }
 

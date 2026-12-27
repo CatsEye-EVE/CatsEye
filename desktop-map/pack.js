@@ -124,11 +124,11 @@ function unpack(buf, man) {
 }
 
 // an installed pack's manifest when its signature and every file still check out, else null
-function checkDir(vdir, o) {
+function checkDir(vdir, o, version = path.basename(vdir)) {
   let text, sig;
   try { text = o.fs.readFileSync(path.join(vdir, 'pack.json'), 'utf8'); sig = o.fs.readFileSync(path.join(vdir, 'pack.sig'), 'utf8'); } catch (e) { return null; }
   const man = openManifest(text, sig, o.pub);
-  if (!man || path.basename(vdir) !== man.version) return null;
+  if (!man || version !== man.version) return null;
   for (const f of man.files) {
     let b;
     try { b = o.fs.readFileSync(path.join(vdir, 'web', ...f.path.split('/'))); } catch (e) { return null; }
@@ -161,6 +161,7 @@ function install(buf, text, sig, o) {
     }
     fs.writeFileSync(path.join(tmp, 'pack.json'), text);
     fs.writeFileSync(path.join(tmp, 'pack.sig'), sig);
+    if (!checkDir(tmp, o, man.version)) throw fail('hash');
     rmrf(fs, final);   // a broken copy from before
     try { fs.renameSync(tmp, final); } catch (e) {
       if (!checkDir(final, o)) throw e;   // another window of the app put the same pack there first
@@ -189,8 +190,11 @@ function saveState(dir, st, fs) {
     const f = path.join(dir, 'state.json');
     fs.writeFileSync(f + '.tmp', JSON.stringify(st));
     fs.renameSync(f + '.tmp', f);
-  } catch (e) { /* read-only profile: packs still work, the bad marks are lost */ }
+  } catch (e) { /* read-only profile: failed versions stay excluded for this run */ }
 }
+
+// State may be read-only. Remember failures across fresh options for the same profile.
+const failed = new Set();
 
 // the newest installed pack worth using: newer than the built-in web/, made for this shell, not marked bad, intact
 function choose(o, st) {
@@ -200,7 +204,7 @@ function choose(o, st) {
   names.sort((a, b) => cmpVer(b, a));
   for (const v of names) {
     if (cmpVer(v, o.builtin) <= 0) break;
-    if (st.bad.includes(v)) continue;
+    if (st.bad.includes(v) || failed.has(path.join(o.dir, v))) continue;
     const vdir = path.join(o.dir, v);
     const man = checkDir(vdir, o);
     if (!man || man.shell !== o.api) continue;
@@ -217,7 +221,7 @@ function startPick(o) {
     const pick = choose(o, st);
     if (!pick) { saveState(o.dir, st, o.fs); return null; }
     const n = st.tries[pick.version] || 0;
-    if (n >= TRIES) { markBadIn(st, pick.version); continue; }
+    if (n >= TRIES) { markBadIn(o, st, pick.version); continue; }
     st.tries[pick.version] = n + 1;
     saveState(o.dir, st, o.fs);
     return pick;
@@ -225,9 +229,13 @@ function startPick(o) {
 }
 function tryStart(o, v) { const st = loadState(o.dir, o.fs); st.tries[v] = (st.tries[v] || 0) + 1; saveState(o.dir, st, o.fs); }
 function markGood(o, v) { const st = loadState(o.dir, o.fs); if (v in st.tries) { delete st.tries[v]; saveState(o.dir, st, o.fs); } }
-function markBadIn(st, v) { if (!st.bad.includes(v)) st.bad.push(v); delete st.tries[v]; }
-function markBad(o, v) { const st = loadState(o.dir, o.fs); markBadIn(st, v); saveState(o.dir, st, o.fs); }
-function isBad(o, v) { return loadState(o.dir, o.fs).bad.includes(v); }
+function markBadIn(o, st, v) {
+  failed.add(path.join(o.dir, v));
+  if (!st.bad.includes(v)) st.bad.push(v);
+  delete st.tries[v];
+}
+function markBad(o, v) { const st = loadState(o.dir, o.fs); markBadIn(o, st, v); saveState(o.dir, st, o.fs); }
+function isBad(o, v) { return failed.has(path.join(o.dir, v)) || loadState(o.dir, o.fs).bad.includes(v); }
 
 // removes leftovers: unfinished folders and downloads (an hour old, so one still running is left alone), packs not
 // newer than the built-in web/, bad ones, and all but the one in use and the newest; forgets marks for versions the

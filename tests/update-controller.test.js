@@ -87,6 +87,13 @@ test('a failed manual download does not trigger background installation or repea
   assert.deepEqual(state.note,['upd.errDisk']);
   assert.deepEqual(actions,['check','full','page','check','full']);
 });
+test('a new version that could not be started says so, and the next click tries again',async()=>{
+  const {flow,state,actions}=fixture([full,full],[{error:'launch'},{how:'restart'}]);
+  await flow.check(false);await flow.install();
+  assert.equal(state.st,'err');assert.deepEqual(state.note,['upd.errLaunch']);
+  await flow.install();
+  assert.equal(state.st,'restart');assert.deepEqual(actions,['check','full','check','full']);
+});
 test('concurrent clicks do not repeat downloads, invalid and late progress are ignored',async()=>{
   let done;
   const {flow,actions,state}=fixture([full],[new Promise(resolve=>{done=resolve;})]);

@@ -5,6 +5,7 @@
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('fs');
+const { EventEmitter } = require('node:events');
 const os = require('os');
 const path = require('path');
 const crypto = require('crypto');
@@ -102,6 +103,14 @@ test('install checks the signature and every byte, and leaves nothing behind whe
   assert.deepStrictEqual(fs.readdirSync(dir), ['4.6.1']);
 });
 
+test('a short write in the unpacked page is caught before the folder is installed', (t) => {
+  const dir = tmp(t), b = made(t, '4.6.1');
+  const disk = Object.create(fs);
+  disk.writeFileSync = (p, data) => fs.writeFileSync(p, p.endsWith('map.html') ? data.slice(1) : data);
+  assert.throws(() => P.install(b.pack, b.manifest, b.sig, opts(dir, { fs: disk })), { code: 'hash' });
+  assert.deepStrictEqual(fs.readdirSync(dir), []);
+});
+
 test('the start uses the newest intact pack for this shell that is newer than the built-in page', (t) => {
   const dir = tmp(t);
   installed(t, dir, '4.6.1');
@@ -142,6 +151,22 @@ test('a pack that keeps failing to start is marked bad, and the one before it ta
   assert.strictEqual(P.startPick(o), null);
   fs.writeFileSync(path.join(dir, 'state.json'), '{broken');
   assert.deepStrictEqual(P.loadState(dir, fs), { bad: [], tries: {} });
+});
+
+test('read-only state still rolls back through older packs to the built-in page', (t) => {
+  const dir = tmp(t), disk = Object.create(fs);
+  installed(t, dir, '4.6.1');
+  installed(t, dir, '4.6.2');
+  disk.writeFileSync = () => { throw new Error('read-only'); };
+  const options = () => opts(dir, { fs: disk });
+  assert.strictEqual(P.startPick(options()).version, '4.6.2');
+  P.markBad(options(), '4.6.2');
+  assert.strictEqual(P.choose(options()).version, '4.6.1');
+  assert.ok(P.isBad(options(), '4.6.2'));
+  assert.strictEqual(P.startPick(options()).version, '4.6.1');
+  P.markBad(options(), '4.6.1');
+  assert.strictEqual(P.choose(options()), null);
+  assert.strictEqual(P.startPick(options()), null);
 });
 
 test('cleanup keeps the pack in use and the newest, and drops the rest', (t) => {
@@ -192,7 +217,14 @@ function updater(t, kind, v, files, packOpt) {
   const up = U.makeUpdater({
     pubkey: PUB, fetch, headers: {}, version: () => version, platform, arch: 'x64', packaged: kind !== 'dev', env, downloads: path.join(dir, 'Downloads'), fs,
     pack: packOpt === null ? null : Object.assign({ dir: packs, api: 1 }, packOpt),
-    spawn: () => { did.spawned++; return { unref() {} }; }, openPath: async () => { did.opened++; return ''; }, showItem: () => { did.shown++; }, quit: () => { did.quit++; }
+    spawn: () => {
+      did.spawned++;
+      const child = new EventEmitter();
+      child.unref = () => {};
+      setImmediate(() => child.emit('spawn'));
+      return child;
+    },
+    openPath: async () => { did.opened++; return ''; }, showItem: () => { did.shown++; }, quit: () => { did.quit++; }
   });
   return { up, dir, packs, calls, did, setVersion: (x) => { version = x; } };
 }

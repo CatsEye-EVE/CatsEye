@@ -3,7 +3,8 @@
 (function (root) {
   'use strict';
   var errors = { net: 'upd.errNet', notyet: 'upd.errNotYet', hash: 'upd.errHash', sign: 'upd.errSign',
-    none: 'upd.errNone', dev: 'upd.errDev', check: 'upd.errCheck', latest: 'upd.latest', disk: 'upd.errDisk' };
+    none: 'upd.errNone', dev: 'upd.errDev', check: 'upd.errCheck', latest: 'upd.latest', disk: 'upd.errDisk',
+    launch: 'upd.errLaunch' };
   function errorText(code) {
     return Object.prototype.hasOwnProperty.call(errors, code) ? errors[code] : errors.net;
   }

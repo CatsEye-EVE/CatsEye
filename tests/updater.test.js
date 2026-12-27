@@ -4,6 +4,7 @@
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('fs');
+const { EventEmitter } = require('node:events');
 const os = require('os');
 const path = require('path');
 const crypto = require('crypto');
@@ -51,9 +52,19 @@ function setup(kind, v, files, opts) {
   const gh = github(v, files, opts);
   const did = { spawned: [], opened: [], shown: [], quit: 0 };
   const up = U.makeUpdater({
-    pubkey: opts && 'pubkey' in opts ? opts.pubkey : PUB, fetch: gh.fetch, headers: { 'User-Agent': 'test' }, version: '3.12.0', platform, arch: 'x64', packaged: kind !== 'dev', env, downloads, fs,
-    spawn: async (p, args, o) => { did.spawned.push({ p, o }); return { unref() { did.unref = true; } }; },
-    openPath: async (p) => { did.opened.push(p); return ''; }, showItem: (p) => did.shown.push(p), quit: () => { did.quit++; }
+    pubkey: opts && 'pubkey' in opts ? opts.pubkey : PUB, fetch: gh.fetch, headers: { 'User-Agent': 'test' }, version: '3.12.0', platform, arch: 'x64', packaged: kind !== 'dev', env, downloads, fs: opts && opts.fs || fs,
+    spawn: (p, args, o) => {
+      did.spawned.push({ p, o });
+      const child = new EventEmitter();
+      child.unref = () => { did.unref = true; };
+      setImmediate(() => {
+        if (opts && opts.launchError) child.emit('error', opts.launchError);
+        else child.emit('spawn');
+      });
+      return child;
+    },
+    spawnFailed: () => { did.recovered = true; },
+    openPath: async (p) => { did.opened.push(p); return opts && opts.openError || ''; }, showItem: (p) => did.shown.push(p), quit: () => { did.quit++; }
   });
   return { up, dir, downloads, env, did, gh };
 }
@@ -134,6 +145,42 @@ test('portable exe: new exe next to the old one, started, app quits', async (t) 
   assert.strictEqual(did.quit, 1);
 });
 
+test('a refused launch reports failure and leaves the app running', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const launchError = Object.assign(new Error('blocked'), { code: 'EACCES' });
+  const { up, did } = setup('portable', '3.13.0', winFiles('3.13.0', Buffer.from('exe')), { launchError });
+  const steps = [];
+  await assert.rejects(up.install((p) => steps.push(p.stage)), { code: 'launch' });
+  t.mock.timers.tick(1000);
+  assert.strictEqual(did.recovered, true);
+  assert.strictEqual(did.quit, 0);
+  assert.ok(!did.unref && !steps.includes('restart'));
+});
+
+test('AppImage: finish short writes, reject stalled writes and check the saved bytes', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const img = Buffer.from('new appimage');
+  const files = withSig({ 'CatsEye-3.13.0-linux-x86_64.AppImage': img, 'SHA256SUMS-linux.txt': `${sha(img)}  CatsEye-3.13.0-linux-x86_64.AppImage\n` });
+  for (const mode of ['short', 'stall', 'corrupt']) {
+    const disk = Object.create(fs);
+    disk.writeSync = (fd, buf, off = 0, len = buf.length) => {
+      if (mode === 'corrupt') return fs.writeSync(fd, Buffer.alloc(len));
+      if (mode === 'stall' && off) return 0;
+      return fs.writeSync(fd, buf, off, Math.min(len, 5));
+    };
+    const { up, env, did } = setup('appimage', '3.13.0', files, { fs: disk });
+    if (mode === 'short') {
+      await up.install();
+      assert.ok(fs.readFileSync(env.APPIMAGE).equals(img));
+    } else {
+      await assert.rejects(up.install(), { code: mode === 'stall' ? 'disk' : 'hash' });
+      assert.strictEqual(fs.readFileSync(env.APPIMAGE, 'utf8'), 'old');
+      assert.strictEqual(did.spawned.length + did.quit, 0);
+    }
+    assert.ok(!fs.existsSync(env.APPIMAGE + '.part'));
+  }
+});
+
 test('AppImage: replaced in place, executable, restarted', async (t) => {
   t.mock.timers.enable({ apis: ['setTimeout'] });
   const img = Buffer.from('new appimage');
@@ -145,6 +192,26 @@ test('AppImage: replaced in place, executable, restarted', async (t) => {
   if (process.platform !== 'win32') assert.ok(fs.statSync(env.APPIMAGE).mode & 0o100);
   assert.strictEqual(did.spawned[0].p, env.APPIMAGE);
   assert.strictEqual(did.spawned[0].o.env.APPIMAGE, undefined);
+});
+
+test('a dmg that macOS could not open is not reported as opened', async () => {
+  const dmg = Buffer.from('dmg');
+  const files = withSig({ 'CatsEye-3.13.0-mac.dmg': dmg, 'SHA256SUMS-mac.txt': `${sha(dmg)}  CatsEye-3.13.0-mac.dmg\n` });
+  const { up, did } = setup('dmg', '3.13.0', files, { openError: 'blocked' });
+  await assert.rejects(up.install(), { code: 'launch' });
+  assert.strictEqual(did.quit, 0);
+});
+
+test('a full disk is told as such, and the old AppImage stays', async () => {
+  const img = Buffer.from('new appimage');
+  const files = withSig({ 'CatsEye-3.13.0-linux-x86_64.AppImage': img, 'SHA256SUMS-linux.txt': `${sha(img)}  CatsEye-3.13.0-linux-x86_64.AppImage\n` });
+  const disk = Object.create(fs);
+  disk.writeSync = () => { throw Object.assign(new Error('no space left on device'), { code: 'ENOSPC' }); };
+  const { up, env, did } = setup('appimage', '3.13.0', files, { fs: disk });
+  await assert.rejects(up.install(), { code: 'disk' });
+  assert.strictEqual(fs.readFileSync(env.APPIMAGE, 'utf8'), 'old');
+  assert.ok(!fs.existsSync(env.APPIMAGE + '.part'));
+  assert.strictEqual(did.spawned.length + did.quit, 0);
 });
 
 test('dmg, zip and deb: saved to Downloads and opened or shown, no restart', async () => {

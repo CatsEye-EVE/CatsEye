@@ -189,16 +189,15 @@ function getUpdater() {
   return updater || (updater = makeUpdater({
     fetch: netFetch, headers: headers(), version: () => webVersion, platform: process.platform, arch: process.arch,
     packaged: app.isPackaged, env: process.env, downloads: app.getPath('downloads'), fs,
-    spawn: async (...args) => {
+    spawn, beforeSpawn: async () => {
       // Finish queued writes before the replacement can read this profile.
       restarting = true;
       await credentials.idle();
       app.releaseSingleInstanceLock();
-      try { return spawn(...args); } catch (err) {
-        if (app.requestSingleInstanceLock()) restarting = false;
-        else app.quit();
-        throw err;
-      }
+    },
+    spawnFailed: () => {
+      if (app.requestSingleInstanceLock()) restarting = false;
+      else app.quit();   // another instance already owns the profile
     },
     pubkey: app.isPackaged ? undefined : (PACK_PUB || undefined), pack: PACK_PUB ? { dir: PACKS, api: SHELL.api } : null,
     openPath: (p) => shell.openPath(p), showItem: (p) => shell.showItemInFolder(p), quit: () => app.quit()

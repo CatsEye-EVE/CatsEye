@@ -240,7 +240,7 @@ function launch(lock,argv=[]) {
     if(name.endsWith('live.js')) events.push('web');
     return name==='path' ? path : {};
   }};
-  vm.runInNewContext('(function(){'+read('desktop-map/main.js')+'\nthis.window=w=>{win=w;};this.update=getUpdater;}).call(this)',ctx);
+  vm.runInNewContext('(function(){'+read('desktop-map/main.js')+'\nthis.window=w=>{win=w;};this.update=getUpdater;this.restarting=()=>restarting;}).call(this)',ctx);
   return {app,events,ctx};
 }
 
@@ -257,6 +257,18 @@ test('a second launch quits before loading the map and restores the first window
 
 test('restart finishes pending credential writes and releases the profile before spawn',async()=>{
   const {ctx,events}=launch(true);
-  await ctx.update().spawn();
+  const update=ctx.update();
+  await update.beforeSpawn();
+  update.spawn();
   assert.deepEqual(events.slice(-3),['idle','release','spawn']);
+});
+
+test('a failed restart takes the profile lock back and allows credential writes',async()=>{
+  const {ctx,events}=launch(true);
+  const update=ctx.update();
+  await update.beforeSpawn();
+  assert.equal(ctx.restarting(),true);
+  update.spawnFailed();
+  assert.deepEqual(events.slice(-3),['idle','release','lock']);
+  assert.equal(ctx.restarting(),false);
 });
