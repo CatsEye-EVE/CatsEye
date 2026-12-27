@@ -7,14 +7,10 @@
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.19.4 · Berechnungen korrigiert, die App läuft flüssiger](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.19.4)**
+**[5.20.1 · Was Angebote wert waren: der heutige Preis auf einen Blick](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.20.1)**
 
-- Dringende Korrektur: Bei zwei offenen Tabs konnte ein Tab überschreiben, was im anderen an Wurmlochkette, Handelsbuch und Vermögensverlauf geändert wurde. Lässt sich die Kette nicht speichern, wird das sofort gemeldet.
-- Behoben: Der Transportrechner zählt nur so viele Einheiten, wie wirklich in den Frachtraum passen. Die LP-Rangliste nutzt die Preise des gewählten Hubs und kennzeichnet Preise, die nicht gelesen werden konnten. Eine Route aus einem geteilten Link behält ihre gemiedenen Systeme, und Routen nach Thera zählen den letzten Sprung mit.
-- Behoben: Nach dem Abmelden des letzten Charakters blieb der Wallet-Kontostand sichtbar, und koreanische oder japanische Eingaben in der Suche von „Meine Assets“ wurden verstümmelt.
-- „Meine Assets“ und „Piloten- & Corp-Analyse“ sind schneller, und viele verfolgte Piloten bremsen die Karte nicht mehr. Im Browser öffnet sich ab dem nächsten Update weiterhin die bisherige Version, wenn die Verbindung beim Laden abbricht.
-- Geräte abgleichen: Um ein neues Gerät oder einen Charakter zu verbinden, ist diese Version nötig. Der EVE-Login nennt dann auch das Recht, einen Wegpunkt zu setzen; es kennzeichnet nur die Anmeldung zum Abgleich, Cat's Eye nutzt es nie. Bereits verbundene Geräte laufen weiter wie bisher. Auch die Rückkehr zu den Einstellungen vor dem Zusammenführen ist korrigiert.
-- Die Desktop-App läuft jetzt nur noch in einer Instanz: Ein weiterer Start holt das offene Fenster nach vorn. Die App selbst hat sich geändert, daher lädt dieses Update die ganze Datei.
+- Die erste Karte von „Was Angebote wert waren“ ist neu. Frühere Angebote stehen als Felder nebeneinander, das günstigste zuerst, und ein Pfeil zeigt, wo der Preis gerade liegt. Unter dem Balken steht, was günstig, mittel und teuer ist.
+- Behoben: Auf der Webseite zum Prüfen von Gatecamps passten die Zahl der Kills und die Zahl der Killmail-Links nicht zusammen.
 <!-- release:end -->
 
 Kostenlose Karte und Routenplaner für EVE Online, im Browser oder als Desktop-App. Eine Route zeigt gleich die Gatecamps und Roaming-Gangs auf ihr. Sprungwege für Capitals halten dort, wo man andocken kann, Thera und Turnur bieten den kürzeren Weg, wenn es einen gibt, und vor dem Transport stehen die fünf Handelshubs nebeneinander.
@@ -120,7 +116,7 @@ Eine neue Anmeldung auf der Website gilt, bis du den Tab schließt. Die Desktop-
 
 ## Datenschutz
 
-Charakterdaten bleiben auf dem Gerät. Der Onlinezähler sendet standardmäßig eine temporäre ID, Sprache, Version und Clienttyp an einen öffentlichen MQTT-Relay. Zum Abschalten auf den Zähler klicken.
+Charakterdaten bleiben auf dem Gerät. Der Onlinezähler sendet standardmäßig eine temporäre ID, Sprache, Version und Clienttyp an einen öffentlichen MQTT-Relay. Einmal am Tag meldet die App ohne ID an den Speicher von Cat's Eye, dass sie genutzt wurde. Zum Abschalten auf den Zähler klicken.
 
 <details>
 <summary>Alles, was wohin geht</summary>
@@ -136,6 +132,7 @@ Charakterdaten bleiben auf dem Gerät. Der Onlinezähler sendet standardmäßig 
 | Abgleichspeicher von Cat's Eye (Cloudflare) | Deine Einstellungen, auf deinem Gerät verschlüsselt (der Code dazu wird nicht gesendet), die IDs der verbundenen Charaktere, Zahl der Geräte, Daten · ein einmaliger EVE-Login für den Abgleich (fragt nach dem Wegpunkt-Recht, nutzt es nie) | Nur wenn ein Mitglied den Geräteabgleich einschaltet. Ausschalten oder alles löschen im Charaktermenü |
 | Fenris eveonline.com | Abfrage des Status der Piratenaufstände | Nur Desktop-App, beim Öffnen und Aktualisieren. Die Webversion nutzt die Kopie vom Seitenbau |
 | Öffentliches MQTT-Relay | Eine zufällige Nummer alle 30 Sekunden für den Online-Zähler, alle 3 Minuten dieselbe Nummer mit Seitensprache, Cat's-Eye-Version und Web oder App | Solange die Seite offen ist; ein Klick auf den Zähler schaltet es ab |
+| Speicher für Nutzerzahlen von Cat's Eye (Cloudflare) | Seitensprache, Version, Web oder App, ob es das erste Mal in dieser Woche, in diesem Monat oder überhaupt ist, die gezeigte Online-Zahl · keine ID, gespeichert werden nur Tagessummen | Einmal am Tag, wenn die Seite länger als 20 Sekunden auf dem Bildschirm war; mit dem Zähler abgeschaltet |
 | Öffentliches MQTT-Relay | Die eigenen Zeichnungen, verschlüsselt | Nur in einem geteilten Raum |
 | Öffentliches MQTT-Relay | Die eigene Kette, verschlüsselt: Systeme, Verbindungen, Signaturen und vergebene Namen · Namen, IDs, Standorte und Schiffe aktiver Piloten | Nur wenn in einem geteilten Raum „Im Raum teilen“ an ist |
 | Bildserver von CCP (images.evetech.net) | Abruf von Schiffsbildern, Pilotenporträts und Logos von Allianzen und Corporations | Wenn D-Scan & Local-Intel Ergebnisse zeigt |

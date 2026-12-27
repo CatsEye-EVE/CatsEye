@@ -7,14 +7,10 @@
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.19.4 · Cálculos corregidos y una app más ligera](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.19.4)**
+**[5.20.1 · Lo que valió cada oferta: dónde está el precio de hoy](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.20.1)**
 
-- Corrección urgente: con dos pestañas abiertas, una podía sobrescribir lo que la otra había cambiado en la cadena de agujeros de gusano, el libro de operaciones y el registro de patrimonio. Si la cadena no se puede guardar, se avisa al momento.
-- Corregido: la calculadora de transporte cuenta solo las unidades que caben de verdad. La clasificación de PL usa los precios del hub elegido e indica los que no se pudieron leer. Una ruta abierta desde un enlace compartido respeta su lista de sistemas evitados, y las rutas a Thera cuentan el último salto.
-- Corregido: el saldo de la cartera seguía en pantalla al cerrar la sesión del último personaje, y el texto en coreano o japonés salía deformado en la búsqueda de «Mis activos».
-- «Mis activos» y «Análisis de piloto y corp» son más rápidos, y seguir a muchos pilotos ya no ralentiza el mapa. En la web, a partir de la próxima actualización, si la conexión se corta durante la descarga se sigue abriendo la versión que tenías.
-- Sincronizar dispositivos: para unir un dispositivo o personaje nuevo hace falta esta versión. El acceso de EVE mostrará también el permiso para fijar un punto de ruta; solo sirve para distinguir el acceso de sincronización y Cat's Eye nunca lo usa. Los dispositivos ya unidos siguen igual. También se ha corregido la vuelta a los ajustes anteriores a la combinación.
-- La app de escritorio ahora solo permite una instancia a la vez: al abrirla de nuevo, la ventana abierta pasa al frente. Ha cambiado la propia app, así que esta actualización descarga el archivo completo.
+- La primera tarjeta de «Lo que valió cada oferta» es nueva. Las ofertas pasadas van en fila, una casilla cada una, de la más barata a la más cara, y una flecha marca dónde está el precio ahora. Debajo de la barra se lee barato, normal y caro.
+- Corregido: en la página web para comprobar gatecamps, el número de kills no coincidía con el de enlaces a killmails.
 <!-- release:end -->
 
 Mapa y planificador de rutas gratuito para EVE Online, en el navegador o como app de escritorio. Al trazar una ruta ves los gatecamps y gangs en roaming que hay en ella. Los saltos de capitales paran donde puedes atracar, Thera y Turnur ofrecen el camino corto cuando lo hay, y antes de transportar comparas los cinco hubs comerciales lado a lado.
@@ -120,7 +116,7 @@ Una sesión nueva en la web dura hasta que cierras la pestaña. La app de escrit
 
 ## Privacidad
 
-Los registros de personajes se guardan en el dispositivo. Por defecto el contador envía un ID temporal, idioma, versión y tipo de cliente a un servidor MQTT público. Pulsa el contador para desactivarlo.
+Los registros de personajes se guardan en el dispositivo. Por defecto el contador envía un ID temporal, idioma, versión y tipo de cliente a un servidor MQTT público y, una vez al día, la aplicación avisa sin ningún ID al almacén de Cat's Eye de que se ha usado. Pulsa el contador para desactivarlo.
 
 <details>
 <summary>Todo lo que se envía y adónde</summary>
@@ -136,6 +132,7 @@ Los registros de personajes se guardan en el dispositivo. Por defecto el contado
 | Almacén de sincronización de Cat's Eye (Cloudflare) | Tus ajustes, cifrados en tu dispositivo (el código que los abre no se envía), los ID de los personajes unidos, cuántos dispositivos, fechas · un acceso de EVE de un solo uso para sincronizar (pide el permiso de punto de ruta y nunca lo usa) | Solo si un miembro activa la sincronización. Se desactiva o se borra todo en el menú de personaje |
 | Fenris eveonline.com | Petición del estado de las insurgencias piratas | Solo la app de escritorio, al abrir y al actualizar. La web usa la copia tomada al generar el sitio |
 | Relay MQTT público | Un número aleatorio cada 30 segundos para el contador de conectados, y cada 3 minutos el mismo número con el idioma de la página, la versión de Cat's Eye y si es web o app | Mientras la página está abierta; un clic en el contador lo desactiva |
+| Almacén del número de usuarios de Cat's Eye (Cloudflare) | Idioma de la página, versión, web o app, si es la primera vez en la semana, en el mes o en total, y el número de conectados que se ve · sin ID, solo se guardan sumas por día | Una vez al día, cuando la página ha estado en pantalla más de 20 segundos; se desactiva con el contador |
 | Relay MQTT público | Tus dibujos, cifrados | Solo mientras estás en una sala compartida |
 | Relay MQTT público | Tu cadena, cifrada: sistemas, enlaces, firmas y los nombres que pusiste · nombres, ID, posiciones y naves de pilotos conectados | Solo con Compartir en sala activo en una sala compartida |
 | Servidor de imágenes de CCP (images.evetech.net) | Peticiones de imágenes de naves, retratos de pilotos y logotipos de alianzas y corporaciones | Cuando D-scan e intel de local muestra resultados |

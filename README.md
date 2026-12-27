@@ -8,14 +8,10 @@ English · [한국어](README.ko.md) · [日本語](README.ja.md) · [Русск
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.19.4 · Corrected calculations and a lighter app](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.19.4)**
+**[5.20.1 · What sales were worth: see where today's price stands](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.20.1)**
 
-- Urgent fix: with two tabs open, one tab could overwrite what the other had changed in the wormhole chain, the trade ledger and the net worth record. If the chain cannot be saved, you are told at once.
-- Fixed: the hauling calculator counts only the units that really fit. The LP ranking uses the prices of the hub you picked and marks prices it could not read. A route opened from a shared link keeps avoiding the systems it was made to avoid, and routes into Thera include the last jump.
-- Fixed: the wallet balance stayed on screen after signing out the last character, and Korean or Japanese typed into the search box of "My assets" came out garbled.
-- "My assets" and "Pilot & corp analysis" are faster, and tracking many pilots no longer slows the map. On the web, from the next update on, you can still open the version you had if the connection drops during an update.
-- Sync between devices: joining a new device or character needs this version. The EVE login then also lists the permission to set a waypoint; it only marks the login as one for the sync, and Cat's Eye never uses it. Devices already joined go on as before. Going back to the settings from before the merge is fixed too.
-- The desktop app now runs one copy at a time: starting it again brings the open window to the front. The app itself has changed, so this update downloads the whole file.
+- The first card of "What sales were worth" is new. Past sales stand in a row, one cell each, cheapest first, and an arrow marks where the price is right now. Cheap, average and pricey are written under the bar.
+- Fixed: on the website's gate camp check page, the number of kills and the number of killmail links did not match.
 <!-- release:end -->
 
 Cat's Eye is a free EVE Online map and route planner, in your browser or as a desktop app. Plot a route and the gate camps and roaming gangs on it show up with it. Capital jumps stop where you can dock, Thera and Turnur offer the shorter way when there is one, and the five trade hubs sit side by side before you haul. Built by a capsuleer, for capsuleers.
@@ -121,7 +117,7 @@ A new login on the website lasts until you close the tab. The desktop app keeps 
 
 ## Privacy
 
-Character records stay on your device. By default the online counter sends a temporary ID, language, version and web/app type to a public MQTT relay. Click the counter to opt out.
+Character records stay on your device. By default the online counter sends a temporary ID, language, version and web/app type to a public MQTT relay, and once a day the app tells Cat's Eye's own store, without any ID, that one more device used it. Click the counter to opt out.
 
 <details>
 <summary>Everything that is sent, and where</summary>
@@ -137,6 +133,7 @@ Character records stay on your device. By default the online counter sends a tem
 | Cat's Eye sync store (Cloudflare) | Your settings, locked on your device (the code that opens them is not sent), the IDs of the characters you joined, how many devices, dates · a one-time EVE login for the sync (asks for the waypoint permission, never used) | Only when a member switches on Sync between devices. Switch it off or delete everything in the character menu |
 | Fenris eveonline.com | Request for the pirate insurgency status | Desktop app only, on open and on refresh. The web version uses the copy taken at site build |
 | Public MQTT relay | One random number every 30 seconds for the online counter, and every 3 minutes the same number with the page language, the Cat's Eye version and web or app | While the page is open; click the counter to switch it off |
+| Cat's Eye store for user numbers (Cloudflare) | Page language, version, web or app, whether it is the first time this week, this month or ever, and the online number shown · no ID, only sums for each day are kept | Once a day, when the page has been on the screen for more than 20 seconds; clicking the counter off stops this too |
 | Public MQTT relay | Your drawings, encrypted | Only while you are in a shared room |
 | Public MQTT relay | Your chain, encrypted: systems, links, signatures and the names you gave · online pilots’ names, IDs, locations and ships | Only while Share in room is on in a shared room |
 | CCP image server (images.evetech.net) | Requests for ship pictures, pilot portraits and alliance and corporation logos | When D-scan & local intel shows results |

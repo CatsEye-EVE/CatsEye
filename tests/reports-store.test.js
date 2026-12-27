@@ -90,7 +90,7 @@ test('a report is kept once, says nothing about how it was sorted, and stops at 
   assert.deepEqual((await later(22)).j, { kept: [0], left: 0 }, 'after midnight it is still the same day'); assert.deepEqual((await later(23)).j, { kept: [1], left: 9 }, 'the day turns at downtime');
   for (const bad of [{ who: 98000001, items: [alt(B)] }, { who: A, items: [alt(A)] }, { who: A, items: [] }, { who: A, items: [{ kind: 'ceo' }] }, { who: '1', items: [alt(B)] }, { who: A, items: Array(16).fill(alt(B)) }, { who: A, items: ['fc', 'lc', 'dic', 'haul', 'jf', 'mine'].map((kind) => ({ kind })) }, [], 'no json', 'null']) assert.equal((await x.call('/report', t, bad)).status, 400, JSON.stringify(bad));
   assert.equal((await x.call('/report', t, 'x'.repeat(20000))).status, 413);
-  x.env.OPEN = '0'; assert.equal((await x.call('/report', t, { who: A, items: [alt(B)] })).j.error, 'closed'); assert.deepEqual((await x.call('/status')).j, { open: false, day: 10, kinds: x.P.KINDS, roles: 5, links: 1 });
+  x.env.OPEN = '0'; assert.equal((await x.call('/report', t, { who: A, items: [alt(B)] })).j.error, 'closed'); assert.deepEqual((await x.call('/status')).j, { open: false, day: 10, kinds: x.P.KINDS, roles: 5, links: 1, days: 1 });
   const cols = x.env.DB.db.prepare("SELECT name FROM pragma_table_info('entries')").all().map((c) => c.name); assert.ok(!cols.some((c) => /name|token|addr|ip/.test(c)), cols.join());
 });
 

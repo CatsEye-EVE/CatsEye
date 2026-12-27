@@ -7,14 +7,10 @@
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.19.4 · Des calculs corrigés et une appli plus légère](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.19.4)**
+**[5.20.1 · Ce que valait chaque promo : où se situe le prix du jour](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.20.1)**
 
-- Correction urgente : avec deux onglets ouverts, l’un pouvait écraser ce que l’autre avait modifié dans la chaîne de trous de ver, le registre des transactions et l’historique du patrimoine. Si la chaîne ne peut pas être enregistrée, vous en êtes averti aussitôt.
-- Corrigé : le calculateur de transport ne compte que les unités qui tiennent vraiment. Le classement des PL utilise les prix du hub choisi et signale ceux qui n’ont pas pu être lus. Un itinéraire ouvert depuis un lien partagé garde ses systèmes évités, et les trajets vers Thera comptent le dernier saut.
-- Corrigé : le solde du portefeuille restait affiché après la déconnexion du dernier personnage, et le texte coréen ou japonais était brouillé dans la recherche de « Mes biens ».
-- « Mes biens » et « Analyse de pilote et corpo » sont plus rapides, et suivre de nombreux pilotes ne ralentit plus la carte. Sur le web, à partir de la prochaine mise à jour, si la connexion coupe pendant le téléchargement, la version que vous aviez s’ouvre toujours.
-- Synchro entre appareils : cette version est nécessaire pour relier un nouvel appareil ou personnage. La connexion EVE affiche alors aussi le droit de définir une étape ; il sert seulement à distinguer la connexion de synchro, Cat's Eye ne l’utilise jamais. Les appareils déjà reliés continuent comme avant. Le retour aux réglages d’avant la fusion est aussi corrigé.
-- L’application de bureau ne fonctionne plus qu’en un seul exemplaire à la fois : la relancer ramène la fenêtre ouverte au premier plan. L’application elle-même a changé, cette mise à jour télécharge donc le fichier complet.
+- La première carte de « Ce que valait chaque promo » est nouvelle. Les promos passées sont alignées, une case chacune, de la moins chère à la plus chère, et une flèche montre où se situe le prix en ce moment. Pas cher, moyen et cher sont écrits sous la barre.
+- Corrigé : sur la page du site qui vérifie les gatecamps, le nombre de kills ne correspondait pas au nombre de liens vers les killmails.
 <!-- release:end -->
 
 Carte et planificateur d’itinéraires gratuits pour EVE Online, dans le navigateur ou en app de bureau. Un itinéraire montre tout de suite les gatecamps et les gangs en roaming sur son chemin. Les sauts de capitaux s’arrêtent là où l’on peut docker, Thera et Turnur proposent le chemin court quand il existe, et les cinq hubs commerciaux se comparent côte à côte avant un transport.
@@ -120,7 +116,7 @@ Une nouvelle connexion sur le site dure jusqu’à la fermeture de l’onglet. L
 
 ## Confidentialité
 
-Les données des personnages restent sur votre appareil. Par défaut, le compteur transmet un identifiant temporaire, la langue, la version et le type de client à un relais MQTT public. Cliquez sur le compteur pour le désactiver.
+Les données des personnages restent sur votre appareil. Par défaut, le compteur transmet un identifiant temporaire, la langue, la version et le type de client à un relais MQTT public et, une fois par jour, l’application signale sans identifiant au stockage de Cat's Eye qu’elle a été utilisée. Cliquez sur le compteur pour le désactiver.
 
 <details>
 <summary>Tout ce qui est envoyé, et où</summary>
@@ -136,6 +132,7 @@ Les données des personnages restent sur votre appareil. Par défaut, le compteu
 | Stockage de synchro de Cat's Eye (Cloudflare) | Vos réglages, chiffrés sur votre appareil (le code qui les ouvre n’est pas envoyé), les identifiants des personnages liés, le nombre d’appareils, les dates · une connexion EVE unique pour la synchro (demande le droit d’étape, jamais utilisé) | Seulement si un membre active la synchro entre appareils. À désactiver ou à effacer dans le menu du personnage |
 | Fenris eveonline.com | Requête de l’état des insurrections pirates | App de bureau seulement, à l’ouverture et au rafraîchissement. La version web utilise la copie prise à la génération du site |
 | Relais MQTT public | Un nombre aléatoire toutes les 30 secondes pour le compteur de connectés, et toutes les 3 minutes le même nombre avec la langue de la page, la version de Cat's Eye et web ou app | Tant que la page est ouverte ; un clic sur le compteur le coupe |
+| Stockage du nombre d’utilisateurs de Cat's Eye (Cloudflare) | Langue de la page, version, web ou app, si c’est la première fois cette semaine, ce mois-ci ou depuis toujours, le nombre de connectés affiché · aucun identifiant, seules les sommes par jour sont gardées | Une fois par jour, quand la page est restée à l’écran plus de 20 secondes ; désactivé avec le compteur |
 | Relais MQTT public | Vos dessins, chiffrés | Seulement dans un salon partagé |
 | Relais MQTT public | Votre chaîne, chiffrée : systèmes, liaisons, signatures et noms donnés · noms, identifiants, positions et vaisseaux des pilotes en ligne | Seulement avec Partager au salon actif dans un salon partagé |
 | Serveur d’images de CCP (images.evetech.net) | Demandes d’images de vaisseaux, de portraits de pilotes et de logos d’alliance et de corporation | Quand D-scan et intel du local affiche des résultats |
