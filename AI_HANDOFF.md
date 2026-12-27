@@ -2334,6 +2334,7 @@ Owner, in this order: "CatsEye 코드 리뷰", "보안취약점이나 병목/캐
 - Under five past sales there is no verdict and no coloured cell, under two no bar. Over 40 the gaps are 1 px.
 - New texts in seven languages: `sale.part.lo`, `.mid`, `.hi`.
 - Tests: `tests/sale-browser.test.js` measures the arrow, the cells and the money with now cheaper than all, dearer than all, and one of 45. Seen in Chromium in seven languages at 360 px, five at 760 and 1180 px, light, classic, colour-blind setting and the largest text. Not tried: Safari, a real phone, the installed app.
+- **5.20.1 is out** (2026-12-27, Release v5.20.1 at 05:55 UTC, 14 files, checksums match the lists; `3358d93`). Tests, web, desktop builds, patch notice and Discord message succeeded. Live site in Chromium: the card in Korean and English at 1440 px and English at 500 px, PLEX and Omega; the gate check page read Amarr to Tama, with no gate kill at that moment, so kills and links side by side were seen in the tests only.
 
 ### 2026-12-27 — Claude — Code review, last group: desktop update, owner window, workflows (on the branch, not released)
 
