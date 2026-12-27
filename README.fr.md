@@ -7,12 +7,13 @@
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.19.3 · Ce que valait chaque promo : la réponse d’abord, Steam en plus](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.19.3)**
+**[5.19.4 · Des calculs corrigés et une appli plus légère](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.19.4)**
 
-- « Ce que valait chaque promo » s’ouvre désormais sur la réponse : si c’est avantageux, combien cela coûte et où c’est le moins cher. L’EVE Store, Steam et le New Eden Store (NES) sont comparés côte à côte.
-- Un seul graphique trace l’argent pour 1B ISK, le cours du PLEX et le taux de change, en courbes à afficher ou masquer, sur la période choisie. Le calendrier montre le montant réel du pack choisi au lieu de la remise.
-- Nouveau côté Oméga : « Si vous aviez acheté les PLEX à l’avance » montre quand il aurait été le moins cher d’acheter des PLEX et de les garder pour une promo du NES.
-- Corrigé : les montants en euros et en livres étaient convertis au taux de change et ne correspondaient pas. Ce sont maintenant les prix réellement demandés par l’EVE Store.
+- Correction urgente : avec deux onglets ouverts, l’un pouvait écraser ce que l’autre avait modifié dans la chaîne de trous de ver, le registre des transactions et l’historique du patrimoine. Si la chaîne ne peut pas être enregistrée, vous en êtes averti aussitôt.
+- Corrigé : le calculateur de transport ne compte que les unités qui tiennent vraiment. Le classement des PL utilise les prix du hub choisi et signale ceux qui n’ont pas pu être lus. Un itinéraire ouvert depuis un lien partagé garde ses systèmes évités, et les trajets vers Thera comptent le dernier saut.
+- Corrigé : le solde du portefeuille restait affiché après la déconnexion du dernier personnage, et le texte coréen ou japonais était brouillé dans la recherche de « Mes biens ».
+- « Mes biens » et « Analyse de pilote et corpo » sont plus rapides, et suivre de nombreux pilotes ne ralentit plus la carte. Sur le web, à partir de la prochaine mise à jour, si la connexion coupe pendant le téléchargement, la version que vous aviez s’ouvre toujours.
+- L’application de bureau ne fonctionne plus qu’en un seul exemplaire à la fois : la relancer ramène la fenêtre ouverte au premier plan. L’application elle-même a changé, cette mise à jour télécharge donc le fichier complet.
 <!-- release:end -->
 
 Carte et planificateur d’itinéraires gratuits pour EVE Online, dans le navigateur ou en app de bureau. Un itinéraire montre tout de suite les gatecamps et les gangs en roaming sur son chemin. Les sauts de capitaux s’arrêtent là où l’on peut docker, Thera et Turnur proposent le chemin court quand il existe, et les cinq hubs commerciaux se comparent côte à côte avant un transport.

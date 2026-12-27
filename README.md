@@ -8,12 +8,13 @@ English · [한국어](README.ko.md) · [日本語](README.ja.md) · [Русск
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.19.3 · What sales were worth: the answer first, now with Steam](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.19.3)**
+**[5.19.4 · Corrected calculations and a lighter app](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.19.4)**
 
-- "What sales were worth" now opens with the answer: whether now is cheap, how much it is, and where it is cheapest. The EVE Store, Steam and the New Eden Store (NES) are compared side by side.
-- One chart draws the money for 1B ISK, the PLEX price and the exchange rate as lines you can switch on and off, over the time you pick. The calendar shows real money for the chosen pack instead of the discount.
-- New in the Omega view: "If you had bought the PLEX ahead" shows when buying PLEX and keeping them for a NES sale would have been cheapest.
-- Fixed: amounts in euros and pounds were converted by the exchange rate and did not match. They are now the prices the EVE Store really asks.
+- Urgent fix: with two tabs open, one tab could overwrite what the other had changed in the wormhole chain, the trade ledger and the net worth record. If the chain cannot be saved, you are told at once.
+- Fixed: the hauling calculator counts only the units that really fit. The LP ranking uses the prices of the hub you picked and marks prices it could not read. A route opened from a shared link keeps avoiding the systems it was made to avoid, and routes into Thera include the last jump.
+- Fixed: the wallet balance stayed on screen after signing out the last character, and Korean or Japanese typed into the search box of "My assets" came out garbled.
+- "My assets" and "Pilot & corp analysis" are faster, and tracking many pilots no longer slows the map. On the web, from the next update on, you can still open the version you had if the connection drops during an update.
+- The desktop app now runs one copy at a time: starting it again brings the open window to the front. The app itself has changed, so this update downloads the whole file.
 <!-- release:end -->
 
 Cat's Eye is a free EVE Online map and route planner, in your browser or as a desktop app. Plot a route and the gate camps and roaming gangs on it show up with it. Capital jumps stop where you can dock, Thera and Turnur offer the shorter way when there is one, and the five trade hubs sit side by side before you haul. Built by a capsuleer, for capsuleers.

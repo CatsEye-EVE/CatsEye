@@ -7,12 +7,13 @@
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.19.3 · Lo que valió cada oferta: primero la respuesta, ahora con Steam](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.19.3)**
+**[5.19.4 · Cálculos corregidos y una app más ligera](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.19.4)**
 
-- «Lo que valió cada oferta» empieza ahora por la respuesta: si sale barato, cuánto cuesta y dónde es más barato. La EVE Store, Steam y la New Eden Store (NES) se comparan juntas.
-- Un solo gráfico dibuja el dinero por 1B ISK, el precio del PLEX y el tipo de cambio como líneas que puedes activar o quitar, en el periodo que elijas. El calendario muestra el importe real del paquete elegido en lugar del descuento.
-- Nuevo en Omega: «Si hubieras comprado los PLEX antes» muestra cuándo habría sido más barato comprar PLEX y guardarlos para una oferta de la NES.
-- Corregido: los importes en euros y libras se convertían al cambio y no coincidían. Ahora son los precios que cobra de verdad la EVE Store.
+- Corrección urgente: con dos pestañas abiertas, una podía sobrescribir lo que la otra había cambiado en la cadena de agujeros de gusano, el libro de operaciones y el registro de patrimonio. Si la cadena no se puede guardar, se avisa al momento.
+- Corregido: la calculadora de transporte cuenta solo las unidades que caben de verdad. La clasificación de PL usa los precios del hub elegido e indica los que no se pudieron leer. Una ruta abierta desde un enlace compartido respeta su lista de sistemas evitados, y las rutas a Thera cuentan el último salto.
+- Corregido: el saldo de la cartera seguía en pantalla al cerrar la sesión del último personaje, y el texto en coreano o japonés salía deformado en la búsqueda de «Mis activos».
+- «Mis activos» y «Análisis de piloto y corp» son más rápidos, y seguir a muchos pilotos ya no ralentiza el mapa. En la web, a partir de la próxima actualización, si la conexión se corta durante la descarga se sigue abriendo la versión que tenías.
+- La app de escritorio ahora solo permite una instancia a la vez: al abrirla de nuevo, la ventana abierta pasa al frente. Ha cambiado la propia app, así que esta actualización descarga el archivo completo.
 <!-- release:end -->
 
 Mapa y planificador de rutas gratuito para EVE Online, en el navegador o como app de escritorio. Al trazar una ruta ves los gatecamps y gangs en roaming que hay en ella. Los saltos de capitales paran donde puedes atracar, Thera y Turnur ofrecen el camino corto cuando lo hay, y antes de transportar comparas los cinco hubs comerciales lado a lado.
