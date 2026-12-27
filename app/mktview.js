@@ -80,26 +80,18 @@
   }
 
   // ---------- data ----------
-  function loadScript(src) {
-    return new Promise(function (ok, no) {
-      var s = document.createElement('script'), v = window.WC_HASH && window.WC_HASH[src];   // web build's content tag (pages.yml)
-      s.src = v ? src + '?v=' + v : src; s.async = true;
-      s.onload = function () { ok(); }; s.onerror = function () { no(new Error(src)); };
-      document.head.appendChild(s);
-    });
-  }
   var shipsLoad = null;
   function ensureData() {
-    if (!itemsLoad) itemsLoad = (window.WC_ITEMS ? Promise.resolve() : loadScript('data/items.js')).then(prep).catch(function (e) { itemsLoad = null; throw e; });
+    if (!itemsLoad) itemsLoad = (window.WC_ITEMS ? Promise.resolve() : api.loadScript('data/items.js')).then(prep).catch(function (e) { itemsLoad = null; throw e; });
     var N = window.WC_ITEMS_N || {};
     var names = [lang(), nlang()].map(function (l) {
       var src = langSrc(l);
       if (!src || N[l]) return Promise.resolve();
-      if (!langLoad[l]) langLoad[l] = loadScript(src).catch(function (e) { delete langLoad[l]; throw e; });
+      if (!langLoad[l]) langLoad[l] = api.loadScript(src).catch(function (e) { delete langLoad[l]; throw e; });
       return langLoad[l];
     });
     // ships.js tells which ships carry a Tech II / faction mark; the market still opens if it fails
-    if (!shipsLoad) shipsLoad = window.WC_SHIPS ? Promise.resolve() : loadScript('data/ships.js').catch(function () { shipsLoad = null; });
+    if (!shipsLoad) shipsLoad = window.WC_SHIPS ? Promise.resolve() : api.loadScript('data/ships.js').catch(function () { shipsLoad = null; });
     return Promise.all([itemsLoad, shipsLoad].concat(names)).then(function () { searchIdx = null; });
   }
   function prep() {
@@ -383,13 +375,21 @@
       var s = idx[k], x = s.indexOf(q);
       if (x < 0) continue;
       var before = x ? s.charAt(x - 1) : '';
-      if (!x || before === '\u0001') a.push(k); else if (/[\s\-(']/.test(before)) b.push(k); else c.push(k);
+      if (!x || before === '\u0001') a.push(k);
+      else if (a.length < 30) {
+        if (/[\s\-(']/.test(before)) b.push(k);
+        else if (a.length + b.length < 30) c.push(k);
+      }
     }
     // within each match class: items traded in The Forge first (heat.json, ISK a day), collectibles and blueprints last
     var rank = searchRank(), order = function (p, r) {
       return (rank[I.t[p][0]] || 0) - (rank[I.t[r][0]] || 0) || I.n[p].length - I.n[r].length || p - r;
     };
-    return a.sort(order).concat(b.sort(order), c.sort(order)).slice(0, 30);
+    // A common first letter can match most of the catalogue. Rank only classes that reach the list.
+    var out = a.sort(order).slice(0, 30);
+    if (out.length < 30) out = out.concat(b.sort(order).slice(0, 30 - out.length));
+    if (out.length < 30) out = out.concat(c.sort(order).slice(0, 30 - out.length));
+    return out;
   }
   // market groups sorted after everything else: blueprints, apparel, special edition assets, personalization, ship SKINs
   var SEARCH_LAST = { 2: 1, 1396: 1, 1659: 1, 3628: 1, 1954: 1 }, rankMap = null, rankHeat = null;
@@ -597,6 +597,7 @@
   var ORD_SCOPE = 'esi-markets.read_character_orders.v1', mineFailed = false;
   function ordersGranted(s) { return !!s && s.A.has(ORD_SCOPE, s.c.id); }
   var MINE_MS = 300000, MINE_MAX = 50, mineGame = null, mineOf = 0, mineSeen = {}, mineRes = {}, mineOpen = null;
+  var mineTable = 0, minePendingAlerts = new Set();
   function mineAlertOn() { return api.load('mineAlert', true) !== false; }   // wcmap:mineAlert, off: the table still updates
   function mineManual() {
     var m = api.load('mktMine', []);
@@ -635,9 +636,10 @@
     if (tb && g) tb.outerHTML = mineGroupHtml(g);
   }
   function mineFetch() {
-    var s = mineSso();
-    if (!ordersGranted(s)) { mineFailed = false; mineGame = null; mineOf = 0; return Promise.resolve(); }
-    if (mineOf !== s.c.id) { mineFailed = false; mineGame = null; mineOf = s.c.id; }
+    var s = mineSso(), id = ordersGranted(s) ? s.c.id : 0;
+    if (mineOf !== id) minePendingAlerts.clear();
+    if (!id || mineOf !== id) { mineFailed = false; mineGame = null; mineOf = id; }
+    if (!id) return Promise.resolve();
     return s.A.esi('/characters/' + s.c.id + '/orders/').then(function (r) {
       if (mineOf !== s.c.id) return;
       mineFailed = false;
@@ -647,43 +649,65 @@
       if (mineOf === s.c.id) { mineFailed = true; mineGame = []; }
     });
   }
-  function mineCheck(r) {
-    var own = {};
-    (mineGame || []).forEach(function (o) { own[o.order_id] = 1; });
+  // Orders at the same station on the same side share one competing price.
+  function mineCheck(g, own) {
+    var r = g.rows[0];
     return Mkt.orders(r.region, r.type).then(function (rows) {
       var best = null, sys = null;
       rows.forEach(function (o) {
         if (o.location_id !== r.loc) return;
         sys = sys || o.system_id;
-        if (own[o.order_id] || (r.game && o.order_id === r.id) || !!o.is_buy_order !== r.buy) return;
+        if (own[o.order_id] || !!o.is_buy_order !== r.buy) return;
         if (best == null || (r.buy ? o.price > best : o.price < best)) best = o.price;
       });
-      return (mineRes[r.key] = { best: best, sys: sys, under: best != null && (r.buy ? best > r.price : best < r.price) });
+      return { best: best, sys: sys };
     });
   }
   function mineName(type) { var k = I ? byType[type] : null; return k != null ? itemName(k) : '#' + type; }
+  function checkMineGroups(groups) {
+    var own = {}, table = mineTable, who = mineOf, names;
+    (mineGame || []).forEach(function (o) { own[o.order_id] = 1; });
+    groups.forEach(function (g) {
+      mineCheck(g, own).then(function (quote) {
+        if (who !== mineOf || table !== mineTable) return;
+        var best = quote.best;
+        g.rows.forEach(function (y) {
+          mineRes[y.key] = { best: best, sys: quote.sys, under: best != null && (y.buy ? best > y.price : best < y.price) };
+        });
+        if (shown && st.page && st.page.board === 'mine') updateMine(g);
+        if (!minePendingAlerts.has(g.key)) return;
+        var r = g.rows[0], x = mineRes[r.key];
+        if (!x.under || mineSeen[g.key] || !api.notify || !mineAlertOn()) {
+          mineSeen[g.key] = x.under;
+          minePendingAlerts.delete(g.key);
+          return;
+        }
+        // The monitor needs names only for alerts. The item language can change while Market is closed.
+        if (!names) {
+          var l = nlang(), ready = I && (!langSrc(l) || (window.WC_ITEMS_N || {})[l]);
+          names = ready ? Promise.resolve() : ensureData().catch(function () {});
+        }
+        names.then(function () {
+          if (who !== mineOf || table !== mineTable) return;
+          minePendingAlerts.delete(g.key);
+          mineSeen[g.key] = true;
+          if (mineAlertOn()) api.notify({ key: 'ord:' + g.key, eventId: [x.best, r.price], title: t('mine.alertT', mineName(r.type)), body: t(r.buy ? 'mine.alertB' : 'mine.alertS', fullIsk(x.best), fullIsk(r.price)) });
+        });
+      }, function () {
+        if (who === mineOf && table === mineTable) minePendingAlerts.delete(g.key);   // retry on the next tick
+      });
+    });
+  }
   function mineTick() {
     var failed = mineFailed;
     mineFetch().then(function () {
-      if (failed !== mineFailed && shown && st.page && st.page.board === 'mine') renderMine();
-      var rows = mineRows();
+      var groups = mineGroups(mineRows());
+      // A new table takes over unfinished alerts from this poll, using its own prices.
+      minePendingAlerts = new Set(groups.map(function (g) { return g.key; }));
       markNav();
-      if (!rows.length) return;
-      (I ? Promise.resolve() : ensureData().catch(function () {})).then(function () {
-        mineGroups(rows).forEach(function (g) {
-          g.rows.forEach(function (r, n) {
-            mineCheck(r).then(function (x) {
-              if (!n) {   // the group's best price
-                if (x.under && !mineSeen[g.key] && api.notify && mineAlertOn()) {
-                  api.notify({ key: 'ord:' + g.key, eventId: [x.best, r.price], title: t('mine.alertT', mineName(r.type)), body: t(r.buy ? 'mine.alertB' : 'mine.alertS', fullIsk(x.best), fullIsk(r.price)) });
-                }
-                mineSeen[g.key] = x.under;
-              }
-              if (shown && st.page && st.page.board === 'mine') updateMine(r);
-            }, function () { /* next tick */ });
-          });
-        });
-      });
+      if (failed !== mineFailed && shown && st.page && st.page.board === 'mine') return renderMine();
+      mineTable++;
+      if (groups.length) checkMineGroups(groups);
     });
   }
   function minePlace(r) {
@@ -720,13 +744,14 @@
       '</td><td class="mine-st">' + mineStatus(r) + '</td><td class="mine-x"></td></tr>' +
       g.rows.map(function (y) { return mineRowHtml(y, true, !open); }).join('') + '</tbody>';
   }
-  function updateMine(r) {
-    var g = mineGroups(mineRows()).filter(function (x) { return x.rows.some(function (y) { return y.key === r.key; }); })[0];
-    var tb = g && document.querySelector('#mmain tbody[data-mine-g="' + g.key + '"]');
+  function updateMine(g) {
+    var tb = document.querySelector('#mmain tbody[data-mine-g="' + g.key + '"]');
     if (tb) tb.outerHTML = mineGroupHtml(g);
   }
   function renderMine() {
-    var main = $('mmain'), rows = mineRows(), s = mineSso();
+    var main = $('mmain'), rows = mineRows(), s = mineSso(), groups = rows.length ? mineGroups(rows) : [];
+    mineTable++;   // a reply for the previous table must not put a removed order back
+    if (!groups.length) minePendingAlerts.clear();
     var al = mineAlertOn(), allowed = ordersGranted(s);
     main.innerHTML = '<div class="mhead"><div class="mhead-txt"><h2 class="mtitle">' + esc(t('mine.title')) + '</h2><div class="msub">' +
       (s && !allowed ? '<button type="button" class="mbtn" data-act="mineGrant">' + esc(t('mine.grant')) + '</button>' :
@@ -735,9 +760,9 @@
       '<div class="mactions"><button type="button" class="mbtn' + (al ? ' on' : '') + '" data-act="mineAlert" aria-pressed="' + al + '">' + esc(t(al ? 'mine.alertOn' : 'mine.alertOff')) + '</button></div></div></div>' +
       (rows.length ? '<div class="mscroll"><table class="mtable mine-t mc"><thead><tr><th class="cname">' + esc(t('mine.item')) + '</th><th>' + esc(t('mine.place')) + '</th><th></th>' +
         '<th class="cnum">' + esc(t('mine.mine')) + '</th><th class="cnum">' + esc(t('mine.best')) + '</th><th>' + esc(t('mine.state')) + '</th><th></th></tr></thead>' +
-        mineGroups(rows).map(mineGroupHtml).join('') + '</table></div>' : '<p class="mnote">' + (mineFailed || (s && !allowed) ? '' : esc(t(s ? 'mine.emptyIn' : 'mine.empty'))) + '</p>') +
+        groups.map(mineGroupHtml).join('') + '</table></div>' : '<p class="mnote">' + (mineFailed || (s && !allowed) ? '' : esc(t(s ? 'mine.emptyIn' : 'mine.empty'))) + '</p>') +
       qTip(t('mine.note'), t('q.how'));
-    rows.forEach(function (r) { mineCheck(r).then(function () { updateMine(r); }, function () {}); });
+    if (groups.length) checkMineGroups(groups);
     if (allowed && mineGame == null && !mineFailed) mineFetch().then(function () { if (st.page && st.page.board === 'mine') renderMine(); });
   }
   function mineAdd() {

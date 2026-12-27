@@ -1304,7 +1304,8 @@
   }
   // gate jumps from a k-space system to each trade hub, nearest first
   function hubJumps(id) {
-    return HUBS.map(function (h) { return { h: h, n: api.jumps(id, h) }; }).filter(function (x) { return x.n != null; }).sort(function (a, b) { return a.n - b.n; });
+    // Gates go both ways. Start at the five hubs so every exit reuses the same distance tables.
+    return HUBS.map(function (h) { return { h: h, n: api.jumps(h, id) }; }).filter(function (x) { return x.n != null; }).sort(function (a, b) { return a.n - b.n; });
   }
   // k-space systems reachable through the chain from a system, fewest wormholes first
   function exitsFrom(id) {

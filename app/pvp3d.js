@@ -485,9 +485,25 @@
     var at = items.map(function (it) { return [it.x, it.y, it.s]; });
     function top(i) { while (up[i] !== i) i = up[i] = up[up[i]]; return i; }
     function covers(p, q) { var r = (p[2] + q[2]) * 0.4; return Math.abs(p[0] - q[0]) < r && Math.abs(p[1] - q[1]) < r; }
+    var order = up.slice(), groupsLeft = n;
     function join() {
-      var more = false;
-      for (var i = 0; i < n; i++) for (var j = i + 1; j < n; j++) if (top(i) !== top(j) && covers(at[i], at[j])) { up[top(i)] = top(j); more = true; }
+      var more = false, largest = 0;
+      // Only nearby pictures can overlap. Sort indices, keeping the original order for layout and locks.
+      if (n > 32) {
+        for (var k = 0; k < n; k++) largest = Math.max(largest, at[k][2]);
+        order.sort(function (a, b) { return at[a][0] - at[b][0]; });
+      }
+      for (var a = 0; a < n; a++) {
+        var i = order[a], reach = (at[i][2] + largest) * 0.4;
+        for (var b = a + 1; b < n; b++) {
+          var j = order[b];
+          if (n > 32 && at[j][0] - at[i][0] >= reach) break;
+          if (top(i) !== top(j) && covers(at[i], at[j])) {
+            up[top(i)] = top(j); more = true;
+            if (--groupsLeft === 1) return true;
+          }
+        }
+      }
       return more;
     }
     function lay(m) {
@@ -510,7 +526,7 @@
         });
       });
     }
-    join();
+    if (!join()) return out;
     // a spread group can land on another: the two become one group, laid out again (a few rounds at most)
     for (var pass = 0; pass < 5; pass++) {
       var groups = {};
@@ -518,7 +534,7 @@
       at = items.map(function (it) { return [it.x, it.y, it.s]; });
       for (var i = 0; i < n; i++) (groups[top(i)] = groups[top(i)] || []).push(i);
       Object.keys(groups).forEach(function (k) { var m = groups[k]; if (m.length > 1 && m.length <= 160) lay(m); });
-      if (!join()) break;
+      if (groupsLeft === 1 || !join()) break;
     }
     return out;
   }

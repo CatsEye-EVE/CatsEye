@@ -5560,7 +5560,7 @@
     if (!sysInfo || !af) return;
     var o = afOrigin(), d = null;
     afFrom = o;
-    if (o >= 0) { jumpsBetween(S[o].id, S[o].id); d = jumpFrom[o]; }
+    if (o >= 0) d = gateDistances(o);
     Object.keys(sysInfo.s).forEach(function (id) {
       var i = byId[id];
       if (i == null || (af.sec !== 'all' && afBand(S[i]) !== af.sec)) return;
@@ -5724,12 +5724,20 @@
 
   // ---------- system contents (data/sysinfo.js, loaded once) ----------
   var sysInfo = null, sysInfoP = null, fromJson = false, facOpen = {};
+  // Different views can ask for the same data before its script has set the shared global.
+  var loadingScripts = new Map();
   function loadScript(src, version) {
-    return new Promise(function (ok, no) {
-      var el = document.createElement('script'), v = version || (window.WC_HASH && window.WC_HASH[src]);   // web build's content tag (pages.yml)
-      el.src = v ? src + '?v=' + v : src; el.onload = function () { ok(); }; el.onerror = function () { no(new Error(src)); };
+    var v = version || (window.WC_HASH && window.WC_HASH[src]), url = v ? src + '?v=' + v : src;
+    if (loadingScripts.has(url)) return loadingScripts.get(url);
+    var pending = new Promise(function (ok, no) {
+      var el = document.createElement('script');
+      el.src = url; el.onload = function () { ok(); }; el.onerror = function () { no(new Error(src)); };
       document.head.appendChild(el);
     });
+    function done() { loadingScripts.delete(url); }
+    loadingScripts.set(url, pending);
+    pending.then(done, done);
+    return pending;
   }
   function loadStyle(href) {
     return new Promise(function (ok, no) {
@@ -5802,16 +5810,20 @@
     if (hit && byId[hit[0]] != null) return stationName(S[byId[hit[0]]], hit[1]);
     return t('structureIn', i != null ? nm(S[i]) : String(sysId));
   }
-  var jumpFrom = {};
+  var jumpFrom = new Map();
+  function gateDistances(a) {
+    if (jumpFrom.has(a)) return jumpFrom.get(a);
+    var d = new Int16Array(S.length).fill(-1), q = [a]; d[a] = 0;
+    for (var h = 0; h < q.length; h++) { var u = q[h]; adj[u].forEach(function (v) { if (d[v] < 0) { d[v] = d[u] + 1; q.push(v); } }); }
+    // Room for the trade hubs and recent agent searches. Each table covers the whole map.
+    if (jumpFrom.size >= 16) jumpFrom.delete(jumpFrom.keys().next().value);
+    jumpFrom.set(a, d);
+    return d;
+  }
   function jumpsBetween(fromSys, toSys) {
     var a = byId[fromSys], b = byId[toSys];
     if (a == null || b == null) return null;
-    if (!jumpFrom[a]) {
-      var d = new Int16Array(S.length).fill(-1), q = [a]; d[a] = 0;
-      for (var h = 0; h < q.length; h++) { var u = q[h]; adj[u].forEach(function (v) { if (d[v] < 0) { d[v] = d[u] + 1; q.push(v); } }); }
-      jumpFrom[a] = d;
-    }
-    var n = jumpFrom[a][b];
+    var n = gateDistances(a)[b];
     return n < 0 ? null : n;
   }
   function ptName(k) { var n = tr(sysInfo.pt[k].slice(1)); return lang === 'ko' ? n.replace(/ 행성$/, '') : n; }
@@ -6882,7 +6894,7 @@
         if (phoneSheet()) window.scrollTo(0, 0);
       },
       t: t, lang: function () { return lang; }, nameLang: nl, load: load, save: save,
-      loadSysInfo: loadSysInfo, locName: locName, jumps: jumpsBetween, route: haulRoute,
+      loadScript: loadScript, loadSysInfo: loadSysInfo, locName: locName, jumps: jumpsBetween, route: haulRoute,
       sysName: function (id) { var i = byId[id]; return i != null ? nm(S[i]) : String(id); },
       regionName: function (id) { var r = regions.filter(function (x) { return x.id === id; })[0]; return r ? nm(r) : String(id); },
       sysRegion: function (id) { var i = byId[id]; return i != null ? nm(regions[S[i].r]) : ''; },
