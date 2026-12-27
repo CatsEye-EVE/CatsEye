@@ -385,6 +385,8 @@
   // The newest day ESI history can hold: the day before, once ESI's update at 11:05 UTC is out, else the day before that.
   var HIST_UTC = (11 * 60 + 5) * 60000;
   function histDay(now) { return Math.floor(((now == null ? Date.now() : now) - HIST_UTC) / 864e5) - 1; }
+  // Allow a day for a late update, even on a quiet market.
+  function historyEnd(h, now) { return Math.max(h[h.length - 1][0], histDay(now) - 1); }
   // list row numbers: latest average, 7/30-day change, mean daily volume (empty days count as 0), 30-day trend.
   // ESI history has no rows for days without trades, so the windows end at the newest day ESI can hold (one day
   // earlier, for a late update), not at the item's last trade: an item that stopped trading months ago counts no
@@ -392,9 +394,12 @@
   // in the window before it, else it is null (a change against a trade 59 days back is not a 7-day change).
   function summary(h, now) {
     if (!h || !h.length) return null;
-    var last = h[h.length - 1], top = histDay(now), day = Math.max(last[0], top - 1);
+    var i = h.length - 1;
+    while (i >= 0 && !(h[i][4] > 0)) i--;
+    if (i < 0) return null;
+    var last = h[i], top = histDay(now), day = historyEnd(h, now);
     function avgAt(d) {
-      for (var k = h.length - 1; k >= 0; k--) { if (h[k][0] <= day - 2 * d) return null; if (h[k][0] <= day - d) return h[k][1]; }
+      for (var k = i; k >= 0; k--) { if (h[k][0] <= day - 2 * d) return null; if (h[k][0] <= day - d && h[k][4] > 0) return h[k][1]; }
       return null;
     }
     function chg(d) { var a = last[0] > day - d ? avgAt(d) : null; return a ? last[1] / a - 1 : null; }
@@ -409,7 +414,7 @@
       vol7: volOver(7), vol30: volOver(30), avg30: units ? isk / units : null, days30: days,
       mid30: median(avgs), trades30: trades / 30,   // the middle of the daily averages: one odd sale does not move it
       avg7: units7 ? isk7 / units7 : null, lo7: median(lows), hi7: median(highs),
-      spark: h.filter(function (r) { return r[0] > day - 30; }).map(function (r) { return [r[0], r[1]]; })
+      spark: h.filter(function (r) { return r[0] > day - 30 && r[4] > 0; }).map(function (r) { return [r[0], r[1]]; })
     };
   }
 
@@ -450,7 +455,7 @@
   return {
     HUBS: HUBS, hub: hub, globalRegion: globalRegion, historyAt: historyAt, getJson: getJson, limiter: limiter,
     orders: orders, book: book, hubBook: hubBook, confidence: confidence, hubTrade: hubTrade, regionOf: regionOf,
-    vwap: vwap, refQty: refQty, deep: deep, quote: quote, odd: odd, oddMargin: oddMargin, haul: haul, cooldown: cooldown, histDay: histDay,
+    vwap: vwap, refQty: refQty, deep: deep, quote: quote, odd: odd, oddMargin: oddMargin, haul: haul, cooldown: cooldown, histDay: histDay, historyEnd: historyEnd,
     FEE: FEE, FEE_DEFAULT: FEE_DEFAULT, salesTax: salesTax, brokerFee: brokerFee, structureFee: structureFee, fees: fees, margin: margin,
     parseAggregates: parseAggregates, stationPrices: stationPrices,
     compactHistory: compactHistory, summary: summary, history: history

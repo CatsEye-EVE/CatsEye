@@ -187,22 +187,35 @@ test('a bid minimum can take several exchanges, or leave them to a lower bid', (
   near(R.plan(W, [o], 18000).isk, 4000000 + 18000000);
 });
 
+test('the ranking can sell the last units of a bid below its original minimum, all together', () => {
+  const buys = [{ p: 150, q: 3, min: 5 }, { p: 50, q: 10 }];
+  const W = world({ hist: { 1: GOOD }, buys: { 1: buys } });
+  const o = offer({});
+  assert.equal(R.plan(W, [o], 2000).isk, 100);
+  assert.equal(R.plan(W, [o], 3000).isk, 450);
+  assert.equal(R.plan(W, [o], 4000).isk, 500);
+});
+
 // Drive the page with station summaries and a local order book service.
-function page(offers, hist, bp, lp, quotes, book) {
-  const out = {}, timers = [], calls = [], cfg = { side: 'buy', hub: 'Jita', rank: { lp, bp: true, lv: 0 } };
+function page(offers, hist, bp, lp, quotes, book, history = {}, at) {
+  const out = {}, timers = [], calls = [], events = {}, cfg = { side: 'buy', hub: 'Jita', rank: { lp, bp: true, lv: 0 } };
   const w = { WCLpStore: S, WC_LP: { bp }, addEventListener() {}, WCMkt: {
     hub: () => ({}), stationPrices: async () => quotes,
-    hubBook: async (_, x) => { calls.push(x); return { st: book(x) }; }
+    hubBook: async (_, x) => { calls.push(x); return { st: book(x), at }; }
   } };
   new Function('window', 'module', 'document', 'setTimeout', read('app/lprank.js'))(w, undefined,
     { getElementById: (id) => id === 'lprOut' ? out : {} }, (fn) => timers.push(fn));
   w.WCLpRank.init({
-    cfg: () => cfg, typing: () => true, t: (...args) => args.join(' '), esc: String,
-    data: async () => ({ h: { Jita: hist }, stores: [{ corps: [42], offers }] }),
+    cfg: () => cfg, typing: () => true, count: Number, save() {}, t: (...args) => args.join(' '), esc: String,
+    data: async () => ({ ...history, h: { Jita: hist }, stores: [{ corps: [42], offers }] }),
     agents: async () => [], fees: () => ({ tax: 0, broker: 0 }), write: (el, html) => { el.html = html; },
     few: String, whole: String, per: String, daily: String, days: String, item: String, corpName: String, marketName: String, when: String
-  }, { addEventListener() {}, getClientRects: () => [1] });
-  return { calls, async show() {
+  }, { addEventListener(k, fn) { events[k] = fn; }, getClientRects: () => [1] });
+  return { calls, setPoints(n) {
+    events.change({ target: { dataset: { lr: 'lp' }, value: String(n) } });
+    timers.splice(0).forEach((fn) => fn());
+    return out.html;
+  }, async show() {
     w.WCLpRank.show();
     await new Promise(setImmediate);
     timers.splice(0).forEach((fn) => fn());
@@ -252,4 +265,54 @@ test('160 units in four weeks permit eight SP-903 exchanges, including the older
     const w = world({ side: 'sell', hist: { 13263: [daily, 4, 28, 1e6] } });
     assert.equal(R.plan(w, [o], 100000).rows[0].n, n);
   }
+});
+
+test('the ranking shows how many days of the regional trade history are missing', async () => {
+  for (const label of require('../app/i18n.js')['lpr.day']) assert.match(label, /EVE Ref/);
+  const data = { day: '2026-12-12', days: 28, missing: 2, o: [], s: [], h: {} };
+  const show = meta => page([offer({})], { 1: GOOD }, {}, 1000, { 1: bid }, () => full, meta).show();
+  const html = await show(R.unpack(data));
+  assert.match(html, /lpr.day 2026-12-12/);
+  assert.match(html, /lpr.missing 2 28/);
+  assert.doesNotMatch(await show({ day: data.day }), /lpr.missing/);
+  assert.doesNotMatch(await show({ ...data, missing: 0 }), /lpr.missing/);
+});
+
+test('reaching the order book limit leaves a partial ranking, not a best store or a claim of no sales', async () => {
+  const hist = { 1: GOOD }, quotes = { 1: bid }, required_items = [];
+  for (let type_id = 2; type_id <= 401; ++type_id) {
+    hist[type_id] = [1000, 50, 28, 1];
+    quotes[type_id] = { sell: 1, sellVol: 100 };
+    required_items.push({ type_id, quantity: 1 });
+  }
+  const p = page([offer({ required_items })], hist, {}, 1000, quotes, x => x === 1 ? full : { buys: [], sells: [{ p: 1, q: 100 }] });
+  const html = await p.show();
+  assert.match(html, /lpr.partial/);
+  assert.doesNotMatch(html, /lpr.bestB|lpr.noSale/);
+});
+
+test('the price time survives a cached station summary and an older ESI order book', async () => {
+  const at = Date.now() - 120000;
+  const q = Object.defineProperty({ 1: bid }, 'at', { value: at });
+  for (const time of [at - 60000, at + 60000]) {
+    const p = page([offer({})], { 1: GOOD }, {}, 1000, q, () => full, {}, time);
+    assert.match(await p.show(), new RegExp('lps.read ' + Math.min(at, time)));
+  }
+});
+
+test('a change after the book budget is used cannot leave a new unchecked winner on screen', async () => {
+  const hist = { 1: GOOD, 401: [1000, 50, 28, 4e6] }, quotes = { 1: bid, 401: { buy: 4e6, buyVol: 100 } };
+  const required_items = Array.from({ length: 399 }, (_, i) => {
+    const type_id = i + 2;
+    hist[type_id] = [1000, 50, 28, 1];
+    quotes[type_id] = { sell: 1, sellVol: 100 };
+    return { type_id, quantity: 1 };
+  });
+  const p = page([offer({ required_items }), offer({ type_id: 401, lp_cost: 2000 })], hist, {}, 1000, quotes,
+    x => x === 1 ? full : { buys: [], sells: [{ p: 1, q: 100 }] });
+  assert.match(await p.show(), /lpr.bestB/);
+  assert.equal(p.calls.length, 400);
+  const html = p.setPoints(2000);
+  assert.match(html, /lpr.partial/);
+  assert.doesNotMatch(html, /lpr.bestB|lpr.sum 4000000/);
 });

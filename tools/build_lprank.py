@@ -5,7 +5,7 @@
 
 --offers is what tools/build_lp.py --offers kept ({corporationId: ESI rows}); without it the stores are read from ESI.
 Trades: EVE Ref's daily market history of the last DAYS complete days, in --cache with the files of tools/build_heat.py.
-{v, day: newest day "YYYY-MM-DD", days: DAYS, key: what the file was made from,
+{v, day: newest day "YYYY-MM-DD", days: DAYS, missing: days without a source file, key: what the file was made from,
  o: [[typeId, units, LP, ISK, asked typeId, units, ...], ...]   every different offer that costs LP and no analysis kredits,
  s: [[[corporationId, ...], [offer index, less the one before it, ...]], ...]   stores with the very same offers are one row,
  h: {hub: {typeId: [units a day, trades a day, days with trades, middle of the daily average prices]}}}
@@ -184,7 +184,9 @@ def main():
     sources = [r[2] for d, r in recent.items() if d <= day and r]
     key = hashlib.sha256(json.dumps([str(day), sources, DAYS, MIN_DAYS, MIN_TRADES, LOW_DAYS, o, s, sorted(gives), sorted(needs)]).encode()).hexdigest()[:16]
     kept = cache / 'lprank.json' if cache else None
-    if kept and kept.exists() and json.loads(kept.read_text(encoding='utf-8')).get('key') == key:   # one day's trades are read once
+    previous = json.loads(kept.read_text(encoding='utf-8')) if kept and kept.exists() else {}
+    # An older missing file can return without changing the newest days in the cache key.
+    if previous.get('key') == key and previous.get('missing') == 0:
         Path(a.out).write_bytes(kept.read_bytes())
         print('LP ranking data of', day, 'still stand')
         return
@@ -192,8 +194,15 @@ def main():
     older = [d for d in span if d not in recent]
     with ProcessPoolExecutor(4) as ex:
         recent.update(zip(older, ex.map(past, older, repeat(cache))))
-    h = trades(window([recent[d] for d in span]), gives, needs)
-    doc = {'v': 1, 'day': str(day), 'days': DAYS, 'key': key, 'o': o, 's': s, 'h': h}
+    files = [recent[d] for d in span]
+    days = window(files)
+    missing = sum(not r for r in files)
+    if previous.get('key') == key and missing > previous.get('missing', DAYS):
+        Path(a.out).write_bytes(kept.read_bytes())
+        print('Keeping LP ranking data of', day, 'with fewer missing days')
+        return
+    h = trades(days, gives, needs)
+    doc = {'v': 1, 'day': str(day), 'days': DAYS, 'missing': missing, 'key': key, 'o': o, 's': s, 'h': h}
     text = json.dumps(doc, separators=(',', ':'))
     Path(a.out).write_text(text, encoding='utf-8')
     if kept:

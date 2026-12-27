@@ -71,3 +71,13 @@ test('jump freighters and Black Ops jump out of highsec, other capitals do not',
   // a tick box on the page only shows and hides: the way there, with its gates, stays the one worked out
   assert.match(src, /save\('show', state\.show\); renderMeasure\(state\.cp\)/);
 });
+
+test('the highsec launch instructions include the Black Ops option from the jump planner', () => {
+  const ships = require('../app/i18n.js').ships;
+  ['ko', 'en', 'ru', 'ja', 'de', 'es', 'fr'].forEach((lang, i) => {
+    const w = {};
+    new Function('window', read('app/guide-' + lang + '.js'))(w);
+    const steps = w.WCGuide[lang].sections.find(s => s.id === 'jump').steps;
+    assert.ok(steps[2].includes(ships.blops[i]), lang);
+  });
+});

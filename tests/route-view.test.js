@@ -188,3 +188,21 @@ test('copied risk and on-screen warnings agree in all seven languages, including
     assert.ok(ctx.routeText().includes(ctx.t('capGateN',2)+': sys1 → sys2 → sys3'));
   }
 });
+
+test('the summary never labels a wormhole trip highsec only', () => {
+  const graph = { S, thera: 4, adj: [[], [], [], []], whAdj: [[{to:4,hub:'thera'}],[],[],[],[{to:3,hub:'thera'}, {to:1,hub:'thera'}]] };
+  for (const [a,b] of [[0,3],[0,4],[4,3],[0,1]]) {
+    const r = findRoute(graph,a,b,false,true);
+    const html = panel().rows(state(r));
+    assert.doesNotMatch(html, /highOnly/);
+    assert.match(html, new RegExp('whN ' + r.whJumps));
+    if (b === 1) assert.match(html,/risky 1/);
+    else assert.doesNotMatch(html,/risky/);
+  }
+  assert.match(panel().rows(state(route([0,3]))), /highOnly/);
+});
+
+test('a gate route starting in lowsec does not advertise highsec only', () => {
+  const r = findRoute({ S, thera: 4, adj: [[], [3], [], [1]] }, 1, 3, false);
+  assert.doesNotMatch(panel().rows(state(r)), /highOnly/);
+});

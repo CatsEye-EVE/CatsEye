@@ -317,3 +317,28 @@ assert b['key'] != a['key'] and b['h']['amarr']['34'][0] == round(160/28, 3)
 print('true')
 `), true);
 });
+
+test('LP history records missing files separately and tries the same window again', () => {
+  assert.deepEqual(py(LP + `
+L.MIN_TRADES = 2
+files[date(12)] = None
+files[date(14)] = b'BZh9 damaged'
+partial = build()
+files.clear()
+fixed = build()
+print(json.dumps([[r.get('missing'), r['h']['amarr']['34'][0]] for r in (partial, fixed)]))
+`), [[2, 4.643], [0, 5]]);
+});
+
+test('retrying an incomplete LP window cannot replace it with a bigger gap', () => {
+  assert.deepEqual(py(LP + `
+L.MIN_TRADES = 2
+files[date(12)] = None
+partial = build()
+for f in L.Path(tmp.name).glob('*.bz2'):
+    f.unlink()
+files[date(14)] = None
+retry = build()
+print(json.dumps([r.get('missing') for r in (partial, retry, json.loads((L.Path(tmp.name) / 'lprank.json').read_text()))]))
+`), [1, 1, 1]);
+});

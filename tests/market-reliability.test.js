@@ -278,3 +278,58 @@ test('levels and standings typed while an answer is on its way stay', async () =
   box.feeSkills(true); pending['/characters/1/skills/']({ body: { skills: [{ skill_id: 16622, active_skill_level: 5 }] } });
   await new Promise(setImmediate); assert.equal(feeCfg.acc, 5); assert.equal(feeCfg.man, false);
 });
+
+test('the chart and daily table cover the same complete days as the market summary', () => {
+  for (const now of [NOW, NOW - 6 * 3600000]) {
+    for (const lag of [0, 1, 12]) {
+      const h = rows(TOP - 400, M.histDay(now) - lag, 10, 1);
+      const end = M.summary(h, now).day;
+      for (const range of [30, 90, 365]) {
+        const shown = vm.runInNewContext(fn('rangeRows') + '\nrangeRows(h)', {
+          Mkt: M, h, st: { range }, Date: { now: () => now }
+        });
+        assert.deepEqual(shown, h.filter(r => r[0] > end - range));
+      }
+    }
+  }
+});
+
+test('one sale in a month is distinguishable from no sales', () => {
+  const qty = vm.runInNewContext(fn('qty') + '\nqty', { nf: (v, d) => v.toFixed(d) });
+  assert.equal(qty(1 / 30), '0.03');
+  assert.equal(qty(0), '0');
+  assert.equal(qty(2.34), '2.3');
+});
+
+test('market history names its source, last trade and number of trading days for the chosen range', () => {
+  const elements = { mchart: {}, mctitle: {}, mdaily: {} };
+  const item = { hists: { jita: rows(TOP - 40, TOP - 26, 10, 1) } };
+  const render = vm.runInNewContext(fn('rangeRows') + '\n' + fn('renderItemChart') + '\nrenderItemChart', {
+    Mkt: M, st: { range: 30 }, Date: { now: () => NOW }, item, itemHub: () => ({ key: 'jita' }),
+    document: { querySelectorAll: () => [] }, $: id => elements[id], t: (...a) => a.join(' '),
+    day: String, chart() {}, renderDaily() {}, esc: String, Error
+  });
+  render();
+  assert.match(elements.mctitle.textContent, new RegExp('mkt.traded 5 30 ' + (TOP - 26)));
+  for (const label of T['mkt.traded']) assert.match(label, /ESI/);
+  item.hists.jita.push([TOP - 25, 10, 10, 10, 0, 0]);
+  render();
+  assert.match(elements.mctitle.textContent, new RegExp('mkt.traded 5 30 ' + (TOP - 26)));
+  item.hists.jita = new Error('offline');
+  elements.mdaily.innerHTML = 'old prices';
+  render();
+  assert.doesNotMatch(elements.mctitle.textContent, /mkt.traded/);
+  assert.doesNotMatch(elements.mdaily.innerHTML, /old prices/);
+});
+
+test('zero-volume days set the window boundary but never the last price or a comparison price', () => {
+  const h = rows(TOP - 30, TOP, 100, 1);
+  h[23] = [TOP - 7, 900, 900, 900, 0, 0];
+  h[30] = [TOP, 0, 0, 0, 0, 0];
+  const s = M.summary(h, NOW);
+  assert.deepEqual([s.day, s.last, s.avg, s.idle], [TOP, TOP - 1, 100, 1]);
+  assert.equal(s.chg7, 0);
+  assert.equal(s.days30, 28);
+  assert.equal(s.spark.length, 28);
+  assert.equal(M.summary([h[30]], NOW), null);
+});

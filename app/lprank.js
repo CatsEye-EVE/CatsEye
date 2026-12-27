@@ -20,14 +20,14 @@
   var ROWS = 15, CORPS = 6, ASK_MAX = 400, FRESH = 1800000, SIDES = ['buy', 'sell'];
 
   // ---------- data/lprank.json ----------
-  // -> {day, h, stores: [{corps: [corporation], offers: [offer as ESI writes it]}]}
+  // -> {day, days, missing, h, stores: [{corps: [corporation], offers: [offer as ESI writes it]}]}
   function unpack(D) {
     var offers = D.o.map(function (o, i) {
       var need = [];
       for (var k = 4; k < o.length; k += 2) need.push({ type_id: o[k], quantity: o[k + 1] });
       return { offer_id: i, type_id: o[0], quantity: o[1], lp_cost: o[2], isk_cost: o[3], ak_cost: 0, required_items: need };
     });
-    return { day: D.day, h: D.h, stores: D.s.map(function (s) { var x = 0; return { corps: s[0], offers: s[1].map(function (d) { x += d; return offers[x]; }) }; }) };
+    return { day: D.day, days: D.days, missing: D.missing, h: D.h, stores: D.s.map(function (s) { var x = 0; return { corps: s[0], offers: s[1].map(function (d) { x += d; return offers[x]; }) }; }) };
   }
 
   // ---------- arithmetic ----------
@@ -41,8 +41,10 @@
       // A skipped bid stays open. Only the winning batch consumes its fills.
       if (bid) q -= bid.filled[k] || 0;
       if (!q) continue;
-      if (x.min > left + skip) {
-        if (bid && x.min <= q) bid.next = Math.min(bid.next, n - left + x.min);
+      // As in the haul calculator, the last units can be sold together below the original minimum.
+      var minimum = Math.min(x.min || 1, q);
+      if (minimum > left + skip) {
+        if (bid) bid.next = Math.min(bid.next, n - left + minimum);
         continue;
       }
       if (skip >= q) { skip -= q; continue; }
@@ -154,7 +156,7 @@
   function rival(l) { return l.reduce(function (m, r) { return r.other.per > (m ? m.other.per : 0) ? r : m; }, null); }
 
   // ---------- page: a part of the LP page, which lends its helpers (u, app/lpstore.js) ----------
-  var u = null, box = null, D = null, agents = null, job = 0, state = '', market = '', quotes = {}, books = {}, asked = {}, dead = {}, failed = {}, nAsked = 0, wait = 0, readAt = 0;
+  var u = null, box = null, D = null, agents = null, job = 0, state = '', market = '', quotes = {}, books = {}, asked = {}, dead = {}, failed = {}, nAsked = 0, wait = 0, readAt = 0, pricedAt = 0;
   var open = {}, all = {}, more = ROWS, timer = 0, held = false, looking = false;
   function M() { return root.WCMkt; }
   function t() { return u.t.apply(null, arguments); }
@@ -187,7 +189,7 @@
   function load() {
     var id = ++job;
     state = 'load'; kept = null;
-    if (market !== cfg().hub || Date.now() - readAt > FRESH) { quotes = {}; books = {}; asked = {}; dead = {}; nAsked = 0; market = cfg().hub; readAt = Date.now(); }
+    if (market !== cfg().hub || Date.now() - readAt > FRESH) { quotes = {}; books = {}; asked = {}; dead = {}; nAsked = 0; market = cfg().hub; pricedAt = readAt = Date.now(); }
     failed = {}; wait = 0; looking = false; Object.keys(asked).forEach(function (x) { if (!books[x] && !dead[x]) { delete asked[x]; nAsked--; } });
     paint();
     return Promise.all([u.data(), agents || u.agents().then(function (l) { agents = l; })]).then(function (r) {
@@ -197,6 +199,8 @@
       return M().stationPrices(M().hub(market).station, wanted().filter(function (x) { return !quotes[x]; }));
     }).then(function (p) {
       if (id !== job || !p) return;
+      // stationPrices keeps its timestamp non-enumerable. Keep the oldest source across batches.
+      if (p.at) pricedAt = Math.min(pricedAt, p.at);
       Object.assign(quotes, p); state = ''; kept = null;
       look(id); paint();
     }).catch(function () { if (id === job) { state = 'fail'; paint(); } });
@@ -217,7 +221,7 @@
     if (!todo.length) { if (over.length) look(id); return; }
     todo.forEach(function (x) {
       asked[x] = 1; nAsked++; wait++;
-      M().hubBook(M().hub(market), +x, { background: true }).then(function (b) { if (id === job) books[x] = b.st; }, function () { if (id === job) failed[x] = 1; }).then(function () {
+      M().hubBook(M().hub(market), +x, { background: true }).then(function (b) { if (id === job) { books[x] = b.st; if (b.at) pricedAt = Math.min(pricedAt, b.at); } }, function () { if (id === job) failed[x] = 1; }).then(function () {
         if (id !== job) return;
         wait--; kept = null; later();
         if (!wait) { look(id); later(); }
@@ -284,19 +288,21 @@
     if (state === 'fail') return '<p class="note" role="alert">' + u.esc(t('lpr.failed')) + '</p><button type="button" class="mbtn" data-lrretry>' + u.esc(t('room.retry')) + '</button>';
     if (!D) return '';
     var l = rows(), good = l.filter(sellsAny), best = rival(good), busy = wait > 0 || looking, h = '', none = l.reduce(function (n, r) { return n + (sellsAny(r) ? 0 : r.corps.length); }, 0);
+    var partial = Object.keys(dead).length > 0;
+    if (partial && !busy) h += '<p class="note" role="status">' + u.esc(t('lpr.partial')) + '</p>';
     if (busy) h += '<p class="note" role="status">' + u.esc(t('lpr.busy', u.few(nAsked - wait), u.few(nAsked))) + '</p>';
     else if (Object.keys(failed).length) h += '<p class="note" role="alert">' + u.esc(t('as.retry')) + '</p><button type="button" class="mbtn" data-lrretry>' + u.esc(t('room.retry')) + '</button>';
-    else if (good.length) h += '<p class="rf-say" role="status">' + (good[0].plan.isk > 0 ? u.esc(says(cfg().side, good[0], good[0].plan)) : '') + (best ? ' <small>' + u.esc(says(cfg().side === 'sell' ? 'buy' : 'sell', best, best.other)) + '</small>' : '') + '</p>';
+    else if (good.length && !partial) h += '<p class="rf-say" role="status">' + (good[0].plan.isk > 0 ? u.esc(says(cfg().side, good[0], good[0].plan)) : '') + (best ? ' <small>' + u.esc(says(cfg().side === 'sell' ? 'buy' : 'sell', best, best.other)) + '</small>' : '') + '</p>';
     h += good.length ? '<div class="mscroll' + (busy ? ' rf-busy' : '') + '"><table class="mtable mc ap-t rf-t lps-t lpr-t"><thead><tr><th>' + u.esc(t('af.co')) + '</th>' + SIDES.map(head).join('') + '<th>' + u.esc(t('lpr.top')) + '<small>' + u.esc(way(cfg().side)) + '</small></th></tr></thead><tbody>' +
-      good.slice(0, more).map(tableRow).join('') + '</tbody></table></div>' : '<p class="note">' + u.esc(t(l.length ? 'lpr.noSale' : 'lpr.none')) + '</p>';
+      good.slice(0, more).map(tableRow).join('') + '</tbody></table></div>' : partial ? '' : '<p class="note">' + u.esc(t(l.length ? 'lpr.noSale' : 'lpr.none')) + '</p>';
     if (good.length > more) h += '<button type="button" class="link" data-lrnext>' + u.esc(t('mkt.moreN', u.few(good.length - more))) + '</button>';
-    h += '<p class="note">' + u.esc(u.marketName() + ' · ' + t('lps.read', u.when(quotes.at || readAt)) + ' · ' + t('lpr.day', D.day)) + '</p>';
-    if (none && good.length) h += '<p class="note">' + u.esc(t(none === 1 ? 'lpr.out1' : 'lpr.out', none)) + '</p>';
+    h += '<p class="note">' + u.esc(u.marketName() + ' · ' + t('lps.read', u.when(pricedAt)) + ' · ' + S.historyNote(D, t)) + '</p>';
+    if (none && good.length && !partial) h += '<p class="note">' + u.esc(t(none === 1 ? 'lpr.out1' : 'lpr.out', none)) + '</p>';
     return h + (f().lv ? '<p class="note">' + u.esc(t('lpr.sec')) + '</p>' : '');
   }
   function paint() { if (box && $('lprOut')) u.write($('lprOut'), html()); }
   function later() { if (!timer) timer = setTimeout(function () { timer = 0; if (held) later(); else paint(); }, 300); }
-  function again() { kept = null; more = ROWS; paint(); look(job); if (looking) paint(); }
+  function again() { kept = null; more = ROWS; look(job); paint(); }
 
   function onClick(e) {
     var b = e.target.closest('button'), d = b && b.dataset;
@@ -306,7 +312,7 @@
     else if (d.lrcorps) { all[d.lrcorps] = true; paint(); }
     else if (d.lragents) u.openAgents(+d.lragents, false, f().lv ? { dv: f().dv, lv: f().lv, sec: f().sec } : null);
     else if (d.lrstore) u.openStore(+d.lrstore);
-    else if (d.lrnext != null) { more += ROWS; paint(); look(job); if (looking) paint(); }
+    else if (d.lrnext != null) { more += ROWS; look(job); paint(); }
     else if (d.lrretry != null) load();
     else if (d.lrsort && d.lrsort !== cfg().side) { cfg().side = d.lrsort; u.save(); form(); again(); }
   }

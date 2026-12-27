@@ -256,3 +256,36 @@ test('submitting an empty appraisal during item loading clears the pending resul
   assert.equal(fields.apSay.textContent, 'ap.empty');
   assert.equal(fields.apOut.innerHTML, '');
 });
+
+test('the appraisal uses the same 30 days as market history for its median and minimum sample', () => {
+  const now = Date.UTC(2026, 11, 22, 13), end = Mkt.histDay(now);
+  const history = [30, 14, 6, 1, 0].map(d => [end - d, 100, 100, 100, 1, 1]);
+  assert.equal(A.trend(history, now), null, 'the fifth sale is outside the window');
+  history.splice(1, 0, [end - 29, 80, 80, 80, 1, 1]);
+  history[0][1] = 900;
+  history[2][1] = 90;
+  history[3][1] = 110;
+  history[5][1] = 120;
+  assert.equal(A.trend(history, now), 120 / Mkt.summary(history, now).mid30 - 1);
+});
+
+test('the appraisal compares the last real sale even when a newer day has no volume', () => {
+  const now = Date.UTC(2026, 11, 22, 13), end = Mkt.histDay(now);
+  const h = [80, 90, 100, 110, 110, 0].map((p, i) => [end - 5 + i, p, p, p, +!!p, +!!p]);
+  h.unshift([end - 30, 900, 900, 900, 1, 1]);
+  assert.equal(A.trend(h, now), 110 / 100 - 1);
+});
+
+test('appraisal and reprocessing keep the age of cached quotes and order books', async () => {
+  for (const [station, book] of [[1000, 2000], [2000, 1000]]) {
+    const w = { WC_REPROC: D, WCMkt: {
+      hub: () => ({ system: 30000142, station: 60003760 }), globalRegion: () => null,
+      stationPrices: async () => Object.defineProperty({ 34: { sell: 4 } }, 'at', { value: station }),
+      orders: async () => Object.defineProperty([{ location_id: 60003760, price: 4, volume_remain: 10 }], 'at', { value: book })
+    } };
+    new Function('window', read('app/appraisal.js'))(w);
+    const into = { quotes: {} };
+    await w.WCAppraisal.price('jita', [{ type: 34, n: 10 }], into, () => true, () => {});
+    assert.equal(into.pricedAt, 1000);
+  }
+});

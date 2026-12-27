@@ -2056,7 +2056,10 @@
     var d = r.duet, F = root.WCFit, had = {};
     if (r.grp) return !F || !root.WCGroup || !r.grp.deep ? [] : r.grp.docs.slice(0, FLY_G).filter(function (x) { return !had[x.main] && (had[x.main] = 1); }).map(function (x) { return [x.main, 0]; });
     if (r.kind !== 'character' || !F || !d || !d.lost) return [];
-    var n = nextAt(r, r.id, ships) || (d.next && d.next.hull), l = ((n && n.top) || []).map(function (y) { return [+y.key, y.p]; }).filter(function (x) { return x[1] >= FLY_MIN; });
+    // p ranks only the candidate hulls (one candidate always gets 1). Only the first has a measured hit rate.
+    var n = nextAt(r, r.id, ships) || (d.next && d.next.hull), l = ((n && n.top) || []).map(function (y, i) {
+      return [+y.key, y.p, i ? null : n.chance || 0];
+    }).filter(function (x) { return x[1] >= FLY_MIN; });
     if (!l.length && !placeOn()) l = ((d.sortie && d.sortie.hulls) || []).map(function (x) { return [x.hull, 0]; });
     return l.filter(function (x) { return x[0] && !F.POD[ships.group(x[0])]; }).slice(0, all ? FLY[2] : flyN(r));
   }
@@ -2069,7 +2072,8 @@
     }));
   }
   function flyCard(r, ships, x) {
-    var f = r.fly && r.fly[x[0]], h = lead(icon(x[0], 24) + ' ' + esc(shipName(ships, x[0])) + (x[1] ? ' <span class="note">' + esc(T('opi.fly.p', pct(x[1]))) + '</span>' : ''));
+    var note = x[2] != null ? (x[2] < NEXT_MIN.hull ? T('opi.in.unsure') : T('opi.fly.hit', pct(x[2]))) : x[1] ? T('opi.fly.p', pct(x[1])) : '';
+    var f = r.fly && r.fly[x[0]], h = lead(icon(x[0], 24) + ' ' + esc(shipName(ships, x[0])) + (note ? ' <span class="note">' + esc(note) + '</span>' : ''));
     return sec('fly', h + flyFit(r, ships, x[0]), false, f ? [T('fit.note'), f.tank && T('opi.tank.q')] : null).replace('<section ', '<section data-fly="' + (+x[0]) + '" ');
   }
   function flyFit(r, ships, ty) {

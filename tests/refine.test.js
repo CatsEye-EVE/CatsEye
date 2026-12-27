@@ -139,3 +139,116 @@ test('every text of the two pages exists in seven languages', () => {
   assert.ok(used.size > 70); for (const k of used) assert.ok(Array.isArray(T[k]) && T[k].length === 7 && T[k].every((s) => typeof s === 'string' && s.trim()), k);
   Object.keys(T).filter((k) => k.startsWith('rfn.')).forEach((k) => { assert.ok(used.has(k) || used.has(k + '1') || src.includes(k), k + ' is not used'); assert.ok(!/[—]/.test(T[k][0]), k); });
 });
+
+// Price one actual ore against its mineral using local station orders.
+async function oreBill(stock, fail, tax = 0, adj = { [TRIT]: 3 }) {
+  const w = { WC_REPROC: D, WCMkt: {
+    hub: () => ({ system: 30000142, station: 60003760 }), globalRegion: () => null,
+    stationPrices: async () => Object.defineProperty({ [V]: { sell: 10 }, [TRIT]: { sell: 4 } }, 'at', { value: 2000 }),
+    orders: async (_, type) => {
+      if (type === fail) throw Error('offline');
+      const rows = [{ location_id: 60003760, price: type === V ? 10 : 4, volume_remain: stock[type] ?? 100000 }];
+      return Object.defineProperty(rows, 'at', { value: type === V ? 3000 : 1000 });
+    }
+  } };
+  new Function('window', read('app/appraisal.js'))(w);
+  const of = R.yields(F(), D);
+  return w.WCAppraisal.findOre([{ type: TRIT, n: 3600 }], 'jita', {
+    eff: type => of(type, 1), fee: R.lotTax(D, of, adj, null, tax), classes: [2], grades: [0],
+    minerals: false, pay: 'fill', ship: 0, coll: 0
+  }, () => true);
+}
+
+function industryPage() {
+  const w = { WCAppraisal: { ...A, nf: String, typeName: String, volume: () => 1, marketName: String, pct: String } };
+  const setup = `
+    api = { t: (...args) => args.join(' '), when: String };
+    cfg = window.config; D = window.data;
+    root.showOre = x => { ore.x = x; return oreHtml(); };
+    root.compare = (rows, quotes, prices, staleAt) => {
+      re.rows = rows; re.quotes = quotes; adj = prices; adjBad = !!staleAt; adjAt = staleAt;
+      return reHtml();
+    };
+  `;
+  w.config = { ...F(), hub: 'jita', tax: 10, side: 'buy' }; w.data = D;
+  new Function('window', read('app/refine.js').replace('  var pub =', setup + '  var pub ='))(w);
+  return w;
+}
+
+test('the ore bill taxes the same whole mineral units as reprocessing the entire stack', async () => {
+  const x = await oreBill({}, null, 0.1);
+  assert.deepEqual(x.buy, [{ type: V, n: 1000 }]);
+  assert.equal(x.tax, 3625 * 3 * 0.1);
+  assert.equal(x.all, 11087.5);
+});
+
+test('a short order book on either side cannot decide between ore and minerals', async () => {
+  const page = industryPage();
+  assert.match(page.showOre(await oreBill({})), /rfn.ore.less/);
+  for (const type of [V, TRIT]) {
+    const html = page.showOre(await oreBill({ [type]: 10 }));
+    assert.match(html, /rfn.ore.noDirect/);
+    assert.doesNotMatch(html, /rfn.ore.(less|more)|rf-card on/);
+  }
+});
+
+test('an unread order book in the ore comparison is reported separately from a short one', async () => {
+  const page = industryPage();
+  for (const type of [V, TRIT]) {
+    const x = await oreBill({}, type);
+    const html = page.showOre(x);
+    assert.match(html, /ap.checkFail 1/);
+    assert.match(html, /rfn.ore.noDirect/);
+    assert.doesNotMatch(html, /ap.thin|rfn.ore.thinMin/);
+  }
+});
+
+test('the reprocessing result names fallback prices and does not turn an unknown sale into a gain', () => {
+  const page = industryPage(), rows = [{ type: V, n: 1000 }];
+  const q = { [TRIT]: { buy: 4, sell: 5 } };
+  const html = page.compare(rows, q, { 35: 3 });
+  assert.match(html, /rfn.taxHub/);
+  assert.doesNotMatch(html, /rfn.re.gain|rfn.taxHow/);
+  assert.match(page.compare(rows, { ...q, [V]: { buy: 10 } }, { [TRIT]: 3 }), /rfn.re.gain/);
+});
+
+test('a missing adjusted price cannot produce a tax-inclusive ore verdict', async () => {
+  const x = await oreBill({}, null, 0.1, { 35: 3 });
+  x.taxed = true;
+  const html = industryPage().showOre(x);
+  assert.match(html, /rfn.taxNone/);
+  assert.match(html, /rfn.ore.noDirect/);
+  assert.doesNotMatch(html, /rfn.taxHow|rf-card on/);
+});
+
+test('the hub bid can stand in for a missing adjusted price when there is no ask', () => {
+  const q = { [V]: { buy: 10 }, [TRIT]: { buy: 4 } };
+  const x = cmp([{ type: V, n: 1000 }], q, { tax: 0.1 });
+  assert.equal(x.rows[0].tax, 3625 * 4 * 0.1);
+  assert.deepEqual(x.noAdj, [TRIT]);
+});
+
+test('the appraisal also flags incomplete direct mineral prices and failed books', async () => {
+  const w = {};
+  const setup = `
+    api = { lang: () => 'en', t: (...args) => args.join(' '), when: ms => 'date-' + ms };
+    cfg = { coll: 0 };
+    root.showOre = x => { ore = x; return oreHtml(); };
+  `;
+  new Function('window', read('app/appraisal.js').replace('  var pub =', setup + '  var pub ='))(w);
+  assert.match(w.showOre(await oreBill({ [TRIT]: 1 })), /rfn.ore.thinMin/);
+  assert.match(w.showOre(await oreBill({}, V)), /ap.checkFail 1/);
+  assert.match(w.showOre(await oreBill({})), /Jita · date-1000/);
+});
+
+test('a failed refresh dates the older adjusted prices used for tax', () => {
+  const page = industryPage(), rows = [{ type: V, n: 1000 }];
+  const q = { [TRIT]: { buy: 4 }, [V]: { buy: 10 } }, prices = { [TRIT]: 3 };
+  assert.match(page.compare(rows, q, prices, 123000), /rfn.taxOld 123000/);
+  assert.doesNotMatch(page.compare(rows, q, prices), /rfn.taxOld/);
+});
+
+test('the ore comparison dates the oldest price including the direct mineral book', async () => {
+  assert.equal((await oreBill({})).at, 1000);
+  assert.equal((await oreBill({}, TRIT)).at, 2000);
+});

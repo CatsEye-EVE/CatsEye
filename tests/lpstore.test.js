@@ -144,3 +144,131 @@ test('hidden store pauses discovery and painting, then reuses completed books on
   assert.deepEqual(calls, [1, 2]);
   assert.equal(pages[0], 1);
 });
+
+function quoteRow(o, points, book, parts = {}, side = 'buy', history) {
+  const w = { WC_LP: { bp: {} }, WCMkt: require('../app/mkt.js'), WCAppraisal: {
+    marketName: String, nf: (v, d) => String(+v.toFixed(d)), typeName: String
+  } };
+  const setup = `
+    root.sample = function (o, points, book, parts, side, history) {
+      api = { t: (...a) => a.join(' '), when: String, load: () => ({ on: false }) };
+      cfg = { hub: 'jita', co: 42, have: { 42: points }, side };
+      trades = { day: '2026-12-23', days: 28, missing: 2, h: { jita: { 587: [1000, 50, 26, 1000] } } };
+      quotes = { 587: { buy: 1000 } };
+      books = Object.assign({ 587: book }, parts);
+      if (history) {
+        asked[587] = 'ok'; sums[587] = history; cfg.thin = true;
+        trades.h.jita[34] = [50, 3, 25, 20];
+      }
+      offers = [o];
+      return { r: row(o), html: html() };
+    };
+  `;
+  new Function('window', read('app/lpstore.js').replace('  var pub =', setup + '  var pub ='))(w);
+  return w.sample(o, points, book, parts, side, history);
+}
+
+test('one store identifies the trade data behind its estimate and withholds advice on an unread book', () => {
+  const { html } = quoteRow(offer({}), 1000, null);
+  assert.match(html, /lpr.day 2026-12-23/);
+  assert.match(html, /lpr.missing 2 28/);
+  assert.doesNotMatch(html, /lps.best|lps.noSure/);
+});
+
+test('one store ignores bids above the offered quantity and prices only whole exchanges', () => {
+  const bids = [{ p: 1000, q: 100, min: 100 }, { p: 80, q: 5 }, { p: 10, q: 3 }];
+  const book = { buys: bids, buy: 1000, sells: [], sell: null };
+  const { r } = quoteRow(offer({ quantity: 5 }), 2000, book);
+  assert.equal(r.can, 1);
+  assert.equal(r.gross, 400);
+  const { r: enough } = quoteRow(offer({ quantity: 5 }), 20000, book);
+  assert.equal(enough.can, 20);
+  assert.equal(enough.gross, 5000);
+  const { r: short } = quoteRow(offer({ quantity: 5 }), 2000, { ...book, buys: bids.slice(0, 1) });
+  assert.equal(short.per, null);
+});
+
+test('a smaller LP sale needs only the inputs for the exchanges that fit', () => {
+  const o = offer({ required_items: [{ type_id: 34, quantity: 2 }] });
+  const b = { buy: 100, buys: [{ p: 100, q: 1 }], sells: [] };
+  const part = { sell: 5, sells: [{ p: 5, q: 2 }, { p: 50, q: 10 }], buys: [] };
+  const { r } = quoteRow(o, 3000, b, { 34: part });
+  assert.equal(r.can, 1);
+  assert.equal(r.profit, 90);
+});
+
+test('a store cannot recommend more exchanges than its required items can supply', () => {
+  const o = offer({ required_items: [{ type_id: 34, quantity: 2 }] });
+  const b = { buy: 100, buys: [{ p: 100, q: 100 }], sells: [] };
+  const part = { sell: 5, sells: [{ p: 5, q: 2 }, { p: 5.04, q: 3 }], buys: [] };
+  for (const side of ['sell', 'buy']) {
+    const { r, html } = quoteRow(o, 3000, { ...b, sell: 150, sells: [{ p: 150, q: 20 }] }, { 34: part }, side);
+    assert.equal(r.can, 2);
+    assert.equal(r.cost, 10.04);
+    assert.match(html, /lps.inputs 2/);
+  }
+  const low = quoteRow(o, 3000, b, { 34: { ...part, sells: [{ p: 5, q: 1 }] } });
+  assert.equal(low.r.per, null);
+  assert.doesNotMatch(low.html, /lps.best/);
+});
+
+test('the store checks blueprint materials along with the product and keeps the older price time', async () => {
+  const calls = [], at = Date.now() - 60000;
+  const w = { getClientRects: () => [1], WCMkt: {
+    hub: () => ({}), historyAt: async () => [], summary: () => null,
+    hubBook: async (_, type) => { calls.push(type); return { st: {}, at: type === 34 ? at : at + 5000 }; }
+  } };
+  const setup = `
+    el = root; ready = true; cfg = { view: 'store', hub: pricedHub }; offers = []; pricedAt = Date.now();
+    table = () => ({ rows: [{ type: 901, need: [{ type: 34, mat: true }] }] });
+    root.start = () => look(job);
+    root.at = () => pricedAt;
+    later = () => {};
+  `;
+  new Function('window', read('app/lpstore.js').replace('  var pub =', setup + '  var pub ='))(w);
+  w.start(); await new Promise(setImmediate);
+  assert.deepEqual(calls.sort(), [34, 901]);
+  assert.equal(w.at(), at);
+});
+
+test('days of trade use the sale that fits the book, even for a single trade in a month', () => {
+  const b = { buy: 100, buys: [{ p: 100, q: 1 }], sells: [] };
+  const { html } = quoteRow(offer({}), 3000, b, {}, 'buy', { vol30: 1 / 30, days30: 1, trades30: 1 / 30, mid30: 100 });
+  assert.match(html, /lps.days 30(?:<| ·)/);
+  assert.match(html, />0\.03<\/td>/);
+  assert.match(html, /lps.few 1 0\.03/);
+  assert.doesNotMatch(html, /lpr.day/);
+});
+
+test('an ESI-priced product still credits the ranking history used to value its materials', () => {
+  const b = { buy: 100, buys: [{ p: 100, q: 1 }], sells: [] };
+  const parts = { 34: { sell: 1, sells: [{ p: 1, q: 2 }], buys: [] } };
+  const o = offer({ required_items: [{ type_id: 34, quantity: 2 }] });
+  const { r, html } = quoteRow(o, 1000, b, parts, 'buy', { vol30: 100, days30: 30, trades30: 10, mid30: 100 });
+  assert.equal(r.cost, 20);
+  assert.match(html, /lpr.day 2026-12-23/);
+  assert.match(html, /lpr.missing 2 28/);
+});
+
+test('an item first checked as a material gets its history when it becomes a product', async () => {
+  const books = [], histories = [];
+  const w = { getClientRects: () => [1], WCMkt: {
+    hub: () => ({}), historyAt: async (_, type) => { histories.push(type); return []; }, summary: () => null,
+    hubBook: async (_, type) => { books.push(type); return { st: {} }; }
+  } };
+  const setup = `
+    el = root; ready = true; cfg = { view: 'store', hub: pricedHub }; offers = [];
+    table = () => ({ rows: root.rows });
+    root.start = () => look(job);
+    later = () => {};
+  `;
+  new Function('window', read('app/lpstore.js').replace('  var pub =', setup + '  var pub ='))(w);
+  w.rows = [{ type: 901, need: [{ type: 34, mat: true }] }];
+  w.start(); await new Promise(setImmediate);
+  assert.deepEqual(books.sort(), [34, 901]);
+  assert.deepEqual(histories, [901]);
+  w.rows = [{ type: 34, need: [] }];
+  w.start(); await new Promise(setImmediate);
+  assert.deepEqual(books.sort(), [34, 901]);
+  assert.deepEqual(histories, [901, 34]);
+});

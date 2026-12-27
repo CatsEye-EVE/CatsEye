@@ -97,3 +97,11 @@ test('Thera as a system of the chain: its links there count beside the public on
   const r = R.findRoute(g, M.thera, idx(id('Amarr')), false, 'thera');
   assert.deepStrictEqual([r.jumps, r.whJumps, r.legs.length, r.legs[0].hub], [1, 1, 1, 'chain']);
 });
+
+test('chain interiors and endpoints are wormholes, never low or null security systems', () => {
+  for (const [a, b] of [[J1, J2], [J1, id('Jita')], [id('Jita'), J1]]) {
+    const r = route(a, b);
+    assert.ok(r.whJumps);
+    assert.equal(r.risky, 0);
+  }
+});

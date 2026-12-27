@@ -56,8 +56,12 @@
         '<span class="dot" style="background:' + ROUTE[key] + '"></span>' + esc(t('route.' + key)) + '</label>';
       if (!r) return '<dt>' + head + '</dt><dd>' + esc(t('noRoute')) + '</dd>';
       var same = key === 'safe' && state.show.short && state.routes.short && state.routes.short.key === r.key;
-      var dd = '<b>' + esc(t('jumps', r.jumps)) + '</b> <span class="note">' + esc(r.risky ? t('risky', r.risky) : t('highOnly')) +
-        (r.whJumps ? ' · ' + esc(t('whN', r.whJumps)) : '') + (same ? ' · ' + esc(t('sameShort')) : '') + '</span>';
+      var start = S[r.path[0]], notes = [];
+      if (r.risky) notes.push(t('risky', r.risky));
+      else if (!r.whJumps && start && start.ds >= 0.5 && !start.poch) notes.push(t('highOnly'));
+      if (r.whJumps) notes.push(t('whN', r.whJumps));
+      if (same) notes.push(t('sameShort'));
+      var dd = '<b>' + esc(t('jumps', r.jumps)) + '</b> <span class="note">' + esc(notes.join(' · ')) + '</span>';
       var wb = same ? '' : wpBtn(key);
       var more = [], detail = state.show[key] && !same;
       var showCamps = state.show[key] && state.layers.gatecamp && canRefresh();

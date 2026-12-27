@@ -141,12 +141,11 @@
     rows.forEach(function (r) { var v = vol(r.type); if (v > 0) out.m3 += v * r.n; else if (out.noVol.indexOf(r.type) < 0) out.noVol.push(r.type); });
     return out;
   }
-  // the last traded day's average against the median of the days before it in the last 30 -> share, or null
+  // The last traded day's average against the market page's 30-day median.
   function trend(hist, now) {
-    var day = Math.floor((now == null ? Date.now() : now) / 864e5), l = (hist || []).filter(function (r) { return r[0] > day - 32 && r[4] > 0; });
-    if (l.length < 5) return null;
-    var v = l.map(function (r) { return r[1]; }).sort(function (a, b) { return a - b; }), m = v.length >> 1, mid = v.length % 2 ? v[m] : (v[m - 1] + v[m]) / 2;
-    return mid > 0 ? l[l.length - 1][1] / mid - 1 : null;
+    var Mkt = typeof module !== 'undefined' && module.exports ? require('./mkt.js') : root.WCMkt;
+    var s = Mkt.summary(hist, now);
+    return s && s.days30 >= 5 && s.mid30 > 0 ? s.avg / s.mid30 - 1 : null;
   }
 
   // ---------- reprocessing ----------
@@ -319,6 +318,7 @@
     var Mkt = root.WCMkt;
     return Mkt.stationPrices(Mkt.hub(market).station, types).then(function (r) {
       types.forEach(function (x) { if (r[x]) out[x] = { sell: r[x].sell, buy: r[x].buy, sell5: r[x].sell5, buy5: r[x].buy5 }; });
+      Object.defineProperty(out, 'at', { value: r.at });
       return out;
     });
   }
@@ -326,7 +326,11 @@
   function book(market, type) {
     var Mkt = root.WCMkt, h = Mkt.hub(market), all = Mkt.globalRegion(type);
     return materials().then(function (D) {
-      return Mkt.orders(all || h.region, type, { background: true }).then(function (rows) { return bookOf(rows, all ? null : h, D.j[h.system]); });
+      return Mkt.orders(all || h.region, type, { background: true }).then(function (rows) {
+        var b = bookOf(rows, all ? null : h, D.j[h.system]);
+        if (rows && rows.at > 0) b.at = rows.at;
+        return b;
+      });
     });
   }
   // summaries, then books and 30-day trends (into.trends) for the most valuable lines. step() after each change; alive() ends the job
@@ -344,7 +348,11 @@
       into.books = { done: 0, all: top.length, failed: 0, of: types.length };
       return Promise.all(top.map(function (type) {
         var hist = into.trends && root.WCMkt.historyAt(root.WCMkt.hub(market), type, { background: true }).then(function (h) { if (alive()) { into.trends[type] = trend(h); step(); } }, function () { /* no trend */ });
-        var b = book(market, type).then(function (x) { if (alive() && (x.buy || x.sell)) into.quotes[type] = x; }, function () { into.books.failed++; })
+        var b = book(market, type).then(function (x) {
+          if (!alive() || !(x.buy || x.sell)) return;
+          into.quotes[type] = x;
+          if (x.at) into.pricedAt = Math.min(into.pricedAt, x.at);
+        }, function () { into.books.failed++; })
           .then(function () { into.books.done++; if (alive()) step(); });
         return Promise.all([hist, b]);
       }));
@@ -352,7 +360,7 @@
   }
 
   // the cheapest compressed ore for the rows, at what the sell orders really cost. o: {eff, fee, classes, grades, minerals} as for
-  // plan(), pay: PAY, ship: ISK per m3, coll: %. -> {buy, over, ignored, unmet, short: [type nobody sells enough of], isk, ship,
+  // plan(), with fee(type, lots) for the final stack (null if unknown), pay: PAY, ship: ISK per m3, coll: %. -> {buy, over, ignored, unmet, short: [type nobody sells enough of], isk, ship,
   // coll, tax, all, m3, quotes, market, direct: the same for buying the minerals themselves, or null}; null when alive() ended it
   function findOre(list, market, o, alive) {
     var books = {};
@@ -360,16 +368,20 @@
       var rows = merge(list), types = D.o.map(function (x) { return x[0]; }), made = {};
       D.o.forEach(function (x) { for (var m = D.m[x[0]], k = 2; k < m.length; k += 2) made[m[k]] = 1; });
       return summary(market, types.concat(Object.keys(made).map(Number), rows.map(function (r) { return r.type; }))).then(function (q) {
-        var paid = {}, best = null;
+        var paid = {}, best = null, at = q.at || Date.now();
         // what the units bought last time really cost out of the sell orders; the best price until then
         var cost = function (type) { return o.pay !== 'fill' ? unit(q[type], o.pay, 'now') : paid[type] || unit(q[type], 'sell', 'now'); };
         var opt = { eff: o.eff, fee: o.fee, classes: o.classes, grades: o.grades, minerals: o.minerals, cost: cost, vol: volume, ship: o.ship, coll: o.coll / 100 };
         var bill = function (buy) {
-          var r = { isk: 0, m3: 0, tax: 0, short: [] };
+          var r = { isk: 0, m3: 0, tax: 0, short: [], unread: [] };
           buy.forEach(function (x) {
             var f = o.pay === 'fill' && books[x.type] ? fill(books[x.type].sells, x.n) : { isk: cost(x.type) * x.n, short: 0 };
             r.isk += f.isk; r.m3 += (volume(x.type) || 0) * x.n;
-            if (o.fee && D.m[x.type]) r.tax += o.fee(x.type) * x.n / D.m[x.type][0];
+            if (o.fee && D.m[x.type]) {
+              var fee = o.fee(x.type, x.n / D.m[x.type][0]);
+              if (fee == null) r.noTax = true; else r.tax += fee;
+            }
+            if (o.pay === 'fill' && !books[x.type]) r.unread.push(x.type);
             if (f.short > 0) r.short.push(x.type);
           });
           r.ship = r.m3 * o.ship; r.coll = r.isk * o.coll / 100; r.all = r.isk + r.ship + r.coll + r.tax;
@@ -377,7 +389,10 @@
         };
         var read = function (buy) {
           return Promise.all(buy.filter(function (x) { return !books[x.type]; }).map(function (x) {
-            return book(market, x.type).then(function (b) { books[x.type] = b; }, function () { /* the summary price stays */ });
+            return book(market, x.type).then(function (b) {
+              books[x.type] = b;
+              if (b.at) at = Math.min(at, b.at);
+            }, function () { /* the summary price stays */ });
           }));
         };
         var round = function (left) {
@@ -400,8 +415,9 @@
         return Promise.resolve(round(6)).then(function () { return alive() && o.pay === 'fill' ? read(want) : null; }).then(function () {
           if (!alive()) return null;
           var p = best.p, b = best.b, known = want.length && want.every(function (r) { return cost(r.type) > 0; });
-          return { buy: p.buy, over: p.over, ignored: p.ignored, unmet: p.unmet, short: b.short, isk: b.isk, ship: b.ship, coll: b.coll, tax: b.tax, all: b.all, m3: b.m3, quotes: q, market: market,
-            direct: known ? bill(want) : null };
+          var direct = known ? bill(want) : null;
+          b.failed = new Set(b.unread.concat(direct ? direct.unread : [])).size;
+          return Object.assign(b, p, { quotes: q, market: market, direct: direct, at: at });
         });
       });
     });
@@ -550,11 +566,13 @@
     if (ore.busy) return '<p class="note" role="status">' + esc(t('loadingShort')) + '</p>';
     if (ore.err) return '<p class="note" role="alert">' + esc(t('ap.failed')) + '</p>';
     if (ore.unmet.length) h += '<p class="note ap-miss" role="alert">' + esc(t('ap.unmet', list(ore.unmet))) + '</p>';
+    if (ore.failed) h += '<p class="note ap-miss" role="alert">' + esc(t('ap.checkFail', few(ore.failed))) + '</p>';
+    if (ore.direct && ore.direct.short.length) h += '<p class="note ap-miss">' + esc(t('rfn.ore.thinMin', list(ore.direct.short))) + '</p>';
     if (ore.short.length) h += '<p class="note ap-miss" role="alert">' + esc(t('ap.thin', list(ore.short))) + '</p>';
     if (!ore.buy.length) return h + '<p class="note">' + esc(t('ap.oreNone')) + '</p>' + (ore.ignored.length ? '<p class="note">' + esc(t('ap.oreIgnored') + ': ' + list(ore.ignored.map(function (r) { return r.type; }))) + '</p>' : '');
     var sum = function (rows) { return totals(rows, ore.quotes, 'now', volume).sell.isk; };
     h += dl([[t('ap.oreCost'), isk(ore.isk) + ' ISK'], [t('ap.oreShip'), isk(ore.ship) + ' ISK'], cfg.coll ? [t('ap.coll'), isk(ore.coll) + ' ISK'] : null, [t('ap.oreTotal'), isk(ore.isk + ore.ship + ore.coll) + ' ISK'],
-      ore.direct == null ? null : [t('ap.oreDirect'), isk(ore.direct.all) + ' ISK'], [t('ap.volume'), nf(ore.m3, 2) + ' m³'], [t('ap.pricedAt'), marketName(ore.market)]]);
+      ore.direct == null ? null : [t('ap.oreDirect'), isk(ore.direct.all) + ' ISK'], [t('ap.volume'), nf(ore.m3, 2) + ' m³'], [t('ap.pricedAt'), marketName(ore.market) + ' · ' + api.when(ore.at)]]);
     var T = [['buy', ore.buy, isk(ore.isk)], ['over', ore.over, isk(sum(ore.over))], ['ignored', ore.ignored, isk(sum(ore.ignored))]];
     h += '<div class="mtabs" role="tablist">' + T.map(function (x) { return '<button type="button" role="tab" data-apore="' + x[0] + '" aria-selected="' + (oreTab === x[0]) + '">' + esc(t('ap.ore.' + x[0])) + '<span class="ct">' + esc(x[2]) + '</span></button>'; }).join('') + '</div>';
     var rows = T.filter(function (x) { return x[0] === oreTab; })[0][1];

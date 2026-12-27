@@ -313,3 +313,22 @@ test('every list of capital hulls holds every capital that jumps', () => {
   const now = Date.parse('2026-12-20T00:00:00Z') / 1000, km = { killmail_id: 1, killmail_time: '2026-12-19T10:00:00Z', solar_system_id: 30000142, victim: { character_id: 5, ship_type_id: 587 }, attackers: [{ character_id: 1, ship_type_id: 92823, damage_done: 5 }] };
   const p = load(['app/opcombat.js']).WCCombat.capitalProfile([km], 1, { group: (ty) => (ty === 92823 ? 5120 : 25) }, now); assert.strictEqual(p.capital, true); assert.strictEqual(p.mainKind, 'cmdcar');
 });
+
+test('a single observed hull gets the measured hit rate on its fit card, never a guaranteed prediction', () => {
+  const w = load(['app/i18n.js', 'app/opcombat.js', 'app/oprisk.js', 'app/opfit.js', 'app/opintel.js', 'data/combat.js', 'data/ships.js']);
+  const now = Date.UTC(2026, 11, 21), O = w.WCOpIntel, C = w.WCCombat;
+  const kills = Array.from({ length: 12 }, (_, i) => km(1 + i, new Date(now - (i + 1) * 864e5).toISOString(), 30000142,
+    { character_id: 7, ship_type_id: 587 }, [{ character_id: 1, ship_type_id: 587 }]));
+  const hull = C.nextSortie(C.records(kills, 1, types), now / 1000, w.WC_COMBAT.next.models.hull, s => String(s.hull));
+  assert.equal(hull.top[0].p, 1);
+  assert.ok(hull.chance > 0.15 && hull.chance < 1);
+  const ships = { group: ty => GROUP[ty], name: String, groupName: String };
+  const r = O.analyze('character', 1, { info: { name: 'Pilot' } }, kills, now, ships, 0);
+  r.duet = { lost: [], next: { hull, test: {}, split: '2026-11-15' } };
+  const c = { lang: () => 'en', sysLink: String, ago: String, num: String, t: (key, ...args) => [key, ...args].join(' ') };
+  const fit = () => /data-fly="587"[^]*?<\/section>/.exec(O.render(r, c))[0];
+  assert.doesNotMatch(fit(), /100%/);
+  assert.ok(fit().includes('opi.fly.hit ' + Math.round(hull.chance * 100) + '%'));
+  hull.chance = 0.09;
+  assert.match(fit(), /opi.in.unsure/);
+});

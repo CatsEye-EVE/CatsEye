@@ -65,7 +65,7 @@
     if (a >= 1e9) return nf(v / 1e9, 1) + 'B';
     if (a >= 1e6) return nf(v / 1e6, 1) + 'M';
     if (a >= 1e4) return nf(v / 1e3, 1) + 'K';
-    return nf(v, a < 10 && a % 1 ? 1 : 0);
+    return nf(v, a > 0 && a < 0.1 ? 2 : a < 10 && a % 1 ? 1 : 0);
   }
   function pctTxt(x) { return x == null || !isFinite(x) ? '–' : nf(x * 100, 1) + '%'; }
   function chgHtml(x) {
@@ -3092,19 +3092,24 @@
     document.querySelectorAll('#mmain [data-range]').forEach(function (b) { b.setAttribute('aria-pressed', String(+b.dataset.range === st.range)); });
     var h = itemHub(), hist = item.hists[h.key], box = $('mchart');
     $('mctitle').textContent = t('mkt.chartTitle', h.station ? api.regionName(h.region) : t('mkt.global'));
-    if (!hist) { box.innerHTML = '<p class="mnote">' + esc(t('mkt.loading')) + '</p>'; return; }
-    if (hist instanceof Error) { box.innerHTML = '<p class="mnote mfail">' + esc(t('mkt.fail', hist.message)) + '</p>'; return; }
-    chart(box, hist); renderDaily();
+    if (!hist || hist instanceof Error) {
+      $('mdaily').innerHTML = '';
+      box.innerHTML = !hist ? '<p class="mnote">' + esc(t('mkt.loading')) + '</p>' : '<p class="mnote mfail">' + esc(t('mkt.fail', hist.message)) + '</p>';
+      return;
+    }
+    var rows = rangeRows(hist), last = hist.length - 1;
+    while (last >= 0 && !(hist[last][4] > 0)) last--;
+    if (last >= 0) $('mctitle').textContent += ' · ' + t('mkt.traded', rows.length, st.range, day(hist[last][0], { year: 'numeric', month: 'short', day: 'numeric' }));
+    chart(box, rows); renderDaily(rows.slice().reverse());
   }
   function rangeRows(hist) {
-    var today = Math.floor(Date.now() / 864e5);
-    return (hist || []).filter(function (r) { return r[0] > today - st.range; });
+    if (!hist || !hist.length) return [];
+    var end = Mkt.historyEnd(hist, Date.now());
+    return hist.filter(function (r) { return r[0] > end - st.range && r[4] > 0; });
   }
-  function renderDaily() {
+  function renderDaily(rows) {
     var box = $('mdaily');
     if (!box || !item) return;
-    var hist = item.hists[itemHub().key];
-    var rows = rangeRows(hist instanceof Error ? [] : hist).slice().reverse();
     if (!rows.length) { box.innerHTML = '<p class="mnote">' + esc(t('mkt.noHistory')) + '</p>'; return; }
     box.innerHTML = '<table class="mtable"><thead><tr><th class="cname">' + esc(t('mkt.date')) + '</th><th class="cnum">' + esc(t('mkt.avg')) + '</th><th class="cnum">' +
       esc(t('mkt.high')) + '</th><th class="cnum">' + esc(t('mkt.low')) + '</th><th class="cnum">' + esc(t('mkt.vol')) + '</th><th class="cnum">' + esc(t('mkt.orders')) + '</th></tr></thead><tbody>' +
@@ -3131,8 +3136,7 @@
     if (parent) parent.appendChild(e);
     return e;
   }
-  function chart(box, hist) {
-    var rows = rangeRows(hist);
+  function chart(box, rows) {
     box.innerHTML = '';
     if (!rows.length) { box.innerHTML = '<p class="mnote">' + esc(t('mkt.noHistory')) + '</p>'; return; }
     var W = Math.max(280, box.clientWidth || 600), PH = W < 520 ? 160 : 210, VH = 58, GAP = 18, ML = 60, MR = 14, MT = 10, MB = 24;
@@ -3317,7 +3321,7 @@
           if (shown && hb && heat && !heatTable && st.page && st.page.board === 'heat' &&
             (Math.abs(hb.clientWidth - heatW) > 8 || Math.abs($('mmain').clientHeight - heatMainH) > 8)) drawHeat();
           var b = $('mchart'), hh = item && item.hists[itemHub().key]; if (!b || !hh || hh instanceof Error || !shown) return;
-          if (Math.abs(b.clientWidth - lastW) > 8) { lastW = b.clientWidth; chart(b, hh); }
+          if (Math.abs(b.clientWidth - lastW) > 8) { lastW = b.clientWidth; chart(b, rangeRows(hh)); }
         });
         ro.observe($('mkt'));
       }

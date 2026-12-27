@@ -57,7 +57,7 @@
           var v = worth(o.type, o.n);
           if (v == null || isk == null) isk = null; else isk += v;
           if (o.type === r.type || !(tax > 0)) return;       // units short of a batch are not reprocessed
-          var a = adj && adj[o.type] > 0 ? adj[o.type] : A.unit(quotes[o.type], 'sell', 'now');
+          var a = adj && adj[o.type] > 0 ? adj[o.type] : A.unit(quotes[o.type], 'sell', 'now') || A.unit(quotes[o.type], 'buy', 'now');
           if (!(adj && adj[o.type] > 0)) bare[o.type] = 1;
           x.tax += (a || 0) * o.n * tax;
         });
@@ -78,13 +78,18 @@
     rows.forEach(function (r) { r.out.forEach(function (o) { if (at[o.type]) at[o.type].n += o.n; else out.push(at[o.type] = { type: o.type, n: o.n }); }); });
     return out;
   }
-  // tax in ISK on reprocessing one lot of an ore
+  // Use a continuous cost for the ore search. Bill whole outputs per stack as in reprocess().
   function lotTax(D, of, adj, quotes, tax) {
-    return function (type) {
+    return function (type, lots) {
       var m = D.m[type], y, s = 0;
       if (!m || !(tax > 0)) return 0;
       y = of(type, m[1]);
-      for (var k = 2; k < m.length; k += 2) s += m[k + 1] * y * (adj && adj[m[k]] || quotes && quotes[m[k]] || 0);
+      for (var k = 2; k < m.length; k += 2) {
+        var amount = lots == null ? m[k + 1] * y : Math.floor(lots * m[k + 1] * y + 1e-6);
+        var price = adj && adj[m[k]] || quotes && quotes[m[k]] || 0;
+        if (lots != null && amount && !price) return null;
+        s += amount * price;
+      }
       return s * tax;
     };
   }
@@ -152,6 +157,9 @@
       }).catch(function () { adjReq = null; adjBad = true; });      // the hub's prices stand in, and the page says so
     }
     return adjReq;
+  }
+  function taxNote(key) {
+    return t(key) + (adjBad && adj && key !== 'rfn.taxNone' ? ' ' + t('rfn.taxOld', api.when(adjAt)) : '');
   }
   function needAdj() { return taxNow() > 0 ? loadAdj() : Promise.resolve(); }
 
@@ -319,10 +327,12 @@
     if (!re.rows) return '';
     var x = result(), by = { re: 0, sell: 0, no: 0, none: 0 }, h;
     x.rows.forEach(function (r) { by[r.pick]++; });
-    var gain = x.best - x.asIs, lose = x.best - x.all;
+    var gain = x.best - x.asIs, lose = x.best - x.all, complete = !x.missing.length;
+    var priced = function (v, ok) { return ok ? whole(v) + ' <i>ISK</i>' : '–'; };
     h = '<p class="rf-say" role="status">' + esc(t('rfn.re.head', few(by.re), few(by.sell))) + '</p><div class="rf-cards">' +
-      card(t('rfn.re.best'), whole(x.best) + ' <i>ISK</i>', gain >= 0.5 ? esc(t('rfn.re.gain', whole(gain))) : lose >= 0.5 ? esc(t('rfn.re.gainRe', whole(lose))) : '', true) +
-      card(t('rfn.re.asis'), whole(x.asIs) + ' <i>ISK</i>') + card(t('rfn.re.all'), whole(x.all) + ' <i>ISK</i>') + '</div>';
+      card(t('rfn.re.best'), priced(x.best, complete), !complete ? '' : gain >= 0.5 ? esc(t('rfn.re.gain', whole(gain))) : lose >= 0.5 ? esc(t('rfn.re.gainRe', whole(lose))) : '', complete) +
+      card(t('rfn.re.asis'), priced(x.asIs, x.rows.every(function (r) { return r.asIs != null; }))) +
+      card(t('rfn.re.all'), priced(x.all, x.rows.every(function (r) { return r.re != null || r.pick === 'no'; }))) + '</div>';
     if (re.fails.length) h += '<div class="ap-warn" role="alert"><b>' + esc(t('ap.fails', few(re.fails.length))) + '</b><ul>' + re.fails.slice(0, 20).map(function (f) { return '<li>' + esc(f) + '</li>'; }).join('') + '</ul></div>';
     if (x.missing.length) h += '<p class="note ap-miss">' + esc(t('ap.missing', few(x.missing.length), names(x.missing))) + '</p>';
     var tabs = [['', x.rows.length, t('rfn.allRows')], ['re', by.re, t('ap.tab.re')], ['sell', by.sell, t('rfn.asIs')]];
@@ -336,7 +346,7 @@
       h += '<details class="pi-skd rf-fold rf-mats" data-rffold="mats"' + (isOpen('mats') ? ' open' : '') + '><summary>' + esc(t('rfn.mats')) + '</summary><ul class="rf-out">' + out.map(function (o) { return '<li>' + item(o.type) + '<span>×' + A().nf(o.n, 0) + '</span></li>'; }).join('') + '</ul>' +
         '<button type="button" class="mbtn" data-rfcopy="mats">' + esc(t('ap.copyList')) + '</button></details>';
     }
-    return h + '<p class="note">' + esc(state()) + '</p><p class="note">' + esc(t('rfn.re.note') + (taxNow() > 0 ? ' ' + t(adjBad && !adj ? 'rfn.taxHub' : 'rfn.taxHow') : '')) + '</p>';
+    return h + '<p class="note">' + esc(state()) + '</p><p class="note">' + esc(t('rfn.re.note') + (taxNow() > 0 ? ' ' + taxNote(x.noAdj.length ? 'rfn.taxHub' : 'rfn.taxHow') : '')) + '</p>';
   }
 
   // ---------- compressed ore ----------
@@ -402,10 +412,10 @@
     }).then(function () {
       if (!alive()) return null;
       var of = yields(cfg, D), tax = taxNow();
-      return A().findOre(need, cfg.hub, { eff: function (type) { return of(type, 1); }, fee: tax > 0 && adj ? lotTax(D, of, adj, null, tax) : null, classes: cfg.cls, grades: cfg.grd, minerals: cfg.min, pay: cfg.pay, ship: cfg.ship, coll: cfg.coll }, alive);
+      return A().findOre(need, cfg.hub, { eff: function (type) { return of(type, 1); }, fee: tax > 0 ? lotTax(D, of, adj, null, tax) : null, classes: cfg.cls, grades: cfg.grd, minerals: cfg.min, pay: cfg.pay, ship: cfg.ship, coll: cfg.coll }, alive);
     }).then(function (x) {
       if (!alive()) return;
-      ore.busy = false; ore.x = x; if (x) { x.at = Date.now(); x.taxed = taxNow() > 0; x.noTax = x.taxed && !adj; }
+      ore.busy = false; ore.x = x; if (x) x.taxed = taxNow() > 0 && x.buy.some(function (r) { return D.m[r.type]; });
       paint('ore');
       if (asked === true) reveal('orOut');
     }).catch(function () { if (alive()) { ore.busy = false; ore.x = null; oreSay('ap.failed'); paint('ore'); } });
@@ -416,9 +426,11 @@
     var only = x.buy.length && x.buy.every(function (r) { return !D.m[r.type]; });
     if (x.buy.length) {
       var d = x.direct, thin = d && d.short.length, less = d ? d.all - x.all : 0;
-      h += '<p class="rf-say' + (d && less < -0.5 ? ' rf-warn' : '') + '" role="status">' + esc(!d || x.unmet.length ? t('rfn.ore.noDirect') : Math.abs(less) < 0.5 ? t('rfn.ore.same') : t(less > 0 ? 'rfn.ore.less' : 'rfn.ore.more', whole(Math.abs(less)), share(Math.abs(less) / d.all))) + '</p>' +
-        '<div class="rf-cards rf-two">' + card(t('rfn.ore.byOre'), whole(x.all) + ' <i>ISK</i>', esc(A().nf(x.m3, 0) + ' m³'), !d || less >= 0) +
-        card(t('ap.oreDirect'), d ? whole(d.all) + ' <i>ISK</i>' : '–', d ? esc(A().nf(d.m3, 0) + ' m³') : '', d && less < 0) + '</div>';
+      var comparable = d && !thin && !x.short.length && !x.unmet.length && !x.failed && !x.noTax;
+      h += '<p class="rf-say' + (comparable && less < -0.5 ? ' rf-warn' : '') + '" role="status">' + esc(!comparable ? t('rfn.ore.noDirect') : Math.abs(less) < 0.5 ? t('rfn.ore.same') : t(less > 0 ? 'rfn.ore.less' : 'rfn.ore.more', whole(Math.abs(less)), share(Math.abs(less) / d.all))) + '</p>' +
+        '<div class="rf-cards rf-two">' + card(t('rfn.ore.byOre'), whole(x.all) + ' <i>ISK</i>', esc(A().nf(x.m3, 0) + ' m³'), comparable && less >= 0) +
+        card(t('ap.oreDirect'), d ? whole(d.all) + ' <i>ISK</i>' : '–', d ? esc(A().nf(d.m3, 0) + ' m³') : '', comparable && less < 0) + '</div>';
+      if (x.failed) h += '<p class="note ap-miss" role="alert">' + esc(t('ap.checkFail', few(x.failed))) + '</p>';
       if (thin) h += '<p class="note">' + esc(t('rfn.ore.thinMin', names(d.short))) + '</p>';
     }
     if (x.unmet.length) h += '<p class="note ap-miss" role="alert">' + esc(t('ap.unmet', names(x.unmet))) + '</p>';
@@ -435,7 +447,7 @@
       var worth = A().totals(x.over, x.quotes, 'now', A().volume).sell.isk;
       h += '<details class="pi-skd rf-fold" data-rffold="over"' + (isOpen('over') ? ' open' : '') + '><summary>' + esc(t('ap.ore.over') + ' · ' + whole(worth) + ' ISK') + '</summary><ul class="rf-out">' + x.over.map(function (r) { return '<li>' + item(r.type) + '<span>×' + A().nf(r.n, 0) + '</span></li>'; }).join('') + '</ul></details>';
     }
-    return h + '<p class="note">' + esc(A().marketName(x.market) + ' · ' + api.when(x.at) + (only ? '' : ' · ' + yieldLine('ore'))) + '</p>' + (x.taxed ? '<p class="note">' + esc(t(x.noTax ? 'rfn.taxNone' : 'rfn.taxHow')) + '</p>' : '');
+    return h + '<p class="note">' + esc(A().marketName(x.market) + ' · ' + api.when(x.at) + (only ? '' : ' · ' + yieldLine('ore'))) + '</p>' + (x.taxed ? '<p class="note">' + esc(taxNote(x.noTax ? 'rfn.taxNone' : 'rfn.taxHow')) + '</p>' : '');
   }
 
   function paint(k) {

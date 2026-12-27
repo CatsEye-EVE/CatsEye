@@ -50,10 +50,10 @@
     for (var n = 1; n < path.length; n++) {
       var x = path[n - 1], y = path[n];
       at.push(at[n - 1] + (via[y] === 'chain' && viaT[y] ? viaT[y].n : 1));
-      if (y !== THERA && !isHi(y)) risky++;
+      if (y < S.length && !isHi(y)) risky++;   // low/null arrivals only; wormholes have their own count
       if (via[y] === 'chain' && viaT[y]) {
         var ct = viaT[y];
-        whJumps += ct.n; extra += ct.n - 1; risky += ct.via.length;
+        whJumps += ct.n; extra += ct.n - 1;
         legs.push({ a: x, b: y, hub: 'chain', t: ct });
         continue;
       }
