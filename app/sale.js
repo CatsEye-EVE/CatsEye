@@ -152,6 +152,7 @@
   function calendar(D, kinds, n, cur) {
     var out = {}, l = worths(D, kinds, n).filter(function (r) { return money(r, cur) != null; }), last = +D.days[D.days.length - 1].d.slice(0, 4);
     if (!l.length) return out;
+    l.forEach(function (r) { last = Math.max(last, +r.d.slice(0, 4)); });   // prices can lag into January
     for (var y = +D.days[0].d.slice(0, 4); y <= last; y++) out[y] = [null, null, null, null, null, null, null, null, null, null, null, null];
     l.forEach(function (r) {
       var a = out[r.d.slice(0, 4)], m = +r.d.slice(5, 7) - 1, o = a && a[m];
@@ -340,6 +341,7 @@
 
   function grid() {
     var c = cur(), C = calendar(D, kinds(), size(), c), ys = Object.keys(C).reverse(), end = D.days[D.days.length - 1].d.slice(0, 7), from = D.days[0].d.slice(0, 7);
+    if (ys.length) C[ys[0]].forEach(function (r) { if (r && r.d.slice(0, 7) > end) end = r.d.slice(0, 7); });
     var vs = [].concat.apply([], ys.map(function (y) { return C[y].filter(Boolean).map(function (r) { return money(r, c); }); })), lo = Math.min.apply(0, vs), hi = Math.max.apply(0, vs), kilo = hi >= 1000 ? 1000 : 1, part = hi / kilo >= 100 ? 0 : hi / kilo >= 10 ? 1 : 2;
     var mon = function (i, w) { return date('2026-' + ('0' + (i + 1)).slice(-2) + '-01', { month: w }); }, m = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11], nf = new Intl.NumberFormat(api.lang(), { minimumFractionDigits: part, maximumFractionDigits: part });
     return '<p class="note">' + esc(t(cfg.view === 'omega' ? 'sale.calNoteO' : 'sale.calNote') + (kilo > 1 ? ' ' + t('sale.unit', cash(1000, c).replace(/[.,]00(?=\D*$)/, '')) : '')) + '</p><table class="sl-cal"><thead><tr><td></td>' + m.map(function (i) { return '<th scope="col" abbr="' + esc(mon(i, 'long')) + '">' + (i + 1) + '</th>'; }).join('') + '</tr></thead><tbody>' + ys.map(function (y) {

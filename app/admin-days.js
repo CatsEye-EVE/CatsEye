@@ -107,7 +107,7 @@
   // ---------- the store ----------
   function ask(path, body, token) {
     return ((root.WCNet && root.WCNet.fetch) || root.fetch)(STORE + path, { method: 'POST', headers: token ? { Authorization: 'Bearer ' + token } : {}, body: JSON.stringify(body) }).then(function (r) {
-      return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok) { var e = new Error(j.error || 'HTTP ' + r.status); e.status = r.status; throw e; } return j; });
+      return r.json().catch(function (e) { if (r.ok) throw e; return {}; }).then(function (j) { if (!r.ok) { var e = new Error(j.error || 'HTTP ' + r.status); e.status = r.status; throw e; } return j; });
     });
   }
   function load() {
@@ -117,10 +117,10 @@
     return (k ? ask('/days', { k: k, days: per }) : ask('/owner/days', { days: per }, m.mine)).then(function (j) {
       if (j.k) api.save('daysKey', j.k);
       R.data = read(j); R.at = Date.now();
-    }, function (e) {
+    }).catch(function (e) {
       if (k && e.status === 401 && e.message === 'key') { api.save('daysKey', null); R.data = null; }   // not opened for long: the login once more
       else R.err = (k && e.message === 'login') || e.status === 404 ? L().old : f(L().fail, e.message);   // a store from before /days asks for a login, or knows no such page
-    }).then(function () { R.busy = false; paint(); return R.per !== per && !R.err ? load() : null; });   // another period was chosen meanwhile
+    }).finally(function () { R.busy = false; paint(); return R.per !== per && !R.err ? load() : null; });   // another period was chosen meanwhile
   }
   function click(e) {
     var b = e.target.closest('[data-add]'), a = b && b.dataset.add, i = b && +b.dataset.i;

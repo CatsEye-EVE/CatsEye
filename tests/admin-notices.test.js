@@ -34,3 +34,19 @@ test('the app hands the window the release notice it built', () => {
   assert.match(read('app/promo.js'), /current: function \(\) \{ return release; \}/);
   assert.match(read('app/map.js'), /release: function \(\) \{ return window\.WCPromo && window\.WCPromo\.current/);
 });
+
+test('success clears only the notice report that was sent', async () => {
+  const js = read('app/promo.js'), start = js.indexOf('    function sendRep()');
+  for (const edited of [false, true]) {
+    const ta = { value: 'Original draft' }, s = { repText: ta.value, rep: { querySelector: () => ta } };
+    let finish, sent;
+    const ctx = { s, root: {}, o: { who() {}, lang() {}, save() {} }, reportFields: (f) => f, repBlocked: () => false, repKey: () => 'key',
+      data: {}, repSay() {}, repSent: () => [], REPORT: '', REP_TIMEOUT: 1, REP_DAY: 3, setTimeout() {}, clearTimeout() {},
+      fetch(u, x) { sent = JSON.parse(x.body); return new Promise((r) => { finish = r; }); } };
+    require('node:vm').runInNewContext(js.slice(start, js.indexOf('\n    return s;', start)) + '\nsendRep();', ctx);
+    if (edited) s.repText = ta.value = 'Corrected draft';
+    finish({ ok: true, json: async () => ({ success: true }) }); await new Promise(setImmediate);
+    assert.equal(sent.text, 'Original draft'); assert.equal(s.repBusy, false);
+    assert.equal(ta.value, edited ? 'Corrected draft' : ''); assert.equal(s.repText, ta.value);
+  }
+});
