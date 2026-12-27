@@ -2126,6 +2126,9 @@ Owner, 16:18 Korean time, with a picture of the owner window: "이거 왜 마지
 - A repaint keeps the keyboard focus in the ranking as well (`spot` in `app/lpstore.js` knew `data-lp…` only).
 - Words: `lpr.best` became `lpr.bestB` and `lpr.bestS`; new `lpr.by`, `lpr.sum`, `lpr.how7`, all in seven languages.
 - Tests: two new in `lprank.test.js` (both sides, stores that differ on one side only), `links-browser.test.js` (both columns, order by a heading and by the setting). Whole suite 1,330: 1,328 passed, 2 skipped. In Chromium with today's market: ko 1440 and 390, de 360, en 1180 px, nothing past the edge, no page errors; every store with blueprints on a processor slowed down four times: 5 s, longest task 222 ms.
+- Live since 2026-12-26 04:29 UTC on the web, Release v5.17.0 (14 files) 04:30; windows, linux and mac builds, Discord message and patch notice succeeded. On the live site in Chromium, nothing replaced: en 1180 px (highsec and any security), ko 390 px, no page errors. Not tried: Safari, a real phone, the installed app.
+- The first test run on main failed on one test this release does not touch: `replay-browser.test.js`, "FAIL ko tap on a ship" (3D replay). The same commit passed on the branch, three times locally and in the re-run on main. A timing weakness of that test, not looked into yet.
+- Replies for Reddit: private repository WormholeCats, `docs/promo/reddit-2026-12-26-lp-ranking.md`.
 
 ### 2026-12-26 — Claude — Marks for DED sites and missions, the alliance's tournament result only beside pilots who flew (branch claude/ecstatic-dirac-hrhglf, not released)
 - Owner: "카드들중에 뭐 미션러닝 이런것도 다 있나? 데드도는놈이라던지 이런거 구분 좀 가능하려나? 드랍템 같은거 보고", and about "Known about them": "AT 얼라가 큰 얼라면 너도나도 AT로 뜰까봐 걱정인데, 참가했던사람만 나오게 해놨니?". On the proposal (two traces for a mark, one only as a line; the alliance's result only for who flew): "카드와 AT 모두 작업". The release is asked separately.
@@ -2246,6 +2249,8 @@ Owner, 16:18 Korean time, with a picture of the owner window: "이거 왜 마지
   - es: Con algunos bloqueadores de anuncios la página entera podía quedarse en blanco. Corregido.
   - fr: Avec certains bloqueurs de publicité, la page entière pouvait rester vide. C’est corrigé.
 - Release: asked whether to put it out at once, the owner answered "5.19.1 배포해". 5.19.1, this fix alone.
+- **5.19.1 is out** (2026-12-26, Release v5.19.1 at 12:14 UTC, 14 files; `0f377d2`). Web, tests, desktop builds, patch notice and Discord message succeeded; the five installers match their checksums. On the live site with `.ad-on` and the general rules of EasyList and AdGuard hidden: page and banner there at 1200 and 390 px, 28 fresh phone visits in a row without an error.
+- One phone visit gave a page error and had not finished starting after 4 s; its text was not kept. It was made about when the second Pages deployment of the release went live (12:19 UTC) and did not come back. If somebody reports a half-started page right after a release, look there: GitHub's file cache does not tell `?v=` tags apart, so a page can get files of the other build for a moment.
 
 ### 2026-12-26 — Claude — What PLEX and Omega sales were worth, a page in Tools (branch claude/bold-cori-cqcpaj, not released)
 - Owner, with a link to the sale list of CEVE-History: "이브 할인정보인데 우리도 도구탭에 만들어볼까? 근데 데이터가져올순있어? 이걸 당시 시세를 대입해서 환율이랑 해서 실제체감가를 적어두면 엄청날듯?", then "환율은 우리나라만 해당되는거니까 일반적인 내용으로 1차로 넣고, 2차로 각 언어별 환율을 적용시킬 수 있으면 적용시켜보는건 어떨까?". The release is asked separately.
