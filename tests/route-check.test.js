@@ -112,3 +112,9 @@ test('nothing is asked of anyone before the visitor acts', () => {
   assert.deepEqual(Object.keys(files).sort(), ['data', 'feed', 'gates', 'risk', 'route']);
   for (const f of Object.values(files)) assert.match(f, /^https:\/\/catseye-eve\.github\.io\/CatsEye\/(tools|app|data)\/[\w-]+\.js\?v=[0-9a-f]{10}$/);
 });
+
+test('the capital page asks the map for the jumps, and the map opens that card', () => {
+  const page = fs.readFileSync(path.join(ROOT, 'tools/route-check.js'), 'utf8'), map = fs.readFileSync(path.join(ROOT, 'app/map.js'), 'utf8');
+  assert.match(page, /'&j=' \+ document\.getElementById\('rcJdc'\)\.value \+ '&t=jump'/);
+  assert.match(map, /if \(o\.t === 'jump'\) bringCard\('jump'\); else openCard\('measure'\);/);
+});

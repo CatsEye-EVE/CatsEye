@@ -228,7 +228,7 @@
       var e = read();
       if (!e) return;
       if (jump) {
-        location.href = BASE + '#route=' + g.S[e.a].id + '-' + g.S[e.b < 0 ? e.a : e.b].id + '&s=' + document.getElementById('rcShip').value + '&j=' + document.getElementById('rcJdc').value;
+        location.href = BASE + '#route=' + g.S[e.a].id + '-' + g.S[e.b < 0 ? e.a : e.b].id + '&s=' + document.getElementById('rcShip').value + '&j=' + document.getElementById('rcJdc').value + '&t=jump';
         return;
       }
       if (!keep) avoid = [];

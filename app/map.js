@@ -1159,7 +1159,8 @@
     saveEnds(); saveVia();
     recompute();
     if (phoneSheet() && load('sheetFold', null) !== true) setSheet(false);   // the numbers of the route lie in the sheet
-    fitRoute(); openCard('measure');
+    fitRoute();
+    if (o.t === 'jump') bringCard('jump'); else openCard('measure');   // t: the capital page of the site asks for the jumps
     return true;
   }
   function clearHash() {   // the link has done its job; a reload should not jump back
