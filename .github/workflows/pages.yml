@@ -111,7 +111,7 @@ jobs:
         with:
           path: sde.zip
           key: sde-${{ steps.sde.outputs.build }}
-      - name: Killmail cache (only new days are downloaded)
+      - name: Killmail cache (new days and late reports)
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: km
@@ -136,17 +136,19 @@ jobs:
         run: python3 tools/killers.py fetch km 90
       - name: Map data (coalitions matched to the verite.space map; the list file stays when it fails)
         run: python3 tools/build_map.py --sde sde.zip --killers km --publish-coalitions
-      # All killmails of 90 days for each large corporation and alliance (opponent analysis). Made once per archive day and
-      # version of the code, in about a minute; when it fails the last ones stay, and the page reads zKillboard without them.
-      - name: Newest killmail day
+      # All killmails of 90 days for each large corporation and alliance (opponent analysis). Made when the selected archives or
+      # the code change, in about a minute; when it fails the last ones stay, and the page reads zKillboard without them.
+      - name: Killmail archives for the group reports
         id: km
-        run: echo "day=$(ls km | grep '^km-' | sort | tail -1 | cut -c4-13)" >> "$GITHUB_OUTPUT"
+        run: |
+          digest=$(node tools/build_groups.js --digest km) || digest="retry-$GITHUB_RUN_ID"
+          echo "digest=$digest" >> "$GITHUB_OUTPUT"
       - name: Group files (the last ones made)
         id: grpcache
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: grp
-          key: grp-${{ steps.km.outputs.day }}-${{ hashFiles('tools/build_groups.js', 'app/opgroup.js', 'app/opcorp.js', 'app/opintel.js', 'app/oprisk.js', 'data/ships.js') }}
+          key: grp-${{ steps.km.outputs.digest }}-${{ hashFiles('tools/build_groups.js', 'app/opgroup.js', 'app/opcorp.js', 'app/opintel.js', 'app/oprisk.js', 'data/ships.js') }}
           restore-keys: grp-
       - name: Group files for the opponent analysis
         id: grp
@@ -178,8 +180,8 @@ jobs:
       - name: LP store cache
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
-          path: lp
-          key: lp2-${{ steps.sde.outputs.build }}
+          path: lp/*
+          key: lp3-${{ steps.sde.outputs.build }}
       - name: LP stores (the committed copy stays when it fails)
         run: |
           mkdir -p lp
@@ -193,8 +195,8 @@ jobs:
         run: git diff --quiet -- data/coalitions.json || echo "list=$(gzip -9nc data/coalitions.json | base64 -w0)" >> "$GITHUB_OUTPUT"
       - name: Market heatmap (EVE Ref daily history; the committed copy stays when it fails)
         run: python3 tools/build_heat.py --cache mh || echo "heatmap kept from the repository"
-      - name: Trades behind the LP ranking (the same daily history; the committed copy stays when it fails)
-        run: test -s lp/offers.json && python3 tools/build_lprank.py --offers lp/offers.json --cache mh || echo "LP ranking data kept from the repository"
+      - name: Trades behind the LP ranking (the same daily history; the last ranking stays when it fails)
+        run: python3 tools/build_lprank.py --offers lp/offers.json --cache mh || echo "LP ranking data of the last build kept"
       - name: Sector activity (public killmail archive, starting from the counts that are live; kept when it fails)
         run: python3 tools/build_activity.py || echo "sector activity kept from the repository"
       - name: Restore the last sales history

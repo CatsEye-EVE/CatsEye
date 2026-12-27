@@ -2471,7 +2471,7 @@
     var head = [t('mkt.item'), t(n ? 'mkt.sell' : 'mkt.price')].concat(h24 ? [t('mkt.h24')] : [], [t('mkt.heatD7'), t('mkt.ovD30'), t('d90')]);
     return ovCard(t('mkt.ovKey'), n ? ovWhen(n.t) : '', ovTable(head, heat.k.map(function (r) {
       var k = byType[r[0]], p = r[2], x = now[r[0]];
-      return k == null ? '' : '<tr data-item="' + k + '">' + ovName(k) + '<td class="cnum">' + esc(isk(x ? x[1] : p[p.length - 1])) + '</td>' +
+      return k == null ? '' : '<tr data-item="' + k + '">' + ovName(k) + '<td class="cnum">' + (n && !(x && x[1] > 0) ? '–' : esc(isk(n ? x[1] : p[p.length - 1]))) + '</td>' +
         (h24 ? '<td class="cnum">' + chgHtml(x && x[2] != null ? x[2] / 100 : null) + '</td>' : '') + '<td class="cnum">' + chgHtml(ovBack(p, 7)) +
         '</td><td class="cnum">' + chgHtml(ovBack(p, 30)) + '</td><td class="ov-sp">' + spark(ovPts(p)) + '</td></tr>';
     }), true), '', 'ov-key');

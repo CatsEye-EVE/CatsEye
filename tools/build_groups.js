@@ -21,10 +21,13 @@ const POCHVEN = 10000070, CAPITAL = { 485: 1, 4594: 1, 547: 1, 659: 1, 30: 1, 15
 
 // all killmails in one array of numbers: [id, second, system, victim 4, attackers, fit (0 unknown, 1 bare, 2 fitted), then 4 each]; a million fit in 300 MB.
 // The folder keeps older days (114 on 2026-12-23, one more every day): only the last 90 count, as the page says
-const DAYS = 90;
+const DAYS = 90, dayOf = (f) => Date.parse(f.slice(3, 13) + 'T00:00:00Z');
+function archives(dir) {
+  const all = fs.readdirSync(dir).filter((f) => /^km-\d{4}-\d\d-\d\d\.jsonl\.gz$/.test(f)).sort();
+  return all.filter((f) => dayOf(f) > dayOf(all[all.length - 1]) - DAYS * 864e5);
+}
 function load(dir) {
-  const day = (f) => Date.parse(f.slice(3, 13) + 'T00:00:00Z'), all = fs.readdirSync(dir).filter((f) => /^km-\d{4}-\d\d-\d\d\.jsonl\.gz$/.test(f)).sort();
-  const files = all.filter((f) => day(f) > day(all[all.length - 1]) - DAYS * 864e5);
+  const files = archives(dir);
   let buf = new Uint32Array(new SharedArrayBuffer(1 << 28)), at = 0, n = 0;
   const count = { a: new Map(), c: new Map() }, start = [];
   const put = (p) => { buf[at++] = p[0] || 0; buf[at++] = p[1] || 0; buf[at++] = p[2] || 0; buf[at++] = p[3] || 0; };
@@ -43,7 +46,7 @@ function load(dir) {
     }
   }
   const S = new Uint32Array(new SharedArrayBuffer(n * 4)); S.set(start);
-  return { buf, start: S, n, count, from: files.length ? day(files[0]) : 0, to: files.length ? day(files[files.length - 1]) + 864e5 : 0, days: files.length };
+  return { buf, start: S, n, count, from: files.length ? dayOf(files[0]) : 0, to: files.length ? dayOf(files[files.length - 1]) + 864e5 : 0, days: files.length };
 }
 // Who lives in a wormhole, from the same killmails. A group is taken for its landlord (l) when it was there on `days` days and
 // more, at least `times` as often as in any other wormhole, and not later than `quiet` days ago; alliances and single
@@ -169,5 +172,9 @@ async function main() {
   console.log(D.n + ' killmails of ' + D.days + ' days, ' + A.length + ' alliances and ' + C.length + ' corporations, ' + named + ' wormholes with a landlord, ' + (sum.reduce((a, b) => a + b, 0) / 1e6).toFixed(1) + ' MB, ' + Math.round((Date.now() - t0) / 1000) + ' s');
 }
 if (!isMainThread && workerData && workerData.groups) work();
-else if (require.main === module) main().catch((e) => { console.error(e.stack || e); process.exit(1); });
+else if (require.main === module && process.argv[2] === '--digest') {
+  const dir = process.argv[3], hash = require('crypto').createHash('sha256');
+  for (const f of archives(dir)) hash.update(f).update(fs.readFileSync(path.join(dir, f)));
+  console.log(hash.digest('hex'));
+} else if (require.main === module) main().catch((e) => { console.error(e.stack || e); process.exit(1); });
 module.exports = { load, fileOf, tools, holesOf, regionsOf };

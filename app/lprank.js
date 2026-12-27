@@ -53,7 +53,10 @@
     }
     return left > 0 ? null : isk;
   }
-  function most(h) { return Math.floor(h[0] * WEEK * SHARE); }   // units of an item that count
+  function most(h) {
+    // Recover whole units over four weeks, including small volumes rounded in older files.
+    return Math.floor(Math.round(h[0] * WEEK * 4) * SHARE / 4);
+  }
   function sold(W, type, used, n, bid) {
     var h = W.hist[type];
     if (!S.sure(h) || used + n > most(h)) return null;

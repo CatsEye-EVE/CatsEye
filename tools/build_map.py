@@ -222,17 +222,22 @@ def build_static(zf):
     try:
         manual = get_json(POCH_URL)
         cand = collections.defaultdict(list)
-        chance = {}
+        manual_chance = {}
         for key, v in manual.items():
             k = int(key)
             if k not in si:
                 continue
-            for p in v.get('destinations', []):
-                if p in si:
-                    cand[p].append(si[k])
-            num, _, den = str(v.get('candidacy_chances', {}).get('1plus', '0')).partition('/')
-            chance[si[k]] = int(num) / int(den or 1)
-        if len(cand) == len(poch):
+            if not v.get('destinations'):
+                continue
+            for p in v['destinations']:
+                cand[p].append(si[k])
+            num, sep, den = str(v['candidacy_chances']['1plus']).partition('/')
+            prob = int(num) / (int(den) if sep else 1)
+            if not 0 < prob <= 1:
+                raise ValueError('invalid Pochven probability')
+            manual_chance[si[k]] = prob
+        if set(cand) == set(poch):
+            chance = manual_chance
             out_p = [[si[p], sorted(cand[p])] for p in sorted(cand)]
             poch_src = 'manual'
     except Exception as e:  # keep the estimate

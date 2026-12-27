@@ -299,3 +299,22 @@ test('the archive keeps second gaps and excludes empty friendly ships', async ()
     deq(file.w.styles.filter((x) => x[0] === 'awox'), [['awox', 0.1]], 'only the fitted victim');
   } finally { fs.rmSync(out, { recursive: true, force: true }); }
 });
+
+test('recovering or updating an interior archive changes the group cache key', () => {
+  const fs = require('fs'), path = require('path'), os = require('os'), { execFileSync } = require('child_process');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'km-'));
+  const digest = () => execFileSync(process.execPath, [path.join(__dirname, '../tools/build_groups.js'), '--digest', dir], { encoding: 'utf8' });
+  const put = (day, data) => fs.writeFileSync(path.join(dir, 'km-' + day + '.jsonl.gz'), data);
+  try {
+    assert.match(read('.github/workflows/pages.yml'), /key: grp-\$\{\{ steps\.km\.outputs\.digest \}\}/);
+    put('2026-12-18', 'a'); put('2026-12-20', 'c');
+    const gap = digest();
+    put('2026-12-19', 'b');
+    const full = digest();
+    assert.notEqual(full, gap);
+    put('2026-08-19', 'outside'); fs.writeFileSync(path.join(dir, 'km-2026-12-19.jsonl.gz.age'), '3');
+    assert.equal(digest(), full);
+    put('2026-12-19', 'late');
+    assert.notEqual(digest(), full);
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});

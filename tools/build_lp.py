@@ -45,10 +45,21 @@ def names(row):
 
 def stores():
     """{corporationId: offers} of every NPC corporation that has any"""
+    known = {c[0] for c in js('lpstore.js')['co']}
     ids = get('/corporations/npccorps')[0]
+    def one(c):
+        url = '/loyalty/stores/%d/offers' % c
+        offers = get(url)[0]
+        if not offers and c in known:
+            offers = get(url)[0]
+        return offers
     with cf.ThreadPoolExecutor(6) as ex:
-        rows = list(ex.map(lambda c: get('/loyalty/stores/%d/offers' % c)[0], ids))
-    return {c: r for c, r in zip(ids, rows) if r}
+        rows = list(ex.map(one, ids))
+    out = {c: r for c, r in zip(ids, rows) if r}
+    missing = known.difference(out)
+    if missing:
+        raise SystemExit('missing LP stores: ' + str(sorted(missing)))
+    return out
 
 
 def blueprints(zf, wanted):

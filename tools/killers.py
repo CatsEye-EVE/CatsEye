@@ -8,12 +8,13 @@
         one killmail per line:
         [id, "time", systemId, [victimChar, victimCorp, victimAlliance, victimShip, fitted],
          [[char, corp, alliance, ship], ...attackers that are players]]
-        The archive itself is streamed and never written to disk.
+        The archive itself is never written to disk. Refresh at ages 3 and 7 for late reports.
 
     python3 -c "import tools.killers as k; ..."   (see summarize() below)
 
 Untrusted input: the archives are parsed as JSON only; nothing in them is run.
 """
+import bz2
 import concurrent.futures
 import datetime as dt
 import gzip
@@ -59,22 +60,44 @@ def compact(km):
             [v.get('character_id'), v.get('corporation_id'), v.get('alliance_id'), v.get('ship_type_id'), fitted], att]
 
 
+def due(stamp, age, steps):
+    """a kept file is read again at each of these ages (days). stamp: the file with its age when it was read"""
+    try:
+        with open(stamp) as f:
+            had = int(f.read())
+    except (OSError, ValueError):
+        had = 2   # kept before the age was
+    return any(had < n <= age for n in steps)
+
+
 def fetch_day(day, cache):
     out = os.path.join(cache, f'km-{day.isoformat()}.jsonl.gz')
+    age = (dt.datetime.now(dt.timezone.utc).date() - day).days
+    stamp = out + '.age'
     if os.path.exists(out):
-        return day, 'cached', 0
+        if not due(stamp, age, (3, 7)):
+            return day, 'cached', 0
     req = urllib.request.Request(day_url(day), headers={'User-Agent': 'killmail-activity-script/1.0'})
     data, _ = read_url(req, 120)
     n = 0
     tmp = out + '.tmp'
-    with tarfile.open(fileobj=io.BytesIO(data), mode='r:bz2') as tar, gzip.open(tmp, 'wt', encoding='utf-8') as w:
-        for m in tar:
-            if not m.isfile() or not m.name.endswith('.json'):
-                continue
-            km = json.load(tar.extractfile(m))
-            w.write(json.dumps(compact(km), separators=(',', ':')) + '\n')
-            n += 1
-    os.replace(tmp, out)
+    try:
+        # tar can stop at the last member before checking the bzip2 trailer.
+        with tarfile.open(fileobj=io.BytesIO(bz2.decompress(data)), mode='r:') as tar, gzip.open(tmp, 'wt', encoding='utf-8') as w:
+            for m in tar:
+                if not m.isfile() or not m.name.endswith('.json'):
+                    continue
+                km = json.load(tar.extractfile(m))
+                w.write(json.dumps(compact(km), separators=(',', ':')) + '\n')
+                n += 1
+        if not n:
+            raise ValueError('empty killmail archive')
+        os.replace(tmp, out)
+        with open(stamp, 'w') as f:
+            f.write(str(age))
+    finally:
+        if os.path.exists(tmp):
+            os.remove(tmp)
     return day, 'ok', n
 
 

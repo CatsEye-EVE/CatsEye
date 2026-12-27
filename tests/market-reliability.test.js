@@ -246,3 +246,18 @@ test('late wallet and contract names stay cached without repainting another boar
   await Promise.resolve();
   assert.equal(paints, 1);
 });
+
+test('PLEX without an ask shows a dash only while the key prices card shows current sells', () => {
+  const blank = () => '', box = {
+    heat: { k: [[44992, 0, [12345]]] }, byType: { 44992: 1 }, t: String, esc: String, isk: String,
+    ovName: blank, ovBack: blank, chgHtml: blank, spark: blank, ovPts: blank, ovWhen: blank,
+    ovCard: (title, when, html) => html, ovTable: (head, rows) => head[1] + rows.join('')
+  };
+  vm.runInNewContext(fn('ovKey'), box);
+  box.hnow = () => ({ k: [] });
+  assert.match(box.ovKey(), /mkt.sell.*>–<\/td>/);
+  box.hnow = () => ({ k: [[44992, 23456]] });
+  assert.match(box.ovKey(), /mkt.sell.*>23456<\/td>/);
+  box.hnow = () => null;
+  assert.match(box.ovKey(), /mkt.price.*>12345<\/td>/);
+});

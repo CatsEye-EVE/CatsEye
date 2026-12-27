@@ -245,3 +245,11 @@ test('two offers for one product share the same daily buyers', async () => {
   near(+/lpr.slow ([\d.]+)/.exec(html)[1], 8 / (5.82 * R.SHARE));
   assert.match(html, /lpr.perDay 1160000/);
 });
+
+test('160 units in four weeks permit eight SP-903 exchanges, including the older rounded file', () => {
+  const o = offer({ type_id: 13263, lp_cost: 10875 });
+  for (const [daily, n] of [[5.71, 8], [160 / 28, 8], [159 / 28, 7]]) {
+    const w = world({ side: 'sell', hist: { 13263: [daily, 4, 28, 1e6] } });
+    assert.equal(R.plan(w, [o], 100000).rows[0].n, n);
+  }
+});

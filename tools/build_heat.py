@@ -64,6 +64,7 @@ import csv
 import datetime as dt
 import email.utils
 import gzip
+import http.client
 import io
 import json
 import statistics
@@ -76,7 +77,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / 'tools'))
-from killers import read_url  # noqa: E402
+from killers import due, read_url  # noqa: E402
 
 REGION = '10000002'
 URL = 'https://data.everef.net/market-history/{y}/market-history-{d}.csv.bz2'
@@ -117,29 +118,71 @@ NOW_DEPTH = 0.002       # the sell price is where this share of a usual day's un
 NOW_MIN_ISK = 5e7       # prices are kept for items trading at least this much a day
 
 
-def fetch(day, cache, fresh=False):
-    """the day's rows for REGION as {typeId: (average, volume, trades, lowest, highest)}, or None when the file is not out yet;
-    fresh: the file may still grow, so it is not kept in the cache"""
-    name = f'market-history-{day}.csv.bz2'
-    path = cache / name if cache else None
-    if path and path.exists():
-        raw = path.read_bytes()
-    else:
-        req = urllib.request.Request(URL.format(y=day[:4], d=day), headers={'User-Agent': UA})
+REREAD = (3, 5, 10)
+DAMAGED = (EOFError, ValueError, KeyError, TypeError, OverflowError, csv.Error)
+
+
+def history_file(day, cache, fresh, parse, download, headers):
+    """Both builders share these files. Only keep a day after reading the whole stream and its rows.
+    A day goes on filling for some days (item by item), so a kept one is read again at the ages of REREAD."""
+    path = cache / f'market-history-{day}.csv.bz2' if cache else None
+    stamp = path.with_suffix('.age') if path else None
+    age, kept = (dt.datetime.now(dt.timezone.utc).date() - dt.date.fromisoformat(str(day))).days, None
+    if path and path.exists() and not fresh:
         try:
-            raw, _ = read_url(req, 120)
-        except urllib.error.HTTPError as e:
-            if e.code == 404:
-                return None
-            raise
-        if path and not fresh:
-            path.write_bytes(raw)
-    out = {}
-    for row in csv.DictReader(io.TextIOWrapper(io.BytesIO(bz2.decompress(raw)), encoding='utf-8')):
-        if row['region_id'] == REGION:
-            out[int(row['type_id'])] = (float(row['average']), int(float(row['volume'])), int(row['order_count']),
-                                        float(row['lowest']), float(row['highest']))
-    return out
+            kept = parse(path.read_bytes())
+        except (OSError, *DAMAGED):
+            path.unlink(missing_ok=True)
+        if kept is not None and not due(stamp, age, REREAD):
+            return kept
+    req = urllib.request.Request(URL.format(y=str(day)[:4], d=day), headers=headers)
+    try:
+        raw, _ = download(req, 120)
+        result = parse(raw)
+    except (OSError, http.client.HTTPException, *DAMAGED) as e:
+        if kept is not None:
+            print(f'{day}: {e}; the copy at hand stays')
+            return kept
+        if isinstance(e, urllib.error.HTTPError) and e.code == 404:
+            return None
+        if fresh and isinstance(e, DAMAGED):
+            print(f'{day}: {e}; taken as not out yet')   # EVE Ref fills a new day region by region
+            return None
+        raise
+    if path and not fresh:
+        tmp = path.with_suffix('.tmp')
+        tmp.write_bytes(raw)
+        tmp.replace(path)
+        stamp.write_text(str(age))
+    return result
+
+
+def history_rows(raw):
+    stream = bz2.BZ2Decompressor()
+    try:
+        data = stream.decompress(raw)
+    except OSError as e:
+        raise ValueError('damaged market history: %s' % e) from e
+    if not stream.eof or stream.unused_data:
+        raise ValueError('incomplete or unexpected market history stream')
+    for row in csv.DictReader(io.TextIOWrapper(io.BytesIO(data), encoding='utf-8'), strict=True):
+        if None in row or None in row.values():
+            raise ValueError('incomplete market history row')
+        yield row
+
+
+def fetch(day, cache, fresh=False):
+    """the day's rows for REGION as {typeId: (average, volume, trades, lowest, highest)}, or None when the file is not out yet"""
+    def parse(raw):
+        out = {}
+        for row in history_rows(raw):
+            if row['region_id'] == REGION:
+                out[int(row['type_id'])] = (float(row['average']), int(float(row['volume'])), int(row['order_count']),
+                                            float(row['lowest']), float(row['highest']))
+        if not out:
+            raise ValueError('no market history for ' + REGION)
+        return out
+    return history_file(day, cache, fresh, parse, read_url, {'User-Agent': UA})
 
 
 def esi_history(tid):
@@ -629,7 +672,9 @@ def main():
         types = [tid for tid in ref[0] if tid in sec and statistics.median(
             ref[b][tid][0] * ref[b][tid][1] if tid in ref[b] else 0 for b in range(7)) >= FILL_ISK]
         fill = esi_days(types, (base + dt.timedelta(days=1)).isoformat(), esi_last.isoformat())
-        if fill:
+        # A successful history can still end yesterday. Check every day we would add.
+        if fill and types and all(len(fill.get((base + dt.timedelta(n)).isoformat(), {})) >= COMPLETE * len(types)
+                                  for n in range(1, (esi_last - base).days + 1)):
             print('days after', base.isoformat(), 'from ESI history:', ', '.join(sorted(fill)), '-', len(types), 'items')
             newest = esi_last
             chk = {'src': 'esi', 'esi': (base + dt.timedelta(days=1)).isoformat()}
