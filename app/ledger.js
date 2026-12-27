@@ -62,16 +62,20 @@
       r.onerror = function () { no(r.error); };
       r.onblocked = function () { no(new Error('blocked')); };
     });
-    function run(keys, edit) {
+    function run(keys, edit, snapshot) {
       return dbP.then(function (db) {
         return new Promise(function (ok, no) {
           var tr = db.transaction(STORE, edit ? 'readwrite' : 'readonly'), s = tr.objectStore(STORE), data = {}, left = keys.length;
           tr.oncomplete = function () { ok(data); };
           tr.onabort = function () { no(tr.error || new Error('idb')); };
-          keys.forEach(function (k) {
+          keys.forEach(function read(k) {
             var r = s.get(k);
             r.onsuccess = function () {
               data[k] = r.result;
+              if (snapshot && k === 'meta') {
+                // Queue every character in the same readonly transaction as the index.
+                backupKeys(data.meta).forEach(function (key) { left++; read(key); });
+              }
               // Queue writes in the last read callback, while the transaction is still active.
               if (--left || !edit) return;
               try {
@@ -86,6 +90,7 @@
     return {
       kept: true, ready: dbP,
       get: function (k) { return run([k]).then(function (data) { return data[k]; }); },
+      snapshot: function () { return run(['meta', 'nw'], null, true); },
       update: run
     };
   }
@@ -198,6 +203,18 @@
 
   // ---------- the wallet: this read added to what is kept, and everything kept for these characters ----------
   // Retry unsaved characters together with the next read, even if ESI no longer returns their rows.
+  function mergePending(data, m, writes) {
+    if (pending) pending.ids.forEach(function (id) {
+      var prev = pending.rows.meta.chars[id], c = m.chars[id] || (m.chars[id] = { name: prev.name });
+      c.cover = joinSpans((c.cover || []).concat(prev.cover));
+      c.fcover = joinSpans((c.fcover || []).concat(prev.fcover));
+      ['tx:', 'fee:'].forEach(function (prefix) {
+        var k = prefix + id;
+        data[k] = writes[k] = mergeRows(data[k], pending.rows[k]).rows;
+      });
+      c.n = data['tx:' + id].length;
+    });
+  }
   function walletUpdate(ids, restore, edit) {
     var keys = ['meta'], writes = {};
     if (restore) keys.push('nw');
@@ -206,16 +223,7 @@
     ids.forEach(function (id) { keys.push('tx:' + id, 'fee:' + id); });
     return update(keys, function (data) {
       var m = data.meta || { chars: {} };
-      if (pending) pending.ids.forEach(function (id) {
-        var prev = pending.rows.meta.chars[id], c = m.chars[id] || (m.chars[id] = { name: prev.name });
-        c.cover = joinSpans((c.cover || []).concat(prev.cover));
-        c.fcover = joinSpans((c.fcover || []).concat(prev.fcover));
-        ['tx:', 'fee:'].forEach(function (prefix) {
-          var k = prefix + id;
-          data[k] = writes[k] = mergeRows(data[k], pending.rows[k]).rows;
-        });
-        c.n = data['tx:' + id].length;
-      });
+      mergePending(data, m, writes);
       edit(data, m, writes);
       writes.meta = m;
       return writes;
@@ -305,21 +313,34 @@
   }
 
   // ---------- backup file ----------
+  function backupKeys(m) {
+    var keys = [], ids = Object.keys(m && m.chars || {});
+    if (pending) pending.ids.forEach(function (id) { if (ids.indexOf(id) < 0) ids.push(id); });
+    ids.forEach(function (id) { keys.push('tx:' + id, 'fee:' + id); });
+    return keys;
+  }
+  function snapshot() {
+    if (store.snapshot) return store.snapshot();
+    return store.get('meta').then(function (m) {
+      var data = { meta: m };
+      return Promise.all(['nw'].concat(backupKeys(m)).map(function (k) {
+        return store.get(k).then(function (v) { data[k] = v; });
+      })).then(function () { return data; });
+    });
+  }
   function backup(local, version) {
     return ready().then(function () {
-      var ids = Object.keys(meta.chars);
-      return Promise.all(ids.map(function (id) {
-        if (pending && pending.ids.indexOf(id) >= 0) return [pending.rows['tx:' + id], pending.rows['fee:' + id]];
-        return Promise.all([store.get('tx:' + id), store.get('fee:' + id)]);
-      })).then(function (rows) {
-        var chars = {};
-        ids.forEach(function (id, i) {
-          var m = meta.chars[id];
-          chars[id] = { name: m.name || '', cover: m.cover || [], fcover: m.fcover || [], tx: rows[i][0] || [], fees: rows[i][1] || [] };
+      return serial(function () {
+        return snapshot().then(function (data) {
+          var index = data.meta || { chars: {} }, chars = {}, keep = {};
+          mergePending(data, index, {});
+          Object.keys(index.chars).forEach(function (id) {
+            var m = index.chars[id];
+            chars[id] = { name: m.name || '', cover: m.cover || [], fcover: m.fcover || [], tx: data['tx:' + id] || [], fees: data['fee:' + id] || [] };
+          });
+          LOCAL.lists.concat(LOCAL.sets, LOCAL.marks).forEach(function (k) { var v = local(k); if (v !== undefined && v !== null) keep[k] = v; });
+          return { kind: KIND, v: BACKUP_V, at: new Date().toISOString(), app: version || '', ledger: { chars: chars }, nw: mergeNw(data.nw, nwMem), local: keep };
         });
-        var keep = {};
-        LOCAL.lists.concat(LOCAL.sets, LOCAL.marks).forEach(function (k) { var v = local(k); if (v !== undefined && v !== null) keep[k] = v; });
-        return { kind: KIND, v: BACKUP_V, at: new Date().toISOString(), app: version || '', ledger: { chars: chars }, nw: nwMem || [], local: keep };
       });
     });
   }
@@ -356,20 +377,25 @@
           got.days = writes.nw.length - (old.nw || []).length;
         }).then(function () {
           var L = doc.local || {};
+          function saveLocal(k, v, count) {
+            if (!count) return;
+            if (local(k, v) === false) got.partial = true;
+            else got.local += count;
+          }
           LOCAL.lists.forEach(function (k) {
             if (!Array.isArray(L[k])) return;
             var mine = local(k), have = {}, out = Array.isArray(mine) ? mine.slice() : [];
             out.forEach(function (x) { have[JSON.stringify(x)] = 1; });
-            L[k].forEach(function (x) { if (x === null || x === undefined) return; var s = JSON.stringify(x); if (!have[s]) { have[s] = 1; out.push(x); got.local++; } });
-            local(k, out);
+            L[k].forEach(function (x) { if (x === null || x === undefined) return; var s = JSON.stringify(x); if (!have[s]) { have[s] = 1; out.push(x); } });
+            saveLocal(k, out, out.length - (Array.isArray(mine) ? mine.length : 0));
           });
           LOCAL.sets.forEach(function (k) {
             var cur = local(k);
-            if (L[k] !== undefined && L[k] !== null && (cur === undefined || cur === null)) { local(k, L[k]); got.local++; }
+            if (L[k] !== undefined && L[k] !== null && (cur === undefined || cur === null)) saveLocal(k, L[k], 1);
           });
           if (L[LOCAL.marks]) {
             var marks = mergeMarks(local(LOCAL.marks), L[LOCAL.marks]);
-            if (marks.add) { local(LOCAL.marks, marks.v); got.local += marks.add; }
+            saveLocal(LOCAL.marks, marks.v, marks.add);
           }
           protect(); return got;
         });

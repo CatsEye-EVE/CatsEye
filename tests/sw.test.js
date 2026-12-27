@@ -49,9 +49,9 @@ function worker(seed = true, latest = next.html) {
     const body = await (await reply).text();
     return { body, done: Promise.all(jobs) };
   };
-  state.warm = () => {
+  state.warm = (extra = []) => {
     let done;
-    events.message({ data: { page: base, warm: next.files.map(path => base + path) }, waitUntil: job => { done = job; } });
+    events.message({ data: { page: base, warm: next.files.concat(extra).map(path => base + path) }, waitUntil: job => { done = job; } });
     return done;
   };
   state.start = async expected => {
@@ -141,4 +141,17 @@ test('the new map waits for the texts of the languages in use, and older copies 
   for (const tag of ['bbbbbbbbbb', 'cccccccccc', 'dddddddddd', 'eeeeeeeeee']) await (await w.visit('data/items.js?v=' + tag, { mode: 'no-cors' })).done;
   assert.deepEqual([...w.entries.keys()].filter((u) => /items/.test(u)).map((u) => u.slice(-1)), ['b', 'e']);
   await w.start(after);
+});
+
+test('first warming must save the requested language before publishing the map', async () => {
+  const lang = 'app/i18n-ko.js?v=bbbbbbbbbb';
+  const html = '<script>window.WC_HASH = {"app/i18n-ko.js":"bbbbbbbbbb"};</script>' + next.html;
+  const w = worker(false, html);
+  w.asset = (path, response) => response(path, path !== lang);
+  await w.warm([lang]);
+  assert.ok(!w.entries.has(base));
+  w.asset = (path, response) => response(path);
+  await w.warm([lang]);
+  assert.ok(w.entries.has(base + lang));
+  assert.equal(await w.entries.get(base).text(), html);
 });

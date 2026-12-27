@@ -176,10 +176,10 @@ test('the left menu opens the market groups from the start on wide screens; what
 });
 
 test('monthly item profit uses all sales of the selected pilot and hides aggregate fees', () => {
-  const box = { Mkt: M };
+  const box = { Mkt: M, feeCfg: {} };
   vm.runInNewContext(src.slice(src.indexOf('  function spanIn('), src.indexOf('  function wlMonthsHtml(')) + fn('wlReal'), box);
   const at = new Date(2026, 10, 10).getTime();
-  const w = { led: { chars: { 1: {} } }, fees: [{ char: 1, at, kind: 'tax', v: 4200 }, { char: 2, at, kind: 'tax', v: 9000 }] };
+  const w = { at, feeOk: { 1: 1 }, led: { chars: { 1: { cover: [[at - 864e5, at]], fcover: [[at - 864e5, at]] } } }, fees: [{ char: 1, at, kind: 'tax', v: 4200 }, { char: 2, at, kind: 'tax', v: 9000 }] };
   const list = [{ at, type: 1, qty: 1, price: 9000, buy: true }, { at, type: 1, qty: 1, price: 10000 },
     { at, type: 2, qty: 1, price: 90000 }, { at: at - 31 * 864e5, type: 2, qty: 1, price: 100 }];
   const filtered = box.wlMonths(w, list, 1, 1);
@@ -214,4 +214,35 @@ test('skills and standings follow character switches in either response order', 
     assert.equal(feeCfg.acc, 2);
     assert.equal(feeCfg.hubs[M.HUBS[0].key].fs, 2);
   }
+});
+
+test('first day trades need journal coverage and a successful current read', () => {
+  const box = { Mkt: M, feeCfg: { on: true } };
+  vm.runInNewContext(src.slice(src.indexOf('  function spanIn('), src.indexOf('  function wlMonthsHtml(')) + fn('wlReal'), box);
+  const at = new Date(2026, 11, 1, 12).getTime(), c = { cover: [[at - 864e5, at]], fcover: [] };
+  const w = { at, led: { chars: { 1: c } }, fees: [], feeOk: {} };
+  const list = [true, false].map(buy => ({ char: 1, at, type: 1, qty: 1, price: buy ? 90 : 100, buy }));
+  const month = () => box.wlMonths(w, list, 1)[0];
+  assert.equal(month().fee == null, true);
+  assert.equal(month().real, 100 * (1 - M.fees(box.feeCfg, 'jita').tax) - 90);
+  c.fcover = [[at - 864e5, at - 3600000]];
+  assert.equal(month().fee == null, true);
+  w.feeOk[1] = 1;
+  assert.equal(month().fee.tax, 0);
+  c.fcover = [];
+  assert.equal(month().fee == null, true);
+});
+
+test('late wallet and contract names stay cached without repainting another board', async () => {
+  const box = { byType: {}, xName: {}, st: { token: 1 }, window: { WCAssets: { names: async () => ({ 1: 'pilot', 2: 'item' }) } } };
+  vm.runInNewContext(fn('asNames'), box);
+  let paints = 0;
+  box.asNames([1], () => paints++);
+  box.st.token++;
+  await Promise.resolve();
+  assert.equal(paints, 0);
+  assert.equal(box.xName[1], 'pilot');
+  box.asNames([2], () => paints++);
+  await Promise.resolve();
+  assert.equal(paints, 1);
 });

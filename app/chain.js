@@ -2337,6 +2337,12 @@
       if (x.dataset.selL) { select({ k: 'l', id: x.dataset.selL }); return; }
       if (x.dataset.selN) { select({ k: 'n', id: +x.dataset.selN }); scrollTo(+x.dataset.selN); return; }
       if (x.dataset.delsig && sel && sel.k === 'n') {
+        // Another tab may have cleared a different signature while the editor had focus.
+        var stored = !share.on && readChain();
+        if (stored) {
+          takeStored(stored, last);
+          if (stored.g[sel.id] && !saveFailed) ch.g[sel.id] = stored.g[sel.id];
+        }
         ch.g[sel.id] = (ch.g[sel.id] || []).filter(function (s) { return s.i !== x.dataset.delsig; });
         store(); render(); return;
       }

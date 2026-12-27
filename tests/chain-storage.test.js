@@ -17,7 +17,11 @@ function page(storage) {
   const ctx = { window: root, document, localStorage: storage, Date: { now: () => storage.clock }, setTimeout: f => timers.push(f), clearTimeout() {} };
   vm.runInNewContext(map.slice(map.indexOf('  function load(key,'), map.indexOf('  function t(key)')), ctx);
   vm.runInNewContext(chain.replace('  root.WCChain = {', `
-    root.T = { store, undo, keepUndo, addNode, share, get ch() { return ch; },
+    root.T = { del(id, sig) {
+      sel = { k: 'n', id };
+      var x = { dataset: { delsig: sig } };
+      ${chain.slice(chain.indexOf('      if (x.dataset.delsig'), chain.indexOf('      var l = sel', chain.indexOf('      if (x.dataset.delsig')))}
+    }, store, undo, keepUndo, addNode, share, get ch() { return ch; },
       drag(v) { drag = v; }, start(a) { api = a; ch = load(); last = sigsOf(ch); built = true; render = say = function () {}; } };
     root.WCChain = {`), ctx);
   const p = root.T;
@@ -136,4 +140,17 @@ test('a failed backup leaves the original intact until a retry succeeds', () => 
   p.store();
   assert.equal(d.getItem(key + 'Bad'), '{bad');
   assert.deepEqual(d.ids(), [A]);
+});
+
+test('deleting a signature before a deferred refresh keeps the other deletion', () => {
+  const d = device(), a = page(d);
+  a.add(A);
+  a.ch.g[A] = ['ABC-123', 'DEF-456'].map(i => ({ i, t: d.clock }));
+  a.store();
+  const b = page(d);
+  b.document.activeElement = { id: 'chNick' };
+  d.clock++; a.del(A, 'ABC-123'); b.event();
+  assert.equal(b.ch.g[A].length, 2);
+  d.clock++; b.del(A, 'DEF-456');
+  assert.deepEqual(JSON.parse(d.getItem(key)).g[A], []);
 });

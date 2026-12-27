@@ -73,12 +73,13 @@ function file(cache, req) {
 
 // Serialize promotions so one visit cannot retire files another is about to publish.
 var updating = Promise.resolve();
-function stage(cache, key, page) {
+function stage(cache, key, page, warming) {
   updating = updating.then(async function () {
     var n = names(await page.clone().text(), key);
     if (!n.start.some(function (u) { return pathOf(u) === new URL('app/map.js', key).pathname; })) return;   // not the map (a hotspot's login page)
     // the texts of a language are named only in WC_HASH, and nothing starts without them: those of the languages in use
     var have = new Set((await cache.keys()).filter(tagged).map(function (k) { return pathOf(k.url); }));
+    if (warming) warming.forEach(function (p) { have.add(p); });
     var need = new Set(n.start.concat(n.later.filter(function (u) { return /\/app\/i18n-[a-z]{2}\.js$/.test(pathOf(u)) && have.has(pathOf(u)); })));
     for (var u of need) {
       var item = await file(cache, new Request(u));
@@ -144,6 +145,7 @@ self.addEventListener('notificationclick', function (e) {
 self.addEventListener('message', function (e) {
   var urls = (e.data && Array.isArray(e.data.warm)) ? e.data.warm : [];
   var page = e.data && typeof e.data.page === 'string' ? e.data.page : '';
+  var warming = new Set();
   urls = Array.from(new Set(urls));
   e.waitUntil(caches.open(CACHE).then(function (cache) {
     // the files first, the page after them
@@ -151,6 +153,7 @@ self.addEventListener('message', function (e) {
       var req;
       try { req = new Request(u); } catch (err) { return null; }
       if (!tagged(req)) return null;
+      warming.add(pathOf(req.url));
       return file(cache, req).then(function (item) { return item.saved; }).catch(function () { return null; });
     })).then(function () {
       var preq;
@@ -160,7 +163,7 @@ self.addEventListener('message', function (e) {
       return cache.match(key).then(function (hit) {
         return hit || fetch(preq).then(function (res) {
           if (!res.ok || res.type !== 'basic') return null;
-          return mapPage(key) ? stage(cache, key, res) : cache.put(key, res);
+          return mapPage(key) ? stage(cache, key, res, warming) : cache.put(key, res);
         }, function () { return null; });
       });
     });

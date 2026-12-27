@@ -249,6 +249,7 @@ function makeUpdater(d) {
     if (!want) throw fail('notyet');
 
     const t = target(f.file);
+    let backup;
     onDisk(() => d.fs.mkdirSync(path.dirname(t.dest), { recursive: true }));
     if (fileHash(t.dest) !== want) {   // already there from an earlier click: not downloaded again
       const tmp = t.dest + '.part';
@@ -257,7 +258,13 @@ function makeUpdater(d) {
         if (got !== want) throw fail('hash');
         onDisk(() => {
           if (kind === 'appimage') d.fs.chmodSync(tmp, 0o755);
-          d.fs.renameSync(tmp, t.dest);   // over the running AppImage: Linux keeps the old one open until we exit
+          if (kind === 'appimage' && t.how === 'restart') {
+            const old = t.dest + '.old';
+            try { d.fs.unlinkSync(old); } catch (_) { /* none left from an earlier try */ }
+            // keep the running file until the new one has started. A disk without hard links (exFAT) updates as before
+            try { d.fs.linkSync(t.dest, old); backup = old; } catch (_) { /* no copy to go back to */ }
+          }
+          d.fs.renameSync(tmp, t.dest);
         });
       } catch (e) {
         try { d.fs.unlinkSync(tmp); } catch (_) { /* never written */ }
@@ -277,7 +284,11 @@ function makeUpdater(d) {
         });
       } catch (e) {
         if (d.spawnFailed) d.spawnFailed();
+        if (backup) onDisk(() => d.fs.renameSync(backup, t.dest));
         throw fail('launch', e.message);   // blocked by an antivirus, for example: the app stays open
+      }
+      if (backup) {
+        try { d.fs.unlinkSync(backup); } catch (_) { /* retry on the next update */ }
       }
       child.unref();
       setTimeout(() => d.quit(), 600);

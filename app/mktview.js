@@ -854,7 +854,8 @@
   function asNames(types, again) {
     var miss = types.filter(function (x) { return byType[x] == null && xName[x] == null; });
     if (!miss.length) return;
-    window.WCAssets.names(miss).then(function (m) { miss.forEach(function (x) { xName[x] = m[x] || ''; }); again(); });
+    var token = st.token;
+    window.WCAssets.names(miss).then(function (m) { miss.forEach(function (x) { xName[x] = m[x] || ''; }); if (token === st.token) again(); });
   }
   // why a page is empty: nothing matched, ESI failed, or nobody has given the scopes
   function asWhyEmpty(chars, ok, none) {
@@ -1626,7 +1627,7 @@
     });
     return Led ? Led.joinSpans(out) : out;
   }
-  function recLocal(k, v) { if (arguments.length > 1) { api.save(k, v); return v; } return api.load(k, null); }
+  function recLocal(k, v) { if (arguments.length > 1) return api.save(k, v); return api.load(k, null); }
   function recDay(ms) { return new Date(ms).toLocaleDateString(locale(), { year: 'numeric', month: 'short', day: 'numeric' }); }
   // what this device keeps, a backup to move it to another device, and (wallet page) the trades as CSV
   function recHtml(csv) {
@@ -1665,7 +1666,7 @@
     if (!file) return;
     if (file.size > Led.FILE_MAX) { recMsg = t('rec.bad'); recRepaint(); return; }
     file.text().then(function (txt) { return Led.restore(JSON.parse(txt), recLocal); }).then(function (got) {
-      recMsg = t('rec.loaded', nf(got.tx, 0), nf(got.days, 0), nf(got.local, 0)) + (got.local ? ' ' + t('rec.reload') : ''); recStat = null;
+      recMsg = (got.partial ? t('rec.partial') + ' ' : '') + t('rec.loaded', nf(got.tx, 0), nf(got.days, 0), nf(got.local, 0)) + (got.local ? ' ' + t('rec.reload') : ''); recStat = null;
       if (got.local && api.restored) api.restored(); ledFor = ledGot = null; nwOk = true;
       feeCfg = loadFees(); loadHaul();
       if (st.page && st.page.board === 'wallet') renderWallet(); else recRepaint();
@@ -1762,10 +1763,11 @@
   // do, and realized after that month's tax rate (the fee settings' rate where the journal falls short)
   function spanIn(spans, a, b) { return (spans || []).reduce(function (n, x) { return n + Math.max(0, Math.min(x[1], b) - Math.max(x[0], a)); }, 0); }
   function wlMonths(w, list, char, type) {
-    var by = {}, out = [], led = w.led ? w.led.chars : {};
+    var by = {}, out = [], led = w.led ? w.led.chars : {}, at = w.at || Date.now();
     list.forEach(function (x) {
       var d = new Date(x.at), key = d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2);
-      var m = by[key] || (by[key] = { key: key, a: new Date(d.getFullYear(), d.getMonth(), 1).getTime(), z: new Date(d.getFullYear(), d.getMonth() + 1, 1).getTime(), sales: 0, s: 0, b: 0, ns: 0, nb: 0, it: {} });
+      var m = by[key] || (by[key] = { key: key, a: new Date(d.getFullYear(), d.getMonth(), 1).getTime(), z: new Date(d.getFullYear(), d.getMonth() + 1, 1).getTime(), sales: 0, s: 0, b: 0, ns: 0, nb: 0, it: {}, pilots: {} });
+      m.pilots[x.char || char] = 1;
       if (!x.buy) m.sales += x.qty * x.price;
       if (type && x.type !== type) return;
       var v = x.qty * x.price, it = m.it[x.type] || (m.it[x.type] = { bq: 0, bv: 0, sq: 0, sv: 0 });
@@ -1776,8 +1778,10 @@
       var m = by[k];
       if (!m.ns && !m.nb) return;
       var whole = ids.length > 0 && ids.every(function (id) {
-        var c = led[id];
-        return spanIn(c.fcover, m.a, m.z) >= spanIn(c.cover, m.a, m.z) - 864e5;
+        var c = led[id], trades = spanIn(c.cover, m.a, m.z), fees = spanIn(c.fcover, m.a, m.z);
+        if (!trades && !m.pilots[id]) return true;
+        if (m.a <= at && at < m.z && !(w.feeOk && w.feeOk[id])) return false;
+        return fees > 0 && fees >= trades - 864e5;
       });
       if (whole) {
         m.fee = { tax: 0, broker: 0 };
@@ -1788,7 +1792,7 @@
       var items = Object.keys(m.it).map(function (t) { var x = m.it[t]; x.ab = x.bq ? x.bv / x.bq : null; x.as = x.sq ? x.sv / x.sq : null; return x; });
       wlReal(items, rate);
       m.real = items.reduce(function (a, x) { return a + (x.real || 0); }, 0);
-      delete m.it;
+      delete m.it; delete m.pilots;
       out.push(m);
     });
     return out;

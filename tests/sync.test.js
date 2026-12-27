@@ -214,3 +214,29 @@ for (const race of [false, true]) test('undo keeps a remote edit ' + (race ? 'du
   assert.deepEqual(names(pc), { 8: 'edited' });
   assert.deepEqual(names(lap), { 8: 'keep', 9: 'remove' });
 });
+
+for (const key of ['bm', 'syncDoc', 'sync']) test('join rolls back a failed ' + key + ' write', { skip }, async () => {
+  const s = await world(), pc = device(s, { bm: bm({ 1: 'remote' }), jdc: 2 }), code = await pc.start();
+  const lap = device(s, { bm: bm({ 9: 'lap' }), jdc: 3 }), set = lap.kept.set.bind(lap.kept);
+  const bundle = () => s.env.DB.db.prepare('SELECT rev, doc FROM bundles').get(), before = bundle();
+  lap.kept.set = (k, v) => k === key && (k !== 'bm' || v.includes('remote')) ? false : set(k, v);
+  await assert.rejects(lap.join(code, key === 'syncDoc' ? 'theirs' : 'both'), /storage/);
+  assert.equal(lap.S.active(), false);
+  assert.equal(lap.get('jdc'), 3);
+  assert.deepEqual(names(lap), { 9: 'lap' });
+  assert.deepEqual(bundle(), before);
+});
+
+test('losing the sync document forces a full load even on a send-only round', { skip }, async () => {
+  const s = await world(), pc = device(s, { bm: bm({ 1: 'remote' }), jdc: 2 }), lap = device(s);
+  await lap.join(await pc.start());
+  lap.kept.delete('syncDoc'); lap.kept.delete('bm');
+  later(s, 1000); lap.set('jdc', 3);
+  const calls = [], raw = s.raw;
+  s.raw = async (...args) => { calls.push(args[0]); return raw(...args); };
+  assert.equal(await lap.S.run(false), true);
+  assert.equal(calls[0], 'load');
+  assert.deepEqual(names(lap), { 1: 'remote' });
+  await pc.sync();
+  assert.deepEqual(names(pc), { 1: 'remote' });
+});

@@ -189,6 +189,7 @@ test('AppImage: replaced in place, executable, restarted', async (t) => {
   const r = await up.install();
   assert.strictEqual(r.how, 'restart');
   assert.ok(fs.readFileSync(env.APPIMAGE).equals(img));
+  assert.ok(!fs.existsSync(env.APPIMAGE + '.old'));
   if (process.platform !== 'win32') assert.ok(fs.statSync(env.APPIMAGE).mode & 0o100);
   assert.strictEqual(did.spawned[0].p, env.APPIMAGE);
   assert.strictEqual(did.spawned[0].o.env.APPIMAGE, undefined);
@@ -338,4 +339,24 @@ test('an open web page says when a newer version is out, and a click loads it', 
   p.ctx.say('5.3.10'); assert.equal(p.el.textContent, 'v5.3.2 → 5.3.10'); assert.equal(p.el.title, 'ver.reload:5.3.10'); assert.ok(p.el.classList.on.new); click({}); assert.equal(p.loaded.length, 1);
   const d = page({ isDesktop: true }); d.ctx.say('5.3.10'); assert.equal(d.el.textContent, 'v5.3.2', 'the app has its own updater');
   assert.match(src, /onVersion: pageOld/); assert.match(read('app/promo.js'), /if \(relV && o && o\.onVersion\) o\.onVersion\(relV\);/);
+});
+
+test('AppImage launch rejection puts back the old executable despite a stale backup', async () => {
+  const img = Buffer.from('new appimage');
+  const files = withSig({ 'CatsEye-3.13.0-linux-x86_64.AppImage': img, 'SHA256SUMS-linux.txt': `${sha(img)}  CatsEye-3.13.0-linux-x86_64.AppImage\n` });
+  const { up, env, did } = setup('appimage', '3.13.0', files, { launchError: Error('blocked') });
+  fs.writeFileSync(env.APPIMAGE + '.old', 'stale');
+  await assert.rejects(up.install(), { code: 'launch' });
+  assert.equal(fs.readFileSync(env.APPIMAGE, 'utf8'), 'old');
+  assert.equal(did.recovered, true);
+  assert.equal(did.quit, 0);
+});
+
+test('an AppImage on a disk without hard links still updates', async () => {
+  const img = Buffer.from('new appimage');
+  const files = withSig({ 'CatsEye-3.13.0-linux-x86_64.AppImage': img, 'SHA256SUMS-linux.txt': `${sha(img)}  CatsEye-3.13.0-linux-x86_64.AppImage\n` });
+  const { up, env } = setup('appimage', '3.13.0', files, { fs: Object.assign({}, fs, { linkSync() { throw Object.assign(Error('not supported'), { code: 'EPERM' }); } }) });
+  await up.install();
+  assert.equal(fs.readFileSync(env.APPIMAGE, 'utf8'), 'new appimage');
+  assert.ok(!fs.existsSync(env.APPIMAGE + '.old'));
 });

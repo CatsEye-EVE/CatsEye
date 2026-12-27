@@ -344,3 +344,38 @@ test('a net worth day is there at once for the trend that is drawn next', async 
   await saved;
   assert.deepEqual(L.nw(), [{ d: 20260101, c: { 7: [100, 5] } }]);
 });
+
+test('an open ledger exports another tab’s restore together with pending rows', async () => {
+  const store = L.memStore(), other = {};
+  require('node:vm').runInNewContext(fs.readFileSync(path.join(__dirname, '../app/ledger.js'), 'utf8'), other);
+  const B = other.WCLedger;
+  for (const tab of [L, B]) { tab.use(store, () => T0); await tab.ready(); }
+  const put = store.put;
+  store.put = async () => { throw Error('quota'); };
+  await L.mergeWallet(read(T0, [tx(1, T0)]));
+  store.put = put;
+  await B.restore({ kind: L.KIND, v: 1, ledger: { chars: {
+    7: { tx: [tx(2, T0)], fees: [] }, 9: { tx: [tx(3, T0)], fees: [] }
+  } }, nw: [{ d: 20261217, c: { 9: [30, 2] } }] }, () => null);
+  const file = await L.backup(() => null);
+  assert.equal(file.ledger.chars[9].tx[0].id, 3);
+  assert.equal(file.ledger.chars[7].tx.length, 2);
+  assert.equal(file.nw[0].d, 20261217);
+});
+
+test('restore counts only local entries that fit and flags a partial restore', async () => {
+  await fresh();
+  const saved = {}, api = { load: k => saved[k], save(k, v) {
+    if (k !== 'routes') return false;
+    saved[k] = v; return true;
+  } };
+  const view = fs.readFileSync(path.join(__dirname, '../app/mktview.js'), 'utf8');
+  const io = require('node:vm').runInNewContext('(' + view.match(/function recLocal\(.*$/m)[0] + ')', { api });
+  const got = await L.restore({ kind: L.KIND, v: 1, ledger: { chars: {} }, local: {
+    routes: [{ id: 1 }], mktWatch: [34, 35], mktFees: { tax: 1 }, bm: { items: { 1: { n: 'home' } } }
+  } }, io);
+  assert.equal(got.local, 1);
+  assert.equal(got.partial, true);
+  assert.equal(saved.routes.length, 1);
+  assert.match(view, /got\.partial.*rec\.partial/);
+});

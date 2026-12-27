@@ -182,7 +182,11 @@
   // tiers() (the membership table), esc, now, fetch}; the last two are for tests
   var env = null, busy = false, running = null, again = false, timer = 0, looked = 0, sent = 0, fails = 0, state = { err: '', until: 0 };
   function conf() { var c = env && env.load('sync'); return obj(c) && c.dev && c.key && c.k ? c : null; }
-  function entries() { var s = env.load('syncDoc'); return obj(s) && obj(s.e) ? { e: s.e, p: s.p || {}, l: s.l || {}, cut: +s.cut || 0 } : blank(); }
+  function entries() { var s = env.load('syncDoc'); return obj(s) && obj(s.e) ? { e: s.e, p: s.p || {}, l: s.l || {}, cut: +s.cut || 0 } : null; }
+  function checkedSave(k, v) {
+    var ok = env.save(k, v);
+    if (ok === false || ((ok !== true || k === 'syncUndo') && canon(env.load(k)) !== canon(v))) throw new Error('storage');
+  }
   function clock() { return (env.now || Date.now)(); }
   function now(c) { return clock() + ((c && +c.off) || 0); }
   function keep(patch) { var c = conf(); if (c) env.save('sync', Object.assign(c, patch)); return c; }
@@ -209,7 +213,7 @@
     if (!Object.keys(keys).length) return;
     busy = true;
     try {
-      put(st, keys, env.load, env.save, env.drop);
+      put(st, keys, env.load, checkedSave, env.drop);
       try { env.applied(keys); } catch (e) { /* the next start reads them */ }
       settle(st, keys, env.load);
     } finally { busy = false; }
@@ -219,14 +223,17 @@
     return unlock(c.k, doc).then(function (d) {
       if (!conf()) throw new Error('off');
       if (d.v > 1) throw new Error('version');   // written by a newer Cat's Eye: this one waits for its update
-      var st = entries(), t = now(c); edit(st, env.load, t);
+      var st = entries(), t = now(c);
+      // Without a baseline the surviving settings are not evidence of newer edits.
+      if (st) edit(st, env.load, t); else st = bring(env.load);
       Object.keys(st.p).forEach(function (k) { if (st.e[k] && st.e[k][0] > t + 5000) st.e[k][0] = t; });   // noted while the clock here was ahead
-      write(st, merge(st, d)); env.save('syncDoc', st); keep({ rev: rev });
+      write(st, merge(st, d)); checkedSave('syncDoc', st); keep({ rev: rev });
     });
   }
   function send(tries, undoMine) {
     var c = conf(), st = entries();
-    if (edit(st, env.load, now(c))) env.save('syncDoc', st);
+    if (!st) throw new Error('storage');
+    if (edit(st, env.load, now(c))) checkedSave('syncDoc', st);
     // Only the outgoing parcel gets undo deletions. On a conflict, merge the real entries and check again.
     if (undoMine) Object.keys(undoMine).forEach(function (k) {
       if (st.e[k] && st.e[k][0] === undoMine[k]) mark(st, k, now(c));
@@ -234,10 +241,12 @@
     if (!Object.keys(st.p).length) return Promise.resolve();
     var doc = parcel(st, now(c)), was = {};
     Object.keys(st.p).forEach(function (k) { if (st.e[k]) was[k] = st.e[k][0]; });
-    if (!undoMine) env.save('syncDoc', st);
+    if (!undoMine) checkedSave('syncDoc', st);
     return lock(c.k, bytes(c.salt), doc).then(function (x) { return mine('save', { rev: c.rev, doc: x }); }).then(function (j) {
-      sent = clock(); note(j); keep({ rev: j.rev });
-      var s = entries(); Object.keys(was).forEach(function (k) { if (s.e[k] && s.e[k][0] === was[k]) delete s.p[k]; }); env.save('syncDoc', s);
+      sent = clock(); note(j);
+      var s = entries();
+      if (!s) throw new Error('storage');
+      Object.keys(was).forEach(function (k) { if (s.e[k] && s.e[k][0] === was[k]) delete s.p[k]; }); checkedSave('syncDoc', s); keep({ rev: j.rev });
     }, function (e) {
       if (e.message !== 'newer' || !(tries > 0)) throw e;
       note(e.body);
@@ -247,7 +256,8 @@
   // one round: look (when due), take over, send. Tabs of one browser take turns
   function round(look, undoMine) {
     var c = conf(), go = function () {
-      return (look || !looked ? mine('load', { rev: c.rev }).then(function (j) { looked = clock(); note(j); return j.doc ? absorb(j.doc, j.rev) : keep({ rev: j.rev }); }) : Promise.resolve()).then(function () { return send(4, undoMine); });
+      var missing = !entries();
+      return (missing || look || !looked ? mine('load', { rev: missing ? 0 : c.rev }).then(function (j) { looked = clock(); note(j); return j.doc ? absorb(j.doc, j.rev) : keep({ rev: j.rev }); }) : Promise.resolve()).then(function () { return send(4, undoMine); });
     }, L = root.navigator && root.navigator.locks;
     if (!c) return Promise.resolve(false);
     return L && L.request ? L.request('wcmap:sync', function () { c = conf(); return c ? go() : false; }) : go();
@@ -263,7 +273,7 @@
   function failed(e) {
     var why = e && e.message, wait = WAITS[Math.min(fails++, WAITS.length - 1)];
     if (why === 'device') { forget(); state.err = 'device'; return; }   // switched off from another device, or all deleted
-    state.err = ['tier', 'day', 'closed', 'version', 'code', 'form', 'off'].indexOf(why) >= 0 ? why : 'net';
+    state.err = ['tier', 'day', 'closed', 'version', 'code', 'form', 'off', 'storage'].indexOf(why) >= 0 ? why : 'net';
     if (why === 'tier') { state.until = (e.body && e.body.until) || 0; wait = TIER_MS; }
     if (why === 'day' || why === 'version' || why === 'form') wait = TIER_MS;
     if (why === 'closed') wait = 3600000;
@@ -280,8 +290,8 @@
     noted = setTimeout(function () { stampNow(); if (!held()) later1(Math.max(PUSH_MS, GAP_MS - (clock() - sent))); }, EDIT_MS);
     if (noted.unref) noted.unref();
   }
-  function stampNow() { var c = conf(), st; if (!c || busy) return false; st = entries(); if (!edit(st, env.load, now(c))) return false; env.save('syncDoc', st); return true; }
-  function hidden() { if (!conf()) return; clearTimeout(noted); stampNow(); if (!held() && Object.keys(entries().p).length) run(); }
+  function stampNow() { var c = conf(), st; if (!c || busy) return false; st = entries(); if (!st || !edit(st, env.load, now(c))) return false; env.save('syncDoc', st); return true; }
+  function hidden() { if (!conf()) return; clearTimeout(noted); stampNow(); var st = entries(); if (!held() && (!st || Object.keys(st.p).length)) run(); }
   function shown() { if (conf() && !held() && clock() - looked > LOOK_MS / 3) run(true); }
 
   function forget() { ['sync', 'syncDoc', 'syncUndo'].forEach(env.drop); clearTimeout(timer); looked = 0; fails = 0; }
@@ -296,12 +306,14 @@
     Object.keys(st.p).forEach(function (k) { m[k] = st.e[k][0]; });
     return { at: clock(), raw: raw, mine: m };
   }
-  function device(j, code, k, salt, rev) { looked = 0; fails = 0; env.save('sync', { v: 1, dev: j.dev, key: j.key, code: code, k: k, salt: b64(salt), rev: rev, at: clock(), off: j.now - clock(), chars: j.chars, devices: j.devices }); }
+  function device(j, code, k, salt, rev) { looked = 0; fails = 0; checkedSave('sync', { v: 1, dev: j.dev, key: j.key, code: code, k: k, salt: b64(salt), rev: rev, at: clock(), off: j.now - clock(), chars: j.chars, devices: j.devices }); }
   function begin(token) {   // the first device of a bundle
     var code = newCode(), salt = C().getRandomValues(new Uint8Array(16)), st = blank(), k;
     edit(st, env.first || env.load, clock());
     return keyOf(code, salt).then(function (x) { k = x; return lock(k, salt, parcel(st, clock())); }).then(function (doc) { return ask('join', 'Bearer ' + token, { new: 1, doc: doc }); }).then(function (j) {
-      st.p = {}; env.save('syncDoc', st); device(j, code, k, salt, j.rev); state.err = ''; looked = sent = clock(); tell();
+      st.p = {};
+      try { checkedSave('syncDoc', st); device(j, code, k, salt, j.rev); } catch (e) { env.drop('syncDoc'); return cancelJoin(j); }
+      state.err = ''; looked = sent = clock(); tell();
       return code;
     });
   }
@@ -309,6 +321,9 @@
   function tryCode(code, doc) { var c = cleanCode(code), k; return keyOf(c, saltOf(doc)).then(function (x) { k = x; return unlock(k, doc); }).then(function (d) { return { code: c, k: k, d: d }; }); }
   // how many entries this device has that the bundle does not have, or has differently
   function apart(d) { var st = bring(env.load), R = (d && d.e) || {}; return Object.keys(st.e).filter(function (k) { return !R[k] || R[k].length < 2 || canon(R[k][1]) !== canon(st.e[k][1]); }).length; }
+  function cancelJoin(j) {
+    return ask('leave', 'Device ' + j.dev + '.' + j.key).catch(function () { /* best effort */ }).then(function () { throw new Error('storage'); });
+  }
   // how: 'both' keeps what only this device has, 'theirs' leaves it out. Either way a copy of what was here stays for 30 days
   function join(token, got, doc, rev, how) {
     return ask('join', 'Bearer ' + token, {}).then(function (j) {
@@ -317,13 +332,23 @@
       undo = undoCopy(blank());
       keys = merge(st, got.d);
       Object.keys(st.p).forEach(function (k) { undo.mine[k] = st.e[k][0] = j.now; });   // from here on as new as any other entry
-      env.save('syncUndo', undo);
-      if (canon(env.load('syncUndo')) !== canon(undo)) {
-        return ask('leave', 'Device ' + j.dev + '.' + j.key).catch(function () { /* best effort */ }).then(function () { throw new Error('storage'); });
+      try { checkedSave('syncUndo', undo); } catch (e) { return cancelJoin(j); }
+      try {
+        if (how === 'theirs') { busy = true; KEYS.forEach(env.drop); busy = false; keys = all; }
+        write(st, keys); checkedSave('syncDoc', st);
+        device(j, got.code, got.k, saltOf(doc), rev);
+      } catch (e) {
+        forget();
+        busy = true;
+        try {
+          // Free the space taken by incoming settings before restoring the originals.
+          KEYS.forEach(function (k) { if (canon(env.load(k)) !== canon(undo.raw[k])) env.drop(k); });
+          KEYS.forEach(function (k) { if (undo.raw[k] !== null && env.load(k) === null) env.save(k, undo.raw[k]); });
+          try { env.applied(keys); } catch (err) { /* the next start reads them */ }
+        } finally { busy = false; }
+        return cancelJoin(j);
       }
-      if (how === 'theirs') { busy = true; KEYS.forEach(env.drop); busy = false; keys = all; }
-      write(st, keys); env.save('syncDoc', st);
-      device(j, got.code, got.k, saltOf(doc), rev); state.err = '';
+      state.err = '';
       return run(true);
     });
   }
