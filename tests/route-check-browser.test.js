@@ -15,7 +15,12 @@ const chrome = ['/usr/bin/google-chrome', '/opt/google/chrome/chrome'].find((f) 
 function parentPage() {
   const frame = document.querySelector('iframe'), out = document.getElementById('result'), wait = (ms) => new Promise((r) => setTimeout(r, ms));
   const open = async (u) => { await new Promise((r) => { frame.onload = r; frame.src = u; }); await wait(300); return frame.contentDocument; };
-  const until = async (f, what) => { for (let n = 0; n < 100; n++) { if (f()) return; await wait(200); } throw Error('waited for ' + what); };
+  // --virtual-time-budget runs the clock ahead of the server, so every turn also waits for a real answer from it
+  const until = async (f, what) => {
+    for (let n = 0; n < 100; n++) { if (f()) return; await fetch('/tick'); await wait(200); }
+    const o = frame.contentDocument.getElementById('rcOut');
+    throw Error('waited for ' + what + ': ' + (o ? o.textContent.slice(0, 200) : 'no page'));
+  };
   (async () => {
     let d = await open('/CatsEye/tools/gate-camp-checker/');
     if (frame.contentWindow.WC_ROUTES || frame.contentWindow.WCFeed) throw Error('loaded before a visitor acts');
@@ -23,7 +28,7 @@ function parentPage() {
     from.focus(); from.value = 'jita'; to.value = 'dodixie';
     d.querySelector('#rc form').requestSubmit();
     const text = () => d.getElementById('rcOut').textContent;
-    await until(() => /Danger in Sujarento/.test(text()), 'the camp: ' + text().slice(0, 200));
+    await until(() => /Danger in Sujarento/.test(text()), 'the camp');
     if (!/Likely camp Tama gate you land here/.test(text()) || !/2 kills/.test(text())) throw Error('camp row ' + text());
     if (d.querySelectorAll('.rc-list li').length !== 13) throw Error('systems ' + d.querySelectorAll('.rc-list li').length);
     await until(() => /Last hour read/.test(text()), 'the whole hour');
@@ -69,6 +74,7 @@ test('the gate check page finds a camp and a way around it in Chrome', {
     const file = new URL(req.url, 'http://localhost').pathname.slice(1);
     const send = (ct, body) => { res.writeHead(200, { 'Content-Type': ct, 'Cache-Control': 'no-store' }); res.end(body); };
     if (file === 'all') return send('text/html', '<!doctype html><output id="result"></output><iframe width="360" height="780" style="border:0"></iframe><script>(' + parentPage.toString() + ')()</script>');
+    if (file === 'tick') return setTimeout(() => send('text/plain', ''), 50);
     if (file === 'feed/sequence.json') return send('application/json', JSON.stringify({ sequence: TOP - 1 }));
     const seq = +(/^feed\/(\d+)\.json$/.exec(file) || [])[1];
     if (seq && seq < TOP && seq >= TOP - FILES) return send('application/json', JSON.stringify(kill(seq)));

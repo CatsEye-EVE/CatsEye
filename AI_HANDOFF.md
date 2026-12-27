@@ -2300,7 +2300,7 @@ Owner, in this order: "CatsEye 코드 리뷰", "보안취약점이나 병목/캐
 - Release: waits for the owner's word. Merging this branch to main publishes it. Afterwards verify Pages, the assets and checksums of v5.19.4, the patch notice and the Discord message, and add "5.19.4 is out" here.
 - Next: the last group of the review (build and release workflow, admin window).
 
-### 2026-12-27 — Claude — A gate check that works on its search page (branch claude/gate-check-page, not on main yet)
+### 2026-12-27 — Claude — A gate check that works on its search page (live since 2026-12-27 03:37 UTC)
 - Owner: "캣츠아이가 좀 더 이브 유저들 특히 영어외권 유저들에게도 노출이 많이 되었으면 좋겠는데", with Search Console pictures: the English gate camp page is shown most and hardly clicked, and it only explained the tool. The owner decides on main.
 - **On the page** (`tools/route-check.js`, `.css`, `-text.js`; written into the pages by `tools/feature_pages.js`): start and destination, shortest or highsec first, every system of the way with its gate kills, likely camps and ganks, whether you land on that gate or jump through it, killmail links, Avoid, a link that holds the route (`#route=`, `&x=` as the map writes them, `&p=safe` for this page alone; `#sys=` for one system). On `gate-camp-checker` and `route-planner` in seven languages.
 - **Why there and not in the map**: a visitor gets about 65 KB for the typing and 250 KB with the first check, not the whole map. The parts are the map's own (`app/route.js`, `app/gate-risk.js`, `app/killfeed.js`, `data/gates.js`, same content tags), so both say the same. ESI's kills per system can be an hour old and zKillboard's per-system answers are cached for an hour, so neither can show a fresh camp; the live feed can.
@@ -2309,5 +2309,6 @@ Owner, in this order: "CatsEye 코드 리뷰", "보안취약점이나 병목/캐
 - `tools/route-data*.js` is made from `data/map.js` at every build (names, security, region, gates; Korean and Japanese names in files of their own).
 - English titles, descriptions and texts of the three pages rewritten: "gate check", "gatecamp check" and "gatecheck" are what people type.
 - Tests: new `route-check.test.js` and `route-check-browser.test.js`, `feature-pages.test.js` extended. Results of the whole suite: see the test run of the branch on GitHub. Pages looked at in Chromium at 360, 390 and 1280 px, seven languages, three themes, with real killmails of 2026-12-27 played back as the feed.
-- Not tried: zKillboard's real feed from this page (this workspace cannot reach it), Safari, a real phone.
+- On the live site in Chromium with zKillboard's real feed: Jita to Dodixie read the hour in about four minutes at most, Tama showed its gate kills, Avoid went around it, and Amarr to Tama on the route planner showed a camp in Ahbazon at once from the shared copy. Not tried: Safari, a real phone.
+- After that (branch claude/gate-check-page, not on main yet): kills over 300 km off the gate were linked though not counted ("4 kills" with five links); now neither. `route-check-browser` failed once on main and passed on the branch with the same commit: `--virtual-time-budget` let its 20 s of waiting pass before the server had answered. Every turn of the wait now asks the server too.
 - No application file changed, so main needs no new version for it: a push rebuilds the site.
