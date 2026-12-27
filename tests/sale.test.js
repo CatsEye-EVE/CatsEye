@@ -334,3 +334,10 @@ for status in (404, 503):
 print(json.dumps(out))
 `), [true, false]);
 });
+
+test('a January sale valued with December prices opens the new calendar year', () => {
+  const D = make([{ k: 'plex', s: '2027-01-01', e: '', p: { 1000: 20 }, n: '' }], { days: [day('2026-12-31', 5e6, 1000, .9)] });
+  const C = S.calendar(D, ['plex'], 1000, 'USD');
+  assert.deepEqual(Object.keys(C), ['2026', '2027']);
+  assert.equal(C[2027][0].d, '2027-01-01');
+});

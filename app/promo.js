@@ -442,7 +442,7 @@
     }
     function sendRep() {
       if (s.repBusy || !o.who) return;
-      var f = reportFields({ kind: s.repKind || 'bug', text: s.repText, who: o.who(), version: root.WC_VERSION, lang: o.lang(),
+      var draft = s.repText, f = reportFields({ kind: s.repKind || 'bug', text: draft, who: o.who(), version: root.WC_VERSION, lang: o.lang(),
         desktop: !!root.wcDesktop, agent: root.navigator ? navigator.userAgent : '' });
       if (!f) { repSay('notice.repShort'); return; }
       if (repBlocked()) { repSay('notice.repWait', mailLink(f)); return; }
@@ -457,8 +457,10 @@
         .then(function (r) { return r.json().then(function (j) { if (!r.ok || !j || j.success !== true) throw new Error('HTTP ' + r.status); }); })
         .then(function () {
           o.save('reportLog', repSent().concat(Date.now()).slice(-REP_DAY));
-          s.repText = '';
-          var ta = s.rep.querySelector('textarea'); if (ta) ta.value = '';
+          if (s.repText === draft) {
+            s.repText = '';
+            var ta = s.rep.querySelector('textarea'); if (ta) ta.value = '';
+          }
           repSay('notice.repDone');
         }, function () { repSay('notice.repFail', mailLink(f)); })
         .then(function () { clearTimeout(timer); busy(false); });

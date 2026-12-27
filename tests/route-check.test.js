@@ -118,3 +118,60 @@ test('the capital page asks the map for the jumps, and the map opens that card',
   assert.match(page, /'&j=' \+ document\.getElementById\('rcJdc'\)\.value \+ '&t=jump'/);
   assert.match(map, /if \(o\.t === 'jump'\) bringCard\('jump'\); else openCard\('measure'\);/);
 });
+
+// Run the checker with its own form handlers, a clock and an empty feed.
+async function checker() {
+  const nodes = {}, state = { on: true, cover: 60 }, storage = {};
+  let now = 0, tick, opts, hash;
+  function node(id) {
+    return nodes[id] ||= { id, value: '', dataset: {}, addEventListener(k, f) { this[k] = f; }, focus() {}, setAttribute() {}, removeAttribute() {},
+      querySelector: node, contains: () => false };
+  }
+  node('rc').dataset = { t: JSON.stringify({ paused: 'paused', clear1: 'clear {0}' }), files: '{}' };
+  const win = { location: { hash: '#sys=30001666' }, history: { replaceState(a, b, h) { hash = h; } }, innerWidth: 900,
+    document: { getElementById: node, createElement: node, head: { appendChild(s) { s.onload(); } }, addEventListener() {} },
+    localStorage: { getItem: (k) => storage[k] || null }, Date: class extends Date { static now() { return now; } },
+    addEventListener() {}, setTimeout() {}, setInterval(f) { tick = f; }, WC_ROUTES: data('-ko'), WC_GATES: { g: [] },
+    WCGateRisk: { create: () => ({}) }, WCFeed: { init(o) { opts = o; }, start() {}, stop() {}, status: () => state, snapshot: () => ({ rows: [], ganks: [] }) } };
+  win.window = win;
+  vm.runInNewContext(read('tools/route-check.js'), win);
+  await new Promise(setImmediate);
+  return { node, win, state, storage, opts, hash: () => hash, draw(ms = 0) { now += ms; tick(); return node('rcOut').innerHTML; } };
+}
+
+test('a shared or selected Pera stays Pera until edited', async () => {
+  const p = await checker(), field = p.node('rcFrom'), list = p.node('rcFromL');
+  assert.equal(p.hash(), '#sys=30001666');
+  assert.equal(field.value, '페라 (Pera)');
+  p.win.document.activeElement = field;
+  field.value = '페라'; field.input();
+  assert.match(list.innerHTML, /페라 \(Fera\)/); assert.match(list.innerHTML, /페라 \(Pera\)/);
+  list.click({ target: { closest: () => ({ dataset: { n: 1 } }) } });
+  const submit = async () => { p.node('form').submit({ preventDefault() {} }); await new Promise(setImmediate); };
+  await submit(); assert.equal(p.hash(), '#sys=30001666');
+  field.value = 'Fera'; field.input(); await submit(); assert.equal(p.hash(), '#sys=30000050');
+  for (const lang of ['-ja', '-ko']) {
+    const local = R.graph(data(lang));
+    const duplicates = local.S.filter((s) => s.label);
+    assert.ok(duplicates.length);
+    for (const s of duplicates) { assert.equal(R.pick(local, s.nm), -1); assert.equal(R.pick(local, s.label), s.i); }
+  }
+});
+
+test('only a live feed can call an empty hour clear', async () => {
+  const p = await checker();
+  assert.match(p.draw(), /clear 60/);
+  for (const change of [{ on: false }, { err: 'busy' }, { stale: true }, { syncing: true }]) {
+    Object.assign(p.state, change); assert.doesNotMatch(p.draw(), /clear 60/);
+    Object.assign(p.state, { on: true, err: '', stale: false, syncing: false });
+  }
+  assert.match(p.draw(7200000), /rc-head">paused/);
+});
+
+test('the feed checks the latest follows even after time away', async () => {
+  const p = await checker();
+  assert.equal(p.opts.watch(), null);
+  p.storage['wcmap:follows'] = '[{"id":42}]';
+  assert.equal(p.opts.watch()[42], 1);
+  delete p.storage['wcmap:follows']; assert.equal(p.opts.watch(), null);
+});

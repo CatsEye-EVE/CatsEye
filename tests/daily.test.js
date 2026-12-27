@@ -12,8 +12,8 @@ const at = (s) => Date.parse(s + '+09:00'), NOON = at('2026-12-25T12:00:00');   
 // one device: its clock, its storage and what it sends. o.answer: the store's status, o.online: the counter's number
 function device(o = {}) {
   let time = o.now || NOON; const timers = [], on = {}, sent = [], kept = o.kept || {}, doc = { hidden: false, addEventListener: (k, f) => { on[k] = f; }, removeEventListener() {} };
-  const win = { document: doc, navigator: { webdriver: !!o.robot }, location: { protocol: 'https:', hostname: o.host || 'catseye-eve.github.io' }, addEventListener: (k, f) => { on[k] = f; }, removeEventListener() {},
-    fetch: (u, x) => { sent.push([u, x]); const s = d.answer; return s ? Promise.resolve({ ok: s < 300, status: s }) : Promise.reject(new Error('offline')); } };
+  const win = { document: doc, navigator: { locks: o.locks, webdriver: !!o.robot }, location: { protocol: 'https:', hostname: o.host || 'catseye-eve.github.io' }, addEventListener: (k, f) => { on[k] = f; }, removeEventListener() {},
+    fetch: (u, x) => { sent.push([u, x]); if (o.reply) return o.reply(JSON.parse(x.body)); const s = d.answer; return s ? Promise.resolve({ ok: s < 300, status: s }) : Promise.reject(new Error('offline')); } };
   win.self = win; class Clock extends Date { static now() { return time; } }
   vm.runInNewContext(read('app/daily.js'), Object.assign(win, { Date: Clock, setInterval: (f, ms) => timers.push([f, ms]), clearInterval() {} }));
   const api = { load: (k, v) => (k in kept ? JSON.parse(kept[k]) : v), save: (k, v) => { if (!o.locked) kept[k] = JSON.stringify(v); }, stat: () => o.stat || 'ko 5.14.0 web', online: () => d.online, fresh: !!o.fresh };
@@ -24,7 +24,7 @@ function device(o = {}) {
 
 test('a device is counted once a day, after 20 seconds on the screen, and sends no id', async () => {
   const d = device(); await d.run(15); assert.equal(d.sent.length, 0); await d.run(5); assert.equal(d.sent.length, 1);
-  assert.equal(d.sent[0][0], D.store + '/day'); assert.deepEqual(d.body(), { a: 'web', l: 'ko', v: '5.14.0', f: 3, n: 22 }); assert.equal(d.sent[0][1].credentials, 'omit'); assert.ok(!d.sent[0][1].headers, 'a plain request, so the browser asks nothing first');
+  assert.equal(d.sent[0][0], D.store + '/day'); assert.deepEqual(d.body(), { d: D.dayOf(NOON), a: 'web', l: 'ko', v: '5.14.0', f: 3, n: 22 }); assert.equal(d.sent[0][1].credentials, 'omit'); assert.ok(!d.sent[0][1].headers, 'a plain request, so the browser asks nothing first');
   await d.run(3600); assert.equal(d.sent.length, 1, 'open all day');
   const again = device({ kept: d.kept, now: NOON + 36e5 }); await again.run(60); assert.equal(again.sent.length, 0, 'opened again on the same day');
   assert.deepEqual(JSON.parse(d.kept.daily), { d: D.dayOf(NOON) });
@@ -133,4 +133,56 @@ test('both sides of the owner window know the same words, and the desktop app ta
   const shape = (o) => JSON.stringify(o, (k, v) => (typeof v === 'string' ? (v.match(/\{\d\}/g) || []).sort().join() : v)); assert.equal(shape(A.S.ko), shape(A.S.en));
   assert.equal(A.store, D.store); assert.equal(A.store, require('../app/optell.js').store); assert.equal((await load()).parts.USE.key, 90); for (const s of [A.S.ko, A.S.en]) assert.match(s.login, /90/);
   const map = read('app/map.js'); assert.match(map, /WCDaily\.start\(\{[^}]*stat: statLine/); assert.match(read('app/i18n.js'), /'online\.note':/);
+});
+
+test('a fast clock cannot count December twice or reserve January early', async () => {
+  const now = at('2027-01-01T00:00:00'), jan = D.dayOf(now), dec = jan - 1;
+  let server = dec;
+  const reply = async (b) => b.d === server ? { ok: true } : { status: 409, json: async () => ({ d: server }) };
+  const d = device({ now, kept: { daily: JSON.stringify({ d: dec }) }, reply });
+  await d.run(20);
+  assert.equal(d.sent.length, 1); assert.equal(JSON.parse(d.kept.daily).d, dec);
+  await d.run(600); assert.equal(d.sent.length, 1, 'a clock that is hours ahead does not ask every minute');
+  server = jan; await d.run(D.AGAIN / 1000);
+  assert.equal(d.sent.length, 2); assert.equal(d.body().d, jan); assert.equal(d.body().f, 2);
+  server = dec;
+  const e = device({ now, kept: { daily: JSON.stringify({ d: dec - 1 }) }, reply });
+  await e.run(20); assert.equal(e.sent.length, 2); assert.equal(e.body().d, dec); assert.equal(e.body().f, 0);
+  assert.equal(JSON.parse(e.kept.daily).d, dec);
+  const f = device({ now, reply: async () => ({ status: 409, json: async () => ({ d: dec }) }) });
+  await f.run(20); assert.equal(f.sent.length, 2); assert.equal(JSON.parse(f.kept.daily).d, undefined);
+});
+
+test('the store refuses a different day without counting a visit or online sample', { skip: !sqlite }, async () => {
+  const x = await store();
+  assert.deepEqual(await x.say('/day', { ...VISIT, d: x.day + 1 }), { status: 409, j: { d: x.day } });
+  assert.equal((await x.say('/day', { ...VISIT, d: x.day })).status, 200);
+  assert.deepEqual(x.all('SELECT n FROM days'), [{ n: 1 }]); assert.deepEqual(x.all('SELECT n FROM hours'), [{ n: 1 }]);
+});
+
+test('two tabs reaching the threshold together check the marker inside the same lock', async () => {
+  const queue = [], kept = {}, locks = { request(name, f) { queue.push([name, f]); return Promise.resolve(); } };
+  const a = device({ kept, locks, fresh: true }), b = device({ kept, locks, fresh: true });
+  await Promise.all([a.run(20), b.run(20)]);
+  assert.equal(queue.length, 2); assert.equal(queue[0][0], queue[1][0]);
+  assert.equal(a.sent.length + b.sent.length, 0);
+  for (const [, f] of queue) await f();
+  assert.equal(a.sent.length + b.sent.length, 1); assert.equal((a.sent.length ? a : b).body().f, 7);
+  // a page that closes before the counter's number is there cannot wait for the lock
+  const c = device({ locks: { request() { return new Promise(() => {}); } }, online: null }); await c.run(20); assert.equal(c.sent.length, 0);
+  c.on.pagehide({}); assert.equal(c.sent.length, 1);
+});
+
+test('Usage can refresh after broken JSON and after an incomplete answer', async () => {
+  const bodies = ['{', '{}', JSON.stringify({ today: 20000, from: 19999, since: null, daily: [], hours: [], stops: [], parts: [] })];
+  const win = { document: {}, fetch: async () => ({ ok: true, json: async () => JSON.parse(bodies.shift()) }) };
+  vm.runInNewContext(read('app/admin-days.js'), { window: win });
+  const box = { isConnected: true, addEventListener(k, f) { this[k] = f; } };
+  await win.WCAdminDays.mount(box, { lang: () => 'en', esc: String, load: () => 'key' });
+  for (let i = 0; i < 2; i++) {
+    assert.match(box.innerHTML, /role="status"/); assert.match(box.innerHTML, /data-add="again"/);
+    box.click({ target: { closest: () => ({ dataset: { add: 'again' } }) } });
+    await new Promise(setImmediate);
+  }
+  assert.equal(bodies.length, 0); assert.doesNotMatch(box.innerHTML, /role="status"/);
 });

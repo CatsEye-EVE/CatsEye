@@ -17,7 +17,7 @@
    and nothing about who asked is kept: the address counts in memory only, for the limit of one day. Whoever has the six
    characters can read the text; it is no more than what the long link shows. After LIMIT.keep days a link is deleted.
 
-   The third: how many use the app each day (come()). A device says once a day "one more" (app/daily.js) with web or app, the
+   The third: how many use the app each day (come()). A device says once a day "one more" (app/daily.js) with the day, web or app, the
    page language, the version, whether it is its first time ever, this month or this week, and the number the online counter
    shows. Only sums for each day are kept; nothing says which device it was, so nobody can be followed from day to day. The
    address counts in memory only, for the limit of one day. The owner alone reads the sums (app/admin-days.js). */
@@ -368,7 +368,11 @@ async function handle(req, env, now, get) {
     try { b = JSON.parse(text || '{}'); } catch (e) { throw new Refuse(400, 'form'); }
     if (!b || typeof b !== 'object') throw new Refuse(400, 'form');
     if (path === '/l') { await tables(env.DB); return say(200, await link(env.DB, b, req.headers.get('CF-Connecting-IP') || '', now)); }
-    if (path === '/day') { if (String(env.DAYS || '1') === '0') throw new Refuse(403, 'closed'); await tables(env.DB); return say(200, await come(env.DB, b, req, now)); }
+    if (path === '/day') {
+      if (String(env.DAYS || '1') === '0') throw new Refuse(403, 'closed');
+      if (b.d !== undefined && b.d !== homeDay(now)) return say(409, { d: homeDay(now) });
+      await tables(env.DB); return say(200, await come(env.DB, b, req, now));
+    }
     if (path === '/days') { await tables(env.DB); await hasKey(env.DB, b.k, now); return say(200, await sums(env.DB, b, now)); }
     if (path === '/owner/days') { if (!me.owner) throw new Refuse(403, 'owner'); await tables(env.DB); return say(200, Object.assign(await sums(env.DB, b, now), { k: await newKey(env.DB, now) })); }
     if (path === '/report') { if (!open) throw new Refuse(403, 'closed'); await tables(env.DB); return say(200, await report(env.DB, me, b, now, get)); }

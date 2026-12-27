@@ -16,13 +16,20 @@
   // ---------- plain functions (tests/route-check.test.js) ----------
   // D = window.WC_ROUTES: r region names, s [id - 30000000, name, security x 10, region, flags (1 Pochven, 2 militia)], g gate pairs, n local names
   function graph(D) {
-    var byId = {}, S = D.s.map(function (r, i) {
+    var names = Object.create(null), byId = {}, S = D.s.map(function (r, i) {
       var f = r[4] || 0, s = { i: i, id: r[0] + 30000000, en: r[1], ds: r[2] / 10, region: D.r[r[3]], poch: !!(f & 1), fw: !!(f & 2), noRoute: r[1] === 'Zarzakh' };
       s.nm = (D.n && D.n[i]) || s.en;
       s.find = [s.en.toLowerCase()];
       if (s.nm !== s.en) s.find.push(s.nm.toLowerCase());
+      names[s.nm] = (names[s.nm] || 0) + 1;
       byId[s.id] = i;
       return s;
+    });
+    S.forEach(function (s) {
+      if (names[s.nm] > 1) {
+        s.label = s.nm + ' (' + s.en + ')';
+        s.find[1] = clean(s.label);   // the bare name needs a choice
+      }
     });
     var adj = S.map(function () { return []; });
     for (var k = 0; k < D.g.length; k += 2) { adj[D.g[k]].push(D.g[k + 1]); adj[D.g[k + 1]].push(D.g[k]); }
@@ -145,11 +152,22 @@
     if (!feedP) feedP = core().then(function () { return Promise.all([script(FILES.feed), script(FILES.risk), script(FILES.gates)]); }).then(function () {
       info = gateInfo(root.WC_GATES);
       risk = root.WCGateRisk.create(info);
-      var at = function (id) { var i = g.byId[id]; return i == null ? null : g.S[i]; }, fl = load('follows', []), watch = null;
-      (Array.isArray(fl) ? fl : []).forEach(function (f) { if (f && f.id > 0) (watch = watch || {})[+f.id] = 1; });
+      var at = function (id) { var i = g.byId[id]; return i == null ? null : g.S[i]; }, saved, watch = null;
+      // Check at each kill, including the first after taking the lease. Parse only on change.
+      function follows() {
+        var raw, fl;
+        try {
+          raw = localStorage.getItem('wcmap:follows');
+          if (raw === saved) return watch;
+          fl = JSON.parse(raw);
+        } catch (e) { return null; }
+        saved = raw; watch = null;
+        (Array.isArray(fl) ? fl : []).forEach(function (f) { if (f && f.id > 0) (watch = watch || {})[+f.id] = 1; });
+        return watch;
+      }
       root.WCFeed.init({
         keep: function (id) { var s = at(id); return !!s && campable(s); }, keepHs: function (id) { var s = at(id); return !!s && gankable(s); },
-        keepFw: function (id) { var s = at(id); return !!s && s.fw; }, all: function () { return true; }, watch: function () { return watch; },
+        keepFw: function (id) { var s = at(id); return !!s && s.fw; }, all: function () { return true; }, watch: follows,
         wait: function () { return Date.now() - lastInput > IDLE_SLOW ? 30000 : 0; }, step: STEP, onChange: soon, get: function (k) { return load(k, null); }, set: save
       });
       root.WCFeed.start();
@@ -174,6 +192,11 @@
   function say(text) { msg.textContent = text || ''; msg.hidden = !text; }
 
   // ---------- typing ----------
+  function choose(input, s) {
+    input.value = s ? s.label || s.nm : '';
+    input.dataset.sys = s ? s.id : '';
+  }
+  function selected(input) { return input.dataset.sys ? g.byId[input.dataset.sys] : pick(g, input.value); }
   function field(input, list) {
     var rows = [], on = -1;
     function close() { list.hidden = true; list.innerHTML = ''; rows = []; on = -1; input.setAttribute('aria-expanded', 'false'); input.removeAttribute('aria-activedescendant'); }
@@ -188,12 +211,12 @@
       on = -1;
       list.innerHTML = rows.map(function (i, n) {
         var s = g.S[i];
-        return '<li role="option" id="' + list.id + n + '" data-n="' + n + '" aria-selected="false">' + sec(s) + '<span>' + esc(s.nm) + (s.nm !== s.en ? ' <small>' + esc(s.en) + '</small>' : '') + '</span><small>' + esc(s.region) + '</small></li>';
+        return '<li role="option" id="' + list.id + n + '" data-n="' + n + '" aria-selected="false">' + sec(s) + '<span>' + esc(s.label || s.nm) + (!s.label && s.nm !== s.en ? ' <small>' + esc(s.en) + '</small>' : '') + '</span><small>' + esc(s.region) + '</small></li>';
       }).join('');
       list.hidden = false; input.setAttribute('aria-expanded', 'true');
     }
-    function take(n) { input.value = g.S[rows[n]].nm; close(); say(''); if (input === from && !to.value) to.focus(); }
-    input.addEventListener('input', function () { say(''); if (g) show(); else core().then(show, function () { say(t('loadErr')); }); });
+    function take(n) { choose(input, g.S[rows[n]]); close(); say(''); if (input === from && !to.value) to.focus(); }
+    input.addEventListener('input', function () { input.dataset.sys = ''; say(''); if (g) show(); else core().then(show, function () { say(t('loadErr')); }); });
     input.addEventListener('keydown', function (e) {
       if (e.isComposing || list.hidden) return;
       if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); on = (on + (e.key === 'ArrowDown' ? 1 : rows.length + (on < 0 ? 0 : -1))) % rows.length; mark(); }
@@ -211,14 +234,14 @@
   // ---------- the check ----------
   function mode() { var r = form.querySelector('[name="rcPref"]:checked'); return r ? r.value === 'safe' : false; }
   function read() {   // the two fields as system indexes, or null with the reason said
-    var a = pick(g, from.value), b = clean(to.value) ? pick(g, to.value) : -2, bad = a < 0 ? from : b === -1 || (jump && b === -2) ? to : null;
+    var a = selected(from), b = clean(to.value) ? selected(to) : -2, bad = a < 0 ? from : b === -1 || (jump && b === -2) ? to : null;
     if (bad) {
       bad.focus();
       if (suggest(g, bad.value, 1).length) bad.dispatchEvent(new Event('input'));   // several fit: show them
       else say(clean(bad.value) ? t('unknown', bad.value.trim()) : t(jump ? 'need2' : 'need'));
       return null;
     }
-    from.value = g.S[a].nm; if (b >= 0) to.value = g.S[b].nm;
+    choose(from, g.S[a]); choose(to, g.S[b]);
     return { a: a, b: b < 0 || b === a ? -1 : b };
   }
   function run(keep) {
@@ -245,7 +268,7 @@
   }
   function hash() { return writeHash({ from: g.S[route.a].id, to: route.b >= 0 ? g.S[route.b].id : 0, avoid: avoid.map(function (i) { return g.S[i].id; }), safe: mode() }); }
   function feedLine(f) {
-    if (pausedFeed) return ['stop', t('paused')];
+    if (pausedFeed || (f && !f.on)) return ['stop', t('paused')];
     if (f && f.err) return ['stop', t(f.err === 'blocked' ? 'blocked' : f.err === 'busy' ? 'busy' : 'offline', clock(f.until || Date.now()))];
     if (!f || !risk || f.syncing || f.stale) return ['wait', t('connecting')];
     if (f.cover < 58) return ['wait', t('reading', f.cover)];
@@ -272,7 +295,7 @@
     var f = root.WCFeed && risk ? root.WCFeed.status() : null, line = feedLine(f), now = Date.now();
     var rows = f ? judge(g, route.path, group(root.WCFeed.snapshot(), g.byId), risk, info, now) : route.path.map(function (i) { return { i: i, state: '', gates: [], ganks: [] }; });
     var hot = rows.filter(function (r) { return r.state === 'hot'; }), warm = rows.filter(function (r) { return r.state === 'warm'; }), top = hot.length ? hot : warm, one = route.path.length === 1;
-    var cover = f && !f.syncing ? f.cover : 0;
+    var cover = f && line[0] !== 'stop' && !f.syncing && !f.stale ? f.cover : 0;
     var names = top.slice(0, 3).map(function (r) { return g.S[r.i].nm; }).join(', ') + (top.length > 3 ? ' ' + t('more', top.length - 3) : '');
     var head = hot.length ? t('hot', names) : warm.length ? t('warm', names) : cover ? t(one ? 'clear1' : 'clear', cover) : line[0] === 'stop' ? line[1] : t('connecting');
     var h = '<div class="rc-sum ' + (hot.length ? 'hot' : warm.length ? 'warm' : cover ? 'clear' : '') + '"><p class="rc-head">' + esc(head) + '</p>' +
@@ -303,11 +326,16 @@
 
   form.addEventListener('submit', function (e) { e.preventDefault(); run(); });
   box.addEventListener('focusin', function (e) { if (e.target.closest('form')) { core().catch(function () {}); if (!jump) feedStart().catch(function () {}); } });
-  document.getElementById('rcSwap').addEventListener('click', function () { var v = from.value; from.value = to.value; to.value = v; if (route && from.value) run(true); });
+  document.getElementById('rcSwap').addEventListener('click', function () {
+    var v = from.value, id = from.dataset.sys;
+    from.value = to.value; from.dataset.sys = to.dataset.sys || '';
+    to.value = v; to.dataset.sys = id || '';
+    if (route && from.value) run(true);
+  });
   form.addEventListener('change', function (e) { if (e.target.name === 'rcPref' && route) run(true); });
   box.addEventListener('click', function (e) {
     var x = e.target.closest('[data-from]'), a = e.target.closest('[data-avoid]'), b = e.target.closest('[data-again]'), c = e.target.closest('[data-copy]');
-    if (x) core().then(function () { from.value = g.S[g.byId[x.dataset.from]].nm; to.value = g.S[g.byId[x.dataset.to]].nm; run(); }, function () { say(t('loadErr')); });
+    if (x) core().then(function () { choose(from, g.S[g.byId[x.dataset.from]]); choose(to, g.S[g.byId[x.dataset.to]]); run(); }, function () { say(t('loadErr')); });
     if (a) { avoid.push(+a.dataset.avoid); find(route); }
     if (b) { avoid = avoid.filter(function (i) { return i !== +b.dataset.again; }); find(route); }
     if (c) {
@@ -323,7 +351,7 @@
     core().then(function () {
       var a = g.byId[h.from], b = h.to ? g.byId[h.to] : -1;
       if (a == null || b == null) return;
-      from.value = g.S[a].nm; to.value = b >= 0 ? g.S[b].nm : '';
+      choose(from, g.S[a]); choose(to, g.S[b]);
       avoid = h.avoid.map(function (id) { return g.byId[id]; }).filter(function (i) { return i != null && i !== a && i !== b; }).slice(0, 50);
       form.querySelector('[value="' + (h.safe ? 'safe' : 'short') + '"]').checked = true;
       run(true);
