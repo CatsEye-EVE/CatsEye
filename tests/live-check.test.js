@@ -61,3 +61,16 @@ test('the workflow runs daily, reads the code only, and keeps one issue for fail
   assert.match(flow, /state=closed/);
   assert.match(flow, /if: steps\.run\.outcome == 'failure'\s*\n\s*run: exit 1/);
 });
+
+test('a fresh Steam timestamp cannot hide a stale currency', async (t) => {
+  const d = JSON.parse(fs.readFileSync(path.join(root, 'data/sales.json'), 'utf8'));
+  const now = new Date().toISOString();
+  d.days.at(-1)[0] = now.slice(0, 10);
+  d.shop.at = d.steam.at = now.slice(0, 16);
+  d.steam.times = Object.fromEntries(Object.keys(d.steam.log.at(-1)[1]).map(c => [c, d.steam.at]));
+  t.mock.method(global, 'fetch', async () => ({ status: 200, text: async () => JSON.stringify(d) }));
+  const check = require('../tools/live-check.js').checks.find(c => c.name.startsWith('PLEX and Omega'));
+  await check.run();
+  d.steam.times.KRW = '2020-01-01T12:00';
+  await assert.rejects(check.run(), /KRW/);
+});

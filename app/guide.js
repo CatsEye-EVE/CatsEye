@@ -45,10 +45,10 @@
   // the name search results show: it says which game the guide is for
   function docTitle(G, lang) { return G.title + (lang === 'ko' ? ' | 이브 온라인 (EVE Online)' : ' | EVE Online'); }
   function hashId() { try { return decodeURIComponent(location.hash.slice(1)); } catch (e) { return ''; } }
-  function view() {
+  function view(redrawing) {
     var wrap = document.querySelector('.g-wrap'), id = hashId(), sec = id && document.getElementById(id), was = shown;
     if (sec && !sec.classList.contains('g-sec')) sec = null;
-    if (was === 'index') listAt = window.scrollY;
+    if (was === 'index' && !redrawing) listAt = window.scrollY;
     shown = sec ? id : id === 'all' ? 'all' : 'index';
     document.querySelectorAll('.g-sec.g-on').forEach(function (el) { el.classList.remove('g-on'); });
     document.querySelectorAll('#gToc a').forEach(function (a) { if (sec && a.getAttribute('href') === '#' + id) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
@@ -88,7 +88,7 @@
     document.querySelectorAll('.g-index .g-part').forEach(function (p) { p.hidden = !p.nextElementSibling.querySelector('li:not([hidden])'); });
     $('gNone').hidden = hits > 0;
   }
-  function wire() {   // the topics are on the page
+  function wire(redrawing) {   // the topics are on the page
     if (location.protocol === 'file:') document.querySelectorAll('.g-go').forEach(function (a) { a.setAttribute('href', a.getAttribute('href').replace('./', 'map.html')); });
     var f = $('gFind');
     f.addEventListener('input', find);
@@ -96,7 +96,7 @@
       var a = e.key === 'Enter' && !e.isComposing && f.value.trim() && document.querySelector('.g-index li:not([hidden]) .g-card');
       if (a) location.hash = a.getAttribute('href');
     });
-    view();
+    view(redrawing);
   }
   // the tool a topic is about, as an address of the map (applyShare in app/map.js)
   var OPEN = {
@@ -164,6 +164,7 @@
   }
   function render(lang) {
     var G = window.WCGuide[lang];
+    if (shown === 'index') listAt = window.scrollY;
     document.documentElement.lang = lang;
     pageTitle = docTitle(G, lang);
     if (/^https?:$/.test(location.protocol)) {   // web: the canonical address is this language's static page
@@ -178,7 +179,7 @@
     $('gLangL').textContent = G.lang;
     $('gToc').innerHTML = tocHtml(G, lang);
     $('gDoc').innerHTML = docHtml(G, lang);
-    wire();
+    wire(true);
   }
   var showing = 0;
   function show(lang) {
@@ -201,7 +202,15 @@
     if (ver) $('gVer').textContent = 'v' + ver;
     document.querySelectorAll('.g-bar a').forEach(function (a) { a.href = map; });
     try { history.scrollRestoration = 'manual'; } catch (e) { /* old browsers */ }   // view() keeps the places itself
-    addEventListener('hashchange', view);
+    function restore() {
+      var l = pickLang();
+      if (sel.value !== l) {
+        sel.value = l;
+        show(l);
+      } else if (document.documentElement.lang === l && shown !== (hashId() || 'index')) view();
+    }
+    addEventListener('popstate', restore);
+    addEventListener('hashchange', restore);
     pageTitle = document.title;
     if (staticLang()) wire(); else show(lang);
   }

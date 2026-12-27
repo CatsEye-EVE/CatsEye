@@ -194,8 +194,31 @@ jobs:
         run: test -s lp/offers.json && python3 tools/build_lprank.py --offers lp/offers.json --cache mh || echo "LP ranking data kept from the repository"
       - name: Sector activity (public killmail archive, starting from the counts that are live; kept when it fails)
         run: python3 tools/build_activity.py || echo "sector activity kept from the repository"
-      - name: PLEX and Omega sales with the PLEX price and exchange rates of their day (starting from the copy that is live; kept when it fails)
-        run: python3 tools/build_sales.py || echo "sales kept from the repository"
+      - name: Restore the last sales history
+        id: salescache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: sales-cache.json
+          key: sales-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: sales-
+      # When it fails, the last history goes out as it is: the repository's copy lacks what the builds have noted since
+      - name: PLEX and Omega sales with the PLEX price and exchange rates of their day
+        id: sales
+        run: |
+          if python3 tools/build_sales.py --cache sales-cache.json; then
+            cp data/sales.json sales-cache.json
+            echo "made=yes" >> "$GITHUB_OUTPUT"
+          else
+            test -s sales-cache.json || curl -fsSL --retry 3 --max-time 60 -o sales-cache.json https://catseye-eve.github.io/CatsEye/data/sales.json || rm -f sales-cache.json
+            test ! -s sales-cache.json || cp sales-cache.json data/sales.json
+            echo "sales kept as they were"
+          fi
+      - name: Keep the sales history
+        if: steps.sales.outputs.made == 'yes'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: sales-cache.json
+          key: ${{ steps.salescache.outputs.cache-primary-key }}
       - name: Notices and banners from the notice repository (the committed copy stays when it fails)
         run: python3 tools/pull_notice.py || echo "notices kept from the repository"
       - name: Identify the published release

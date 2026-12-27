@@ -4,8 +4,9 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
 const path = require('node:path');
-const { spawnSync } = require('node:child_process');
+const { spawnSync, execFileSync } = require('node:child_process');
 const { read } = require('./helpers');
 const S = require('../app/sale.js'), T = require('../app/i18n.js');
 
@@ -194,5 +195,142 @@ test('texts in seven languages, and the page is built and packed with the others
   assert.doesNotMatch(read('app/guide-ko.js'), /\d(?:천만|백만|억)/); assert.doesNotMatch(read('app/map.js'), /'억'/);
   assert.match(read('map.html'), /<template id="saleSource"><script src="app\/sale\.js/);
   for (const f of ['.github/workflows/build.yml', 'desktop-map/scripts/prepare-web.js']) assert.ok(read(f).includes('app/sale.js'), f);
-  assert.match(read('.github/workflows/pages.yml'), /python3 tools\/build_sales\.py \|\| echo/); assert.match(read('app/map.js'), /saleSrc: siteData\('sales'\)/);
+  assert.match(read('.github/workflows/pages.yml'), /python3 tools\/build_sales\.py --cache sales-cache\.json; then/); assert.match(read('app/map.js'), /saleSrc: siteData\('sales'\)/);
+});
+
+test('current Omega uses the live PLEX quote, historical Omega keeps the listed sale', () => {
+  const D = S.unpack({ ...RAW, steam: null, shop: { at: '2026-12-27T12:00', plex: { 1000: [45, 45] }, oc: {} } });
+  near(S.offers(D, 'omega', 12, 'USD', '2026-12-27').find(o => o.at === 'nes').v, 10.125);
+  near(S.worth(D, D.sales.find(s => s.k === 'op' && s.s === '2026-12-24'), 12).usd, 8.1);
+});
+
+test('old market numbers do not bring back expired PLEX sales', () => {
+  const offers = S.offers(S.unpack(RAW), 'omega', 12, 'USD', '2027-01-05');
+  assert.deepEqual(offers.map(o => [o.at, o.v]), [['eve', 12], ['nes', 13.5]]);
+});
+
+test('Steam counts a discount already running, only on observed days and in a fresh currency', () => {
+  const sale = { k: 'plex', s: '2027-01-03', e: '2027-01-05' }, at = '2027-01-09T12:00';
+  const steam = { at, times: { KRW: '2027-01-05T12:00', USD: at }, seen: { KRW: ['2027-01-01', '2027-01-05'] },
+    log: [['2027-01-01', { KRW: { plex: { 1000: [100, 80] } } }]] };
+  const D = make([], { steam });
+  assert.equal(S.steamThen(D, sale, 1000, 'KRW'), 80);
+  assert.equal(S.steamThen(D, { ...sale, e: '2027-01-04' }, 1000, 'KRW'), null);
+  assert.equal(S.steam(D, 'plex', 1000, 'KRW', '2027-01-09'), null);
+  steam.log.push(['2027-01-04', { KRW: { plex: { 1000: [100, 70] } } }]);
+  assert.equal(S.steamThen(D, sale, 1000, 'KRW'), 70);
+});
+
+// Run consecutive Pages builds in memory. All outside sources are offline unless supplied below.
+const builds = code => py(`
+import tempfile
+from pathlib import Path
+tmp = tempfile.TemporaryDirectory()
+cache = Path(tmp.name) / 'sales.json'
+sys.argv = ['sales', '--cache', str(cache)]
+repo = B.load(B.ROOT / 'data/sales.json')
+def offline(*args):
+    raise OSError('offline')
+B.fetch = B.ecb = B.cbr = B.everef = offline
+B.store = lambda path, doc: cache.write_text(json.dumps(doc))
+class Clock(dt.datetime):
+    @classmethod
+    def now(cls, zone):
+        return cls.fromisoformat(date + 'T14:00+00:00')
+dt.datetime = Clock
+def build(d):
+    global date
+    date = d
+    B.esi = lambda: {(D(d) - B.DAY).isoformat(): 5000000}
+    B.main()
+    return B.load(cache)
+` + code);
+
+test('Pages keeps cached changes and automatic sales through an outage and a shorter live copy', () => {
+  const flow = read('.github/workflows/pages.yml');
+  for (const action of ['restore', 'save']) assert.ok(flow.includes('actions/cache/' + action + '@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6\n        with:\n          path: sales-cache.json'));
+  assert.deepEqual(builds(`
+repo['steam']['log'].append(['2026-12-27', {'KRW': {'plex': {'1000': [100, 75]}, 'oc': {}}}])
+repo['steam']['at'] = '2026-12-27T13:00'
+repo['sales'].append(dict(k='oc', s='2026-12-27', t='2026-12-27', e='', a=1, p={'1': 5}))
+cache.write_text(json.dumps(repo))
+a = build('2026-12-27')
+short = B.load(B.ROOT / 'data/sales.json')
+short['at'] = '2026-12-28T13:00'
+B.fetch = lambda url, *args: json.dumps(short).encode() if url == B.LIVE else offline()
+b = build('2026-12-28')
+print(json.dumps([[len(x['steam']['log']), x['steam']['at'], sum(s.get('a', 0) for s in x['sales'])] for x in (a, b)]))
+`), Array(2).fill([2, '2026-12-27T13:00', 1]));
+});
+
+test('a failed sales build leaves the last history on the site, and keeps no copy of its own', () => {
+  const flow = read('.github/workflows/pages.yml'), step = flow.slice(flow.indexOf('        id: sales\n'), flow.indexOf('      - name: Keep the sales history'));
+  const run = step.slice(step.indexOf('run: |') + 6).replace(/^ {10}/gm, ''), os = require('node:os');
+  for (const [cached, live, want] of [['cache', 'live', 'cache'], ['', 'live', 'live'], ['', '', 'repository']]) {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ce-sales-'));
+    try {
+      fs.mkdirSync(path.join(dir, 'data')); fs.mkdirSync(path.join(dir, 'bin'));
+      fs.writeFileSync(path.join(dir, 'data/sales.json'), 'repository');
+      if (cached) fs.writeFileSync(path.join(dir, 'sales-cache.json'), cached);
+      fs.writeFileSync(path.join(dir, 'bin/python3'), '#!/bin/sh\nexit 1\n', { mode: 0o755 });
+      fs.writeFileSync(path.join(dir, 'bin/curl'), live ? '#!/bin/sh\nprintf live > sales-cache.json\n' : '#!/bin/sh\nexit 22\n', { mode: 0o755 });
+      execFileSync('bash', ['-e', '-c', run], { cwd: dir, env: { PATH: path.join(dir, 'bin') + ':' + process.env.PATH, GITHUB_OUTPUT: path.join(dir, 'out') } });
+      assert.equal(fs.readFileSync(path.join(dir, 'data/sales.json'), 'utf8'), want);
+      assert.ok(!fs.existsSync(path.join(dir, 'out')));
+    } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+  }
+  assert.match(flow, /if: steps\.sales\.outputs\.made == 'yes'/);
+  assert.deepEqual(py(`
+import contextlib, io, tempfile
+from pathlib import Path
+f = Path(tempfile.mkdtemp()) / 'x.json'
+f.write_text('{"v": 1, "da')
+with contextlib.redirect_stderr(io.StringIO()):
+    print(json.dumps([B.saved(str(f)), B.saved(None), B.saved('/nowhere')]))
+`), [{}, {}, {}]);
+});
+
+test('a failed Steam currency retries alone before the next downtime', () => {
+  assert.deepEqual(builds(`
+calls = []
+B.fetch = lambda url, *args: offline() if url in (B.SHOP, B.LIVE) else url
+def steam(text, c):
+    calls.append(c)
+    return offline() if c == 'KRW' else repo['steam']['log'][-1][1][c]
+B.steam = steam
+a = build('2026-12-27')
+calls.clear()
+b = build('2026-12-27')
+print(json.dumps([calls, b['steam']['times']['KRW'], b['steam']['times']['USD'], len(b['steam']['log'])]))
+`), [['KRW'], RAW.steam.at, '2026-12-27T14:00', 1]);
+});
+
+test('a carried rate expires ten days after the observation across daily builds', () => {
+  assert.deepEqual(builds(`
+rows = [build((D('2026-12-26') + i * B.DAY).isoformat())['days'][-1] for i in range(1, 15)]
+print(json.dumps([rows[i][2] for i in (9, 10, 13)]))
+`), [1334.75, null, null]);
+});
+
+test('manual entries replace automatic ones even before downtime or when the store fails', () => {
+  assert.deepEqual(builds(`
+repo['sales'].append(dict(k='plex', s='2026-12-23', t='2026-12-26', e='', a=1, p={'1000': 20}))
+cache.write_text(json.dumps(repo))
+print(json.dumps([sum(s.get('a', 0) for s in build(d)['sales']) for d in ['2026-12-26', '2026-12-27']]))
+`), [0, 0]);
+});
+
+test('a missing live history is distinguished from an unreadable one', () => {
+  assert.deepEqual(py(`
+import contextlib, io, urllib.error
+def fail(url):
+    raise urllib.error.HTTPError(url, status, 'failed', {}, None)
+B.fetch = fail
+out = []
+for status in (404, 503):
+    with contextlib.redirect_stderr(io.StringIO()) as messages:
+        assert B.live(B.LIVE) == {}
+    out.append('first sales build' in messages.getvalue())
+print(json.dumps(out))
+`), [true, false]);
 });

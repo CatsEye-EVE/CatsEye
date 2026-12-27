@@ -17,7 +17,8 @@ Sources
   so its sales come from the list only.
 - Steam: the packs of EVE's page there, in the currencies Steam sells them in. Steam sets those prices itself, at a rate of
   its own, so they are what one pays and need no exchange rate. There is no public record of earlier ones: "steam" keeps a
-  line for every day they changed, from 26 December 2026 on.
+  line for every day they changed, from 26 December 2026 on. "times" and "seen" keep the last reading and days
+  observed per currency. "fxAt" gives the source dates of exchange rates borrowed from earlier days.
 
 Both stores are asked once a day, by the first build after the daily downtime (11:00 UTC), when sales begin; a store that
 did not answer is asked again by the next build.
@@ -43,6 +44,7 @@ import io
 import json
 import re
 import sys
+import urllib.error
 import urllib.request
 from pathlib import Path
 
@@ -136,11 +138,13 @@ def roubles(text):
     return out
 
 
-def rate(table, d):
+def rate(table, d, sources=None, cur=None):
     """the rate of a day, or the last one before it"""
     for k in range(GAP + 1):
         v = table.get((d - DAY * k).isoformat())
         if v:
+            if k and sources is not None:
+                sources.setdefault(d.isoformat(), {})[cur] = (d - DAY * k).isoformat()
             return v
     return None
 
@@ -208,47 +212,111 @@ def spotted(auto, found, sales, today):
     return [s for s in out if not any(x['k'] == s['k'] and x['s'] <= s['t'] and (x['e'] or x['s']) >= s['s'] for x in sales)]
 
 
+def live(src):
+    if not re.match(r'https?:', src):
+        return load(src) if src else {}
+    try:
+        doc = json.loads(fetch(src))
+        if not isinstance(doc, dict) or doc.get('v') != 1 or not doc.get('days') or not doc.get('at'):
+            raise ValueError('invalid sales history')
+        return doc
+    except urllib.error.HTTPError as e:
+        if e.code == 404:
+            print('first sales build: no live copy', file=sys.stderr)
+            return {}
+        print(f'live sales: {e}; using saved history', file=sys.stderr)
+    except Exception as e:   # noqa: BLE001 - the cached copy stays
+        print(f'live sales: {e}; using saved history', file=sys.stderr)
+    return {}
+
+
+def saved(path):
+    """the last history the site build kept; one that cannot be read must not stop the next"""
+    try:
+        doc = load(path) if path and Path(path).exists() else {}
+        return doc if isinstance(doc, dict) else {}
+    except Exception as e:   # noqa: BLE001
+        print(f'saved sales: {e}', file=sys.stderr)
+        return {}
+
+
+def history(olds):
+    # Build times can advance without a reading. Keep earlier changes even from a longer, older copy.
+    log, times, seen = {}, {}, {}
+    for d in reversed(olds):
+        pipe = d.get('steam')
+        if not pipe or not pipe.get('log'):
+            continue
+        for c in pipe['log'][-1][1]:
+            at = pipe.get('times', {}).get(c, pipe['at'])
+            for date, prices in pipe['log']:
+                row = log.setdefault(date, {})
+                if c in prices and (c not in row or at >= times.get(c, '')):
+                    row[c] = prices[c]
+            times[c] = max(times.get(c, ''), at)
+            days = seen.setdefault(c, set())
+            if 'seen' in pipe:
+                days.update(pipe['seen'].get(c, []))
+            else:
+                days.update(date for date, prices in pipe['log'] if c in prices)
+                days.add(at[:10])
+    rows, prices = [], {}
+    for date in sorted(log):
+        prices = {**prices, **log[date]}
+        rows.append([date, prices])
+    return {'at': max(times.values(), default=''), 'times': times, 'seen': {c: sorted(v) for c, v in seen.items()}, 'log': rows}
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--out', default=str(ROOT / 'data' / 'sales.json'))
     ap.add_argument('--live', default=LIVE, help='address or file of the copy that is live; "" for none')
+    ap.add_argument('--cache', help='last sales history saved by Pages')
     args = ap.parse_args()
     now = dt.datetime.now(dt.timezone.utc)
     today, stamp = now.date(), now.strftime('%Y-%m-%dT%H:%M')
     sales = json.loads((ROOT / 'tools' / 'sales.json').read_text(encoding='utf-8'))['sales']
-    olds = [d for d in (load(args.live) if args.live else {}, load(ROOT / 'data' / 'sales.json')) if d.get('v') == 1 and d.get('days')]
+    olds = [d for d in (live(args.live), saved(args.cache),
+                        load(ROOT / 'data' / 'sales.json')) if d.get('v') == 1 and d.get('days')]
     olds.sort(key=lambda d: d['at'], reverse=True)
 
-    price, fx = {}, {c: {} for c in CUR}
+    price, fx, have = {}, {c: {} for c in CUR}, set()
     for d in reversed(olds):
         for r in d['days']:
             price[r[0]] = r[1]
             fxs = dict(zip(d['cur'], r[2:]))
             for c in CUR:
                 if fxs.get(c):
-                    fx[c][r[0]] = fxs[c]
-    have = {r[0] for d in olds for r in d['days']}
+                    have.add((r[0], c))
+                    source = d.get('fxAt', {}).get(r[0], {}).get(c, r[0])
+                    fx[c][source] = fxs[c]
 
-    was = olds[0].get('shop') if olds else None
-    auto = [s for s in (olds[0]['sales'] if olds else []) if s.get('a')]
-    found = was
+    was = max((d['shop'] for d in olds if d.get('shop')), key=lambda x: x['at'], default=None)
+    retained = {}
+    for d in olds:
+        for s in d['sales']:
+            if s.get('a'):
+                key = (s['k'], s['s'], tuple(sorted(s['p'].items())))
+                if key not in retained or retained[key]['t'] < s['t']:
+                    retained[key] = s
+    found, reading = was, {}
     if due(was['at'] if was else '', now):
         try:
             got = shop(fetch(SHOP).decode('utf-8'))
             if len(got['plex']) < 5:
                 raise ValueError(f'{len(got["plex"])} PLEX packs on the page')
-            found = {'at': stamp, **got}
+            found, reading = {'at': stamp, **got}, got
             for k in ('plex', 'oc'):
                 for n, (full, _) in got[k].items():
                     if full != LIST[k][-1][1][n]:
                         print(f'store: {k} {n} is ${full} without a sale, the list says ${LIST[k][-1][1][n]}', file=sys.stderr)
-            auto = spotted(auto, got, sales, today)
         except Exception as e:   # noqa: BLE001 - the last reading stays
             print(f'store: {e!r}', file=sys.stderr)
-    pipe = next((d['steam'] for d in olds if d.get('steam')), {'at': '', 'log': []})
-    if due(pipe['at'], now):
-        got = {}
-        for c, land in LANDS.items():
+    auto = spotted(retained.values(), reading, sales, today)
+    pipe = history(olds)
+    got = {}
+    for c, land in LANDS.items():
+        if due(pipe['times'].get(c), now):
             try:
                 r = steam(fetch(STEAM.format(land), 30), c)
                 if len(r['plex']) < 5 or len(r['oc']) < 4:
@@ -256,8 +324,13 @@ def main():
                 got[c] = r
             except Exception as e:   # noqa: BLE001 - this currency keeps what it had
                 print(f'Steam {c}: {e!r}', file=sys.stderr)
-        if got:
-            pipe = {'at': stamp, 'log': noted(pipe['log'], got, today)}
+    if got:
+        for c in got:
+            pipe['times'][c] = stamp
+            seen = pipe['seen'].setdefault(c, [])
+            if not seen or seen[-1] != today.isoformat():
+                seen.append(today.isoformat())
+        pipe.update(at=stamp, log=noted(pipe['log'], got, today))
     every = sorted(sales + auto, key=lambda s: (s['s'], s['k']), reverse=True)
 
     # the day that ended is out about 11:05 UTC
@@ -279,7 +352,7 @@ def main():
     days = [d for d in wanted(every, last) if d.isoformat() in price]
 
     for what, read, curs in (('ECB', ecb, [c for c in CUR if c != 'RUB']), ('Bank of Russia', lambda a, b: {'RUB': cbr(a, b)}, ['RUB'])):
-        gone = [d for d in days if d.isoformat() not in have or any(d.isoformat() not in fx[c] for c in curs)]
+        gone = [d for d in days if any((d.isoformat(), c) not in have for c in curs)]
         if gone:
             try:
                 for c, t in read(gone[0] - DAY * GAP, today).items():
@@ -287,8 +360,9 @@ def main():
             except Exception as e:   # noqa: BLE001
                 print(f'{what}: {e!r}', file=sys.stderr)
 
-    doc = {'v': 1, 'at': stamp, 'cur': CUR, 'list': LIST, 'sales': every,
-           'days': [[d.isoformat(), price[d.isoformat()]] + [rate(fx[c], d) for c in CUR] for d in days]}
+    sources = {}
+    doc = {'fxAt': sources, 'v': 1, 'at': stamp, 'cur': CUR, 'list': LIST, 'sales': every,
+           'days': [[d.isoformat(), price[d.isoformat()]] + [rate(fx[c], d, sources, c) for c in CUR] for d in days]}
     if found:
         doc['shop'] = found
     if pipe['log']:

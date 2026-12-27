@@ -45,3 +45,40 @@ test('the topics carry the utilities page\'s colours, in every theme (owner, 202
     assert.deepStrictEqual(vals(html, mine), vals(css, theirs), mine);
   }
 });
+
+test('Back and Forward restore the guide language and index place without redrawing on topic changes', async () => {
+  const events = {}, nodes = {}, canon = {}, location = { protocol: 'https:', origin: 'https://example.org', pathname: '/guide.html', search: '?lang=en', hash: '' };
+  const addEventListener = (k, f) => { events[k] = f; };
+  const node = () => ({ addEventListener, setAttribute() {}, getAttribute() {}, querySelector() { return null; }, classList: { contains: () => false } });
+  let draws = 0;
+  const document = {
+    documentElement: node(), getElementById: id => nodes[id] || (nodes[id] = node()),
+    querySelector: q => q.includes('canonical') ? canon : node(), querySelectorAll: () => [],
+    createElement: node, head: { appendChild: s => s.onload() }
+  };
+  Object.defineProperty(document.getElementById('gDoc'), 'innerHTML', { set() { draws++; } });
+  const window = { WCGuide: { en: { title: 'Guide', sections: [] }, fr: { title: 'Aide', sections: [] } },
+    scrollY: 0, scrollTo({ top }) { window.scrollY = top; } };
+  const history = { replaceState() { location.search = '?lang=fr'; } };
+  require('node:vm').runInNewContext(js, { document, location, window, history, addEventListener });
+  await Promise.resolve();
+  window.scrollY = 345;
+  location.hash = '#all';
+  events.hashchange();
+  assert.equal(draws, 1);
+  nodes.gLang.value = 'fr';
+  events.change();
+  await Promise.resolve();
+  for (const [lang, hash, top] of [['en', '', 345], ['fr', '#all', 0], ['en', '#all', 0]]) {
+    location.search = '?lang=' + lang;
+    location.hash = hash;
+    if (events.popstate) events.popstate();
+    events.hashchange();
+    await Promise.resolve();
+    assert.equal(document.documentElement.lang, lang);
+    assert.equal(nodes.gLang.value, lang);
+    assert.equal(canon.href, location.origin + '/guide-' + lang + '.html');
+    assert.equal(window.scrollY, top);
+  }
+  assert.equal(draws, 5);
+});

@@ -68,8 +68,9 @@
   // a pack bought for so many dollars on a day -> {d, pay: dollars, usd: dollars for a billion ISK, isk: ISK for a PLEX, fx}
   function plexAt(D, d, n, pay) { var y = dayOf(D, d); return y && pay != null ? row(D, d, pay / n / y.isk * BILLION, { pay: pay }) : null; }
   // a term of Omega -> {d, pay (dollars or PLEX, all of it), usd: dollars for a month, plex: PLEX for a month or 0, bill: ISK for a month}
-  function omegaAt(D, d, k, n, pay, bonus) {
-    var y = dayOf(D, d), p = plexUsd(D, d);
+  function omegaAt(D, d, k, n, pay, bonus, p) {
+    var y = dayOf(D, d);
+    if (p === undefined) p = plexUsd(D, d);
     if (!y || p == null || pay == null) return null;
     var usd = (k === 'op' ? pay * p : pay - (bonus || 0) * p) / n;
     return row(D, d, usd, { pay: pay, plex: k === 'op' ? pay / n : 0, bill: usd / p * y.isk, bonus: bonus || 0 });
@@ -101,18 +102,30 @@
     var shop = k !== 'op' && read(D, d, D.shop) && !(s && s.s > D.shop.at.slice(0, 10)) ? since(D, k, n, D.shop.at, d, D.shop[k][n]) : null;
     var f = shop ? shop[0] : full(D, k, n, d), pay = shop ? shop[1] : s ? (k === 'op' ? s.p[n] : cents(f * (1 - s.p[n] / 100))) : f;
     if (dayOf(D, d)) at = d;   // else the newest numbers there are, with their day
-    var r = k === 'plex' ? plexAt(D, at, n, pay) : omegaAt(D, at, k, n, pay, s && s.b && s.b[n]);
+    // Only the market numbers can be old. Value Omega at the same pack price shown today.
+    var pack = k !== 'plex' && today(D, 'plex', VALUE, d);
+    var r = k === 'plex' ? plexAt(D, at, n, pay) : omegaAt(D, at, k, n, pay, s && s.b && s.b[n], pack && pack.row.pay / VALUE);
     return r && { row: r, off: f ? (1 - pay / f) * 100 : 0, full: f, sale: pay < f || s && s.b && s.b[n] ? s : null, day: dayOf(D, at).d };
   }
   // what Steam asks for a pack or a term in a currency -> [list, asked] or null
+  function steamAt(S, cur) { return S && (S.times ? S.times[cur] : S.at); }
   function steam(D, k, n, cur, d) {
-    var S = D.steam, p = read(D, d, S) && S.log.length ? S.log[S.log.length - 1][1][cur] : null;
-    return p && p[k][n] ? since(D, k, n, S.at, d, p[k][n]) : null;
+    var S = D.steam, at = steamAt(S, cur), p = at && read(D, d, { at: at }) && S.log.length ? S.log[S.log.length - 1][1][cur] : null;
+    return p && p[k][n] ? since(D, k, n, at, d, p[k][n]) : null;
   }
-  // Steam's lowest price for a pack during a sale of the EVE Store, null when nobody noted one
+  // Each change lasts until the next one. Count only days Steam answered in this currency.
   function steamThen(D, s, n, cur) {
-    var l = D.steam && s.k !== 'op' ? D.steam.log.filter(function (x) { return x[0] >= s.s && x[0] <= (lastDay(s) || s.s) && x[1][cur] && x[1][cur][s.k][n]; }).map(function (x) { return x[1][cur][s.k][n]; }).filter(function (x) { return x[1] < x[0]; }) : [];
-    return l.length ? Math.min.apply(0, l.map(function (x) { return x[1]; })) : null;
+    var S = D.steam, at = steamAt(S, cur), best = null;
+    if (!at || s.k === 'op') return null;
+    var end = lastDay(s) || s.s, seen = S.seen && S.seen[cur];
+    if (at.slice(0, 10) < end) end = at.slice(0, 10);
+    S.log.forEach(function (x, i) {
+      var p = x[1][cur] && x[1][cur][s.k][n], next = S.log[i + 1], start = x[0] > s.s ? x[0] : s.s;
+      if (!p || p[1] >= p[0] || start > end || next && next[0] <= start) return;
+      if (seen && !seen.some(function (d) { return d >= start && d <= end && (!next || d < next[0]); })) return;
+      if (best == null || p[1] < best) best = p[1];
+    });
+    return best;
   }
   // every place that sells it now, cheapest first, v on the scale of the page in the chosen currency
   // -> [{at: eve, steam or nes, v, ask, cur: of ask (USD, the chosen one, PLEX), off, sale, via: where its PLEX are cheapest, bill}]
