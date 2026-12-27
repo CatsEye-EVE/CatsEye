@@ -11,7 +11,7 @@ with zipfile.ZipFile(sys.argv[1]) as z:
         if t.get('published') and t.get('metaGroupID') in special:
             if t['metaGroupID'] != 1 or t['groupID'] in ships:
                 special[t['metaGroupID']].append(t['_key'])
-assert 60479 in special[15] and 14484 in special[5]
+assert special[1] and 60479 in special[15] and 14484 in special[5]
 path = Path(__file__).resolve().parents[1] / 'app/util.js'
 s = path.read_text()
 i = s.index('  var SPECIAL = ')

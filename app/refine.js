@@ -106,7 +106,7 @@
       own: { ore: num(own.ore, 0, 1, typed || C.YIELD['null']), gas: num(own.gas, 0, 1, num(old.gas, 0.01, 1, 0.95)), scrap: num(own.scrap, 0, 1, num(old.scrap, 0.01, 1, 0.55)) },
       char: q.char === 0 || q.char > 0 ? q.char : null, sk: sk,        // char null: the character logged in, 0: set by hand
       pay: pick(q.pay || old.pay, C.PAY, 'fill'), ship: num(first ? old.ship : q.ship, 0, 1e9, 0), coll: num(first ? old.coll : q.coll, 0, 100, 0),
-      cls: nums(first ? old.cls : q.cls, C.CLASSES.map(function (_, i) { return i; })), grd: nums(first ? old.grd : q.grd, C.GRADES), min: (first ? old.min : q.min) === true
+      cls: nums(first ? old.cls : q.cls, C.CLASSES.map(function (_, i) { return i; })), grd: C.gradesOf(first ? old : q), six: 1, min: (first ? old.min : q.min) === true
     };
   }
   function readNeed(v) {
@@ -364,7 +364,7 @@
     return '<details class="pi-skd rf-fold" data-rffold="opts"' + (isOpen('opts') ? ' open' : '') + '><summary><b>' + esc(t('rfn.ore.opts')) + '</b></summary><div class="pi-set">' +
       sel('pay', C.PAY.map(function (k) { return [k, t(k === 'fill' ? 'ap.pay.fill' : 'ap.side.' + k)]; }), t('ap.pay')) + inp('ship', t('ap.ship'), plain(cfg.ship)) + inp('coll', t('ap.coll'), plain(cfg.coll)) + '</div>' +
       '<fieldset class="ap-set"><legend>' + esc(t('ap.include')) + '</legend>' + C.CLASSES.map(function (k, i) { return box('cls', i, cfg.cls.indexOf(i) >= 0, /^r\d/.test(k) ? k.toUpperCase() : t('ap.cls.' + k)); }).join('') + box('min', 1, cfg.min, t('ap.cls.min')) + '</fieldset>' +
-      '<fieldset class="ap-set"><legend>' + esc(t('ap.grades')) + '</legend>' + C.GRADES.map(function (g) { return box('grd', g, cfg.grd.indexOf(g) >= 0, '+' + g + '%'); }).join('') + '</fieldset></details>';
+      '<fieldset class="ap-set"><legend>' + esc(t('ap.grades')) + '</legend>' + C.GRADES.map(function (g) { return box('grd', g, cfg.grd.indexOf(g) >= 0, (g < 0 ? '' : '+') + g + '%'); }).join('') + '</fieldset></details>';
   }
   function oreTexts() {
     $('orH').textContent = t('ap.tab.ore'); $('orWhat').textContent = t('rfn.ore.what'); $('orNeedH').textContent = t('rfn.ore.need');

@@ -99,3 +99,39 @@ test('the builder makes data/whsites.js again from the raw tabs', { skip: !py &&
   execFileSync('python3', ['tools/build_whsites.py', '--out', out], { cwd: root, stdio: 'ignore' });
   assert.strictEqual(fs.readFileSync(out, 'utf8'), read('data/whsites.js'));
 });
+
+test('a bad tab leaves every raw CSV and the guide untouched', { skip: !py && 'python3 not found' }, () => {
+  execFileSync('python3', ['-B', '-c', `
+import io, sys, tempfile
+from pathlib import Path
+from tools import build_whsites as w
+
+source = Path('tools/whsites/raw')
+tabs = {name: (source / (name + '.csv')).read_bytes() for _, name in w.TABS}
+with tempfile.TemporaryDirectory() as tmp:
+    raw = Path(tmp)
+    out = raw / 'guide.js'
+    sys.argv = ['build_whsites', '--fetch', '--raw', tmp, '--out', str(out)]
+    for name in tabs:
+        (raw / (name + '.csv')).write_bytes(b'old')
+    out.write_bytes(b'guide')
+    before = {f: f.read_bytes() for f in raw.iterdir()}
+    for bad in [*tabs, 'short C5', None]:
+        replies = dict(tabs)
+        if bad == 'short C5':
+            replies['C5'] = tabs['C5'][:500]
+        elif bad:
+            replies[bad] = b'<html>unavailable</html>'
+        urls = {gid: replies[name] for gid, name in w.TABS}
+        w.urllib.request.urlopen = lambda url, timeout: io.BytesIO(urls[url.split('gid=')[1].split('&')[0]])
+        try:
+            w.main()
+        except SystemExit as e:
+            assert bad and e.code
+            assert {f: f.read_bytes() for f in raw.iterdir()} == before, bad
+        else:
+            assert not bad, bad
+            assert out.read_text() == Path('data/whsites.js').read_text()
+            assert all((raw / (n + '.csv')).read_bytes() == b for n, b in tabs.items())
+`], { cwd: path.join(__dirname, '..'), stdio: ['ignore', 'ignore', 'pipe'] });
+});

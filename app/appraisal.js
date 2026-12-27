@@ -14,7 +14,7 @@
     rens: ['렌스', 'Rens', 'Rens', 'レンス'], hek: ['헥', 'Hek', 'Hek', 'ヘク'] };
   var MARKETS = ['jita', 'amarr', 'dodixie', 'rens', 'hek', 'npc'], KINDS = ['ap', 'wtb', 'wts'], SIDES = ['buy', 'split', 'sell'], WAYS = ['now', 'top'];
   var PAY = ['fill', 'buy', 'split', 'sell'];                       // what a compressed ore is taken to cost
-  var CLASSES = ['null', 'low', 'high', 'trig', 'r4', 'r8', 'r16', 'r32', 'r64', 'ice', 'other'], GRADES = [0, 5, 10, 15];   // as tools/build_reproc.py
+  var CLASSES = ['null', 'low', 'high', 'trig', 'r4', 'r8', 'r16', 'r32', 'r64', 'ice', 'other'], GRADES = [-50, 0, 5, 10, 15, 100];   // as tools/build_reproc.py
   // the best ore yield: a Tatara or Athanor with T2 rigs (53% base, 5.5% structure), every skill at V and a 4% implant
   var YIELD = { 'null': 0.9063, low: 0.8577, high: 0.8092 };
   var TEXT_MAX = 200000, LINES_MAX = 3000, NOTE_MAX = 500, BOOKS_MAX = 100, N_MAX = 1e12;
@@ -191,7 +191,7 @@
     }
     return null;
   }
-  // rows: the list; D: data/reproc.js; opt: {eff: one yield or eff(type), fee(type): tax in ISK on reprocessing one lot, classes: [index], grades: [0, 5, 10, 15], minerals: may buy the minerals
+  // rows: the list; D: data/reproc.js; opt: {eff: one yield or eff(type), fee(type): tax in ISK on reprocessing one lot, classes: [index], grades: [-50, 0, 5, 10, 15, 100], minerals: may buy the minerals
   // themselves, cost(type) -> ISK per unit or null, vol(type) -> m3, ship: ISK per m3, coll: share of the cost}
   // -> {buy: [{type, n}], over: [{type, n}], ignored: [{type, n}], unmet: [type]}
   function plan(rows, D, opt) {
@@ -404,6 +404,13 @@
   }
 
   // ---------- settings ----------
+  // until 5.19.4 there were four grades, the half yields under +0% and the double ones under +15%: a kept list of all four
+  // meant every ore, and still does. six: the list was made with the six of today
+  function gradesOf(s) {
+    var v = s && s.grd;
+    if (!Array.isArray(v) || (!s.six && [0, 5, 10, 15].every(function (g) { return v.indexOf(g) >= 0; }))) return GRADES.slice();
+    return v.filter(function (g, i) { return GRADES.indexOf(g) >= 0 && v.indexOf(g) === i; });
+  }
   function loadCfg() {
     var s = api.load('apCfg', null) || {}, pick = function (v, list) { return list.indexOf(v) >= 0 ? v : list[0]; };
     if (typeof s !== 'object') s = {};
@@ -411,7 +418,7 @@
     cfg = { hub: pick(s.hub, MARKETS), kind: pick(s.kind, KINDS), side: s.side === undefined ? 'split' : pick(s.side, SIDES), way: pick(s.way, WAYS), pct: percent(s.pct),
       merge: s.merge !== false, ore: share(s.ore, YIELD['null']), gas: share(s.gas, 0.95), scrap: share(s.scrap, 0.55), pay: pick(s.pay, PAY),
       ship: s.ship > 0 && s.ship < 1e9 ? +s.ship : 0, coll: s.coll > 0 && s.coll <= 100 ? +s.coll : 0,
-      cls: nums(s.cls, CLASSES.map(function (_, i) { return i; })), grd: nums(s.grd, GRADES), min: s.min === true };
+      cls: nums(s.cls, CLASSES.map(function (_, i) { return i; })), grd: gradesOf(s), six: 1, min: s.min === true };
   }
   function keep() { api.save('apCfg', cfg); }
   function decimal(s) { var v = +String(s).replace(/\s/g, '').replace(',', '.'); return finite(v) && v >= 0 ? v : NaN; }
@@ -530,7 +537,7 @@
       '<label class="gk-cargo" for="apPay"><span>' + esc(t('ap.pay')) + '</span><select id="apPay">' + PAY.map(function (k) { return '<option value="' + k + '"' + (k === cfg.pay ? ' selected' : '') + '>' + esc(t(k === 'fill' ? 'ap.pay.fill' : 'ap.side.' + k)) + '</option>'; }).join('') + '</select></label>' +
       numIn('apShip', t('ap.ship'), String(cfg.ship)) + numIn('apColl', t('ap.coll'), String(cfg.coll)) + '</div>' +
       '<fieldset class="ap-set"><legend>' + esc(t('ap.include')) + '</legend>' + CLASSES.map(function (k, i) { return box('cls', i, cfg.cls.indexOf(i) >= 0, /^r\d/.test(k) ? k.toUpperCase() : t('ap.cls.' + k)); }).join('') + box('min', 1, cfg.min, t('ap.cls.min')) + '</fieldset>' +
-      '<fieldset class="ap-set"><legend>' + esc(t('ap.grades')) + '</legend>' + GRADES.map(function (g) { return box('grd', g, cfg.grd.indexOf(g) >= 0, '+' + g + '%'); }).join('') + '</fieldset>' +
+      '<fieldset class="ap-set"><legend>' + esc(t('ap.grades')) + '</legend>' + GRADES.map(function (g) { return box('grd', g, cfg.grd.indexOf(g) >= 0, (g < 0 ? '' : '+') + g + '%'); }).join('') + '</fieldset>' +
       '<div class="actions intel-btns"><button type="button" class="mbtn btn-do" data-apdo="ore">' + esc(t('ap.oreRun')) + '</button></div>';
   }
   function oreHtml() {
@@ -721,7 +728,7 @@
   function use(a) { if (!api) api = a; }
 
   var pub = { count: count, parse: parse, merge: merge, best5: best5, reaches: reaches, bookOf: bookOf, fill: fill, unit: unit, totals: totals, trend: trend, reprocess: reprocess, cheapest: cheapest, plan: plan,
-    payload: payload, fromPayload: fromPayload, YIELD: YIELD, CLASSES: CLASSES, MARKETS: MARKETS, init: init, show: show, setLang: setLang, open: open, put: put, PAY: PAY, GRADES: GRADES, HUBS: Object.keys(HUBS), use: use, items: items, lookup: lookup, typeName: typeName, volume: volume, materials: materials, price: price, findOre: findOre, marketName: marketName, isk: isk, nf: nf, pct: pct, reload: function () { if (el) { loadCfg(); setLang(); } } };
+    payload: payload, fromPayload: fromPayload, YIELD: YIELD, CLASSES: CLASSES, MARKETS: MARKETS, init: init, show: show, setLang: setLang, open: open, put: put, PAY: PAY, GRADES: GRADES, gradesOf: gradesOf, HUBS: Object.keys(HUBS), use: use, items: items, lookup: lookup, typeName: typeName, volume: volume, materials: materials, price: price, findOre: findOre, marketName: marketName, isk: isk, nf: nf, pct: pct, reload: function () { if (el) { loadCfg(); setLang(); } } };
   if (typeof module !== 'undefined' && module.exports) module.exports = pub;
   root.WCAppraisal = pub;
 }(typeof window !== 'undefined' ? window : globalThis));

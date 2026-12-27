@@ -106,6 +106,12 @@ test('rounding down for each ore never leaves the plan short', () => {
 test('settings: junk falls back, the appraisal hands over what was set there, a second start keeps its own', () => {
   const X = '"><b>', def = R.readCfg(null, null, A);
   assert.deepEqual(R.readCfg({ hub: X, side: X, place: X, rig: X, sec: X, imp: X, tax: X, own: { ore: X }, char: X, sk: { 3385: X }, pay: X, ship: X, coll: -1, cls: X, grd: X }, null, A), def);
+  assert.deepEqual(def.grd, [-50, 0, 5, 10, 15, 100]);
+  assert.deepEqual(R.readCfg(null, { grd: [0, 5, 10, 15] }, A).grd, A.GRADES, 'all four of the old list meant every ore');
+  assert.deepEqual(R.readCfg({ grd: [0, 5, 10, 15] }, null, A).grd, A.GRADES);
+  assert.deepEqual(R.readCfg({ grd: [0, 5, 10, 15], six: 1 }, null, A).grd, [0, 5, 10, 15], 'chosen among six');
+  assert.deepEqual(R.readCfg({ grd: [15] }, null, A).grd, [15]);
+  assert.deepEqual(R.readCfg({ grd: [-50, 100] }, null, A).grd, [-50, 100]);
   assert.equal(def.place, 'tatara'); assert.equal(def.char, null); assert.equal(def.taxNpc, 5); assert.equal(def.sk[3385], 5);
   const old = R.readCfg(null, { hub: 'amarr', ore: 0.72, scrap: 0.5, ship: 300, coll: 1, min: true, cls: [0], pay: 'buy' }, A);
   assert.equal(old.place, 'own', 'a yield typed there goes on'); assert.equal(old.own.ore, 0.72); assert.equal(old.own.scrap, 0.5);

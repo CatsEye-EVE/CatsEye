@@ -64,6 +64,8 @@ def main():
             continue
         try:
             body = get(raw + img)
+            if not body:
+                raise ValueError('empty picture')
         except (OSError, ValueError) as e:
             print(f'{img}: {e}; kept the repository copy')
             return 1

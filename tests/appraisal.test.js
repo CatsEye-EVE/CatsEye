@@ -139,6 +139,22 @@ test('the least-cost mix matches a full search within the cost of rounding up', 
   assert.equal(A.cheapest([[0]], [1], [1]), null, 'no ore gives it');
 });
 
+test('a cheaper half or double yield ore only wins under its own grade', () => {
+  for (const [cls, mineral, usual, cheap, grade, other] of [
+    ['high', 34, 62516, 92372, 0, -50], ['r4', 35, 62455, 62456, 15, 100]
+  ]) {
+    const buy = (g) => A.plan([{ type: mineral, n: 400 }], D, {
+      classes: [A.CLASSES.indexOf(cls)], grades: [g], eff: 1, ship: 0, coll: 0, vol: volume,
+      cost: (t) => t === cheap ? 1 : t === usual ? 100 : null
+    }).buy.map((x) => x.type);
+    assert.deepEqual(buy(grade), [usual]);
+    assert.deepEqual(buy(other), [cheap]);
+  }
+  assert.deepEqual(A.GRADES, [-50, 0, 5, 10, 15, 100]);
+  assert.equal(D.o.filter((o) => o[2] === 100).length, 20);
+  assert.equal(D.o.find((o) => o[0] === 92374)[2], -50);
+});
+
 test('buying compressed ore: enough minerals, no spare batch, the choices are kept', () => {
   const rows = A.parse(SAMPLE, lookup).rows, price = {};
   D.o.forEach((o) => { price[o[0]] = 1 + (o[0] % 97) + D.m[o[0]].slice(3).filter((_, i) => i % 2 === 0).reduce((s, n) => s + n, 0) / D.m[o[0]][0] * 3; });
@@ -179,10 +195,10 @@ test('a link carries the list, its prices and the lines not read, and junk is re
 
 test('the data files hold what the tool reads', () => {
   assert.ok(Object.keys(D.m).length > 5000 && D.o.length > 150);
-  D.o.forEach((o) => { assert.ok(D.m[o[0]] && D.m[o[0]][1] === 1 && A.CLASSES[o[1]] && [0, 5, 10, 15].includes(o[2]), 'ore ' + o[0]); assert.match(name[o[0]] || '', /^Compressed /); });
+  D.o.forEach((o) => { assert.ok(D.m[o[0]] && D.m[o[0]][1] === 1 && A.CLASSES[o[1]] && A.GRADES.includes(o[2]), 'ore ' + o[0]); assert.match(name[o[0]] || '', /^Compressed /); });
   const cls = (n) => { const o = D.o.find((x) => x[0] === lookup('Compressed ' + n)); return [A.CLASSES[o[1]], o[2]]; };
   assert.deepEqual([cls('Pyroxeres'), cls('Omber IV-Grade'), cls('Arkonor II-Grade'), cls('Bitumens'), cls('Shining Monazite'), cls('Talassonite'), cls('Blue Ice')],
-    [['high', 0], ['low', 15], ['null', 5], ['r4', 0], ['r64', 15], ['trig', 0], ['ice', 0]]);
+    [['high', 0], ['low', 15], ['null', 5], ['r4', 0], ['r64', 100], ['trig', 0], ['ice', 0]]);
   assert.deepEqual(Object.keys(D.j).map(Number).sort(), Mkt.HUBS.map((h) => h.system).sort());
   Mkt.HUBS.forEach((h) => assert.equal(D.j[h.system][h.system], 0));
   assert.ok(Object.keys(NPC.p).length > 2000 && NPC.at > 1.7e9);

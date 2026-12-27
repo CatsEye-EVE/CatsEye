@@ -7,7 +7,7 @@ From CCP's static data (JSONL zip) and data/map.js:
 WC_REPROC {v, sde,
   m: {typeId: [units per batch, kind, material, quantity, material, quantity, ...]}   kind 0 scrap, 1 ore, ice and moon
      ore, 2 compressed gas (a batch gives the gas itself),
-  o: [[compressed ore typeId, class index, grade]]   class: CLASSES below; grade 0, 5, 10, 15: yield over the plain ore,
+  o: [[compressed ore typeId, class index, grade]]   class: CLASSES below; grade -50, 0, 5, 10, 15, 100: yield over the plain ore,
   s: {skill typeId: [ore typeIds]}   the processing skill that raises an ore's yield (dogma attribute 790),
   j: {hub systemId: {systemId: jumps}}   systems of the hub's own region, for the range of buy orders}
 """
@@ -20,6 +20,7 @@ import zipfile
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 HUBS = [30000142, 30002187, 30002659, 30002510, 30002053]   # as app/mkt.js HUBS
 RANGE_MAX = 40   # the widest range a buy order can have short of its whole region
+GRADES = (-50, 0, 5, 10, 15, 100)   # the filter in app/appraisal.js offers these: a new one belongs there too
 CLASSES = ['null', 'low', 'high', 'trig', 'r4', 'r8', 'r16', 'r32', 'r64', 'ice', 'other']
 # SDE group -> class; any other group (the empires' own ores, ores added later) counts as other
 GROUPS = {**dict.fromkeys(['Arkonor', 'Bistot', 'Kernite', 'Spodumain', 'Mercoxit', 'Mordunium', 'Ytirium', 'Eifyrium', 'Ducinium', 'Kylixium',
@@ -85,7 +86,7 @@ def build(zf):
         for t in list_:
             more = (total(t) / base - 1) * 100
             cls = GROUPS.get(groups[g]['name']['en'], 'other')
-            grade = 0 if cls == 'ice' else max([0] + [x for x in (5, 10, 15) if x <= more + 1.5])
+            grade = 0 if cls == 'ice' else min(GRADES, key=lambda x: abs(x - more))   # whole mineral units round the yield slightly
             o.append([t, CLASSES.index(cls), grade])
     skill = collections.defaultdict(list)
     for d in jl(zf, 'typeDogma.jsonl'):

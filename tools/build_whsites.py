@@ -51,20 +51,30 @@ def num(s):
 
 
 def fetch(raw):
-    os.makedirs(raw, exist_ok=True)
+    tabs = {}
     for gid, name in TABS:
         url = SHEET + '/pub?gid=' + gid + '&single=true&output=csv'
         with urllib.request.urlopen(url, timeout=60) as r:
             body = r.read()
         if not body.strip():
             raise SystemExit('empty tab ' + name)
+        tabs[name] = body
+    # A published sheet can return an error page with status 200. Check the entire set first.
+    data = build(tabs)
+    os.makedirs(raw, exist_ok=True)
+    for name, body in tabs.items():
         with open(os.path.join(raw, name + '.csv'), 'wb') as f:
             f.write(body)
+    return data
 
 
 def rows_of(raw, name):
-    with open(os.path.join(raw, name + '.csv'), encoding='utf-8', newline='') as f:
-        return [r + [''] * (20 - len(r)) for r in csv.reader(f)]
+    if isinstance(raw, dict):
+        f = io.StringIO(raw[name].decode('utf-8-sig'), newline='')
+    else:
+        f = open(os.path.join(raw, name + '.csv'), encoding='utf-8-sig', newline='')
+    with f:
+        return [r + [''] * (20 - len(r)) for r in csv.reader(f, strict=True)]
 
 
 def npc_stats(r):
@@ -74,6 +84,9 @@ def npc_stats(r):
 
 def sites_of(raw, name, cls, npc, notes):
     rows, out, site, wave = rows_of(raw, name), [], None, None
+    title = 'Class %d' % cls if isinstance(cls, int) else name + ' Signatures'
+    if len(rows) < 2 or rows[1][1].strip() != title:
+        raise SystemExit('invalid tab ' + name)
     for i, r in enumerate(rows):
         a = r[1].strip()
         nxt = rows[i + 1][1].strip() if i + 1 < len(rows) else ''
@@ -155,20 +168,35 @@ def build(raw):
         import datetime
         at = datetime.datetime.strptime(m.group(1), '%b %d %Y').strftime('%Y-%m-%d')
     npc, notes, sites = {}, {}, []
-    for c in range(1, 7):
-        sites += sites_of(raw, 'C%d' % c, c, npc, notes)
-    sites += sites_of(raw, 'Gas', 'gas', npc, notes)
-    sites += sites_of(raw, 'Ore', 'ore', npc, notes)
+    for c in (1, 2, 3, 4, 5, 6, 'gas', 'ore'):
+        name = 'C%d' % c if isinstance(c, int) else c.title()
+        found = sites_of(raw, name, c, npc, notes)
+        minimum = {'gas': 9, 'ore': 12}.get(c, 8)
+        if len({s['n'] for s in found}) < minimum:
+            raise SystemExit('incomplete tab ' + name)
+        sites += found
     caps = caps_of(raw, 'Drifter', 'drifter') + caps_of(raw, 'Avenger', 'avenger')
     # blue loot of the capital escalation NPCs: the cell after "Blue Loot" on the header row above each one
     for name, kind in (('Drifter', 'drifter'), ('Avenger', 'avenger')):
         rows = rows_of(raw, name)
+        title = 'Drifter Response Battleship' if kind == 'drifter' else 'Upgraded Avenger'
+        if len(rows) < 2 or rows[1][1].strip() != title:
+            raise SystemExit('invalid tab ' + name)
         loots = [num(r[17]) for r in rows if r[16].strip() == 'Blue Loot']
         mine = [x for x in caps if x['kind'] == kind]
+        if len({x['n'] for x in mine}) < (2 if kind == 'drifter' else 1) or len(loots) != len(mine) or not all(loots):
+            raise SystemExit('incomplete tab ' + name)
         for x, v in zip(mine, loots):
             x['loot'] = v or 0
+    # These source tabs are archived too, though the guide reads the calculated results.
+    for name, marker in {'Calculations': 'Turret Damage', 'SleeperData': 'Sleepless Patroller',
+                         'MissileData': 'Phantasmata Missile', 'MarketData': 'Average Price',
+                         'GasOreData': 'ISK/m3', 'RefineData': 'Refine Quantity', 'Update': 'Last Automatic Update'}.items():
+        rows = rows_of(raw, name)
+        if len(rows) < 3 or marker not in rows[0] or not any(rows[1]) or not any(rows[2]):
+            raise SystemExit('invalid tab ' + name)
     for s in sites:
-        if not s['waves'] or not any(w[1] for w in s['waves']):
+        if not s['waves'] or not all(w[1] for w in s['waves']):
             raise SystemExit('no sleepers read for ' + s['n'])
     return {'v': 1, 'src': {'url': SHEET + '/pubhtml', 'at': at}, 'notes': notes, 'npc': npc, 'sites': sites, 'caps': caps}
 
@@ -179,9 +207,7 @@ def main():
     ap.add_argument('--raw', default='tools/whsites/raw')
     ap.add_argument('--out', default='data/whsites.js')
     a = ap.parse_args()
-    if a.fetch:
-        fetch(a.raw)
-    d = build(a.raw)
+    d = fetch(a.raw) if a.fetch else build(a.raw)
     body = json.dumps(d, ensure_ascii=False, separators=(',', ':'))
     with open(a.out, 'w', encoding='utf-8') as f:
         f.write('/* Wormhole site guide from the public "Wormhole Site Guide" Google sheet (Rykki Atruin, Karr, Grubu Niminenson);\n'
