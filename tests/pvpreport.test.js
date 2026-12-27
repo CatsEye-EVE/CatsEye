@@ -115,7 +115,7 @@ test('the report: losses per side, ship tiles, minutes, the priciest loss and wh
   assert.deepStrictEqual([r.sides[1].isk, r.sides[1].ships, r.sides[1].pods], [600e6, 2, 1]);
   assert.strictEqual(r.sides[0].pilots, 3);
   assert.strictEqual(r.sides[1].pilots, 2);
-  assert.deepStrictEqual(r.sides[1].tiles.map((x) => [x.ship, x.lost]), [[24690, true], [24690, true]]);
+  assert.deepStrictEqual(r.sides[1].tiles.map((x) => [x.ship, x.lost]), [[24690, true], [24690, true], [24690, false]]);
   assert.deepStrictEqual(r.sides[0].tiles.map((x) => [x.ship, x.c, x.lost]), [[11993, 13, true], [17738, 11, false], [17738, 12, false]]);
   assert.deepStrictEqual(r.bins.map((b) => b.slice(0, 2)), [[0, 1], [0, 1], [0, 0], [1, 0]]);
   assert.strictEqual(r.top.id, 1);
@@ -343,4 +343,21 @@ test('page overlap shares body reads and retries only the failed ID', async () =
   assert.deepEqual(pages,[1,2]); assert.equal(got.capped,true);
   assert.deepEqual(got.kms.map(x=>x.id),[1,2,3,4]); assert.equal(got.failed,0);
   assert.deepEqual(attempts,{1:1,2:2,3:1,4:1});
+});
+
+test('a later final blow puts the replacement hull in the report and replay', () => {
+  const D = require('../app/pvp3d.js');
+  const r = R.build([
+    km(1, min(1), P(11, 1, 587), [A(21, 2, 24690, true)], 100),
+    km(2, min(4), P(21, 2, 24690), [A(11, 1, 17738, true)], 200)
+  ], { us: [11] });
+  assert.deepStrictEqual(r.sides[0].tiles.map((x) => [x.ship, x.lost]), [[587, true], [17738, false]]);
+  assert.strictEqual(r.sides[0].pilots, 1);
+  const pilots = r.sides.flatMap((s, side) => s.tiles.filter((x) => !x.lost).map((x) => ({ ...x, side })));
+  const sc = D.scene({ kms: r.kms, pilots });
+  const [first, next] = sc.actors.filter((x) => x.c === 11);
+  assert.strictEqual(next.ship, 17738);
+  assert.ok(next.tIn > first.dies && next.tIn <= min(4));
+  assert.strictEqual(D.posAt(sc, next, min(2)), null);
+  assert.ok(sc.shots.some((x) => x.from === next && x.to.c === 21 && x.t > first.dies));
 });

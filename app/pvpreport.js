@@ -214,12 +214,15 @@
       if (pod) side.pods++; else { side.ships++; side.lost.push(km); }
       var vp = pilot(vs, k.v), gr = grp(vs, k.v);
       gr.lost += pod ? 0 : 1; gr.isk += k.isk;
-      if (vp && !pod) vp.lost++;
+      if (vp && !pod) vp.lost = Math.max(vp.lost, k.t);
       k.a.forEach(function (a) {
         var as = sd.side[group(a)];
         if (as == null || !a.c) return;
         var ap = pilot(as, a);
-        if (ap && a.ship && !isPod(a.ship)) ap.ships[a.ship] = (ap.ships[a.ship] || 0) + 1;
+        if (ap && a.ship && !isPod(a.ship)) {
+          ap.ships[a.ship] = (ap.ships[a.ship] || 0) + 1;
+          if (!ap.last || ap.last < k.t) { ap.last = k.t; ap.ship = a.ship; }
+        }
         // who did the damage: the killmail's own attacker list (damage_done), as zKillboard shows it under "involved"
         var dl = dealt[a.c] || (dealt[a.c] = { c: a.c, co: a.co, al: a.al, s: as, dmg: 0, kills: 0, pods: 0, fb: 0, ships: {}, ws: {} });
         dl.dmg += a.d || 0;
@@ -247,7 +250,10 @@
       var pilots = Object.keys(side.pilots).map(function (c) { return side.pilots[c]; });
       var tiles = side.lost.map(function (k) { return { ship: k.v.ship, c: k.v.c, lost: true, t: k.t, isk: k.isk, drop: k.drop, id: k.id }; });
       pilots.forEach(function (p) {
-        if (p.lost) return;
+        if (p.lost) {
+          if (p.last > p.lost) tiles.push({ ship: p.ship, c: p.c, lost: false });
+          return;
+        }
         var ships = Object.keys(p.ships).sort(function (a, b) { return p.ships[b] - p.ships[a] || a - b; });
         if (ships.length) tiles.push({ ship: +ships[0], c: p.c, lost: false });
         else if (p.log) tiles.push({ ship: p.log.ship, shipName: p.log.name, c: p.c, lost: false, log: true });
