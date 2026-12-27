@@ -7,10 +7,10 @@
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.20.0 · Recuento de usuarios por día](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.20.0)**
+**[5.20.1 · Lo que valió cada oferta: dónde está el precio de hoy](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.20.1)**
 
-- Cat's Eye empieza a contar cuántas personas lo usan cada día. Una vez al día se envían el idioma de la página, la versión, web o aplicación, si es la primera visita y el número de conectados en ese momento. No se envía ningún ID que permita reconocer tu dispositivo ni nada sobre tus personajes.
-- Para no participar, pulsa el contador de arriba y desactívalo. Los dispositivos que ya lo tienen desactivado no se cuentan. Los detalles están en la página de privacidad de la pestaña Herramientas.
+- La primera tarjeta de «Lo que valió cada oferta» es nueva. Las ofertas pasadas van en fila, una casilla cada una, de la más barata a la más cara, y una flecha marca dónde está el precio ahora. Debajo de la barra se lee barato, normal y caro.
+- Corregido: en la página web para comprobar gatecamps, el número de kills no coincidía con el de enlaces a killmails.
 <!-- release:end -->
 
 Mapa y planificador de rutas gratuito para EVE Online, en el navegador o como app de escritorio. Al trazar una ruta ves los gatecamps y gangs en roaming que hay en ella. Los saltos de capitales paran donde puedes atracar, Thera y Turnur ofrecen el camino corto cuando lo hay, y antes de transportar comparas los cinco hubs comerciales lado a lado.

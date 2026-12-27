@@ -7,10 +7,10 @@
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.20.0 · Nutzer pro Tag werden gezählt](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.20.0)**
+**[5.20.1 · Was Angebote wert waren: der heutige Preis auf einen Blick](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.20.1)**
 
-- Cat's Eye zählt jetzt, wie viele es pro Tag nutzen. Einmal am Tag gehen Seitensprache, Version, Web oder App, ob es der erste Besuch ist und die Online-Zahl in diesem Moment hinaus. Eine ID, die dein Gerät erkennbar macht, oder Angaben zu deinen Charakteren sind nicht dabei.
-- Wer nicht gezählt werden will, klickt oben auf den Online-Zähler und schaltet ihn ab. Geräte, auf denen er schon aus ist, werden nicht gezählt. Einzelheiten stehen auf der Datenschutzseite im Tab Werkzeuge.
+- Die erste Karte von „Was Angebote wert waren“ ist neu. Frühere Angebote stehen als Felder nebeneinander, das günstigste zuerst, und ein Pfeil zeigt, wo der Preis gerade liegt. Unter dem Balken steht, was günstig, mittel und teuer ist.
+- Behoben: Auf der Webseite zum Prüfen von Gatecamps passten die Zahl der Kills und die Zahl der Killmail-Links nicht zusammen.
 <!-- release:end -->
 
 Kostenlose Karte und Routenplaner für EVE Online, im Browser oder als Desktop-App. Eine Route zeigt gleich die Gatecamps und Roaming-Gangs auf ihr. Sprungwege für Capitals halten dort, wo man andocken kann, Thera und Turnur bieten den kürzeren Weg, wenn es einen gibt, und vor dem Transport stehen die fünf Handelshubs nebeneinander.

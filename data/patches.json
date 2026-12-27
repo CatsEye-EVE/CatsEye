@@ -2,6 +2,29 @@
  "v": 1,
  "patches": [
   {
+   "v": "5.20.1",
+   "date": "2026-12-27",
+   "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.20.1",
+   "title": {
+    "ko": "할인 체감가: 지금 값이 어디쯤인지 한눈에",
+    "en": "What sales were worth: see where today's price stands",
+    "ru": "Реальная цена скидок: сразу видно место нынешней цены",
+    "ja": "セールの実質価格: 今の値段の位置がひと目で",
+    "de": "Was Angebote wert waren: der heutige Preis auf einen Blick",
+    "es": "Lo que valió cada oferta: dónde está el precio de hoy",
+    "fr": "Ce que valait chaque promo : où se situe le prix du jour"
+   },
+   "text": {
+    "ko": "· 할인 체감가의 첫 카드를 새로 그렸습니다. 지난 할인을 싼 순서로 한 칸씩 늘어놓고, 지금 값의 자리를 화살표로 짚어 줍니다. 싼 편, 보통, 비싼 편도 막대 아래에 적혀 있습니다.\n· 고침: 웹사이트의 게캠 확인 페이지에서 킬 수와 링크 수가 맞지 않던 문제를 고쳤습니다.",
+    "en": "· The first card of \"What sales were worth\" is new. Past sales stand in a row, one cell each, cheapest first, and an arrow marks where the price is right now. Cheap, average and pricey are written under the bar.\n· Fixed: on the website's gate camp check page, the number of kills and the number of killmail links did not match.",
+    "ru": "· Первая карточка раздела «Реальная цена скидок» переделана. Прошлые скидки стоят в ряд, по клетке на каждую, от самой выгодной, а стрелка показывает место нынешней цены. Под полосой подписано: дёшево, средне, дорого.\n· Исправлено: на странице сайта для проверки гейткемпов число киллов не совпадало с числом ссылок на киллмейлы.",
+    "ja": "· 「セールの実質価格」の最初のカードを作り直しました。過去のセールを安い順に1マスずつ並べ、今の値段の位置を矢印で示します。バーの下には、安い、普通、高いの区分も表示します。\n· 修正: ウェブサイトのゲートキャンプ確認ページで、キル数とリンクの数が合わない問題を直しました。",
+    "de": "· Die erste Karte von „Was Angebote wert waren“ ist neu. Frühere Angebote stehen als Felder nebeneinander, das günstigste zuerst, und ein Pfeil zeigt, wo der Preis gerade liegt. Unter dem Balken steht, was günstig, mittel und teuer ist.\n· Behoben: Auf der Webseite zum Prüfen von Gatecamps passten die Zahl der Kills und die Zahl der Killmail-Links nicht zusammen.",
+    "es": "· La primera tarjeta de «Lo que valió cada oferta» es nueva. Las ofertas pasadas van en fila, una casilla cada una, de la más barata a la más cara, y una flecha marca dónde está el precio ahora. Debajo de la barra se lee barato, normal y caro.\n· Corregido: en la página web para comprobar gatecamps, el número de kills no coincidía con el de enlaces a killmails.",
+    "fr": "· La première carte de « Ce que valait chaque promo » est nouvelle. Les promos passées sont alignées, une case chacune, de la moins chère à la plus chère, et une flèche montre où se situe le prix en ce moment. Pas cher, moyen et cher sont écrits sous la barre.\n· Corrigé : sur la page du site qui vérifie les gatecamps, le nombre de kills ne correspondait pas au nombre de liens vers les killmails."
+   }
+  },
+  {
    "v": "5.20.0",
    "date": "2026-12-27",
    "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.20.0",

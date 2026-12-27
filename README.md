@@ -8,10 +8,10 @@ English · [한국어](README.ko.md) · [日本語](README.ja.md) · [Русск
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.20.0 · Counting users per day](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.20.0)**
+**[5.20.1 · What sales were worth: see where today's price stands](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.20.1)**
 
-- Cat's Eye now counts how many people use it each day. Once a day it sends the page language, the version, web or app, whether it is a first visit and the online number at that moment. No ID that could recognise your device and nothing about your characters is sent.
-- To opt out, click the online counter at the top and switch it off. Devices that have it off already are not counted. Details are on the privacy page in the Tools tab.
+- The first card of "What sales were worth" is new. Past sales stand in a row, one cell each, cheapest first, and an arrow marks where the price is right now. Cheap, average and pricey are written under the bar.
+- Fixed: on the website's gate camp check page, the number of kills and the number of killmail links did not match.
 <!-- release:end -->
 
 Cat's Eye is a free EVE Online map and route planner, in your browser or as a desktop app. Plot a route and the gate camps and roaming gangs on it show up with it. Capital jumps stop where you can dock, Thera and Turnur offer the shorter way when there is one, and the five trade hubs sit side by side before you haul. Built by a capsuleer, for capsuleers.
