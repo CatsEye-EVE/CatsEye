@@ -2446,3 +2446,5 @@ Owner: "codex로 시킬만한 작업 더 있니?", then "추천순서대로 전�
 - On the live site in Chromium at 390 to 1280 px, no page error, nothing wider than the screen: a log added twice counts once, Jita takes no colony, `&t=jump` opens the jump card, the route check names both 페라. `tools/live-check.js`: nothing failed.
 - LP ranking: all 1,643 items at Jita and 537 at Rens have the number of trading days of a build from the raw files made here. Against the site before, 501 and 388 of them have more days, none fewer.
 - Left for the owner: log in to EVE once more and look whether the wallet key still works. Not tried: an update of an installed app on Windows, macOS or Linux, a real EVE login, a phone.
+- Notice repository: owner "notice 수정 올리기" (2026-12-27). Its main is `9c60de4` since 12:22 UTC: gifts.yml takes actions/checkout by the same commit as the workflows here, nothing else changed.
+- Wallet key: the hourly checks at 10:27 and 11:28 UTC, after the release, passed, and the owner window says it is running. Whether it also lives on after the owner opens the reports or usage tab with 5.20.2 is not known yet.
