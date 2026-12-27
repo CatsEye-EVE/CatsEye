@@ -2418,7 +2418,7 @@ Owner: "4차 묶음 수정". Coded with the owner's ChatGPT quota, then checked,
 - Checks: 1,415 ordinary tests, 1,413 passed, 2 skipped; 30 browser tests passed.
 - The wallet login of the automatic supporter registration is refused by EVE since 2026-12-26 03:27 UTC (`gifts.json`, `bad`). The owner has to connect the wallet again and store the new value in `EVE_WALLET`.
 
-### 2026-12-27 — Claude — Second code review, data tools, guide (5.20.2, prepared, not out yet)
+### 2026-12-27 — Claude — Second code review, data tools, guide (5.20.2)
 
 Owner: "codex로 시킬만한 작업 더 있니?", then "추천순서대로 전부 실행" to three suggestions: the code since 5.17.0, the tools that make the data, the guide in seven languages. Read and coded mostly with the owner's ChatGPT quota, then checked, corrected and tested here. Branch `claude/affectionate-cori-ktuqay`; it also holds the entry above. The version was first announced to the owner as 5.19.5; 5.20.0 and 5.20.1 came in between.
 
@@ -2439,3 +2439,10 @@ Owner: "codex로 시킬만한 작업 더 있니?", then "추천순서대로 전�
 - **Wallet key**: it works again since about 05:00 UTC on 2026-12-27 (two gifts registered at 06:00). Until 5.20.2 is out, "제보" or "이용" in the owner window and joining the sync with the owner's character can end it again.
 - Checks: real market history, LP stores, one killmail archive, sales history, ore data and the wormhole sheet were built once from their sources and compared with the live files. The guide was opened in Chromium in seven languages at 390 and 1100 px, no page error, nothing wider than the screen.
 - Not tried: the caches on GitHub's machines, the kept AppImage on a real Linux desktop, an update on a real Windows or Mac, the new Worker at Cloudflare.
+
+### 2026-12-27 — Claude — 5.20.2 is out
+- Owner: "배포와 워커 모두 진행". `7eae2f5` on main since 09:49 UTC, Release v5.20.2 at 09:53 (14 files, signed lists), site 5.20.2 before 10:20. Windows, Linux and macOS builds, their start tests, the Discord message and the notice on the site succeeded.
+- The Worker `catseye-reports` was put up through the Cloudflare API at 09:48 UTC, only after the live file matched the one of 5.20.1 by its hash, and the new one the file in this repository. Bindings and settings unchanged. The version before: `0635a5b5-6aa1-4659-b105-1e4eb65c7101`. A wrong day gets 409, `/owner/days` and `/days` refuse without a login or key.
+- On the live site in Chromium at 390 to 1280 px, no page error, nothing wider than the screen: a log added twice counts once, Jita takes no colony, `&t=jump` opens the jump card, the route check names both 페라. `tools/live-check.js`: nothing failed.
+- LP ranking: all 1,643 items at Jita and 537 at Rens have the number of trading days of a build from the raw files made here. Against the site before, 501 and 388 of them have more days, none fewer.
+- Left for the owner: log in to EVE once more and look whether the wallet key still works. Not tried: an update of an installed app on Windows, macOS or Linux, a real EVE login, a phone.
