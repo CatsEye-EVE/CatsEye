@@ -13,12 +13,14 @@
   // the fight's window: two minutes before the first log line to five after the last (pods, late kills)
   function range(start, end) { return { from: start - 120000, to: end + 300000 }; }
 
+  function pastSeconds(from, now) { return Math.ceil((now - from) / 3600000 + 1) * 3600; }
+
   /* zKillboard's list of killmails in a system, newest first, one page at a time. Up to 7 days back the
      list covers the hours since the fight; older fights read the month (from's month). Kills and losses both
      (no /kills/ modifier), so a fight where only NPCs or no one on the far side shot is still listed. */
   function zkUrl(sys, from, now, page, by) {   // by: 'systemID' (default) or 'characterID'
     var base = 'https://zkillboard.com/api/' + (by === 'characterID' ? 'characterID' : 'systemID') + '/' + (+sys) + '/';
-    var past = Math.ceil((now - from) / 3600000 + 1) * 3600;
+    var past = pastSeconds(from, now);
     if (past <= WEEK) return base + 'pastSeconds/' + past + '/page/' + page + '/';
     var d = new Date(from);
     return base + 'year/' + d.getUTCFullYear() + '/month/' + (d.getUTCMonth() + 1) + '/page/' + page + '/';
@@ -61,7 +63,7 @@
   }
 
   /* the killmails in [from, to] from a list read page by page.
-     o: {from, to, page(p) -> list of {killmail_id, zkb} (null: can't read), body(entry) -> killmail or null, maxPages}
+     o: {from, to, now, page(p, from) -> list of {killmail_id, zkb} (null: can't read), body(entry) -> killmail or null, maxPages}
      Pages are newest first. A page newer than the fight is skipped on its oldest entry alone; inside the
      right page a binary search finds the start, then bodies are read 8 at a time until QUIET in a row are
      more than SLACK before the fight. A page that isn't a list (zKillboard answers errors as {error}) fails the
@@ -70,7 +72,7 @@
          failed: entries whose body couldn't be read, near: time of the killmail closest to the fight (0: none)} */
   function collect(o) {
     var from = o.from, to = o.to, maxP = o.maxPages || 8, out = [], seen = {}, capped = false, cache = {};
-    var listed = {}, bad = {}, near = 0;
+    var listed = {}, bad = {}, near = 0, listFrom = from;
     function read(e) {
       return Promise.resolve().then(function () { return o.body(e); }).then(null, function () { return null; }).then(function (k) {
         if (k) { delete bad[e.killmail_id]; if (!near || Math.abs(k.t - (from + to) / 2) < Math.abs(near - (from + to) / 2)) near = k.t; }
@@ -86,7 +88,7 @@
     function keep(k) { if (k && k.t >= from && k.t <= to && !seen[k.id]) { seen[k.id] = 1; out.push(k); } }
     function page(p) {
       if (p > maxP) { capped = true; return Promise.resolve(null); }
-      return Promise.resolve().then(function () { return o.page(p); }).then(function (l) {
+      return Promise.resolve().then(function () { return o.page(p, listFrom); }).then(function (l) {
         if (l == null) { capped = true; return null; }
         if (!Array.isArray(l)) throw new Error('zKillboard: ' + ((l && l.error) || 'not a list'));
         l.forEach(function (e) { if (e && e.killmail_id) listed[e.killmail_id] = 1; });
@@ -115,7 +117,7 @@
     }
     function run(p, list, i, quiet) {
       if (i >= list.length) {
-        return page(p + 1).then(function (l) { return l && l.length ? run(p + 1, l, 0, quiet) : done(); });
+        return page(p + 1).then(function (l) { if (l && l.length) return run(p + 1, l, 0, quiet); });
       }
       var batch = list.slice(i, i + 8);
       return Promise.all(batch.map(at)).then(function (ks) {
@@ -123,21 +125,28 @@
           if (!ks[j]) continue;
           keep(ks[j]);
           quiet = ks[j].t < from - SLACK ? quiet + 1 : 0;
-          if (quiet >= QUIET) return done();
+          if (quiet >= QUIET) return;
         }
         return run(p, list, i + batch.length, quiet);
       });
     }
     function first(p) {
       return page(p).then(function (list) {
-        if (!list || !list.length) return done();
+        if (!list || !list.length) return;
         return at(list[list.length - 1]).then(function (last) {
           if (last && last.t > to + SLACK) return first(p + 1);
           return seek(list, to + SLACK).then(function (i) { return run(p, list, Math.max(0, i), 0); });
         });
       });
     }
-    return first(1);
+    // A monthly list ends at midnight UTC. Start the next list at page one, but keep
+    // the same fight window, nearest killmail and body cache across both lists.
+    return first(1).then(function () {
+      if (o.now == null || pastSeconds(from, o.now) <= WEEK) return;
+      var d = new Date(from);
+      listFrom = Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1);
+      if (listFrom <= to) return first(1);
+    }).then(done);
   }
 
   // ---------- sides ----------

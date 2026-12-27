@@ -4633,8 +4633,8 @@
     return ids.reduce(function (c, id) {
       return c.then(function (found) {
         if (found) return found;
-        return P.collect({ from: w.from, to: w.to, maxPages: 2,
-          page: function (p) { return zk(P.zkUrl(id, w.from, now, p, 'characterID')); }, body: body })
+        return P.collect({ from: w.from, to: w.to, now: now, maxPages: 2,
+          page: function (p, from) { return zk(P.zkUrl(id, from, now, p, 'characterID')); }, body: body })
           .then(function (got) { return P.where(got.kms, w.from, w.to); }, function (e) { err = e; return 0; });
       });
     }, Promise.resolve(0)).then(function (found) { if (!found && err) throw err; return found; });
@@ -4646,8 +4646,8 @@
     var P = window.WCPvpReport, all = null, err = null;
     return ids.reduce(function (c, id) {
       return c.then(function () {
-        return P.collect({ from: w.from, to: w.to, maxPages: 2,
-          page: function (p) { return zk(P.zkUrl(id, w.from, now, p, 'characterID')); }, body: body })
+        return P.collect({ from: w.from, to: w.to, now: now, maxPages: 2,
+          page: function (p, from) { return zk(P.zkUrl(id, from, now, p, 'characterID')); }, body: body })
           .then(function (got) { all = P.merge(all, got); }, function (e) { err = err || e; });
       });
     }, Promise.resolve()).then(function () { if (!all && err) throw err; return all; });
@@ -4784,8 +4784,8 @@
             return { kms: kms, capped: false, listed: fed.length, failed: ks.filter(function (k) { return !k; }).length, near: 0, feed: true };
           });
         }
-        return P.collect({ from: w.from, to: w.to, maxPages: 6,
-          page: function (p) { repProg(st, 'read'); return zk(P.zkUrl(sid, w.from, now, p)); }, body: body });
+        return P.collect({ from: w.from, to: w.to, now: now, maxPages: 6,
+          page: function (p, from) { repProg(st, 'read'); return zk(P.zkUrl(sid, from, now, p)); }, body: body });
       };
       var mine = (o.usIds || []).filter(function (x, k, a) { return x && a.indexOf(x) === k; }).slice(0, 4), own = null;
       // the log's own characters first: their killmails say where the fight was, even when the log can't

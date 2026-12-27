@@ -823,7 +823,15 @@
   }
   function asChipTip(c) { return c.missed ? ' title="' + esc(t('as.partTip', c.missed, c.pages) + (c.missDetail ? '\n' + c.missWhy + ': ' + c.missDetail : '')) + '"' : ''; }
   function asChipVal(c, val) {
-    return esc(c.state === 'wait' ? t('mkt.loading') : c.state === 'ok' ? val(c) + (c.missed ? ' · ' + t('as.part', c.missed) + (c.missWhy ? ' (' + (c.missWhy === 'max' ? t('as.cap', window.WCAssets.PAGES_MAX) : c.missWhy + (c.missDetail ? ': ' + c.missDetail.slice(0, 60) : '')) + ')' : '') : '') : t('as.st.' + c.state) + (c.state === 'err' && c.why ? ' (' + c.why + ')' : ''));
+    if (c.state === 'wait') return esc(t('mkt.loading'));
+    if (c.state !== 'ok') return esc(t('as.st.' + c.state) + (c.state === 'err' && c.why ? ' (' + c.why + ')' : ''));
+    var text = val(c);
+    if (c.ordersMissing) text += ' · ' + t('as.ordersMissing');
+    if (c.missed) {
+      text += ' · ' + t('as.part', c.missed);
+      if (c.missWhy) text += ' (' + (c.missWhy === 'max' ? t('as.cap', window.WCAssets.PAGES_MAX) : c.missWhy + (c.missDetail ? ': ' + c.missDetail.slice(0, 60) : '')) + ')';
+    }
+    return esc(text);
   }
   /* one chip per character; past AS_CHIPS characters the ones read in full fold into one list, largest first (num),
      and the ones that need a look (not read, read in part) stay in view above it. The fold stays as it was left. */
@@ -831,7 +839,7 @@
   // pick: rows of the folded list open that character's assets
   function asChips(chars, val, num, pick) {
     if (chars.length <= AS_CHIPS) return '<div class="as-chars">' + chars.map(function (c) { return asChip(c, val); }).join('') + '</div>';
-    var calm = function (c) { return c.state === 'wait' || (c.state === 'ok' && !c.missed); }, look = chars.filter(function (c) { return !calm(c); }), fine = chars.filter(calm);
+    var calm = function (c) { return !c.ordersMissing && (c.state === 'wait' || (c.state === 'ok' && !c.missed)); }, look = chars.filter(function (c) { return !calm(c); }), fine = chars.filter(calm);
     fine = fine.slice().sort(function (a, b) { return (num ? (num(b) || 0) - (num(a) || 0) : 0) || String(a.name).localeCompare(String(b.name)); });
     return (look.length ? '<div class="as-chars">' + look.map(function (c) { return asChip(c, val); }).join('') + '</div>' : '') +
       '<details class="as-chars-fold" data-keep="chars"' + (keepOpen.chars ? ' open' : '') + '><summary>' + esc(t('as.nChars', nf(chars.length, 0))) +
@@ -1009,7 +1017,7 @@
     function record(h) {
       var e = h.filter(function (x) { return x.d === d; })[0] || { d: d, c: {} };
       sum.chars.forEach(function (c) {
-        if (c.state === 'ok' && !c.missed) e.c[c.id] = [Math.round(c.value + (c.escrow || 0)), (e.c[c.id] || [])[1] || 0];
+        if (c.state === 'ok' && !c.missed && !c.ordersMissing) e.c[c.id] = [Math.round(c.value + (c.escrow || 0)), (e.c[c.id] || [])[1] || 0];
       });
       if (w) w.chars.forEach(function (c) { if (c.state === 'ok' && e.c[c.id]) e.c[c.id][1] = Math.round(+c.balance || 0); });
       if (Object.keys(e.c).length && h.indexOf(e) < 0) { h.push(e); h.sort(function (a, b) { return a.d - b.d; }); }
@@ -1019,7 +1027,7 @@
     if (!nwOk) save(record(asHist()));
     if (Led) Led.putNw(record).then(save);
     seenPut(function (cur) {
-      cur.v = {}; sum.chars.forEach(function (c) { if (c.state === 'ok' && !c.missed) cur.v[c.id] = Math.round(c.value + (c.escrow || 0)); });
+      cur.v = {}; sum.chars.forEach(function (c) { if (c.state === 'ok' && !c.missed && !c.ordersMissing) cur.v[c.id] = Math.round(c.value + (c.escrow || 0)); });
       if (w) { cur.b = {}; w.chars.forEach(function (c) { if (c.state === 'ok') cur.b[c.id] = Math.round(+c.balance || 0); }); }
     });
   }
@@ -1096,7 +1104,7 @@
     if (base.v && !part) {
       var d = 0, from = 0, n = 0;
       ok.forEach(function (c) {
-        if (base.v[c.id] == null) return;
+        if (c.missed || c.ordersMissing || base.v[c.id] == null) return;
         var v = c.value + (c.escrow || 0); d += v - base.v[c.id]; from += base.v[c.id]; n++;
         if (base.b && base.b[c.id] != null && bal[c.id] != null) { d += bal[c.id] - base.b[c.id]; from += base.b[c.id]; }
       });
@@ -1541,7 +1549,7 @@
     var top = '';
     if (ok.length) {
       var ids = ok.map(function (c) { return c.id; }), today = asDay(sum.at), prev = null;
-      if (!base.part) asSeries(ids, 0).forEach(function (p) { if (p.d < today) prev = p; });
+      if (!base.part && !ok.some(function (c) { return c.missed || c.ordersMissing; })) asSeries(ids, 0).forEach(function (p) { if (p.d < today) prev = p; });
       var chg = prev ? netAvg - prev.v : 0, tr = asTrend(ids, asF.days), pts = tr.pts;
       var hero = '<div class="as-hero"><span class="as-hero-l">' + esc(t('as.total')) + '</span>' +
         '<span class="as-hero-v" title="' + esc(fullIsk(net) + ' ISK') + '">' + esc(isk(net)) + ' <small>ISK</small></span>' +

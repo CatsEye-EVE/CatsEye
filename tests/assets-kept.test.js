@@ -22,6 +22,8 @@ function device() {
         d.log.push(what + ' ' + (id || /(\d+)\/$/.exec(path)[1]));
         if (d.hold[what + id]) await d.hold[what + id];
         if (what === 'structure') { if (d.hold.structure) await d.hold.structure; return { body: { name: 'Keepstar', solar_system_id: 30000142, owner_id: 9 }, expires: d.now + HOUR, pages: 1 }; }
+        if (what === 'orders' && d.badOrders === id) throw new Error('offline');
+        if (what === 'orders' && d.orderReply) return d.orderReply;
         if (what === 'orders') return { body: [{ is_buy_order: true, escrow: 500, location_id: 60003760, type_id: 34, volume_remain: 1 }], expires: d.now + HOUR / 3, pages: 1 };
         if (d.bad[id]) throw Object.assign(new Error('ESI 404'), { status: 404 });
         const row = (n, more) => Object.assign({ item_id: id * 100 + n, type_id: 34, quantity: 10, location_id: 60003760, location_flag: 'Hangar' }, more);
@@ -157,4 +159,73 @@ test('a read overtaken by a forced one still answers with its list, for the map 
   g.open();
   assert.equal(states(await first), '1 ok, 2 ok');
   assert.equal(states(await second), '1 ok, 2 ok');
+});
+
+test('granting orders after an assets-only read picks up escrow before assets expire', async () => {
+  const d = device();
+  await d.page().W.load();
+  d.log.length = 0;
+  const sum = await d.page({ orders: true }).W.load();
+  assert.equal(sum.escrow, 1000);
+  assert.deepEqual(d.log.sort(), ['orders 1', 'orders 2']);
+});
+
+test('a cached order is excluded when the character no longer grants order access', async () => {
+  const d = device(), options = { orders: true }, { W, change } = d.page(options);
+  assert.equal((await W.load()).escrow, 1000);
+  options.orders = false;
+  change();
+  assert.equal((await W.load()).escrow, 0);
+});
+
+test('an order failure keeps the item list usable but incomplete until orders can be read', async () => {
+  const d = device(), { W } = d.page({ orders: true });
+  d.badOrders = 1;
+  const sum = await W.load();
+  assert.equal(sum.total, 200);
+  assert.ok(sum.chars.find(c => c.id === 1).ordersMissing);
+  assert.ok(!sum.chars.find(c => c.id === 2).ordersMissing);
+  // Keep the complete item list, never a successful empty order read.
+  const kept = d.kept.get('1:assets');
+  assert.equal(kept.ordersMissing, true);
+  assert.equal(kept.ordNext, 0);
+  assert.deepEqual(kept.orders, []);
+  d.now += 6 * 60e3;
+  d.badOrders = 0;
+  d.log.length = 0;
+  const next = await W.load();
+  assert.deepEqual(d.log, ['orders 1']);
+  assert.equal(next.escrow, 1000);
+  assert.ok(next.chars.every(c => !c.ordersMissing));
+  assert.ok(!d.kept.get('1:assets').ordersMissing);
+});
+
+test('reopening after an order failure keeps the successful item read and retries only orders', async () => {
+  const d = device();
+  d.badOrders = 1;
+  await d.page({ orders: true }).W.load();
+  d.log.length = 0;
+  const parts = [];
+  const sum = await d.page({ orders: true }).W.load(false, part => parts.push(part));
+  assert.equal(parts[0].total, 200);
+  assert.ok(parts[0].chars.find(c => c.id === 1).ordersMissing);
+  assert.ok(sum.chars.find(c => c.id === 1).ordersMissing);
+  assert.deepEqual(d.log, ['orders 1']);
+});
+
+test('an unreadable order response keeps the last escrow marked until a valid empty list arrives', async () => {
+  const d = device(), { W } = d.page({ orders: true });
+  d.signedIn = [1];
+  assert.equal((await W.load()).escrow, 500);
+  for (const body of [null, [null]]) {
+    d.orderReply = { body };
+    const sum = await W.load(true);
+    assert.equal(sum.total, 100);
+    assert.equal(sum.escrow, 500);
+    assert.ok(sum.chars[0].ordersMissing);
+  }
+  d.orderReply = { body: [] };
+  const empty = await W.load(true);
+  assert.equal(empty.escrow, 0);
+  assert.ok(!empty.chars[0].ordersMissing);
 });

@@ -274,3 +274,46 @@ test('asset search keeps the input through composition and shares 200 rows acros
   assert.match(html, /200\/300/);
   assert.doesNotMatch(html, /기타/);
 });
+
+test('an order failure cannot replace a complete net worth with the items alone', () => {
+  const b = privatePage();
+  b.data.asHist = [{ d: b.run('asDay(Date.now())'), c: { 7: [600, 1] } }];
+  b.run(`asSum = { priced: true, at: Date.now(), chars: [
+    { id: 7, state: 'ok', value: 100, ordersMissing: true },
+    { id: 8, state: 'ok', value: 200 }
+  ] }; asRecord()`);
+  assert.deepEqual(plain(b.data.asHist[0].c), { 7: [600, 1], 8: [200, 0] });
+  assert.deepEqual(plain(b.data.seen[0].v), { 8: 200 });
+});
+
+test('missing pages or failed orders cannot appear as a loss since the previous visit', () => {
+  const b = privatePage();
+  b.data.seen = [{ s: 1, at: 2, v: { 7: 600 } }];
+  b.run("t = esc = nf = String; locale = function () { return 'en'; }; wlSigned = String");
+  const html = flag => b.run("seenHtml([{id: 7, value: 100, " + flag + ": true}], {}, false, 0)");
+  assert.match(html('complete'), /as.total/);
+  assert.doesNotMatch(html('ordersMissing'), /as.total/);
+  assert.doesNotMatch(html('missed'), /as.total/);
+});
+
+test('the daily comparison is hidden until the selected assets and orders are complete', () => {
+  const b = privatePage();
+  b.main.querySelector = () => null;
+  b.run(`
+    $ = function (key) { return key === 'mmain' ? window.main : {
+      value: '', addEventListener: function () {}
+    }; };
+    asHead = asGrantHtml = asChips = asSafeHtml = recHtml = recBind = asDeco = asNames =
+      asOwnTag = asFarLine = asSrcLine = asAllocHtml = asAlloc = asFarOf = qTip = asEmptyHtml = function () { return ''; };
+    asTrend = function () { return { pts: [] }; };
+    asSeries = function () { return [{d: 20250101, v: 600}]; };
+    esc = t = nf = isk = fullIsk = String; locale = function () { return 'en'; };
+    asSum = { at: Date.UTC(2026, 0, 1), places: [], total: 100, chars: [{id: 7, value: 100, state: 'ok'}] };
+    paintAssets();
+  `);
+  assert.match(b.main.innerHTML, /as.chg/);
+  b.run('asSum.chars[0].ordersMissing = true; paintAssets()');
+  assert.doesNotMatch(b.main.innerHTML, /as.chg/);
+  b.run('asSum.chars[0].ordersMissing = false; asSum.chars[0].missed = 1; paintAssets()');
+  assert.doesNotMatch(b.main.innerHTML, /as.chg/);
+});

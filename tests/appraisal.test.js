@@ -236,3 +236,23 @@ test('every text the tool asks for exists in seven languages', () => {
   ['dp.own', 'dp.ownTip', 'util.ap', 'ap.fails1', 'ap.missing1'].forEach((k) => used.add(k));
   for (const k of used) assert.ok(Array.isArray(T[k]) && T[k].length === 7 && T[k].every((s) => typeof s === 'string' && s.trim()), k);
 });
+
+test('submitting an empty appraisal during item loading clears the pending result', async () => {
+  const fields = {};
+  const element = () => ({ querySelectorAll: () => [], setAttribute() {}, addEventListener() {} });
+  const win = { addEventListener() {} };
+  const document = { getElementById: id => fields[id] ||= element() };
+  new Function('window', 'document', read('app/appraisal.js'))(win, document);
+  let finish;
+  const app = win.WCAppraisal;
+  app.init({ t: k => k, lang: () => 'en', load: () => null,
+    loadScript: () => new Promise(resolve => { finish = resolve; }) }, element());
+  const first = app.put('Tritanium 2');
+  assert.match(fields.apOut.innerHTML, /loadingShort/);
+  await app.put('  ');
+  win.WC_ITEMS = { n: ['Tritanium'], t: [[34]] };
+  finish();
+  await first;
+  assert.equal(fields.apSay.textContent, 'ap.empty');
+  assert.equal(fields.apOut.innerHTML, '');
+});

@@ -591,10 +591,11 @@
   // ---------- jobs ----------
   function run() {
     var id = ++job, text = $('apIn').value;
-    say('');
-    if (!text.trim()) { say('ap.empty'); return Promise.resolve(); }
-    busy = 'run'; cur = null; re = ore = null; oreJob++; reJob++;
+    cur = re = ore = null; oreJob++; reJob++;
+    busy = text.trim() ? 'run' : '';
+    if (busy) say(''); else say('ap.empty');
     paint();
+    if (!busy) return Promise.resolve();
     var link = root.WCUtil && root.WCUtil.findLink(text);
     if (link && link.kind === 'ap' && text.trim().length < link.token.length + 400) return open(link.token);
     return items().then(function () {

@@ -264,3 +264,126 @@ test('a first device that cannot keep its code leaves no bundle behind', { skip 
     pc.kept.set = set; assert.match(await pc.start(), /^[0-9A-Z]{12}$/); assert.equal(pc.get('jdc'), 5);
   }
 });
+
+test('a cut-off join reply cannot replace this device’s settings', { skip }, async () => {
+  const s = await world(), pc = device(s, { jdc: 5 }), lap = device(s, { jdc: 2 });
+  const code = await pc.start(), raw = s.raw;
+  s.raw = (...args) => args[0] === 'join' ? new Response('{"dev":') : raw(...args);
+  await assert.rejects(lap.join(code, 'theirs'), /net/);
+  assert.equal(lap.get('jdc'), 2);
+  assert.deepEqual(lap.applied, []);
+  assert.equal(lap.get('syncUndo'), null);
+  assert.equal(lap.get('syncDoc'), null);
+});
+
+test('a join with an incomplete device key cannot apply settings and then lose the undo copy', { skip }, async () => {
+  const s = await world(), pc = device(s, { jdc: 5 }), lap = device(s, { jdc: 2 });
+  const code = await pc.start(), raw = s.raw;
+  s.raw = async (...args) => {
+    const reply = await raw(...args);
+    if (args[0] !== 'join') return reply;
+    const j = await reply.json();
+    j.key = j.key.slice(1);
+    return Response.json(j);
+  };
+  await assert.rejects(lap.join(code, 'theirs'), /net/);
+  assert.equal(lap.get('jdc'), 2);
+  assert.deepEqual(lap.applied, []);
+  assert.equal(lap.S.active(), false);
+});
+
+for (const create of [false, true]) test('another tab’s connection, settings and undo survive a late ' + (create ? 'first device' : 'join'), { skip }, async () => {
+  const s = await world(), pc = device(s, { jdc: 5 }), lap = device(s, { jdc: 2 });
+  s.world.members.push({ ...s.world.members[0], id: A + 1 });
+  const code = await pc.start(), raw = s.raw;
+  let release;
+  const waiting = new Promise(ready => {
+    s.raw = async (...args) => {
+      const reply = await raw(...args);
+      if (args[0] !== 'join') return reply;
+      return new Promise(resolve => { release = () => resolve(reply); ready(); });
+    };
+  });
+  const first = create ? lap.S.begin(await lap.token(A + 1)) : lap.join(code, 'theirs');
+  await waiting;
+  s.raw = raw;
+  lap.restart();
+  await lap.join(code, 'theirs');
+  const joined = lap.S.conf().dev;
+  later(s, 1000);
+  lap.set('jdc', 4);
+  release();
+  await first;
+  assert.equal(lap.get('jdc'), 4);
+  assert.equal(lap.S.conf().dev, joined);
+  assert.equal(lap.S.undoOf().raw.jdc, 2);
+  assert.equal(s.env.DB.db.prepare('SELECT COUNT(*) AS n FROM devices').get().n, 2);
+  assert.equal(s.env.DB.db.prepare('SELECT COUNT(*) AS n FROM bundles').get().n, 1);
+});
+
+test('a save without a revision leaves the edit pending for a retry', { skip }, async () => {
+  const s = await world(), pc = device(s, { jdc: 5 }), lap = device(s);
+  await lap.join(await pc.start());
+  later(s, 1000); pc.set('jdc', 2);
+  const raw = s.raw;
+  s.raw = (...args) => args[0] === 'save' ? Response.json({}) : raw(...args);
+  assert.equal(await pc.sync(), false);
+  assert.equal(pc.S.state.err, 'net');
+  assert.ok(pc.get('syncDoc').p['s/jdc']);
+  s.raw = raw;
+  assert.equal(await pc.S.retry(), true);
+  await lap.sync();
+  assert.equal(lap.get('jdc'), 2);
+});
+
+test('a load with a newer revision but no settings must be retried', { skip }, async () => {
+  const s = await world(), pc = device(s, { jdc: 5 }), lap = device(s);
+  await lap.join(await pc.start());
+  later(s, 1000); pc.set('jdc', 3); await pc.sync();
+  const raw = s.raw;
+  s.raw = () => Response.json({ rev: pc.S.conf().rev });
+  assert.equal(await lap.sync(), false);
+  s.raw = raw;
+  await lap.S.retry();
+  assert.equal(lap.get('jdc'), 3);
+});
+
+test('a late refusal for a disconnected device cannot disconnect a new join in another tab', { skip }, async () => {
+  const s = await world(), pc = device(s, { jdc: 5 }), lap = device(s);
+  const code = await pc.start();
+  await lap.join(code);
+  const old = lap.S, raw = s.raw;
+  let release;
+  s.raw = (...args) => args[0] === 'load' ? new Promise(resolve => { release = () => resolve(raw(...args)); }) : raw(...args);
+  const pending = old.run(true);
+  s.raw = raw;
+  await old.off();
+  lap.restart();
+  await lap.join(code);
+  const joined = lap.S.conf();
+  release();
+  assert.equal(await pending, false);
+  assert.deepEqual(lap.S.conf(), joined);
+  assert.ok(lap.S.undoOf());
+});
+
+test('undo restores before a slow leave reply can overwrite a later edit from another tab', { skip }, async () => {
+  const s = await world(), pc = device(s, { jdc: 5 }), lap = device(s, { jdc: 2 });
+  await lap.join(await pc.start(), 'theirs');
+  const raw = s.raw;
+  let release;
+  const leaving = new Promise(start => {
+    s.raw = (...args) => args[0] === 'leave' ? new Promise(resolve => {
+      release = () => resolve(raw(...args));
+      start();
+    }) : raw(...args);
+  });
+  const undo = lap.S.undo();
+  await leaving;
+  const restored = lap.get('jdc');
+  lap.set('jdc', 4);
+  release();
+  await undo;
+  assert.equal(lap.get('jdc'), 4);
+  assert.equal(restored, 2);
+});

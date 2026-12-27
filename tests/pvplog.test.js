@@ -295,7 +295,7 @@ function imports() {
     repExtra: (o, by) => o.us.map((name) => ({ c: by[name.toLowerCase()], co: 1, ship: 587 })),
     zkUntil: 0, t: String
   });
-  for (const fn of ['addPvpLog', 'parsePvpFiles', 'uniqNames', 'battleRep', 'fightRep', 'repRun', 'refreshPvpReports', 'clearPvpLogs']) {
+  for (const fn of ['addPvpLog', 'parsePvpFiles', 'uniqNames', 'battleRep', 'fightRep', 'repChars', 'repFindSys', 'repRun', 'refreshPvpReports', 'clearPvpLogs']) {
     const start = js.indexOf('  function ' + fn + '(');
     if (start < 0) continue;
     let i = js.indexOf('{', start), depth = 0;
@@ -375,4 +375,28 @@ test('a third log refreshes the read report from stored kills and clear detaches
   await pending;
   assert.deepStrictEqual(Object.keys(c.rep), ['shared']);
   assert.strictEqual(c.pvp.logs.length, 0);
+});
+
+test('an old log just after New Year finds kills on both sides of midnight UTC', async () => {
+  const c = imports(), midnight = Date.UTC(2026, 0, 1), now = midnight + 10 * 864e5;
+  const w = c.window.WCPvpReport.range(midnight + 30000, midnight + 60000);
+  const kills = [{ id: 1, t: midnight - 1000, sys: 41 }, { id: 2, t: midnight, sys: 42 }];
+  const pages = [], zk = async url => {
+    pages.push(url);
+    if (!url.endsWith('/page/1/')) return [];
+    if (url.includes('/year/2025/month/12/')) return [{ killmail_id: 1 }];
+    if (url.includes('/year/2026/month/1/')) return [{ killmail_id: 2 }];
+    return [];
+  };
+  const body = async e => kills[e.killmail_id - 1];
+  const got = await c.repChars([123], w, now, zk, body);
+  assert.deepStrictEqual(got.kms, kills);
+  assert.equal(got.listed, 2);
+  assert.equal(got.capped, false);
+  c.km = { list: [] };
+  assert.equal(await c.repFindSys({ us: [123], them: [] }, w, now, [], zk, body), 42);
+  pages.length = 0;
+  await c.repChars([123], w, midnight + 3600000, zk, body);
+  assert.equal(pages.length, 1);
+  assert.match(pages[0], /pastSeconds/);
 });

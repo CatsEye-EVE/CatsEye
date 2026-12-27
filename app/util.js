@@ -229,7 +229,7 @@
     if (m) return { kind: m[1], token: m[2] };
     m = /\/d\/#([zjb][A-Za-z0-9_-]{4,})/.exec(s);   // the D-scan page: catseye-eve.github.io/d/#<token>
     if (m) return { kind: 'ds', token: m[1] };
-    m = /\/d\/#([ac-ikm-yA-HJ-NP-Z2-9]{6})(?![\w-])/.exec(s);   // the same page with the six characters of an analysis (app/opshare.js)
+    m = /(?:\/d\/#|#op=)([ac-ikm-yA-HJ-NP-Z2-9]{6})(?![\w-])/.exec(s);   // a share code on /d/ or its fallback in the full app
     if (m) return { kind: 'op', token: m[1] };
     m = /\/appraisal\.html#([zj][A-Za-z0-9_-]{4,})/.exec(s);   // the appraisal page
     return m ? { kind: 'ap', token: m[1] } : null;

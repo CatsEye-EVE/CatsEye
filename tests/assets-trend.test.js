@@ -133,3 +133,14 @@ test('characters recorded for most of the time all stay in the trend, and a firs
   assert.deepEqual([first.pts.length, first.left.length], [1, 0]);
   assert.match(fn('paintAssets'), /t\('as\.trendLeft'/);
 });
+
+test('an incomplete order read is marked on the character in every language', () => {
+  const box = { esc: String };
+  vm.runInNewContext(fn('asChipVal'), box);
+  for (let i = 0; i < 7; i++) {
+    box.t = key => T[key][i];
+    const text = box.asChipVal({ state: 'ok', ordersMissing: true }, () => '100 ISK');
+    assert.ok(text.startsWith('100 ISK · '));
+    assert.ok(T['as.ordersMissing'][i] && text.includes(T['as.ordersMissing'][i]));
+  }
+});

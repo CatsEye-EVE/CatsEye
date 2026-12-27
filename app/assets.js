@@ -292,6 +292,7 @@
     pr = pr || {};
     res.forEach(function (r) {
       var ch = { id: r.c.id, name: r.c.name, state: r.state, value: 0, items: 0, escrow: 0, why: r.why || '', missed: r.rows ? r.rows.missed || 0 : 0, missWhy: r.rows ? r.rows.why || '' : '', missDetail: r.rows ? r.rows.detail || '' : '', pages: r.rows ? r.rows.pages || 1 : 0 };
+      if (r.ordersMissing) ch.ordersMissing = true;
       out.chars.push(ch);
       if (r.state !== 'ok') return;
       var byItem = {};
@@ -411,23 +412,28 @@
   }
   // until when a read stands: ESI gives the same list until its Expires; one with pages missing is worth another try
   function until(x) { return x.missed ? x.at + TTL : Math.max(x.next || 0, x.at + TTL); }
+  // Infinity in a kept list means the character had no orders permission when it was read.
+  function ordersDue(x) { return !Number.isFinite(x.ordNext) || Date.now() > x.ordNext; }
   // reads a character's list, or only the open orders when the list still stands; the answer goes into reads[id]
   function readOne(A, c, force) {
     var had = reads[c.id], now = Date.now(), all = force || !had || now > until(had);
-    var ord = !A.has(ORD_SCOPE, c.id) ? Promise.resolve([]) : !all && now <= had.ordNext ? Promise.resolve(null) : A.esi('/characters/' + c.id + '/orders/', { char: c.id })
+    var ord = !A.has(ORD_SCOPE, c.id) ? Promise.resolve({ rows: [], at: Infinity }) : !all && !ordersDue(had) ? Promise.resolve(null) : A.esi('/characters/' + c.id + '/orders/', { char: c.id })
       .then(function (r) {
-        return { at: Math.max(r.expires || 0, Date.now() + TTL), rows: (Array.isArray(r.body) ? r.body : []).map(function (o) {
+        if (!Array.isArray(r.body) || r.body.some(function (o) { return !o || typeof o !== 'object'; })) return { failed: true };
+        return { at: Math.max(r.expires || 0, Date.now() + TTL), rows: r.body.map(function (o) {
           return o.is_buy_order ? { is_buy_order: true, escrow: o.escrow } : { location_id: o.location_id, type_id: o.type_id, volume_remain: o.volume_remain };
         }) };
-      }, function () { return null; });
+      }, function () { return { failed: true }; });
     return Promise.all([all ? pages(A, '/characters/' + c.id + '/assets/', c.id, 'assets') : null, ord]).then(function (r) {
       var rows = r[0], o = r[1], x = Object.assign({ orders: [], ordNext: 0 }, had);
       if (rows) Object.assign(x, { v: 1, at: Date.now(), next: rows.expires || 0, pages: rows.pages, missed: rows.missed, why: rows.why, detail: rows.detail, f: pack(rows) });
-      if (Array.isArray(o)) { x.orders = o; x.ordNext = Infinity; } else if (o) { x.orders = o.rows; x.ordNext = o.at; }
+      if (o && o.failed) { x.ordersMissing = true; x.ordNext = 0; }
+      else if (o) { x.orders = o.rows; x.ordNext = o.at; delete x.ordersMissing; }
       // signed out meanwhile: not kept, in memory or on the device
       if (!A.chars().some(function (y) { return y.id === c.id; })) throw new Error('login');
       reads[c.id] = x;
       var K = keep();
+      // A complete item list is still useful when orders fail. ordNext = 0 retries them on reopening.
       if (K && !x.missed) K.put('assets', c.id, x);
       return x;
     });
@@ -453,7 +459,8 @@
         var x = res[c.id], stt = charState(A, c, SCOPES[0]), got = reads[c.id];
         if (stt !== 'ok') return { c: c, state: stt };
         if (x && x.err) return { c: c, state: failState(x.err), why: failWhy(x.err) };
-        return got ? { c: c, state: 'ok', rows: unpack(got), orders: got.orders } : { c: c, state: 'wait' };
+        var orders = A.has(ORD_SCOPE, c.id);
+        return got ? { c: c, state: 'ok', rows: unpack(got), orders: orders ? got.orders : [], ordersMissing: orders && got.ordersMissing } : { c: c, state: 'wait' };
       });
     }
     function sumOf(sc) {
@@ -479,7 +486,7 @@
       stSys = pre[0];
       var due = chars.filter(function (c) {
         var x = reads[c.id];
-        return charState(A, c, SCOPES[0]) === 'ok' && (force || !x || Date.now() > until(x) || (A.has(ORD_SCOPE, c.id) && Date.now() > x.ordNext));
+        return charState(A, c, SCOPES[0]) === 'ok' && (force || !x || Date.now() > until(x) || (A.has(ORD_SCOPE, c.id) && ordersDue(x)));
       });
       if (due.length || !prices || Date.now() - pricesAt >= PRICE_TTL) show(true);
       // lists that came in before the prices are shown again with them

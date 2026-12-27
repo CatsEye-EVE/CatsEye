@@ -70,6 +70,18 @@ test('collect stops when the pages run out first', async () => {
   assert.strictEqual(none.capped, true);
 });
 
+test('an empty fight across UTC months reports the nearest killmail from either list', async () => {
+  const midnight = Date.UTC(2026, 2, 1);
+  const got = await R.collect({
+    from: midnight - 60000, to: midnight + 300000, now: midnight + 10 * 864e5,
+    page: (p, start) => p === 1 ? [{ killmail_id: start === midnight ? 2 : 1 }] : [],
+    body: e => ({ id: e.killmail_id, t: midnight + (e.killmail_id === 1 ? -60 : 6) * 60000 })
+  });
+  assert.deepStrictEqual(got.kms, []);
+  assert.strictEqual(got.near, midnight + 6 * 60000);
+  assert.strictEqual(got.listed, 2);
+});
+
 test('a zKillboard error is a failed read, not "no kills"', async () => {
   await assert.rejects(R.collect({ from: min(0), to: min(10), page: () => ({ error: 'pastSeconds is limited to a max of 7 days' }), body: () => null }),
     /zKillboard: pastSeconds is limited/);

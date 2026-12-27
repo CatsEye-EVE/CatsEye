@@ -189,7 +189,10 @@
     sel.innerHTML = LANGS.map(function (l, i) { return '<option value="' + l + '">' + esc(names[i] || l) + '</option>'; }).join('');
     sel.addEventListener('change', function () {
       var l = sel.value;
-      textFor(l).then(function () { lang = l; save('lang', l); setLang(); }, function () { sel.value = lang; });
+      textFor(l).then(function () {
+        if (sel.value !== l) return;
+        lang = l; save('lang', l); setLang();
+      }, function () { if (sel.value === l) sel.value = lang; });
     });
   }
   function setLang() {

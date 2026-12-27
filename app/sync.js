@@ -182,6 +182,7 @@
   // tiers() (the membership table), esc, now, fetch}; the last two are for tests
   var env = null, busy = false, running = null, again = false, timer = 0, looked = 0, sent = 0, fails = 0, state = { err: '', until: 0 };
   function conf() { var c = env && env.load('sync'); return obj(c) && c.dev && c.key && c.k ? c : null; }
+  function current(c) { var active = conf(); return !!active && active.dev === c.dev; }
   function entries() { var s = env.load('syncDoc'); return obj(s) && obj(s.e) ? { e: s.e, p: s.p || {}, l: s.l || {}, cut: +s.cut || 0 } : null; }
   function checkedSave(k, v) {
     var ok = env.save(k, v);
@@ -195,14 +196,30 @@
     var o = { method: 'POST', headers: { Authorization: auth, 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}), cache: 'no-store' };
     if (ac) o.signal = ac.signal;
     return Promise.resolve(F(X.store + '/' + path, o)).then(function (r) {
-      return r.json().catch(function () { return {}; }).then(function (j) {
+      return r.json().catch(function () { return null; }).then(function (j) {
         clearTimeout(late);
-        if (!r.ok) { var e = new Error(j.error || 'store'); e.status = r.status; e.body = j; throw e; }
+        if (!r.ok) { var e = new Error(j && j.error || 'store'); e.status = r.status; e.body = j; throw e; }
+        // Never replace local settings or acknowledge an edit on an incomplete reply.
+        if (!obj(j)) throw new Error('net');
+        if (path === 'join' || path === 'peek' || path === 'load' || path === 'save') {
+          if (!Number.isSafeInteger(j.rev) || j.rev < 1) throw new Error('net');
+          // Match the device credentials accepted by withDevice in server/sync/worker.js.
+          if (path === 'join' && (!/^[0-9a-f]{16}$/.test(j.dev) || !/^[0-9a-f]{64}$/.test(j.key) || !Number.isSafeInteger(j.now) || j.now <= 0)) throw new Error('net');
+          if ((path === 'peek' || (path === 'load' && j.rev !== body.rev)) && !j.doc) throw new Error('net');
+          if (path === 'save' && j.rev !== body.rev + 1) throw new Error('net');
+        }
         return j;
       });
     }, function () { clearTimeout(late); throw new Error('net'); });
   }
-  function mine(path, body) { var c = conf(); return c ? ask(path, 'Device ' + c.dev + '.' + c.key, body) : Promise.reject(new Error('off')); }
+  function mine(path, body) {
+    var c = conf();
+    if (!c) return Promise.reject(new Error('off'));
+    return ask(path, 'Device ' + c.dev + '.' + c.key, body).then(function (j) {
+      if (path !== 'leave' && !current(c)) throw new Error('off');
+      return j;
+    });
+  }
   function note(j) {   // the store's clock, and who and how many share it
     var p = { off: j.now ? j.now - clock() : 0 };
     if (Math.abs(p.off) < 2000) p.off = 0;
@@ -230,7 +247,7 @@
   function absorb(doc, rev) {
     var c = conf();
     return unlock(c.k, doc).then(function (d) {
-      if (!conf()) throw new Error('off');
+      if (!current(c)) throw new Error('off');
       if (d.v > 1) throw new Error('version');   // written by a newer Cat's Eye: this one waits for its update
       var st = entries(), t = now(c);
       // Without a baseline the surviving settings are not evidence of newer edits.
@@ -255,13 +272,16 @@
     var doc = parcel(st, now(c)), was = {};
     Object.keys(st.p).forEach(function (k) { if (st.e[k]) was[k] = st.e[k][0]; });
     if (!undoMine) checkedSave('syncDoc', st);
-    return lock(c.k, bytes(c.salt), doc).then(function (x) { return mine('save', { rev: c.rev, doc: x }); }).then(function (j) {
+    return lock(c.k, bytes(c.salt), doc).then(function (x) {
+      if (!current(c)) throw new Error('off');
+      return mine('save', { rev: c.rev, doc: x });
+    }).then(function (j) {
       sent = clock(); note(j);
       var s = entries();
       if (!s) throw new Error('storage');
       Object.keys(was).forEach(function (k) { if (s.e[k] && s.e[k][0] === was[k]) delete s.p[k]; }); checkedSave('syncDoc', s); keep({ rev: j.rev });
     }, function (e) {
-      if (e.message !== 'newer' || !(tries > 0)) throw e;
+      if (!current(c) || e.message !== 'newer' || !(tries > 0)) throw e;
       note(e.body);
       return absorb(e.body.doc, e.body.rev).then(function () { return send(tries - 1, undoMine); });
     });
@@ -273,15 +293,20 @@
       return (missing || look || !looked ? mine('load', { rev: missing ? 0 : c.rev }).then(function (j) { looked = clock(); note(j); return j.doc ? absorb(j.doc, j.rev) : keep({ rev: j.rev }); }) : Promise.resolve()).then(function () { return send(4, undoMine); });
     }, L = root.navigator && root.navigator.locks;
     if (!c) return Promise.resolve(false);
-    return L && L.request ? L.request('wcmap:sync', function () { c = conf(); return c ? go() : false; }) : go();
+    return L && L.request ? L.request('wcmap:sync', function () { if (!current(c)) return false; c = conf(); return go(); }) : go();
   }
   function run(look, undoMine) {
     clearTimeout(timer); timer = 0;
-    if (!conf()) return Promise.resolve(false);
+    var c = conf();
+    if (!c) return Promise.resolve(false);
     if (running) { again = again || look || 'send'; return running; }
     state.busy = true; tell();
     var done = function () { running = null; state.busy = false; if (again) { var l = again === true; again = false; later1(l ? 0 : PUSH_MS, l); } tell(); };
-    return (running = round(look, undoMine).then(function () { fails = 0; state.err = ''; state.until = 0; keep({ at: clock(), hold: 0, err: '' }); done(); return true; }, function (e) { failed(e); done(); return false; }));
+    // Another tab may have left and joined again during the request. A refusal belongs to the old device.
+    return (running = round(look, undoMine).then(function () {
+      if (!current(c)) { done(); return false; }
+      fails = 0; state.err = ''; state.until = 0; keep({ at: clock(), hold: 0, err: '' }); done(); return true;
+    }, function (e) { if (current(c)) failed(e); done(); return false; }));
   }
   function failed(e) {
     var why = e && e.message, wait = WAITS[Math.min(fails++, WAITS.length - 1)];
@@ -324,6 +349,7 @@
     var code = newCode(), salt = C().getRandomValues(new Uint8Array(16)), st = blank(), k;
     edit(st, env.first || env.load, clock());
     return keyOf(code, salt).then(function (x) { k = x; return lock(k, salt, parcel(st, clock())); }).then(function (doc) { return ask('join', 'Bearer ' + token, { new: 1, doc: doc }); }).then(function (j) {
+      if (conf()) return discardJoin(j, true);   // another tab connected while we waited
       st.p = {};
       try { checkedSave('syncDoc', st); device(j, code, k, salt, j.rev); } catch (e) { env.drop('syncDoc'); return cancelJoin(j, true); }
       state.err = ''; looked = sent = clock(); tell();
@@ -335,12 +361,16 @@
   // how many entries this device has that the bundle does not have, or has differently
   function apart(d) { var st = bring(env.load), R = (d && d.e) || {}; return Object.keys(st.e).filter(function (k) { return !R[k] || R[k].length < 2 || canon(R[k][1]) !== canon(st.e[k][1]); }).length; }
   // first: this device had just made the bundle. Nobody was shown its code, so it goes as well
+  function discardJoin(j, first) {
+    return ask(first ? 'wipe' : 'leave', 'Device ' + j.dev + '.' + j.key).catch(function () { /* best effort */ });
+  }
   function cancelJoin(j, first) {
-    return ask(first ? 'wipe' : 'leave', 'Device ' + j.dev + '.' + j.key).catch(function () { /* best effort */ }).then(function () { throw new Error('storage'); });
+    return discardJoin(j, first).then(function () { throw new Error('storage'); });
   }
   // how: 'both' keeps what only this device has, 'theirs' leaves it out. Either way a copy of what was here stays for 30 days
   function join(token, got, doc, rev, how) {
     return ask('join', 'Bearer ' + token, {}).then(function (j) {
+      if (conf()) return discardJoin(j);   // keep the other tab's connection and its undo copy
       var st = how === 'theirs' ? blank() : bring(env.load), undo, keys, all = {};
       KEYS.forEach(function (k) { all[k] = 1; });
       undo = undoCopy(blank());
@@ -362,17 +392,19 @@
   function undoOf() { var u = env.load('syncUndo'); return obj(u) && obj(u.raw) && clock() - u.at < UNDO_MS ? u : null; }
   // back to before this device joined: what it brought goes from the other devices too, then it leaves and gets its old settings
   function undo() {
-    var u = undoOf();
-    if (!u || !conf()) return Promise.reject(new Error('off'));
+    var u = undoOf(), c = conf();
+    if (!u || !c) return Promise.reject(new Error('off'));
     return (running || Promise.resolve()).then(function () {
+      if (!current(c)) throw new Error('off');
       return run(true, u.mine);
     }).then(function (ok) {
       if (!ok) throw new Error(state.err || 'net');
-      return off();
-    }).then(function () {
-      var keys = {}; busy = true;
+      if (!current(c)) throw new Error('off');
+      // Restore at disconnect. A late leave reply must never undo subsequent edits.
+      var leaving = off(), keys = {}; busy = true;
       try { KEYS.forEach(function (k) { keys[k] = 1; if (u.raw[k] === null) env.drop(k); else env.save(k, u.raw[k]); }); env.applied(keys); } finally { busy = false; }
       tell();
+      return leaving;
     });
   }
 

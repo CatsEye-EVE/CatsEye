@@ -140,3 +140,34 @@ test('the paste box sits beside the result from 720 px of content and stays tall
   // stacked: never the 72 px strip of the plain intel box
   assert.match(css, /\n\.ds-inp \.intel-in \{ height: clamp\(150px, 32vh, 280px\); \}/);
 });
+
+test('a slow language file cannot undo the latest selection or save it over the full app’s language', async () => {
+  const fields = {}, scripts = [], store = new Map(), text = { 'util.dscan': [null, 'D-scan'] };
+  const ctx = {
+    document: { documentElement: {}, createElement: () => ({}), head: { appendChild: s => scripts.push(s) },
+      getElementById: id => fields[id] ||= { dataset: {}, querySelector: () => null, addEventListener(k, f) { this[k] = f; } } },
+    location: new URL('https://catseye-eve.github.io/d/'), navigator: { language: 'en' },
+    localStorage: { getItem: k => store.get(k), setItem: (k, v) => store.set(k, v) },
+    WCText: text, WCUtil: { initDscan() {}, setLang() {}, findLink: util.findLink }, URL, addEventListener() {}
+  };
+  ctx.window = ctx;
+  vm.runInNewContext(read('app/dscan-page.js'), ctx);
+  await ctx.WCDscanPage.start();
+  const sel = fields.dpLang;
+  sel.value = 'ko'; sel.change();
+  sel.value = 'fr'; sel.change();
+  text['util.dscan'][6] = 'FR'; scripts[1].onload();
+  await new Promise(setImmediate);
+  assert.equal(ctx.WCDscanPage.api.lang(), 'fr');
+  text['util.dscan'][0] = 'KO'; scripts[0].onload();
+  await new Promise(setImmediate);
+  assert.equal(ctx.WCDscanPage.api.lang(), 'fr');
+  assert.equal(sel.value, 'fr');
+  assert.equal(store.get('wcmap:lang'), '"fr"');
+});
+
+test('the full app accepts the fallback link for a six-character D-scan or analysis code', () => {
+  assert.deepStrictEqual(util.findLink('#op=A2xY9k'), { kind: 'op', token: 'A2xY9k' });
+  assert.equal(util.findLink('#op=A2xY9k7'), null);
+  assert.equal(util.findLink('#lc=A2xY9k'), null);
+});
