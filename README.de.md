@@ -9,8 +9,13 @@
 <!-- release:start -->
 **[5.20.2 · Analyse und LP-Rangliste berichtigt, sicherere App-Updates](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.20.2)**
 
+- Behoben (dringend): Die EVE-Anmeldung konnte enden, nachdem ein Gerät dem Abgleich beigetreten war oder Spielermeldungen im Verwaltungsfenster geprüft wurden.
 - Behoben: Die LP-Rangliste zählte bei vielen Gegenständen zu wenig Handel. Die Omega-Werte in „Was Angebote wert waren“ rechnen mit dem heutigen PLEX-Preis.
 - Behoben: Die Analyse von Corporations und Allianzen richtet sich nach den Verbündeten des jeweiligen Kampfes und zählt jedes Schiff, in das ein Pilot umgestiegen ist. Der Anteil der Highsec-Ganks in der Pilotenanalyse zählt nur Kills im Highsec. Der Local-Bedrohungscheck wertet auch Verluste gegen NPCs aus und erkennt Abyss-Runner.
+- Die Markierungen für Streamer und YouTuber in der Analyse öffnen jetzt den Kanal des Piloten. Ständige Begleiter einer Gang werden seltener für Twinks gehalten, und ein später erstellter Hauptcharakter wird öfter gefunden.
+- Behoben: Die Kampflog-Analyse zählt ein umbenanntes Log nicht mehr doppelt, und ein länger gewordenes Log ergänzt nur das Neue. Ein Sprung durch ein Gate beendet den Kampf. Schiffe, mit denen Piloten zurückkamen, stehen im Kampfbericht und in der 3D-Kampfwiedergabe.
+- Behoben: Die Rechner lesen ISK-Beträge mit Nachkommastellen wie 1,000,000.00 richtig. Die Fracht eines Kurierauftrags wird nicht mehr auf mehrere Fahrten verteilt. Der PI-Gewinn kennt die 18 Systeme ohne PI, etwa Jita.
+- Behoben: Auf der Karte können auch Black Ops einen Sprung im Highsec beginnen. Die Seite für Capital-Sprünge öffnet die Karte direkt bei der Sprungkarte. Die Routenprüfung unterscheidet Systeme mit gleichem koreanischen oder japanischen Namen.
 - Behoben: Reicht der Speicher beim Verbinden eines Geräts mit dem Abgleich nicht, bleiben seine Einstellungen, wie sie waren. Beim Wiederherstellen einer Sicherung siehst du, wenn etwas nicht gespeichert werden konnte. Eine in einem anderen Tab gelöschte Signatur der Kette kommt nicht zurück.
 - Die Ertragsstufen in Schätzung und Aufbereitung haben jetzt auch -50 % (halb) und +100 % (doppelt).
 - Anleitung: rund 270 Korrekturen in sieben Sprachen, von falschen Erklärungen und Namen von Schaltflächen bis zu holprigen Sätzen.

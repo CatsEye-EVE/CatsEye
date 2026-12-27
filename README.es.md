@@ -9,8 +9,13 @@
 <!-- release:start -->
 **[5.20.2 · Análisis y clasificación de PL corregidos, actualizaciones más seguras](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.20.2)**
 
+- Corregido (urgente): la sesión de EVE podía cerrarse después de unir un dispositivo a la sincronización o de revisar los informes de los jugadores en la ventana de administración.
 - Corregido: la clasificación de PL contaba menos operaciones de las reales en muchos objetos. Los cálculos de Omega en «Lo que valió cada oferta» usan el precio de PLEX de hoy.
 - Corregido: el análisis de corporaciones y alianzas se guía por los aliados de cada combate y cuenta todas las naves a las que cambió un piloto. La proporción de ganks en highsec del análisis de pilotos solo cuenta bajas en highsec. El análisis de amenazas del local también mira las pérdidas contra NPC y reconoce a los corredores del Abismo.
+- Las marcas de streamer y youtuber del análisis abren ahora el canal del piloto. Los compañeros habituales de un gang se confunden menos con alts, y un principal creado más tarde se encuentra más a menudo.
+- Corregido: el análisis del registro de combate ya no cuenta dos veces un registro renombrado, y de uno que ha crecido añade solo lo nuevo. Un salto por una puerta termina el combate. Las naves con las que los pilotos volvieron aparecen en el informe del combate y en la repetición 3D.
+- Corregido: las calculadoras leen bien los importes de ISK con decimales, como 1,000,000.00. La carga de un contrato de transporte ya no se reparte en varios viajes. El beneficio de PI conoce los 18 sistemas donde no es posible, como Jita.
+- Corregido: en el mapa, los Black Ops también pueden empezar un salto en highsec. La página de saltos de capitales abre el mapa directamente en la tarjeta de salto. La comprobación de ruta distingue los sistemas con el mismo nombre coreano o japonés.
 - Corregido: si falta espacio al unir un dispositivo a la sincronización, sus ajustes quedan como estaban. Al restaurar una copia se avisa si algo no se pudo guardar. Una firma de la cadena borrada en otra pestaña ya no vuelve.
 - Los grados de rendimiento de la tasación y el reprocesado incluyen ahora -50 % (la mitad) y +100 % (el doble).
 - Guía: unas 270 correcciones en siete idiomas, desde explicaciones y nombres de botones equivocados hasta frases torpes.

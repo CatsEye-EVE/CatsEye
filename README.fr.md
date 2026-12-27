@@ -9,8 +9,13 @@
 <!-- release:start -->
 **[5.20.2 · Analyses et classement des PL corrigés, mises à jour plus sûres](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.20.2)**
 
+- Corrigé (urgent) : la connexion EVE pouvait prendre fin après l’ajout d’un appareil à la synchro ou après la lecture des signalements des joueurs dans la fenêtre d’administration.
 - Corrigé : le classement des PL comptait trop peu de ventes pour de nombreux objets. Les calculs Oméga de « Ce que valait chaque promo » utilisent le prix du PLEX du jour.
 - Corrigé : l’analyse des corporations et alliances suit les alliés de chaque combat et compte tous les vaisseaux pris en cours de route par un pilote. La part de ganks en highsec de l’analyse de pilote ne compte que les kills en highsec. L’analyse des menaces du local regarde aussi les pertes contre des PNJ et reconnaît les coureurs des Abysses.
+- Les marques de streameur et de youtubeur de l’analyse ouvrent maintenant la chaîne du pilote. Les compagnons habituels d’un gang sont moins souvent pris pour des alts, et un perso principal créé plus tard est trouvé plus souvent.
+- Corrigé : l’analyse du journal de combat ne compte plus deux fois un journal renommé, et d’un journal qui a grandi elle n’ajoute que le nouveau. Un saut par un portail termine le combat. Les vaisseaux avec lesquels des pilotes sont revenus figurent dans le rapport de combat et le replay 3D.
+- Corrigé : les calculateurs lisent correctement les montants d’ISK avec décimales, comme 1,000,000.00. La cargaison d’un contrat de livraison n’est plus répartie sur plusieurs trajets. Le bénéfice PI connaît les 18 systèmes où la PI est impossible, comme Jita.
+- Corrigé : sur la carte, les Black Ops peuvent aussi commencer un saut en highsec. La page des sauts de capitaux ouvre la carte directement sur la carte de saut. La vérification d’itinéraire distingue les systèmes au même nom coréen ou japonais.
 - Corrigé : si l’espace manque quand un appareil rejoint la synchro, ses réglages restent tels quels. La restauration d’une sauvegarde signale ce qui n’a pas pu être enregistré. Une signature de la chaîne supprimée dans un autre onglet ne revient plus.
 - Les niveaux de rendement de l’estimation et du retraitement comprennent maintenant -50 % (moitié) et +100 % (double).
 - Guide : environ 270 corrections en sept langues, des explications et noms de boutons erronés aux phrases maladroites.

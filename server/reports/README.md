@@ -44,13 +44,14 @@ so this file did not have to change. Each part counts as a link.
 
 ## Users per day
 
-A device says once a day "one more" (`app/daily.js`, `POST /day`): web or app, page language, version, whether it is the first
+A device says once a day "one more" (`app/daily.js`, `POST /day`): the day in Korea, web or app, page language, version, whether it is the first
 time this week, this month or ever, and the number the online counter shows. It remembers on its own side that it was counted,
 so no id is needed and none is sent. The owner reads the sums in the tab Usage of the owner window (`app/admin-days.js`).
 
 - **What counts as one**: a browser profile or an installed app that had the page on the screen for 20 seconds. One person with a
   phone and a PC is two. Devices with the online counter switched off are missing.
-- **Days** turn at midnight in Korea, the owner's time.
+- **Days** turn at midnight in Korea, the owner's time. The store counts only its own day: for another one it answers 409 with
+  that day, and the page asks once more with it or waits. So a clock that is wrong counts nobody twice.
 - **Made-up traffic**: 20 a day from one address (a home network of IPv6 is one), counted in memory only; 20,000 in all; no
   robots, and not the test starts of the app on GitHub (Microsoft's network). Nobody can be told apart, so somebody with many
   addresses could still add some. The tab says how many addresses were stopped. The online number of an hour is the middle one of

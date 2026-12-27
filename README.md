@@ -10,8 +10,13 @@ English · [한국어](README.ko.md) · [日本語](README.ja.md) · [Русск
 <!-- release:start -->
 **[5.20.2 · Corrected analysis and LP ranking, safer app updates](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.20.2)**
 
+- Fixed (urgent): the EVE login could end after a device joined the sync, or after player reports were checked in the admin window.
 - Fixed: the LP ranking counted too few trades for many items. The Omega figures of "What sales were worth" use the PLEX price of today.
 - Fixed: the corporation and alliance analysis goes by the allies of each fight and counts every ship a pilot changed to. The share of highsec ganks in the pilot analysis counts highsec kills only. The local threat check also looks at losses to NPCs and recognises Abyss runners.
+- The Streamer and YouTuber marks in the analysis now open that pilot's channel. Gang mates who are always there are taken for alts less often, and a main that was created later is found more often.
+- Fixed: the combat log analysis no longer counts a renamed log twice, and a log that has grown adds only what is new. A jump through a gate ends the fight. Ships that pilots came back in show up in the fight report and the 3D replay.
+- Fixed: the calculators read ISK amounts with decimals such as 1,000,000.00 correctly. A courier contract is no longer split into several trips. PI profit knows the 18 systems where PI is not possible, such as Jita.
+- Fixed: on the map, Black Ops can also start a jump in highsec. The capital jump page opens the map right on the jump card. The route check tells systems with the same Korean or Japanese name apart.
 - Fixed: if storage runs out while a device joins the sync, its settings stay as they were. Restoring a backup tells you when some items could not be saved. A chain signature deleted in another tab no longer comes back.
 - The yield grades of the appraisal and of reprocessing now include -50% (half) and +100% (double).
 - The guide: about 270 corrections in seven languages, from wrong explanations and button names to awkward sentences.
