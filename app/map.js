@@ -4179,32 +4179,58 @@
     var i = sysByName[String(name).toLowerCase()];
     return i == null ? -1 : i;
   }
-  var pvpHooked = false;
+  var pvpHooked = false, pvpGeneration = 0;
   function pvpRead(files) {
     files = Array.prototype.slice.call(files || []).filter(function (f) { return /\.txt$/i.test(f.name) || !f.type || f.type === 'text/plain'; });
     if (!files.length || pvp.busy) return;
+    var generation = pvpGeneration;
     pvp.busy = true; renderPvp();
     Promise.all([featureScript('pvpLogSource', 'WCPvp'), featureScript('pvpViewSource', 'WCPvpView')]).then(function () {
+      if (generation !== pvpGeneration) return;
       if (!pvpHooked) { window.WCPvpView.hook(document, pvpApi); pvpHooked = true; }
       return parsePvpFiles(files);
     }).catch(function () {
+      if (generation !== pvpGeneration) return;
       pvp.busy = false; renderPvp();
       featureRetry($('pvpOut'), 'util.pvp', function () { pvpRead(files); });
     });
   }
+  // the game opens a new file at every login: one listener and one start are one session, whatever the file is called.
+  // A copy adds nothing, one that has grown since or holds another part adds what is new in it
+  function addPvpLog(l) {
+    var at = -1, W = window.WCPvp;
+    pvp.logs.forEach(function (x, i) {
+      if (at < 0 && x.listener === l.listener && x.started === l.started && (l.listener && l.started || x.file === l.file)) at = i;
+    });
+    var was = at < 0 ? null : pvp.logs[at], old = [];
+    if (was) {
+      var a = was.events.length < l.events.length ? l : was, b = a === l ? was : l, had = Object.create(null), more = [];
+      a.events.forEach(function (e) { var k = JSON.stringify(e); had[k] = (had[k] || 0) + 1; });
+      b.events.forEach(function (e) { var k = JSON.stringify(e); if (had[k]) had[k]--; else more.push(e); });
+      if (a === was && !more.length) return;
+      l = Object.assign({}, a, { events: more.length ? a.events.concat(more).sort(function (x, y) { return x.t - y.t; }) : a.events });
+      old = pvp.fights.filter(function (f) { return f.log === at; });
+      pvp.fights = pvp.fights.filter(function (f) { return f.log !== at; });
+      pvp.logs[at] = l;
+    } else at = pvp.logs.push(l) - 1;
+    W.fights(l).forEach(function (f) {
+      f.log = at;
+      var same = old.filter(function (x) { return x.start === f.start && x.end === f.end && x.events.length === f.events.length; })[0];
+      pvp.fights.push(same || f);   // an unchanged fight stays the same one, with the report made of it
+    });
+  }
   function parsePvpFiles(files) {
-    var skipped = [];
+    var skipped = [], generation = pvpGeneration;
     return Promise.all(files.map(function (f) {
       if (f.size > PVP_MAX) { skipped.push(f.name); return null; }
       return f.arrayBuffer().then(function (buf) { return window.WCPvp.parse(window.WCPvp.decode(buf), f.name); }, function () { skipped.push(f.name); return null; });
     })).then(function (logs) {
-      logs.forEach(function (l) {
-        if (!l || pvp.logs.some(function (x) { return x.file === l.file && x.started === l.started; })) return;
-        pvp.logs.push(l);
-      });
+      if (generation !== pvpGeneration) return;
+      logs.forEach(function (l) { if (l) addPvpLog(l); });
       pvp.skipped = skipped;
-      pvp.fights = [].concat.apply([], pvp.logs.map(window.WCPvp.fights)).sort(function (a, b) { return b.start - a.start; });
+      pvp.fights.sort(function (a, b) { return b.start - a.start; });
       pvp.battles = window.WCPvp.fleet(pvp.fights);
+      refreshPvpReports();
       pvp.busy = false; pvp.open = '';
       renderPvp();
       pvpCheckNames();
@@ -4410,8 +4436,29 @@
   var rep = {}, repBodies = {};
   function uniqNames(list) { var seen = Object.create(null); return list.filter(function (n) { var k = String(n || '').toLowerCase(); if (!k || seen[k]) return false; seen[k] = 1; return true; }); }
   function fxName(fx) { return t('pvp.fx.' + fx); }
+  function clearPvpLogs() {
+    guessRun++; pvpGeneration++;
+    Object.keys(rep).forEach(function (key) { if (/^[fb]:/.test(key)) delete rep[key]; });
+    pvp.busy = false; pvp.logs = []; pvp.fights = []; pvp.battles = []; pvp.skipped = []; pvp.open = ''; renderPvp();
+  }
+  // a report the player has read is built again when a new log changed its fight, without asking for the killmails it has
+  function refreshPvpReports() {
+    Object.keys(rep).forEach(function (key) {
+      if (!/^[fb]:/.test(key)) return;
+      var old = rep[key], fs = old.o.fights, b = key.charAt(0) === 'b';
+      var like = function (f) { return f.listener === fs[0].listener && f.log === fs[0].log && f.start === fs[0].start; };
+      var now = b ? pvp.battles.filter(function (x) { return x.fights.some(like); })[0] : pvp.fights.filter(like)[0], list = !now ? [] : b ? now.fights : [now];
+      if (list.length === fs.length && fs.every(function (f) { return list.indexOf(f) >= 0; })) return;
+      delete rep[key];
+      if (!now || !old.got) return;
+      var st = b ? battleRep(now) : fightRep(now), w = window.WCPvpReport.range(st.o.start, st.o.end);
+      st.o.sysId = old.o.sysId;
+      if (old.win && old.win.from <= w.from && old.win.to >= w.to) st.kept = old.got;
+      repRun(st.o.key);
+    });
+  }
   function fightRep(f) {
-    var key = 'f:' + f.listener + ':' + f.start;
+    var key = 'f:' + f.listener + ':' + f.start + ':' + f.log;
     var hold = f.marks.filter(function (m) { return m.fx === 'scram' || m.fx === 'point'; }).slice(0, 4).map(function (m) {
       return { t: (m.t - f.start) / 1000, from: m.dir === 'in' ? m.who : f.listener, to: m.dir === 'in' ? f.listener : m.who, fx: fxName(m.fx) };
     });
@@ -4492,7 +4539,7 @@
     if (g.tick) return;
     g.tick = setTimeout(function () {
       g.tick = 0;
-      if (!st.busy) return;
+      if (!st.busy || rep[st.o.key] !== st) return;
       var el = document.querySelector('[data-rp-load="' + (window.CSS && CSS.escape ? CSS.escape(st.o.key) : st.o.key) + '"] .rp-load-step');
       if (el) el.textContent = repLoadText(st);
     }, 150);
@@ -4705,7 +4752,8 @@
   function repRun(key) {
     var st = rep[key], P = window.WCPvpReport;
     if (!st || st.busy || !P) return;
-    var o = st.o, i = sysOf(o.sys), ask = o.us.concat(o.them).slice(0, 499);
+    var o = st.o, i = sysOf(o.sys), ask = o.us.concat(o.them).slice(0, 499), kept = st.kept;   // kept: killmails read for this report before
+    st.kept = null;
     if (i < 0 && o.sys && !o.sysId) ask.push(o.sys);
     st.busy = true; st.err = ''; st.needSys = false; st.prog = null; repProg(st, 'names'); renderPvp();
     // count what is read, for the loading box: killmail lists from zKillboard, then each killmail's own record
@@ -4762,7 +4810,7 @@
         var withOwn = function (got) {
           return own ? P.merge(got, { kms: own.kms.filter(function (k) { return k.sys === sid; }), failed: own.failed }) : got;
         };
-        return read(sid).then(withOwn).then(function (got) {
+        return (kept ? Promise.resolve(kept) : read(sid).then(withOwn)).then(function (got) {
           // a logged system may be stale: after a wormhole jump the log still names the last gate system
           if (got.kms.length || got.failed || !logged || !named || o.typed) return got;
           repProg(st, 'where');
@@ -4780,7 +4828,10 @@
             var r = P.build(got.kms, hint);
             if (o.shared) r.us = -1;   // the sides stay as the sharer saw them, but "us" is not the reader
             var place = sid === (i >= 0 ? S[i].id : named) && o.sys ? Promise.resolve(null) : repSysName(o, sid);
-            return Promise.all([repNames(r), place, repTicks(r)]).then(function () { pvpSysFound(o.src, o.fights, sid, o.sys); st.r = r; st.capped = got.capped; st.got = got; st.win = w; st.hint = hint; });
+            return Promise.all([repNames(r), place, repTicks(r)]).then(function () {
+              if (rep[key] !== st) return;
+              pvpSysFound(o.src, o.fights, sid, o.sys); st.r = r; st.capped = got.capped; st.got = got; st.win = w; st.hint = hint;
+            });
           });
         });
       });
@@ -4961,6 +5012,7 @@
     if (!st || !st.r || !st.r.kms.length || st.r3busy) return;
     st.r3busy = true; st.r3err = ''; renderPvp();
     Promise.all([load3d(), repAnchors(st.o.sysId, st.r.kms), loadShips().then(null, function () { return null; })]).then(function (res) {
+      if (rep[key] !== st) return;
       var r = st.r, pilots = [];
       [0, 1].forEach(function (s) {
         r.sides[s].tiles.forEach(function (x) { if (!x.lost && x.c && pilots.length < 300) pilots.push({ c: x.c, side: s, ship: x.ship, shipName: x.shipName }); });
@@ -5064,7 +5116,7 @@
     drop.addEventListener('drop', function (e) { if (e.dataTransfer) pvpRead(e.dataTransfer.files); });
     $('pvpOnly').addEventListener('change', function () { pvp.open = ''; renderPvp(); });
     card.addEventListener('toggle', kmLoad);
-    $('pvpClear').addEventListener('click', function () { guessRun++; pvp.logs = []; pvp.fights = []; pvp.battles = []; pvp.skipped = []; pvp.open = ''; renderPvp(); });
+    $('pvpClear').addEventListener('click', clearPvpLogs);
     $('pvpOut').addEventListener('keydown', function (e) {
       var box = e.key === 'Enter' && e.target.closest && e.target.closest('[data-rp-sys]');
       if (box) { e.preventDefault(); repTypedSys(box.dataset.rpSys); }

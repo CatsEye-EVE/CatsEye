@@ -115,8 +115,8 @@
         ["^Орудие\\s+(.+?)\\s+пилота\\s+(.+)\\s+промахнулось\\s+мимо\\s+вашего\\s+корабля[.。]?(?:\\s*-\\s*.*)?$","weapon,who","in"],
         ["^(.+)\\s+ведет\\s+огонь\\s+по\\s+вашему\\s+кораблю:\\s+далекий\\s+промах[.。]?(?:\\s*-\\s*.*)?$","who","in"],
         ["^Вы\\s+ведете\\s+огонь\\s+по\\s+(.+)\\s+\\((.+?)\\):\\s+далекий\\s+промах[.。]?(?:\\s*-\\s*.*)?$","who,weapon","out"],
-        ["^Ваша\\s+группа\\s+(.+?)\\s+промахнулась\\s+мимо\\s+(.+?)[.。]?(?:\\s*-\\s*.*)?$","weapon,who","out"],
-        ["^Ваше\\s+орудие\\s+(.+?)\\s+промахнулось\\s+мимо\\s+(.+?)[.。]?(?:\\s*-\\s*.*)?$","weapon,who","out"],
+        ["^Ваша\\s+группа\\s+(.+?)\\s+промахнулась\\s+мимо\\s+(.+?)[.。]?(?:\\s+-\\s+.*)?$","weapon,who","out"],
+        ["^Ваше\\s+орудие\\s+(.+?)\\s+промахнулось\\s+мимо\\s+(.+?)[.。]?(?:\\s+-\\s+.*)?$","weapon,who","out"],
         ["^(.+):\\s+промах\\s+мимо\\s+вашего\\s+корабля[.。]?(?:\\s*-\\s*.*)?$","who","in"]],
       ewar: [
         ["^Попытка\\s+варп-глушения:\\s+источник\\s+(.+?),\\s+цель\\s+вы!$","from","scram","in"],
@@ -264,9 +264,9 @@
       miss: [
         ["^L'arme\\s+(.+?)\\s+appartenant\\s+à\\s+(.+)\\s+vous\\s+a\\s+complètement\\s+(?:manqué|manquée)[.。]?(?:\\s*-\\s*.*)?$","weapon,who","in"],
         ["^L'arme\\s+(.+?)\\s+appartenant\\s+à\\s+(.+)\\s+vous\\s+a\\s+complètement\\s+manqué[.。]?(?:\\s*-\\s*.*)?$","weapon,who","in"],
-        ["^Votre\\s+groupe\\s+de\\s+(.+?)\\s+a\\s+complètement\\s+manqué\\s+(.+?)[.。]?(?:\\s*-\\s*.*)?$","weapon,who","out"],
-        ["^Votre\\s+groupe\\s+(.+?)\\s+a\\s+complètement\\s+manqué\\s+(.+?)[.。]?(?:\\s*-\\s*.*)?$","weapon,who","out"],
-        ["^Votre\\s+(.+?)\\s+a\\s+complètement\\s+manqué\\s+(.+?)[.。]?(?:\\s*-\\s*.*)?$","weapon,who","out"],
+        ["^Votre\\s+groupe\\s+de\\s+(.+?)\\s+a\\s+complètement\\s+manqué\\s+(.+?)[.。]?(?:\\s+-\\s+.*)?$","weapon,who","out"],
+        ["^Votre\\s+groupe\\s+(.+?)\\s+a\\s+complètement\\s+manqué\\s+(.+?)[.。]?(?:\\s+-\\s+.*)?$","weapon,who","out"],
+        ["^Votre\\s+(.+?)\\s+a\\s+complètement\\s+manqué\\s+(.+?)[.。]?(?:\\s+-\\s+.*)?$","weapon,who","out"],
         ["^(.+)\\s+vous\\s+a\\s+complètement\\s+manqué[.。]?(?:\\s*-\\s*.*)?$","who","in"]],
       ewar: [
         ["^Tentative\\s+d'inhibition\\s+de\\s+warp\\s+par\\s+(.+?)\\s+contre\\s+vous\\s+!$","from","scram","in"],
@@ -552,26 +552,36 @@
      A run of remote repairs alone counts once it has a few cycles (logistics). */
   function fights(log) {
     var out = [], run = [], sys = '', runSys = '', last = -Infinity;   // sys: where the listener is now
+    var entries = [], exits = [], entry, exit;
     function close() {
       var real = run.some(function (e) { return e.k !== 'rep'; }) || run.length >= 5;
-      if (run.length && real) { var f = summarize(run, runSys, log.listener); f.charId = log.charId || 0; out.push(f); }
+      if (run.length && real) {
+        var f = summarize(run, runSys, log.listener);
+        f.charId = log.charId || 0; out.push(f);
+        entries.push(entry); exits.push(exit);
+      }
       run = [];
     }
     var seen = [], moves = [];   // seen: tackle between two others, kept beside the fight it falls in, never starts one
     log.events.slice().sort(function (a, b) { return a.t - b.t; }).forEach(function (e) {
-      if (e.k === 'move') { sys = e.sys; moves.push(e); return; }
+      if (e.k === 'move') {
+        if (e.how === 'jump' && sys && e.sys && sys.toLowerCase() !== e.sys.toLowerCase()) close();
+        sys = e.sys || sys; moves.push(e); return;
+      }
       if (e.dir === 'x') { seen.push(e); return; }
-      if (e.t - last >= GAP) { close(); runSys = sys; }
+      if (e.t - last >= GAP) close();
+      // Line order distinguishes the two sides of a jump in the same logged second.
+      if (!run.length) { runSys = sys; entry = moves.length - 1; }
+      exit = moves.length;
       run.push(e); last = e.t;
     });
     close();
-    out.forEach(function (f) {
+    out.forEach(function (f, i) {
       f.seen = seen.filter(function (e) { return e.t >= f.start - SLACK / 2 && e.t <= f.end + SLACK / 2; });
       // the listener's own gate jump or undock just before the fight (how they came in) and just after it (how they left)
-      var before = moves.filter(function (e) { return e.t <= f.start && f.start - e.t <= MOVE_NEAR; }).pop();
-      var after = moves.filter(function (e) { return e.t >= f.end && e.t - f.end <= MOVE_NEAR; })[0];
-      if (before) f.arrive = { t: before.t, how: before.how, from: before.from, sys: before.sys };
-      if (after) f.leave = { t: after.t, how: after.how, sys: after.sys };
+      var before = moves[entries[i]], after = moves[exits[i]];
+      if (before && f.start - before.t <= MOVE_NEAR) f.arrive = { t: before.t, how: before.how, from: before.from, sys: before.sys };
+      if (after && after.t - f.end <= MOVE_NEAR) f.leave = { t: after.t, how: after.how, sys: after.sys };
     });
     return out.reverse();
   }
@@ -628,12 +638,18 @@
   function battle(g) {
     var start = Infinity, end = -Infinity, sys = '';
     g.forEach(function (f) { start = Math.min(start, f.start); end = Math.max(end, f.end); sys = sys || f.sys; });
-    var by = dict(), pilots = [];
+    var by = dict(), pilots = [], mates = dict();
+    g.forEach(function (f) { mates[f.listener] = 1; });
     g.forEach(function (f) {   // one character may have two fights in the battle (a lull in between)
       var p = by[f.listener];
       if (!p) pilots.push(p = by[f.listener] = { name: f.listener, fights: [], dealt: 0, taken: 0, repOut: 0, repIn: 0, hits: 0, miss: 0 });
       p.fights.push(f);
-      p.dealt += f.out.dmg; p.taken += f.in.dmg; p.hits += f.out.hits; p.miss += f.out.miss;
+      // Use the chart's opponents before sorting pilots into chart columns.
+      f.events.forEach(function (e) {
+        if (e.k !== 'dmg' || mates[pilot(e.who)]) return;
+        if (e.dir === 'in') p.taken += e.n;
+        else { p.dealt += e.n; if (e.q === MISS) p.miss++; else p.hits++; }
+      });
       ['shield', 'armor', 'hull'].forEach(function (l) { p.repOut += f.reps.out[l]; p.repIn += f.reps.in[l]; });
     });
     pilots.sort(function (a, b) { return b.dealt - a.dealt || b.taken - a.taken || a.name.localeCompare(b.name); });
@@ -647,8 +663,6 @@
       if (p.ship && x.ships.indexOf(p.ship) < 0) x.ships.push(p.ship);
       return x;
     }
-    var mates = dict();
-    pilots.forEach(function (p) { mates[p.name] = 1; });
     g.forEach(function (f) {
       var me = idx[f.listener];
       f.events.forEach(function (e) {
@@ -756,15 +770,20 @@
       x.dmg += n; g.dmg += n;
       if (hit) x.hits++; else x.miss++;
     }
-    function ewar(fx, from, to, t, n) {
+    // counts: how often this log has the same line. Two neutralizers can take the same amount in one second
+    function ewar(fx, from, to, t, n, counts) {
       if (!from.name || !to.name) return;
       var k = fx + '|' + from.name + '|' + to.name, r = ew[k] || (ew[k] = { fx: fx, from: from.name, to: to.name, fromTick: from.tick, toTick: to.tick, n: 0, gj: 0, first: t, last: t });
+      var key = k + '|' + t + '|' + (n || 0);
+      counts[key] = n ? (counts[key] || 0) + 1 : 1;
+      if (counts[key] <= (once[key] || 0)) return;
+      once[key] = counts[key];
       r.n++; r.gj += n || 0;
       if (t < r.first) r.first = t;
       if (t > r.last) r.last = t;
     }
     fs.forEach(function (f) {
-      var me = person(self(f), f.start);
+      var me = person(self(f), f.start), counts = dict();
       me.logged = true;
       person(self(f), f.end);
       if (f.arrive && (!me.arrive || f.arrive.t < me.arrive.t)) me.arrive = f.arrive;
@@ -772,25 +791,24 @@
       f.events.forEach(function (e) {
         if (!e.who) return;
         var p = who(e.who), o = p.player ? person(p, e.t) : null;
-        // a line both logs wrote (two of our characters on the same target) counts once
-        var key = e.k + '|' + e.dir + '|' + e.t + '|' + (e.dir === 'out' ? f.listener + '>' + p.name : p.name + '>' + f.listener) + '|' + (e.w || '') + '|' + e.n;
-        if (once[key]) return;
-        once[key] = 1;
         if (e.k === 'dmg') {
+          // Equal volleys can repeat in one second. Keep the largest count across overlapping copies.
+          var key = JSON.stringify([f.listener, e.dir, e.t, e.who, e.w, e.n, e.q]);
+          counts[key] = (counts[key] || 0) + 1;
+          if (counts[key] <= (once[key] || 0)) return;
+          once[key] = counts[key];
           if (e.dir === 'out') gun(self(f), e.w, e.n, e.q !== MISS);
           else if (o) gun(p, e.w, e.n, e.q !== MISS);
         } else if (e.k === 'cap' || e.k === 'ewar') {
           var me2 = { name: f.listener, tick: '' };
-          if (e.dir === 'in') ewar(e.fx, p, me2, e.t, e.k === 'cap' ? e.n : 0);
-          else ewar(e.fx, me2, p, e.t, e.k === 'cap' ? e.n : 0);
+          if (e.dir === 'in') ewar(e.fx, p, me2, e.t, e.k === 'cap' ? e.n : 0, counts);
+          else ewar(e.fx, me2, p, e.t, e.k === 'cap' ? e.n : 0, counts);
         }
       });
       (f.seen || []).forEach(function (e) {
-        var a = who(e.from), b = who(e.to), key = 'x|' + e.fx + '|' + a.name + '|' + b.name + '|' + e.t;
+        var a = who(e.from), b = who(e.to);
         person(a, e.t); person(b, e.t);
-        if (once[key]) return;
-        once[key] = 1;
-        ewar(e.fx, a, b, e.t, 0);
+        ewar(e.fx, a, b, e.t, 0, counts);
       });
     });
     var vals = function (m) { return Object.keys(m).map(function (k) { return m[k]; }); };

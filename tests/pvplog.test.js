@@ -227,3 +227,152 @@ test('fight detail: ewar and neuts, weapons per pilot, arrival by gate and the e
   assert.ok(t.Ann.logged && t.Ann.arrive.how === 'jump');
   assert.ok(!t.Dan.logged && t.Dan.first === BASE + 5000 && t.Dan.last === BASE + 17000);
 });
+
+test('a gate closes combat in the old system and records both ends of the jump', () => {
+  const hit = (s, n) => inc(s, n, 'Bob[A-B](Rifter)', 'Gun');
+  const l = log('Ann', [jump(-5, 'Perimeter'), hit(0, 25), jump(30, 'Jita'), hit(40, 50)]);
+  const fs = fightsOf(l);
+  assert.deepStrictEqual(fs.map((f) => [f.sys, f.in.dmg]), [['Jita', 50], ['Perimeter', 25]]);
+  assert.strictEqual(fs[1].arrive.sys, 'Perimeter');
+  assert.strictEqual(fs[1].leave.t, fs[0].arrive.t);
+  assert.strictEqual(fs[0].arrive.sys, 'Jita');
+  assert.ok(!fs[0].leave);
+  for (const move of [{ how: 'jump', sys: '' }, { how: 'jump', sys: 'Perimeter' }, { how: 'undock', sys: 'Jita' }]) {
+    Object.assign(l.events[2], move);
+    assert.strictEqual(fightsOf(l).length, 1);
+  }
+});
+
+test('equal drone hits survive overlapping full and cut logs in either order', () => {
+  const hit = out(0, 25, 'Bob[A-B](Rifter)', 'Hobgoblin II');
+  const full = fightsOf(log('Ann', [hit, hit])), cut = fightsOf(log('Ann', [hit]));
+  for (const fs of [full, cut.concat(full, full), full.concat(cut)]) {
+    const w = P.detail(fs).guns[0].w[0];
+    assert.deepStrictEqual([w.dmg, w.hits], [50, 2]);
+  }
+});
+
+test('fleet contributions and bins exclude friendly hits in both directions', () => {
+  const foe = out(0, 25, 'Bob[A-B](Rifter)', 'Gun');
+  const ann = log('Ann', [foe, out(1, 50, 'Cal[CO](Rifter)', 'Smartbomb')]);
+  const cal = log('Cal', [foe, inc(1, 50, 'Ann[CO](Rifter)', 'Smartbomb')]);
+  const b = P.fleet(fightsOf(ann).concat(fightsOf(cal)))[0];
+  assert.deepStrictEqual([b.out.dmg, b.in.dmg], [50, 0]);
+  assert.deepStrictEqual(b.pilots.map((p) => [p.dealt, p.hits, p.taken]), [[25, 1, 0], [25, 1, 0]]);
+  assert.deepStrictEqual(b.bins[0].slice(1), [[25, 25], [0, 0]]);
+});
+
+test('direct and witnessed tackle agree and a simultaneous point is separate', () => {
+  const bob = 'Bob[A-B](Rifter)', line = scram(0, bob);
+  const ann = log('Ann', [line, line.replace('scramble', 'disruption')]);
+  const cal = log('Cal', [out(0, 25, bob, 'Gun'), enScramX(0, bob, 'Ann[CO](Rifter)')]);
+  const d = P.detail(fightsOf(ann).concat(fightsOf(cal)));
+  assert.deepStrictEqual(d.ewar.map((x) => [x.fx, x.n]).sort(), [['point', 1], ['scram', 1]]);
+});
+
+test('French and Russian misses preserve the ticker before an optional suffix', () => {
+  const bob = 'Bob[A-B](Rifter)';
+  for (const msg of ['Votre Canon a complètement manqué ', 'Ваше орудие Canon промахнулось мимо ']) {
+    for (const tail of ['.', '. - Canon']) {
+      const e = P.parseLine(stamp(0) + ' (combat) ' + msg + bob + tail);
+      assert.strictEqual(e.who, bob);
+      assert.strictEqual(P.who(e.who).player, true);
+    }
+  }
+});
+
+// Exercise the map's import and report paths with local names and stored killmails.
+function imports() {
+  const vm = require('vm'), js = require('./helpers').read('app/map.js');
+  const noop = () => {};
+  const ctx = vm.createContext({
+    window: { WCPvp: { ...P, decode: (x) => x, parse: (l, file) => ({ ...l, file }) },
+      WCPvpReport: require('../app/pvpreport.js') },
+    PVP_MAX: 1000, pvpGeneration: 0, guessRun: 0, pvp: { logs: [], fights: [] }, rep: {},
+    renderPvp: noop, pvpCheckNames: noop, pvpGuessSys: noop, repProg: noop, pvpSysFound: noop,
+    S: [{ id: 42 }], sysOf: () => 0, loadShips: async () => {}, repNames: noop, repTicks: noop,
+    esiPost: async (_, names) => ({ characters: names.map((name, i) => ({ name, id: i + 1 })) }),
+    repExtra: (o, by) => o.us.map((name) => ({ c: by[name.toLowerCase()], co: 1, ship: 587 })),
+    zkUntil: 0, t: String
+  });
+  for (const fn of ['addPvpLog', 'parsePvpFiles', 'uniqNames', 'battleRep', 'fightRep', 'repRun', 'refreshPvpReports', 'clearPvpLogs']) {
+    const start = js.indexOf('  function ' + fn + '(');
+    if (start < 0) continue;
+    let i = js.indexOf('{', start), depth = 0;
+    for (; i < js.length; i++) {
+      if (js[i] === '{') depth++;
+      else if (js[i] === '}' && --depth === 0) break;
+    }
+    vm.runInContext(js.slice(start, i + 1), ctx);
+  }
+  ctx.add = (...logs) => ctx.parsePvpFiles(logs.map((l) => ({ name: l.file, arrayBuffer: async () => l })));
+  return ctx;
+}
+function session(name, n = 25) {
+  return log(name, [jump(-1, 'Jita'), out(0, n, 'Bob[A-B](Rifter)', 'Gun')]);
+}
+
+test('renaming a session cannot multiply damage through a second pilot', async () => {
+  const c = imports(), ann = session('Ann');
+  await c.add(ann, { ...ann, file: 'copy.txt' }, { ...session('Cal'), file: 'cal.txt' });
+  assert.strictEqual(c.pvp.battles[0].out.dmg, 50);
+  assert.strictEqual(c.pvp.fights.length, 2);
+});
+
+test('a log that has grown, or another part of it, adds only what is new', async () => {
+  const c = imports(), bob = 'Bob[A-B](Rifter)', lines = [jump(-1, 'Jita'), out(0, 25, bob, 'Gun'), out(1, 25, bob, 'Gun')], later = [out(2000, 40, bob, 'Gun'), out(2001, 40, bob, 'Gun')];
+  const sum = () => c.pvp.fights.map((f) => f.out.dmg).sort((a, b) => a - b);
+  await c.add(log('Ann', lines)); assert.deepStrictEqual(sum(), [50]);
+  const first = c.pvp.fights[0], read = c.fightRep(first);
+  // the player goes on, and adds the same file again under any name
+  await c.add({ ...log('Ann', lines.concat(later)), file: 'again.txt' });
+  assert.strictEqual(c.pvp.logs.length, 1); assert.deepStrictEqual(sum(), [50, 80]);
+  assert.ok(c.pvp.fights.includes(first)); assert.strictEqual(c.fightRep(first), read, 'the report of the old fight stays');
+  await c.add(log('Ann', lines)); assert.deepStrictEqual(sum(), [50, 80], 'the short one again');
+  // pieces somebody cut out of one log
+  const d = imports(); await d.add(log('Ann', later), { ...log('Ann', lines), file: 'part.txt' });
+  assert.deepStrictEqual(d.pvp.fights.map((f) => f.out.dmg), [80, 50]);
+  // a file without a head says nothing about its session: its name does
+  const e = imports(), bare = { ...log('Ann', lines), listener: '', started: null };
+  await e.add(bare, { ...bare, file: 'other.txt' }, bare); assert.strictEqual(e.pvp.logs.length, 2);
+});
+
+test('two neutralizers that take the same in one second count twice, seen from both ends once', () => {
+  const neut = (dir, who) => ({ k: 'cap', fx: 'neut', dir, t: BASE, who, n: 100, w: 'Neutralizer' });
+  const ann = log('Ann', [out(0, 25, 'Bob[A-B](Rifter)', 'Gun')]), bob = log('Bob', [inc(0, 25, 'Ann[CO](Rifter)', 'Gun')]);
+  ann.events.push(neut('out', 'Bob[A-B](Rifter)'), neut('out', 'Bob[A-B](Rifter)')); bob.events.push(neut('in', 'Ann[CO](Rifter)'), neut('in', 'Ann[CO](Rifter)'));
+  const of = (fs) => P.detail(fs).ewar.filter((x) => x.fx === 'neut').map((x) => [x.n, x.gj]);
+  assert.deepStrictEqual(of(fightsOf(ann)), [[2, 200]]);
+  assert.deepStrictEqual(of(fightsOf(ann).concat(fightsOf(bob))), [[2, 200]]);
+});
+
+test('a third log refreshes the read report from stored kills and clear detaches pending reports', async () => {
+  const c = imports();
+  await c.add(session('Ann'), { ...session('Cal'), file: 'cal.txt' });
+  const old = c.battleRep(c.pvp.battles[0]);
+  old.o.sysId = 42;
+  old.got = { kms: [] };
+  old.win = { from: 0, to: Infinity };
+  old.r = { kms: [] };
+  old.logFor = old.r;
+  await c.add({ ...session('Eve'), file: 'eve.txt' });
+  await new Promise(setImmediate);
+  const st = c.battleRep(c.pvp.battles[0]);
+  assert.strictEqual(st.o.fights.length, 3);
+  assert.strictEqual(st.got, old.got);
+  assert.strictEqual(st.r.sides[0].pilots + st.r.sides[1].pilots, 3);
+  assert.strictEqual(st.byName.eve, 3);
+  assert.ok(!st.kept, 'used once: a system typed later is read');
+  // a fight that now goes on for longer than what was read is read again
+  c.zkUrls = []; c.window.WCPvpReport = { ...c.window.WCPvpReport, zkUrl: () => 'page', collect: async () => { c.zkUrls.push(1); return { kms: [], capped: false, failed: 0 }; } };
+  c.repFeed = () => null; st.win = { from: st.o.start, to: st.o.start + 1 };
+  await c.add({ ...session('Fay'), file: 'fay.txt' }); await new Promise(setImmediate);
+  assert.strictEqual(c.zkUrls.length, 1); assert.strictEqual(c.battleRep(c.pvp.battles[0]).o.fights.length, 4);
+  c.fightRep(c.pvp.fights[0]);
+  c.rep.shared = {};
+  const pending = c.add(session('Max'));
+  c.clearPvpLogs();
+  await pending;
+  assert.deepStrictEqual(Object.keys(c.rep), ['shared']);
+  assert.strictEqual(c.pvp.logs.length, 0);
+});

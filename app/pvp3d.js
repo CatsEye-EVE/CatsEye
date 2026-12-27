@@ -71,6 +71,8 @@
     function actor(o) {
       var g = (o.al || o.co) ? o : org[o.c];
       o.al = g ? g.al || 0 : 0; o.co = g && !o.al ? g.co || 0 : 0;
+      var prev = o.c && byC[o.c];
+      if (prev) o.after = prev[prev.length - 1].dies;
       actors.push(o); (byC[o.c] = byC[o.c] || []).push(o); return o;
     }
     kms.forEach(function (k) {
@@ -86,7 +88,14 @@
       kills.push({ t: k.t, actor: x, at: at, km: at ? len(at) : null, pod: false, id: k.id, c: k.v.c, ship: k.v.ship, isk: k.isk, drop: k.drop || 0, s: k.s, by: (k.a || []).map(function (y) { return y.c; }).filter(Boolean) });
     });
     (inp.pilots || []).forEach(function (p) {
-      if (!p || !p.c || byC[p.c]) return;
+      if (!p || !p.c) return;
+      var prior = byC[p.c];
+      if (prior) {
+        var loss = prior[prior.length - 1];
+        if (!loss.km || !kms.some(function (k) {
+          return k.t > loss.dies && (k.a || []).some(function (a) { return a.c === p.c && a.ship === p.ship; });
+        })) return;
+      }
       actor({ key: 'p' + p.c, c: p.c, side: p.side, ship: p.ship || 0, shipName: p.shipName || '', real: false, at: null, dies: 0, al: p.al || 0, co: p.co || 0 });
     });
     // where each side was: the middle of its own wrecks; a side with none faces the other one
@@ -130,7 +139,7 @@
     var pick = function (c, t) {
       var l = byC[c];
       if (!l) return null;
-      for (var i = 0; i < l.length; i++) if (!l[i].dies || l[i].dies >= t - 1000) return l[i];
+      for (var i = 0; i < l.length; i++) if ((!l[i].after || l[i].after < t) && (!l[i].dies || l[i].dies >= t - 1000)) return l[i];
       return null;
     };
     var seen = {}, shots = [];
@@ -150,6 +159,7 @@
       var v = (byC[k.v.c] || []).filter(function (y) { return y.km === k.id; })[0];
       (k.a || []).forEach(function (att) {
         var x = att.c && pick(att.c, k.t), profile = profiles.get(+att.w);
+        if (x && x.after && !x.returned && att.ship === x.ship) x.returned = k.t;
         if (!x || !profile || (att.ship && x.ship && att.ship !== x.ship)) return;
         var scores = x.weaponDamage || (x.weaponDamage = {});
         scores[att.w] = (scores[att.w] || 0) + Math.max(1, att.d || 0);
@@ -168,7 +178,7 @@
         var kind = info ? info.kind : weaponKind(name);
         if (!info && a.w && kind === 'turret' && !/gun|cannon|blaster|artillery|howitzer|포대|레일건|블래스터/i.test(name || '')) return;
         var n = tot ? Math.max(1, Math.min(6, Math.round((a.d || 0) / tot * 12))) : 3;
-        for (var j = 0; j < n; j++) shots.push({ t: k.t - 6000 + j * (5000 / n) + i * 140, from: x, to: v, kind: kind, n: 1, hit: true, unidentified: !a.w });
+        for (var j = 0; j < n; j++) shots.push({ t: Math.max((x.after || 0) + 1, (v.after || 0) + 1, k.t - 6000 + j * (5000 / n) + i * 140), from: x, to: v, kind: kind, n: 1, hit: true, unidentified: !a.w });
       });
     });
     shots.sort(function (a, b) { return a.t - b.t; });
@@ -267,6 +277,7 @@
       var e = ev[x.key];
       x.eng = e ? e.a : sc.t0;
       x.tIn = e && e.a - sc.t0 > Math.max(45000, span * 0.12) ? e.a - WARP * 2 : 0;
+      if (x.after) x.tIn = Math.max(x.after + 1, Math.min(e ? e.a : Infinity, x.returned || Infinity, x.dies || sc.t1) - WARP * 2);
       x.tOut = e && !x.dies && sc.t1 - e.b > Math.max(90000, span * 0.2) ? e.b + WARP * 3 : 0;
       // warps come from behind its own side and leave away from the other one
       var other = sc.cen[x.side === 1 ? 0 : 1], away = unit(sub(x.p, other));
@@ -289,7 +300,7 @@
   }
   /* where actor x is at game time t (km), null while it isn't on grid */
   function posAt(sc, x, t) {
-    if (x.tIn && t < x.tIn - sc.warp) return null;
+    if ((x.after && t <= x.after) || (x.tIn && t < x.tIn - sc.warp)) return null;
     if (x.tOut && t > x.tOut + sc.warp) return null;
     var p;
     if (x.at) {
@@ -447,7 +458,7 @@
   function fieldPos(fd, sc, x, t, wall) {
     var f = x.f;
     if (!f) return null;
-    if (x.tIn && t < x.tIn - sc.warp) return null;
+    if ((x.after && t <= x.after) || (x.tIn && t < x.tIn - sc.warp)) return null;
     if (x.tOut && t > x.tOut + sc.warp) return null;
     var u = f.u, sg = u.side ? 1 : -1, at = x.dies && t > x.dies ? x.dies : t;
     var k = smooth((at - u.eng + fd.ramp * 0.5) / fd.ramp), p = [f.home[0] - sg * u.adv * k, f.home[1], f.home[2]];
