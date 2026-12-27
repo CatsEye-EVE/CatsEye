@@ -181,11 +181,11 @@
     $('gDoc').innerHTML = docHtml(G, lang);
     wire(true);
   }
-  var showing = 0;
-  function show(lang) {
-    var version = ++showing;
+  var showing = 0, asked = '';   // asked: the language the page on the screen was asked for. It is in English when that one did not load
+  function show(lang, want) {
+    var version = ++showing; want = want || lang;
     var path = 'app/guide-' + lang + '.js', h = window.WC_HASH && window.WC_HASH[path];
-    script(path + (h ? '?v=' + h : '')).then(function () { if (version === showing) render(lang); }, function () { if (version === showing && lang !== 'en') show('en'); });
+    script(path + (h ? '?v=' + h : '')).then(function () { if (version === showing) { asked = want; render(lang); } }, function () { if (version === showing && lang !== 'en') show('en', want); });
   }
   function init() {
     var lang = pickLang(), sel = $('gLang');
@@ -207,7 +207,7 @@
       if (sel.value !== l) {
         sel.value = l;
         show(l);
-      } else if (document.documentElement.lang === l && shown !== (hashId() || 'index')) view();
+      } else if ((asked || document.documentElement.lang) === l && shown !== (hashId() || 'index')) view();
     }
     addEventListener('popstate', restore);
     addEventListener('hashchange', restore);

@@ -489,3 +489,18 @@ test('name, owner and final passes share one meeting index and rescore only chan
   assert.equal(first, pairs.length);
   assert.equal(c.scores, first + touching([1001, 1002]) + touching([1002]));
 });
+
+test('what is learned about the others in a gang reaches a pair that was worked out before', () => {
+  const D = 864e5, t0 = Date.parse('2026-09-01T18:00:00Z'), names = { 1: 'Ab', 2: 'Cd', 3: 'Ef', 4: 'Gh', 5: 'Ij', 6: 'Kl', 7: 'Mn' }, full = {}, kms = [], flw = [2, 3, 4, 5, 6, 7];
+  for (let i = 1; i < 8; i++) full[i] = 0;
+  let id = 1;
+  for (let d = 0; d < 60; d += 2) for (const [who, h, sys] of [[[1].concat(flw.filter((c) => (d / 2 + c) % 2 === 0)), 0, 30000001 + d % 5], [[1].concat(flw.filter((c) => (d / 2 + c) % 2 === 0)), 5, 30000001 + d % 5], [[1], 200, 30000050]]) {
+    kms.push({ killmail_id: id++, killmail_time: new Date(t0 + d * D + h * 60e3).toISOString(), solar_system_id: sys, zkb: {}, victim: { character_id: 70000 + id, corporation_id: 9, ship_type_id: 587 },
+      attackers: who.map((c) => ({ character_id: c, corporation_id: 100 + c, ship_type_id: 600 + c, weapon_type_id: 700 + c, damage_done: 100 * c })) });
+  }
+  const analysis = {}, owners = {}, of = (cache) => { const p = M.report(kms, { names, full, owners, analysis: cache }).pairs.find((x) => x.a === 1 && x.b === 2); return [p.gang, p.weak, p.score]; };
+  const before = of(analysis);
+  for (const c of [3, 4, 5, 6, 7]) owners[c] = { bio: 'see you on the other side' };
+  const after = of(analysis);
+  assert.notDeepEqual(after, before); assert.deepEqual(after, of());
+});

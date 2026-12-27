@@ -408,16 +408,17 @@
     });
     return out;
   }
-  // "2.5b", "800m", "1,200,000,000", "15억", "3000만" -> ISK, or 0
+  // "2.5b", "800m", "1,200,000,000", "1.000.000,00 ISK", "15억", "3000만" -> ISK, or 0
   function parseIsk(s) {
-    s = String(s || '').trim().toLowerCase().replace(/[\s ]/g, '');
+    s = String(s || '').trim().toLowerCase().replace(/[\s\u00a0\u202f'\u2019]/g, '');
     if (!s) return 0;
-    var m = /^([\d.,']+)(k|m|b|t|천|만|억|조|isk)?$/.exec(s.replace(/isk$/, ''));
+    var m = /^([\d.,]+)(k|m|b|t|천|만|억|조|isk)?$/.exec(s.replace(/isk$/, ''));
     if (!m) return 0;
-    var num = m[1], last = Math.max(num.lastIndexOf('.'), num.lastIndexOf(','));
-    // a separator with one or two digits after it is the decimal mark when a unit follows
-    var v = m[2] && last >= 0 && num.length - last <= 3 ? +(num.slice(0, last).replace(/[^\d]/g, '') + '.' + num.slice(last + 1)) : +num.replace(/[^\d.]/g, '').replace(/\.(?=.*\.)/g, '');
-    if (!m[2] && /[,']/.test(num)) v = +num.replace(/[^\d]/g, '');
+    // the last separator is the decimal mark, unless it stands there more than once or groups the thousands: three digits
+    // after it and one to three before. A point before a unit is always one ("1.234b")
+    var num = m[1], at = Math.max(num.lastIndexOf('.'), num.lastIndexOf(',')), head = num.slice(0, Math.max(at, 0)), tail = num.slice(at + 1);
+    var group = at >= 0 && (head.indexOf(num.charAt(at)) >= 0 || (tail.length === 3 && /^[1-9]\d{0,2}$/.test(head) && !(m[2] && num.charAt(at) === '.')));
+    var v = at < 0 ? +num : +(head.replace(/\D/g, '') + (group ? '' : '.') + tail);
     var mul = { k: 1e3, m: 1e6, b: 1e9, t: 1e12, '천': 1e3, '만': 1e4, '억': 1e8, '조': 1e12 }[m[2]] || 1;
     return isFinite(v) ? v * mul : 0;
   }

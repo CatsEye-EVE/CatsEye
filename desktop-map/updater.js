@@ -259,7 +259,7 @@ function makeUpdater(d) {
         onDisk(() => {
           if (kind === 'appimage') d.fs.chmodSync(tmp, 0o755);
           if (kind === 'appimage' && t.how === 'restart') {
-            const old = t.dest + '.old';
+            const old = t.dest + '.before-update';   // a name of our own: CatsEye.AppImage.old may be a copy the user keeps
             try { d.fs.unlinkSync(old); } catch (_) { /* none left from an earlier try */ }
             // keep the running file until the new one has started. A disk without hard links (exFAT) updates as before
             try { d.fs.linkSync(t.dest, old); backup = old; } catch (_) { /* no copy to go back to */ }

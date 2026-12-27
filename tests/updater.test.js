@@ -189,7 +189,7 @@ test('AppImage: replaced in place, executable, restarted', async (t) => {
   const r = await up.install();
   assert.strictEqual(r.how, 'restart');
   assert.ok(fs.readFileSync(env.APPIMAGE).equals(img));
-  assert.ok(!fs.existsSync(env.APPIMAGE + '.old'));
+  assert.ok(!fs.existsSync(env.APPIMAGE + '.before-update'));
   if (process.platform !== 'win32') assert.ok(fs.statSync(env.APPIMAGE).mode & 0o100);
   assert.strictEqual(did.spawned[0].p, env.APPIMAGE);
   assert.strictEqual(did.spawned[0].o.env.APPIMAGE, undefined);
@@ -345,9 +345,11 @@ test('AppImage launch rejection puts back the old executable despite a stale bac
   const img = Buffer.from('new appimage');
   const files = withSig({ 'CatsEye-3.13.0-linux-x86_64.AppImage': img, 'SHA256SUMS-linux.txt': `${sha(img)}  CatsEye-3.13.0-linux-x86_64.AppImage\n` });
   const { up, env, did } = setup('appimage', '3.13.0', files, { launchError: Error('blocked') });
-  fs.writeFileSync(env.APPIMAGE + '.old', 'stale');
+  fs.writeFileSync(env.APPIMAGE + '.before-update', 'stale');
+  fs.writeFileSync(env.APPIMAGE + '.old', 'a copy the user keeps');
   await assert.rejects(up.install(), { code: 'launch' });
   assert.equal(fs.readFileSync(env.APPIMAGE, 'utf8'), 'old');
+  assert.equal(fs.readFileSync(env.APPIMAGE + '.old', 'utf8'), 'a copy the user keeps');
   assert.equal(did.recovered, true);
   assert.equal(did.quit, 0);
 });
@@ -358,5 +360,5 @@ test('an AppImage on a disk without hard links still updates', async () => {
   const { up, env } = setup('appimage', '3.13.0', files, { fs: Object.assign({}, fs, { linkSync() { throw Object.assign(Error('not supported'), { code: 'EPERM' }); } }) });
   await up.install();
   assert.equal(fs.readFileSync(env.APPIMAGE, 'utf8'), 'new appimage');
-  assert.ok(!fs.existsSync(env.APPIMAGE + '.old'));
+  assert.ok(!fs.existsSync(env.APPIMAGE + '.before-update'));
 });

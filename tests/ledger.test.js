@@ -379,3 +379,13 @@ test('restore counts only local entries that fit and flags a partial restore', a
   assert.equal(saved.routes.length, 1);
   assert.match(view, /got\.partial.*rec\.partial/);
 });
+
+test('a backup has the net worth of the page when it could not be written, and the written one otherwise', async () => {
+  const store = L.memStore(), put = store.put, day = (v) => [{ d: 20261227, c: { 7: [v, 1] } }], of = async () => (await L.backup(() => null)).nw[0].c[7][0];
+  store.kept = true; L.use(store, () => T0);
+  await L.putNw(day(10));
+  store.put = async () => { throw new Error('quota'); };
+  await L.putNw(day(20)); assert.equal(L.nw()[0].c[7][0], 20); assert.equal(await of(), 20);
+  store.put = put; await L.putNw(day(30)); assert.equal(await of(), 30);
+  await store.put('nw', day(40)); assert.equal(await of(), 40, 'another tab wrote later');
+});

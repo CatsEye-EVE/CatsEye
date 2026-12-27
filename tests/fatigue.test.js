@@ -61,3 +61,13 @@ test('ships that dock only at a Keepstar do not count stations or sovereignty', 
   assert.deepEqual(run('cap'), [['npc', false], ['coal', true], ['mine', true], ['npc', true], ['', false]]);
   assert.deepEqual(run('super'), [['', true], ['', true], ['mine', true], ['mine', true], ['', false]]);
 });
+
+test('jump freighters and Black Ops jump out of highsec, other capitals do not', () => {
+  const src = read('app/map.js'), cut = src.slice(src.indexOf('  function canLaunch('), src.indexOf('  // busy = 100+'));
+  const S = [{ canJump: true }, { canJump: false }, { canJump: false, noRoute: true }];
+  const of = (ship) => new Function('S', 'state', 'isHigh', cut + 'return [0, 1, 2].map(canLaunch);')(S, { ship }, () => true);
+  for (const ship of ['jf', 'blops']) assert.deepEqual(of(ship), [true, true, false], ship);
+  for (const ship of ['cap', 'super', 'rorq']) assert.deepEqual(of(ship), [true, false, false], ship);
+  // a tick box on the page only shows and hides: the way there, with its gates, stays the one worked out
+  assert.match(src, /save\('show', state\.show\); renderMeasure\(state\.cp\)/);
+});

@@ -173,6 +173,8 @@
     r.hours = {};
     KEYS.forEach(function (k) { if (input.routes[k]) r.hours[k] = hours(input.routes[k].systems); });
     r.load = load(input.cargo, input.cap, input.vol);
+    // a courier package is carried whole: what does not fit in one go cannot be carried in this hold
+    if (input.earn === 'contract' && r.load.trips) { if (r.load.m3 > r.load.cap + 1e-6) { r.load.oversize = { v: r.load.m3 }; r.load.trips = null; } else r.load.trips = 1; }
     if (r.load.oversize) miss('oversize');
     if (r.load.unknown.length) miss('volume', r.load.unknown);
     if (!(input.cap > 0) && input.cargo.length) miss('cap');
@@ -389,7 +391,7 @@
     if (x.key === 'feed') return m;
     if (x.key === 'oversize') {
       var item = r.load.oversize;
-      return t('trip.hold') + ' · ' + names([item.type]) + ' · ' + t('trip.space') + ' ' + nf(item.v) + ' m³ > ' + nf(r.load.cap) + ' m³';
+      return t('trip.hold') + ' · ' + (item.type ? names([item.type]) : t('trip.package')) + ' · ' + t('trip.space') + ' ' + nf(item.v) + ' m³ > ' + nf(r.load.cap) + ' m³';
     }
     return t('trip.miss.' + x.key, x.list.length, names(x.list));
   }

@@ -44,6 +44,7 @@ function exercise() {
         q('[data-pisysdel="all"]').click(); check(!chips() && rows() === 24 && tiers() === 'P1 P2 P3 P4', 'all removed: ' + tiers());
       } else {
         check(rows() === 24 && tiers() === 'P1 P2 P3 P4' && /Pick systems/.test(msg()), 'no system: everything');
+        await add('Jita'); check(/No planet here takes a colony/.test(msg()) && !rows(), 'Jita takes no colony: ' + msg()); q('[data-pisysdel]').click(); check(!chips() && rows() === 24, 'and away again');
         await type('raka'); check(/Rakapas/.test(q('#piSug li').innerText) && /0\.2/.test(q('#piSug li').innerText), 'first name'); fits('names');
         key('Escape'); check(q('#piSug').hidden && !chips(), 'closed'); await add('Rakapas');
         check(tiers() === 'P1 10 P2 13 P3 5 P4 0' && rows() === 13, 'Rakapas: ' + tiers() + ', ' + rows()); check(/Usable planets 6: Barren 3, Gas 2, Oceanic 1/.test(msg()), msg()); fits('one system');

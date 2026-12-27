@@ -734,8 +734,8 @@
   // fewest of those outside highsec, shortest jump into the target. The pilot can pin another one;
   // danger on the gate leg is shown as tags and never changes the pick.
   var LAUNCH_SLACK = 5, BUSY_KILLERS = 100, BUSY_HOUR = 5;
-  // a jump freighter can jump out of highsec; no cyno can be lit there, so nothing jumps in
-  function canLaunch(i) { return S[i].canJump || (state.ship === 'jf' && isHigh(i) && !S[i].noRoute); }
+  // jump freighters and Black Ops can jump out of highsec; no cyno can be lit there, so nothing jumps in
+  function canLaunch(i) { return S[i].canJump || ((state.ship === 'jf' || state.ship === 'blops') && isHigh(i) && !S[i].noRoute); }
   // busy = 100+ killer characters in 7 days or 5+ ships and pods lost in the last hour
   function busySys(s) { return s.k[0] >= BUSY_KILLERS || s.h[0] + s.h[1] >= BUSY_HOUR; }
   // camps and busy systems on the gate leg, as tags beside a launch system
@@ -1011,7 +1011,7 @@
         var p = S[cp.path[n]], q = S[cp.path[n - 1]];
         out.push(n + '. ' + nm(p) + ' · ' + t('ly', fmt(ly(p, q), 2)) + ' · ' + p.ds.toFixed(1) + ' · ' + dockText(p) + ' · ' + hopWait(cf.steps[n - 1]));
       }
-      out.push(t('fat.row') + ': ' + fatTotal(cf));
+      if (cf) out.push(t('fat.row') + ': ' + fatTotal(cf));   // none when the way ends at the last gate
     }
     var url = shareUrl('route');
     if (url) out.push('', url);
@@ -8752,7 +8752,7 @@
     routeSize.addEventListener('change', function () { state.whSize = +routeSize.value; save('whSize', state.whSize); buildWhAdj(); renderWh(); recompute(); });
     document.addEventListener('change', function (e) {
       var r = e.target.closest && e.target.closest('[data-route]');
-      if (r) { state.show[r.dataset.route] = r.checked; save('show', state.show); renderMeasure(capPath(state.start, state.goal, range())); draw(); }
+      if (r) { state.show[r.dataset.route] = r.checked; save('show', state.show); renderMeasure(state.cp); draw(); }
     });
     document.addEventListener('contextmenu', function (e) {
       var sq = e.target.closest && e.target.closest('.rs[data-go]');

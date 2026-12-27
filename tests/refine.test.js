@@ -17,6 +17,9 @@ const SIMPLE = 60377, near = (a, b, m) => assert.ok(Math.abs(a - b) < 5e-5, (m |
 test('ore yields as in the game: place, rig, security, skills and implant', () => {
   // the three best yields the appraisal has offered since 4.7
   near(R.oreYield(F(), SIMPLE), 0.9063); near(R.oreYield(F({ sec: 'low' }), SIMPLE), 0.8577); near(R.oreYield(F({ sec: 'high' }), SIMPLE), 0.8092);
+  // to the last digit: rounded ones changed the minerals of big stacks, and are taken for the exact ones where they were kept
+  for (const sec of ['null', 'low', 'high']) assert.ok(Math.abs(R.oreYield(F({ sec }), SIMPLE) - A.YIELD[sec]) < 1e-12, sec);
+  assert.deepEqual([0.9063, 0.8577, 0.8092, 0.71].map(A.oreYield), [A.YIELD['null'], A.YIELD.low, A.YIELD.high, 0.71]);
   near(R.oreYield(F({ place: 'npc', imp: 0 }), SIMPLE), 0.5 * 1.15 * 1.1 * 1.1, 'an NPC station has neither rig nor structure bonus');
   near(R.oreYield(F({ place: 'npc', imp: 0, sk: {} }), SIMPLE), 0.5);
   near(R.oreYield(F({ place: 'other', rig: 0, imp: 0, sk: {} }), SIMPLE), 0.5, 'without a rig security makes no difference');

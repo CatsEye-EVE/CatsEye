@@ -218,6 +218,15 @@
       settle(st, keys, env.load);
     } finally { busy = false; }
   }
+  function restore(raw, keys) {   // raw: key -> what was there, null for nothing
+    busy = true;
+    try {
+      // Free the space taken by incoming settings before restoring the originals.
+      Object.keys(raw).forEach(function (k) { if (canon(env.load(k)) !== canon(raw[k])) env.drop(k); });
+      Object.keys(raw).forEach(function (k) { if (raw[k] !== null && env.load(k) === null) env.save(k, raw[k]); });
+      try { env.applied(keys); } catch (err) { /* the next start reads them */ }
+    } finally { busy = false; }
+  }
   function absorb(doc, rev) {
     var c = conf();
     return unlock(c.k, doc).then(function (d) {
@@ -227,7 +236,11 @@
       // Without a baseline the surviving settings are not evidence of newer edits.
       if (st) edit(st, env.load, t); else st = bring(env.load);
       Object.keys(st.p).forEach(function (k) { if (st.e[k] && st.e[k][0] > t + 5000) st.e[k][0] = t; });   // noted while the clock here was ahead
-      write(st, merge(st, d)); checkedSave('syncDoc', st); keep({ rev: rev });
+      var keys = merge(st, d), was = {};
+      Object.keys(keys).forEach(function (k) { var v = env.load(k); was[k] = v === undefined ? null : v; });
+      // all of it or nothing: what stayed of a broken write would pass for an edit made here, newer than the real one
+      try { write(st, keys); checkedSave('syncDoc', st); } catch (e) { restore(was, keys); throw e; }
+      keep({ rev: rev });
     });
   }
   function send(tries, undoMine) {
@@ -312,7 +325,7 @@
     edit(st, env.first || env.load, clock());
     return keyOf(code, salt).then(function (x) { k = x; return lock(k, salt, parcel(st, clock())); }).then(function (doc) { return ask('join', 'Bearer ' + token, { new: 1, doc: doc }); }).then(function (j) {
       st.p = {};
-      try { checkedSave('syncDoc', st); device(j, code, k, salt, j.rev); } catch (e) { env.drop('syncDoc'); return cancelJoin(j); }
+      try { checkedSave('syncDoc', st); device(j, code, k, salt, j.rev); } catch (e) { env.drop('syncDoc'); return cancelJoin(j, true); }
       state.err = ''; looked = sent = clock(); tell();
       return code;
     });
@@ -321,8 +334,9 @@
   function tryCode(code, doc) { var c = cleanCode(code), k; return keyOf(c, saltOf(doc)).then(function (x) { k = x; return unlock(k, doc); }).then(function (d) { return { code: c, k: k, d: d }; }); }
   // how many entries this device has that the bundle does not have, or has differently
   function apart(d) { var st = bring(env.load), R = (d && d.e) || {}; return Object.keys(st.e).filter(function (k) { return !R[k] || R[k].length < 2 || canon(R[k][1]) !== canon(st.e[k][1]); }).length; }
-  function cancelJoin(j) {
-    return ask('leave', 'Device ' + j.dev + '.' + j.key).catch(function () { /* best effort */ }).then(function () { throw new Error('storage'); });
+  // first: this device had just made the bundle. Nobody was shown its code, so it goes as well
+  function cancelJoin(j, first) {
+    return ask(first ? 'wipe' : 'leave', 'Device ' + j.dev + '.' + j.key).catch(function () { /* best effort */ }).then(function () { throw new Error('storage'); });
   }
   // how: 'both' keeps what only this device has, 'theirs' leaves it out. Either way a copy of what was here stays for 30 days
   function join(token, got, doc, rev, how) {
@@ -338,14 +352,7 @@
         write(st, keys); checkedSave('syncDoc', st);
         device(j, got.code, got.k, saltOf(doc), rev);
       } catch (e) {
-        forget();
-        busy = true;
-        try {
-          // Free the space taken by incoming settings before restoring the originals.
-          KEYS.forEach(function (k) { if (canon(env.load(k)) !== canon(undo.raw[k])) env.drop(k); });
-          KEYS.forEach(function (k) { if (undo.raw[k] !== null && env.load(k) === null) env.save(k, undo.raw[k]); });
-          try { env.applied(keys); } catch (err) { /* the next start reads them */ }
-        } finally { busy = false; }
+        forget(); restore(undo.raw, keys);
         return cancelJoin(j);
       }
       state.err = '';

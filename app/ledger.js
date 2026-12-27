@@ -109,9 +109,9 @@
   }
   var pending = null;
   function kept() { return !!(store && store.kept && !pending); }
-  var store = null, readyP = null, meta = { chars: {} }, nwMem = null, chain = Promise.resolve(), clock = Date.now, safe = null, safeP = null;
+  var store = null, readyP = null, meta = { chars: {} }, nwMem = null, nwLate = false, chain = Promise.resolve(), clock = Date.now, safe = null, safeP = null;
   // clock: the time the three years are counted back from (tests pass a fixed one)
-  function use(s, now) { store = s; pending = null; readyP = null; meta = { chars: {} }; nwMem = null; chain = Promise.resolve(); clock = now || Date.now; safe = null; safeP = null; }
+  function use(s, now) { store = s; pending = null; readyP = null; meta = { chars: {} }; nwMem = null; nwLate = false; chain = Promise.resolve(); clock = now || Date.now; safe = null; safeP = null; }
   function ready() {
     if (readyP) return readyP;
     if (!store) {
@@ -276,6 +276,7 @@
 
   // ---------- net worth days ----------
   function nw() { return nwMem; }   // null until ready()
+  // nwLate: the last days are on the page only, writing them failed; a backup takes them from there
   // A live read edits the stored day in place. Lists supplied directly win for the characters they contain.
   function putNw(list) {
     function apply(old) { return cutNw(typeof list === 'function' ? list(old) : mergeNw(list, old), clock()); }
@@ -286,8 +287,9 @@
         return update(['nw'], function (data) {
           days = apply(data.nw || []);
           return { nw: days };
-        }).catch(function () {
+        }).then(function () { nwLate = false; }, function () {
           // The page also keeps the latest days in localStorage.
+          nwLate = true;
           if (!days) days = apply(nwMem);
         }).then(function () { nwMem = days; return days; });
       });
@@ -339,7 +341,7 @@
             chars[id] = { name: m.name || '', cover: m.cover || [], fcover: m.fcover || [], tx: data['tx:' + id] || [], fees: data['fee:' + id] || [] };
           });
           LOCAL.lists.concat(LOCAL.sets, LOCAL.marks).forEach(function (k) { var v = local(k); if (v !== undefined && v !== null) keep[k] = v; });
-          return { kind: KIND, v: BACKUP_V, at: new Date().toISOString(), app: version || '', ledger: { chars: chars }, nw: mergeNw(data.nw, nwMem), local: keep };
+          return { kind: KIND, v: BACKUP_V, at: new Date().toISOString(), app: version || '', ledger: { chars: chars }, nw: nwLate ? mergeNw(nwMem, data.nw) : mergeNw(data.nw, nwMem), local: keep };
         });
       });
     });

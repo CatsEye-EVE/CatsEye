@@ -507,7 +507,9 @@
       return likes[k];
     };
     pairs.forEach(function (p) {
-      if (cache && !changed.has(p.a) && !changed.has(p.b)) { out.push(p.result); return; }
+      // who keeps to whose days is weighed by the others around them (gang), so a word about any of those counts here too
+      var kept = keeps.get(p), days = kept && ((kept[0] && kept[0].ok) || (kept[1] && kept[1].ok));
+      if (cache && !changed.has(p.a) && !changed.has(p.b) && !(days && changed.size)) { out.push(p.result); return; }
       var A = on.get(p.a), B = on.get(p.b), oA = of(p.a), oB = of(p.b);
       // coupling only over the time both characters play: a new alt of an old main is on most of the main's kills since
       var from = Math.max(oA.from, oB.from) - 3600, to = Math.min(oA.to, oB.to) + 3600;

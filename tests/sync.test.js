@@ -240,3 +240,27 @@ test('losing the sync document forces a full load even on a send-only round', { 
   await pc.sync();
   assert.deepEqual(names(pc), { 1: 'remote' });
 });
+
+for (const key of ['bm', 'syncDoc']) test('settings from another device come in whole or not at all: ' + key, { skip }, async () => {
+  const s = await world(), pc = device(s, { bm: bm({ 1: 'a' }), jdc: 5 }), lap = device(s);
+  await lap.join(await pc.start());
+  later(s, 1000); pc.set('jdc', 4); pc.set('bm', bm({ 1: 'b' })); await pc.sync();
+  const set = lap.kept.set.bind(lap.kept);
+  lap.kept.set = (k, v) => (k === key ? false : set(k, v));
+  later(s, 1000); await lap.sync();
+  assert.equal(lap.get('jdc'), 5, 'nothing of it stays'); assert.deepEqual(names(lap), { 1: 'a' });
+  // the other device goes on; the one that had no room must not pass the older value off as an edit of its own
+  later(s, 1000); pc.set('jdc', 3); await pc.sync();
+  lap.kept.set = set; later(s, DAY); await lap.sync(); await pc.sync();
+  for (const d of [pc, lap]) { assert.equal(d.get('jdc'), 3); assert.deepEqual(names(d), { 1: 'b' }); }
+});
+
+test('a first device that cannot keep its code leaves no bundle behind', { skip }, async () => {
+  for (const key of ['syncDoc', 'sync']) {
+    const s = await world(), pc = device(s, { jdc: 5 }), set = pc.kept.set.bind(pc.kept);
+    pc.kept.set = (k, v) => (k === key ? false : set(k, v));
+    await assert.rejects(pc.start(), /storage/);
+    assert.equal(s.env.DB.db.prepare('SELECT count(*) n FROM bundles').get().n, 0);
+    pc.kept.set = set; assert.match(await pc.start(), /^[0-9A-Z]{12}$/); assert.equal(pc.get('jdc'), 5);
+  }
+});

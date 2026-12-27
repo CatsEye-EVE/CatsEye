@@ -189,6 +189,9 @@
   var HUB_JA = { jita: 'ジタ', amarr: 'アマー', dodixie: 'ドディクシー', rens: 'レンズ', hek: 'ヘク' };
   var LANG_IX = { ko: 0, en: 1, ru: 2, ja: 3, de: 4, es: 5, fr: 6 };
   var DEF = { char: 0, hub: 'jita', sell: 'sell', mats: 'buy', zone: 'hs', owner: 5, cc: 4, ic: 4, cce: 3, acc: 4, br: 4, pads: 2, p0: 12000, nFac: 0, tier: 2, sort: 'day', tb: 'hour', from: 0, sys: [], haul: 0, fee: '', view: 'table' };
+  // systems that take no colony at all, for their traffic or their story (EVE University, Planetary Industry, 2026-12-27): Amarr, Arnon,
+  // Aunia, Auvergne, Balginia, Dodixie, Fricoure, Ichoriya, Irjunen, Isaziwa, Isinokka, Jita, Lustrevik, Motsu, Oursulaert, Rens, Sankkasen, Umokka
+  var CLOSED = [30002187, 30005001, 30002657, 30002656, 30002528, 30002659, 30002734, 30045329, 30002792, 30002739, 30001426, 30000142, 30002545, 30002819, 30004969, 30002510, 30002783, 30001409];
   // planet type id -> its key in PLANETS; a type that is not here takes no colony (shattered, scorched barren)
   var PTYPE = { 11: 'temperate', 12: 'ice', 13: 'gas', 2014: 'oceanic', 2015: 'lava', 2016: 'barren', 2017: 'storm', 2063: 'plasma' };
   var HITECH = ['barren', 'temperate'], SYS_MAX = 20;   // where a P4 factory can stand; systems at once
@@ -507,6 +510,7 @@
   }
   // {type: planets} of a system; null until it is read
   function planetsIn(id) {
+    if (CLOSED.indexOf(id) >= 0) return {};
     if (holes[id]) return holes[id];
     var D = root.WC_SYS, r = D && D.s[id];
     return r ? planetCount(r[0], D.pt) : null;
@@ -549,7 +553,7 @@
     if (!chips) return;
     chips.innerHTML = cfg.sys.map(function (id) {
       var p = places && places[id], name = p ? placeName(p) : '…';
-      return '<span class="pi-chip">' + esc(name) + (p ? ' <small>' + esc(p.wh ? p.cls : p.sec.toFixed(1)) + '</small>' : '') +
+      return '<span class="pi-chip"' + (CLOSED.indexOf(id) >= 0 ? ' title="' + esc(t('pi.sysNone')) + '"' : '') + '>' + esc(name) + (p ? ' <small>' + esc(p.wh ? p.cls : p.sec.toFixed(1)) + '</small>' : '') +
         '<button type="button" data-pisysdel="' + id + '" title="' + esc(t('pi.sysDel', name)) + '" aria-label="' + esc(t('pi.sysDel', name)) + '">×</button></span>';
     }).join('') + (cfg.sys.length > 1 ? '<button type="button" class="link" data-pisysdel="all">' + esc(t('pi.sysClear')) + '</button>' : '');
     var inp = box.querySelector('#piSysIn');

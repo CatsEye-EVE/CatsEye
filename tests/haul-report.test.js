@@ -107,13 +107,18 @@ test('trade: fees, lines without a price at one end, thin orders and mutated ite
   assert.ok(missing(H.build(input({ earn: 'trade', tradeWhy: 'marketFail' }))).includes('marketFail'));
 });
 
-test('contract: profit per jump over every trip, ISK at stake and the break-even loss rate', () => {
-  const r = H.build(input({ earn: 'contract', reward: 6e7, collateral: 3e9, cargo: [{ type: 1, n: 3 }], vol: () => 60000 }));
-  assert.equal(r.load.trips, 3);
-  assert.equal(r.per.short, 6e7 / 6);
-  assert.equal(r.per.safe, 6e7 / 9);
-  assert.equal(r.stake, 2e8 + 1e9, 'a third of the collateral each time');
-  assert.ok(Math.abs(r.even - 2e7 / (2e7 + 1.2e9)) < 1e-12);
+test('contract: a package goes whole, profit per jump, ISK at stake and the break-even loss rate', () => {
+  const r = H.build(input({ earn: 'contract', reward: 6e7, collateral: 3e9, cargo: [{ type: 1, n: 3 }], vol: () => 20000, cap: 60000 }));
+  assert.equal(r.load.trips, 1);
+  assert.equal(r.per.short, 6e7 / 2);
+  assert.equal(r.per.safe, 6e7 / 3);
+  assert.equal(r.stake, 2e8 + 3e9, 'the whole collateral');
+  assert.ok(Math.abs(r.even - 6e7 / (6e7 + 3.2e9)) < 1e-12);
+  // the same three do not fit together: the game does not let a hauler split them
+  const big = H.build(input({ earn: 'contract', reward: 6e7, collateral: 3e9, cargo: [{ type: 1, n: 3 }], vol: () => 20000, cap: 50000 }));
+  assert.deepEqual([big.load.oversize, big.load.trips, big.profit, big.stake, big.per.short], [{ v: 60000 }, null, null, null, null]);
+  assert.ok(missing(big).includes('oversize'));
+  assert.equal(H.build(input({ earn: 'trade', cargo: [{ type: 1, n: 3 }], vol: () => 20000, cap: 50000 })).load.trips, 2, 'own cargo can be split');
   assert.equal(H.build(input({ earn: 'contract', reward: 1, collateral: 5e8 })).stake, 7e8, 'the collateral is what the hauler pays, not the cargo');
   const none = H.build(input({ earn: 'contract' }));
   assert.equal(none.profit, null);

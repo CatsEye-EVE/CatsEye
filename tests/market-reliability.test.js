@@ -261,3 +261,20 @@ test('PLEX without an ask shows a dash only while the key prices card shows curr
   box.hnow = () => null;
   assert.match(box.ovKey(), /mkt.price.*>12345<\/td>/);
 });
+
+test('levels and standings typed while an answer is on its way stay', async () => {
+  const pending = {}, h = M.HUBS[0].key, feeCfg = { hubs: {}, acc: 1, br: 1 }, noop = () => {};
+  const A = { enabled: () => true, has: () => true, esi: (path) => new Promise((resolve) => { pending[path] = resolve; }) };
+  const box = { mineSso: () => ({ A, c: { id: 1 } }), Mkt: M, feeCfg, renderFeeSk: noop, saveFees: noop, renderFeePanel: noop, refreshNumbers: noop, renderFeeNums: noop, isFinite };
+  vm.runInNewContext(src.slice(src.indexOf('  var SK_ACC'), src.indexOf('  function renderFeeSk(')) + src.slice(src.indexOf('  function onFeeInput('), src.indexOf('  // what the margin numbers on the page mean')), box);
+  box.feeSkills(true); box.feeStandings(true);
+  box.onFeeInput({ target: { dataset: { fee: 'acc' }, value: '4' } });
+  box.onFeeInput({ target: { dataset: { feeHub: h, k: 'fs' }, value: '2.5' } });
+  pending['/characters/1/standings/']({ body: [{ from_type: 'faction', from_id: M.HUBS[0].facId, standing: 9 }] });
+  pending['/characters/1/skills/']({ body: { skills: [{ skill_id: 16622, active_skill_level: 5 }] } });
+  await new Promise(setImmediate);
+  assert.equal(feeCfg.acc, 4); assert.equal(feeCfg.man, true); assert.equal(feeCfg.hubs[h].fs, 2.5); assert.equal(feeCfg.stMan, true);
+  // asked for by the button afterwards, they are read again
+  box.feeSkills(true); pending['/characters/1/skills/']({ body: { skills: [{ skill_id: 16622, active_skill_level: 5 }] } });
+  await new Promise(setImmediate); assert.equal(feeCfg.acc, 5); assert.equal(feeCfg.man, false);
+});

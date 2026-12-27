@@ -46,6 +46,9 @@ test('ISK amounts', () => {
   assert.strictEqual(G.parseIsk('1,200,000,000'), 1.2e9);
   assert.strictEqual(G.parseIsk('30억'), 3e9);
   assert.strictEqual(G.parseIsk('3000만'), 3e7);
+  // amounts as the game and the languages write them
+  for (const [s, v] of [['1.000.000,00 ISK', 1e6], ['1,000,000.00 ISK', 1e6], ['1.000.000', 1e6], ['1\u202f234\u202f567,89', 1234567.89], ["1'000'000", 1e6], ['1.000', 1000], ['99,999.99', 99999.99],
+    ['1.234b', 1.234e9], ['2,5b', 2.5e9], ['0,500b', 5e8], ['1234.567', 1234.567]]) assert.strictEqual(G.parseIsk(s), v, s);
   assert.strictEqual(G.parseIsk(''), 0);
   assert.strictEqual(G.parseIsk('lots'), 0);
 });

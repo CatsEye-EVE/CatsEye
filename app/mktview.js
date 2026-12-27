@@ -161,7 +161,7 @@
   // man = levels picked by hand since, which stops the automatic reading until "Load my skills" is pressed
   var SK_ACC = 16622, SK_BR = 3446, feeSkState = '';
   // A switch also invalidates the first read when the pilot switches back.
-  var feePilot = 0, feeGen = 0;
+  var feePilot = 0, feeGen = 0, feeHand = { man: 0, stMan: 0 };   // feeHand: levels and standings typed so far. An answer asked for before that comes too late
   function feeRead(s) {
     var id = s ? s.c.id : 0;
     if (feePilot !== id) {
@@ -183,8 +183,10 @@
       return;
     }
     feeSkState = 'busy'; renderFeeSk();
+    var hand = feeHand.man;
     s.A.esi('/characters/' + s.c.id + '/skills/').then(function (r) {
       if (!current()) return;
+      if (hand !== feeHand.man) { feeSkState = ''; renderFeeSk(); feeStandings(); return; }
       var all = (r.body && r.body.skills) || [];
       var lv = function (id) { var x = all.filter(function (k) { return k.skill_id === id; })[0]; return x ? Math.max(0, Math.min(5, x.active_skill_level | 0)) : 0; };
       var acc = lv(SK_ACC), br = lv(SK_BR), same = acc === feeCfg.acc && br === feeCfg.br && feeCfg.sk === s.c.id && !feeCfg.man;
@@ -202,8 +204,10 @@
     var s = mineSso(), current = feeRead(s);
     if (!stGranted(s) || feeStState === 'busy' || (!force && feeCfg.stMan)) return;
     feeStState = 'busy'; renderFeeSk();
+    var hand = feeHand.stMan;
     s.A.esi('/characters/' + s.c.id + '/standings/').then(function (r) {
       if (!current()) return;
+      if (hand !== feeHand.stMan) { feeStState = ''; return renderFeeSk(); }
       var by = {}, same = feeCfg.ss === s.c.id && !feeCfg.stMan;
       (Array.isArray(r.body) ? r.body : []).forEach(function (x) {
         if (x && (x.from_type === 'faction' || x.from_type === 'npc_corp')) by[x.from_id] = Math.round((+x.standing || 0) * 100) / 100;
@@ -329,13 +333,13 @@
     var el = e.target, k = el.dataset.fee, hk = el.dataset.feeHub;
     if (!k && !hk) return;
     if (k === 'on') feeCfg.on = el.checked;
-    else if (k === 'acc' || k === 'br') { feeCfg[k] = +el.value; feeCfg.man = true; renderFeeSk(); }
+    else if (k === 'acc' || k === 'br') { feeCfg[k] = +el.value; feeCfg.man = true; feeHand.man++; renderFeeSk(); }
     else if (hk) {
       var c = feeCfg.hubs[hk] = feeCfg.hubs[hk] || {}, f = el.dataset.k;
       if (f === 'st') { c.st = el.value === '1'; saveFees(); renderFeePanel(); refreshNumbers(); return; }
       var v = el.value === '' ? null : +el.value;
       c[f] = v == null || !isFinite(v) ? null : v;
-      if (f === 'fs' || f === 'cs') { feeCfg.stMan = true; renderFeeSk(); }
+      if (f === 'fs' || f === 'cs') { feeCfg.stMan = true; feeHand.stMan++; renderFeeSk(); }
     } else return;
     saveFees(); renderFeeNums(); refreshNumbers();
   }

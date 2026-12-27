@@ -82,3 +82,16 @@ test('Back and Forward restore the guide language and index place without redraw
   }
   assert.equal(draws, 5);
 });
+
+test('a guide that fell back to English goes on opening its topics', async () => {
+  const events = {}, nodes = {}, location = { protocol: 'https:', origin: 'https://example.org', pathname: '/guide.html', search: '?lang=fr', hash: '' };
+  const node = () => ({ addEventListener(k, f) { events[k] = f; }, setAttribute() {}, getAttribute() {}, querySelector() { return null; }, classList: { contains: () => false } });
+  const window = { WCGuide: { en: { title: 'Guide', sections: [] } }, scrollY: 0, scrollTo({ top }) { window.scrollY = top; } };
+  const document = { documentElement: node(), getElementById: (id) => nodes[id] || (nodes[id] = node()), querySelector: node, querySelectorAll: () => [],
+    createElement: node, head: { appendChild: (s) => (/guide-fr/.test(s.src) ? s.onerror() : s.onload && s.onload()) } };
+  require('node:vm').runInNewContext(js, { document, location, window, history: {}, addEventListener(k, f) { events[k] = f; } });
+  for (let i = 0; i < 5; i++) await Promise.resolve();
+  assert.equal(document.documentElement.lang, 'en');
+  window.scrollY = 345; location.hash = '#all'; events.hashchange();
+  assert.equal(window.scrollY, 0, 'the topic is shown from its top');
+});

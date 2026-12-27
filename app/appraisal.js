@@ -16,7 +16,11 @@
   var PAY = ['fill', 'buy', 'split', 'sell'];                       // what a compressed ore is taken to cost
   var CLASSES = ['null', 'low', 'high', 'trig', 'r4', 'r8', 'r16', 'r32', 'r64', 'ice', 'other'], GRADES = [-50, 0, 5, 10, 15, 100];   // as tools/build_reproc.py
   // the best ore yield: a Tatara or Athanor with T2 rigs (53% base, 5.5% structure), every skill at V and a 4% implant
-  var YIELD = { 'null': 0.9063, low: 0.8577, high: 0.8092 };
+  var BEST = 0.53 * 1.055 * 1.15 * 1.1 * 1.1 * 1.04, YIELD = { 'null': BEST * 1.12, low: BEST * 1.06, high: BEST };
+  // until 5.20.1 these three were rounded, and a kept or shared setting still has the rounded one
+  var ROUND = { 0.9063: 'null', 0.8577: 'low', 0.8092: 'high' };
+  function oreYield(v) { return YIELD[ROUND[v]] || v; }
+  function shown(v) { return String(Math.round(v * 1e4) / 1e4); }   // as the box shows it
   var TEXT_MAX = 200000, LINES_MAX = 3000, NOTE_MAX = 500, BOOKS_MAX = 100, N_MAX = 1e12;
   var ICON = 'https://images.evetech.net/types/';
 
@@ -416,7 +420,7 @@
     if (typeof s !== 'object') s = {};
     var nums = function (v, all) { return Array.isArray(v) ? v.filter(function (x, i) { return all.indexOf(x) >= 0 && v.indexOf(x) === i; }) : all.slice(); };
     cfg = { hub: pick(s.hub, MARKETS), kind: pick(s.kind, KINDS), side: s.side === undefined ? 'split' : pick(s.side, SIDES), way: pick(s.way, WAYS), pct: percent(s.pct),
-      merge: s.merge !== false, ore: share(s.ore, YIELD['null']), gas: share(s.gas, 0.95), scrap: share(s.scrap, 0.55), pay: pick(s.pay, PAY),
+      merge: s.merge !== false, ore: oreYield(share(s.ore, YIELD['null'])), gas: share(s.gas, 0.95), scrap: share(s.scrap, 0.55), pay: pick(s.pay, PAY),
       ship: s.ship > 0 && s.ship < 1e9 ? +s.ship : 0, coll: s.coll > 0 && s.coll <= 100 ? +s.coll : 0,
       cls: nums(s.cls, CLASSES.map(function (_, i) { return i; })), grd: gradesOf(s), six: 1, min: s.min === true };
   }
@@ -518,7 +522,7 @@
       Object.keys(YIELD).map(function (k) { return '<option value="' + k + '"' + (k === on ? ' selected' : '') + '>' + esc(t('ap.cls.' + k)) + '</option>'; }).join('') + '</select></label>';
   }
   function reForm() {
-    return '<div class="ap-form">' + yieldIn('apReWhere') + numIn('apReOre', t('ap.effOre'), String(cfg.ore)) + numIn('apReGas', t('ap.effGas'), String(cfg.gas)) + numIn('apReScrap', t('ap.effScrap'), String(cfg.scrap)) +
+    return '<div class="ap-form">' + yieldIn('apReWhere') + numIn('apReOre', t('ap.effOre'), shown(cfg.ore)) + numIn('apReGas', t('ap.effGas'), String(cfg.gas)) + numIn('apReScrap', t('ap.effScrap'), String(cfg.scrap)) +
       '<button type="button" class="mbtn" data-apdo="re">' + esc(t('ap.recount')) + '</button></div><p class="note">' + esc(t('ap.effNote')) + '</p>';
   }
   function reHtml(c) {
@@ -533,7 +537,7 @@
   }
   function box(kind, v, on, label) { return '<label class="check"><input type="checkbox" data-ap' + kind + '="' + v + '"' + (on ? ' checked' : '') + '> <span>' + esc(label) + '</span></label>'; }
   function oreForm() {
-    return '<p class="note">' + esc(t('ap.oreWhat')) + '</p><div class="ap-form">' + yieldIn('apOreWhere') + numIn('apOreEff', t('ap.eff'), String(cfg.ore)) +
+    return '<p class="note">' + esc(t('ap.oreWhat')) + '</p><div class="ap-form">' + yieldIn('apOreWhere') + numIn('apOreEff', t('ap.eff'), shown(cfg.ore)) +
       '<label class="gk-cargo" for="apPay"><span>' + esc(t('ap.pay')) + '</span><select id="apPay">' + PAY.map(function (k) { return '<option value="' + k + '"' + (k === cfg.pay ? ' selected' : '') + '>' + esc(t(k === 'fill' ? 'ap.pay.fill' : 'ap.side.' + k)) + '</option>'; }).join('') + '</select></label>' +
       numIn('apShip', t('ap.ship'), String(cfg.ship)) + numIn('apColl', t('ap.coll'), String(cfg.coll)) + '</div>' +
       '<fieldset class="ap-set"><legend>' + esc(t('ap.include')) + '</legend>' + CLASSES.map(function (k, i) { return box('cls', i, cfg.cls.indexOf(i) >= 0, /^r\d/.test(k) ? k.toUpperCase() : t('ap.cls.' + k)); }).join('') + box('min', 1, cfg.min, t('ap.cls.min')) + '</fieldset>' +
@@ -703,7 +707,7 @@
     $('apOut').addEventListener('change', function (e) {
       var n = e.target, d = n.dataset, v = decimal(n.value), flip = function (list, x) { return n.checked ? list.concat(x) : list.filter(function (y) { return y !== x; }); };
       if (d.apyield != null) { if (YIELD[n.value]) cfg.ore = YIELD[n.value]; }
-      else if (n.id === 'apReOre' || n.id === 'apOreEff') cfg.ore = share(v, cfg.ore);
+      else if (n.id === 'apReOre' || n.id === 'apOreEff') cfg.ore = oreYield(share(v, cfg.ore));
       else if (n.id === 'apReGas') cfg.gas = share(v, cfg.gas);
       else if (n.id === 'apReScrap') cfg.scrap = share(v, cfg.scrap);
       else if (n.id === 'apPay') cfg.pay = PAY.indexOf(n.value) >= 0 ? n.value : 'fill';
@@ -728,7 +732,7 @@
   function use(a) { if (!api) api = a; }
 
   var pub = { count: count, parse: parse, merge: merge, best5: best5, reaches: reaches, bookOf: bookOf, fill: fill, unit: unit, totals: totals, trend: trend, reprocess: reprocess, cheapest: cheapest, plan: plan,
-    payload: payload, fromPayload: fromPayload, YIELD: YIELD, CLASSES: CLASSES, MARKETS: MARKETS, init: init, show: show, setLang: setLang, open: open, put: put, PAY: PAY, GRADES: GRADES, gradesOf: gradesOf, HUBS: Object.keys(HUBS), use: use, items: items, lookup: lookup, typeName: typeName, volume: volume, materials: materials, price: price, findOre: findOre, marketName: marketName, isk: isk, nf: nf, pct: pct, reload: function () { if (el) { loadCfg(); setLang(); } } };
+    payload: payload, fromPayload: fromPayload, YIELD: YIELD, oreYield: oreYield, CLASSES: CLASSES, MARKETS: MARKETS, init: init, show: show, setLang: setLang, open: open, put: put, PAY: PAY, GRADES: GRADES, gradesOf: gradesOf, HUBS: Object.keys(HUBS), use: use, items: items, lookup: lookup, typeName: typeName, volume: volume, materials: materials, price: price, findOre: findOre, marketName: marketName, isk: isk, nf: nf, pct: pct, reload: function () { if (el) { loadCfg(); setLang(); } } };
   if (typeof module !== 'undefined' && module.exports) module.exports = pub;
   root.WCAppraisal = pub;
 }(typeof window !== 'undefined' ? window : globalThis));

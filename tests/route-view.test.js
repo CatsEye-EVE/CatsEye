@@ -182,5 +182,9 @@ test('copied risk and on-screen warnings agree in all seven languages, including
     const off=ctx.routeText();
     assert.ok(off.includes(ctx.t('fr.feedOff')) && off.includes(ctx.t('gc.sbNote')));
     assert.ok(!off.includes('['+ctx.t('gc.camp')+':') && !off.includes(ctx.t('gc.bubbleNote')));
+    // a capital that is there after the last gate has no jump and no fatigue to copy
+    Object.assign(ctx,{shipName:()=>'Archon',lyTxt:String,range:()=>7,capFatigue:()=>null,fatTotal:f=>f.max,capRoute:()=>'',dockText:()=>'',hopWait:()=>'',fmt:String,ly:()=>1});
+    ctx.state.cp={path:[3],gate:{gates:2,path:[1,2,3]}};
+    assert.ok(ctx.routeText().includes(ctx.t('capGateN',2)+': sys1 → sys2 → sys3'));
   }
 });

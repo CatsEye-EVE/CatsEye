@@ -98,12 +98,12 @@
     var nums = function (v, all) { return Array.isArray(v) ? v.filter(function (x, i) { return all.indexOf(x) >= 0 && v.indexOf(x) === i; }) : all.slice(); };
     SKILLS.forEach(function (id) { var v = q.sk && q.sk[id]; sk[id] = v >= 0 && v <= 5 ? Math.floor(v) : 5; });
     // a yield typed in the appraisal stays what it was
-    var typed = num(old.ore, 0.01, 1, 0), mine = typed && Object.keys(C.YIELD).every(function (k) { return C.YIELD[k] !== typed; });
+    var typed = C.oreYield(num(old.ore, 0.01, 1, 0)), mine = typed && Object.keys(C.YIELD).every(function (k) { return C.YIELD[k] !== typed; });
     return {
       hub: pick(q.hub || old.hub, C.HUBS, 'jita'), side: pick(q.side, SIDES, 'buy'),
       place: pick(q.place, PLACES, mine ? 'own' : 'tatara'), rig: pick(q.rig, RIGS, 2), sec: pick(q.sec, SECS, 'null'), imp: pick(q.imp, IMPS, 0),
       tax: num(q.tax, 0, 100, 0), taxNpc: num(q.taxNpc, 0, 100, 5),
-      own: { ore: num(own.ore, 0, 1, typed || C.YIELD['null']), gas: num(own.gas, 0, 1, num(old.gas, 0.01, 1, 0.95)), scrap: num(own.scrap, 0, 1, num(old.scrap, 0.01, 1, 0.55)) },
+      own: { ore: num(own.ore, 0, 1, typed || Math.round(C.YIELD['null'] * 1e4) / 1e4), gas: num(own.gas, 0, 1, num(old.gas, 0.01, 1, 0.95)), scrap: num(own.scrap, 0, 1, num(old.scrap, 0.01, 1, 0.55)) },
       char: q.char === 0 || q.char > 0 ? q.char : null, sk: sk,        // char null: the character logged in, 0: set by hand
       pay: pick(q.pay || old.pay, C.PAY, 'fill'), ship: num(first ? old.ship : q.ship, 0, 1e9, 0), coll: num(first ? old.coll : q.coll, 0, 100, 0),
       cls: nums(first ? old.cls : q.cls, C.CLASSES.map(function (_, i) { return i; })), grd: C.gradesOf(first ? old : q), six: 1, min: (first ? old.min : q.min) === true
