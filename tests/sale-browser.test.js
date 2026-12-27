@@ -19,6 +19,11 @@ const SALES = { v: 1, at: back(0) + 'T00:00', cur: ['KRW', 'EUR'], list: { plex:
     { k: 'plex', s: back(300), e: back(295), p: { 1000: 90 }, n: '', u: 1 }, { k: 'op', s: back(100), e: back(95), p: { 12: 2700 }, n: 'omega' }],
   steam: { at: back(0) + 'T00:00', log: [[back(1), { KRW: { plex: { 1000: [49000, 39200] }, oc: { 12: [141120, 141120] } }, EUR: { plex: { 1000: [50, 45] }, oc: { 12: [144, 144] } } }]] } };
 
+// n confirmed sales at 5M and 1,000 won, the discount of each by its number; now 20% off
+const past = (n, off) => Object.assign({}, SALES, { steam: null, days: [[back(400), 5e6, 1000, 0.5]].concat(Array.from({ length: 50 }, (_, i) => [back(392 - 8 * i), 5e6, 1000, 0.5])),
+  sales: [{ k: 'plex', s: back(0), e: back(-5), p: { 1000: 20 }, n: 'now-on' }].concat(Array.from({ length: n }, (_, i) => ({ k: 'plex', s: back(392 - 8 * i), e: back(391 - 8 * i), p: { 1000: off(i) }, n: 'past-' + i }))) });
+const PAST = { 'data/low.json': past(9, (i) => 1 + i), 'data/high.json': past(9, (i) => 30 + i), 'data/many.json': past(45, (i) => i < 20 ? 21 + i : (i - 20) / 2) };
+
 function parentPage() {
   const frame = document.querySelector('iframe'), out = document.getElementById('result'), lang = location.pathname.slice(1), ko = lang === 'ko', errors = [];
   let w, d, step = '';
@@ -43,10 +48,24 @@ function parentPage() {
     // 7,840 for 1B ISK, or 45 euros, 9 for it. The cheapest sale was 5 dollars; the 90% one is not confirmed and does not count
     const text = q('.sl-hero').textContent, big = q('.sl-big b').textContent;
     check(ko ? big === '₩7,840' && /₩8,000/.test(text) && /₩5,000/.test(text) : /^8,00\s€$/.test(big) && /9,00\s€/.test(text) && /5,00\s€/.test(text), 'the answer first, in the currency of the language: ' + text);
-    check(q('.sl-sub b').textContent === (ko ? '스팀' : 'EVE Store') && all('.sl-else li').length === 1 && all('.sl-bar i').length === 2, 'where, the other place, and two sales to compare with');
+    check(q('.sl-else li b').textContent === (ko ? '스팀' : 'EVE Store') && all('.sl-else li').length === 2 && all('.sl-bar i').length === 2, 'where, the other place, and two sales to compare with');
+    // owner, 2026-12-27: "현재 위치가 정확히 어딘지 흰점 하나로는너무 직관성이 떨어져": the mark lies between the cheaper and the dearer sale, the money over it
+    { const bar = q('.sl-bar').getBoundingClientRect(), mark = q('.sl-bar b').getBoundingClientRect(), money = q('.sl-big').getBoundingClientRect(), x = mark.x + mark.width / 2;
+      check(Math.abs(x - bar.x - bar.width / 2) < 1 && money.left <= x && money.right >= x && money.bottom <= mark.top + 1, 'now is marked at its place'); check(!q('.sl-part') && !q('.sl-bar .on'), 'two sales are too few for a word'); }
     check(q('[data-sale="cur"]').value === (ko ? 'KRW' : 'EUR') && first() === 'now-on,cheapest,dear-dollar,-', 'newest first: ' + first());
     check(all('#slTable .sl-low a').map((a) => a.getAttribute('href').split('/').pop()).join() === 'cheapest', 'the cheapest is marked'); check(q('#slTable .sl-on'), 'the running one too');
     check(d.documentElement.scrollWidth <= w.innerWidth, 'nothing past the edge');
+
+    // enough sales for a word: now cheaper than all of them, dearer than all of them, and one of 45
+    const real = localStorage.getItem('wcmap:salesSrc'), look = async (src) => { localStorage.setItem('wcmap:salesSrc', JSON.stringify(src)); await open();
+      const bar = q('.sl-bar').getBoundingClientRect(), mark = q('.sl-bar b').getBoundingClientRect(), money = q('.sl-big').getBoundingClientRect(), card = q('.sl-hero').getBoundingClientRect();
+      check(money.left >= bar.left - 1 && money.right <= bar.right + 1 && mark.left >= card.left && mark.right <= card.right, 'the money and the mark stay in the card');
+      return { at: Math.round((mark.x + mark.width / 2 - bar.x) / bar.width * 100), cells: all('.sl-bar i').map((x) => x.className === 'on' ? 1 : 0).join(''), word: q('.sl-part .on').textContent, n: all('.sl-part span').length, fine: all('.sl-bar.fine').length }; };
+    let r;
+    step = 'cheapest of all'; r = await look('/data/low.json'); check(r.at === 0 && r.cells === '111000000' && r.word === (ko ? '싼 편' : 'Günstig') && r.n === 3, JSON.stringify(r));
+    step = 'dearest of all'; r = await look('/data/high.json'); check(r.at === 100 && r.cells === '000000111' && r.word === (ko ? '비싼 편' : 'Teuer'), JSON.stringify(r));
+    step = 'many'; r = await look('/data/many.json'); check(r.at === 44 && r.cells.length === 45 && r.word === (ko ? '보통' : 'Mittel') && r.fine === 1 && all('.sl-bar i')[0].getBoundingClientRect().width > 3, JSON.stringify(r));
+    localStorage.setItem('wcmap:salesSrc', real); await open();
 
     step = 'order'; q('[data-salesort="v"]').click(); check(first() === '-,cheapest,now-on,dear-dollar', first()); check(d.activeElement === q('[data-salesort="v"]'), 'the focus stays'); q('[data-salesort="d"]').click();
 
@@ -72,7 +91,7 @@ function parentPage() {
     step = 'Omega'; q('[data-saleview="omega"]').click(); check(saved().view === 'omega' && first() === 'omega' && all('.sl-ch rect').length === 1, 'the other list');
     // 3,600 PLEX at 40 dollars for 1,000: 12 dollars a month, as much as 144 dollars a year; on the sale 2,700 PLEX: 9
     check(/2[.,]700 PLEX/.test(q('#slTable').textContent) && /1[.,]80B ISK/.test(q('#slTable').textContent) && new RegExp(ko ? '₩9,000' : '9,00\\s€').test(q('#slTable').textContent), q('#slTable tbody').textContent);
-    check(all('.sl-else li').length === 2, 'three places'); check(d.documentElement.scrollWidth <= w.innerWidth, 'nothing past the edge');
+    check(all('.sl-else li').length === 3, 'three places'); check(d.documentElement.scrollWidth <= w.innerWidth, 'nothing past the edge');
     step = 'PLEX ahead'; const box = q('#slEarly'); check(!box.open && !q('#slEarly table'), 'an option, closed at first'); q('#slEarly summary').click(); await until(() => q('#slEarly tbody tr'), 'the pairs');
     check(saved().ahead === true && /cheapest|PLEX/.test(q('#slEarly').textContent) && new RegExp(ko ? '₩9,000' : '9,00\\s€').test(q('#slEarly tbody').textContent), q('#slEarly tbody').textContent); put('[data-sale="stock"]', '500'); check(saved().stock === 500 && q('#slEarly').open && d.activeElement === q('[data-sale="stock"]'), 'stays open'); check(d.documentElement.scrollWidth <= w.innerWidth, 'nothing past the edge');
     check(!errors.length, errors.join(', '));
@@ -87,6 +106,7 @@ test('PLEX and Omega sales in Chrome, desktop and phone', { skip: !chrome && !pr
     const send = (type, data) => { res.writeHead(200, { 'Content-Type': type, 'Cache-Control': 'no-store' }); res.end(data); };
     if (file === 'ko' || file === 'de') return send('text/html; charset=utf-8', '<!doctype html><output id="result"></output><iframe ' + (file === 'ko' ? 'width="1440" height="900"' : 'width="390" height="844"') + ' style="border:0"></iframe><script>(' + parentPage.toString() + ')()</script>');
     if (file === 'data/sales.json') return send('application/json', JSON.stringify(SALES));
+    if (PAST[file]) return send('application/json', JSON.stringify(PAST[file]));
     if (file === 'map.html') return send('text/html; charset=utf-8', read(file).replace(/connect-src [^;]+;/, "connect-src 'self';").replace(/img-src [^;]+;/, "img-src 'self' data: blob:;"));
     if (/^(app|data)\/[\w.-]+\.(js|css)$/.test(file) && file !== 'app/sw.js' && fs.existsSync(path.join(ROOT, file))) return send(file.endsWith('.js') ? 'application/javascript; charset=utf-8' : 'text/css', read(file));
     res.writeHead(404); res.end();
