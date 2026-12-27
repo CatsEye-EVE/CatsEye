@@ -81,6 +81,8 @@ test('a route shows the camp, the gate it is on and the way past it', () => {
   assert.equal(judge([row(1, 40, toTama, 2)])[suj].state, 'warm');            // one kill this hour, no camp
   assert.equal(judge([row(1, 61, toTama, 9)])[suj].state, '');                // older than an hour
   assert.equal(judge([row(1, 3, toTama, 9, 400000)])[suj].state, '');         // 400 km off the gate
+  // a kill far off the gate is neither counted nor linked
+  assert.deepEqual(judge([row(1, 3, toTama, 2), row(2, 4, toTama, 2, 400000)])[suj].gates.map((x) => [x.n, x.ids.map((k) => k[0])]), [[1, [1]]]);
   // highsec: ganks only
   const jita = judge([], [[5, 5, now - 5 * 60000, 30000142, 0, 0, 0, [1, 2, 3], 1]])[0];
   assert.ok(jita.state === 'hot' && jita.ganks[0].att === 3);

@@ -96,7 +96,7 @@
           var d = info[x.sg] ? g.byId[info[x.sg][0]] : null, raw = by.gates[i].filter(function (y) { return y.sg === x.sg; })[0].list;
           return Object.assign({}, x, { to: d == null ? -1 : d,
             way: path.length < 2 || d == null ? '' : d === path[n + 1] ? 'leave' : d === path[n - 1] ? 'land' : 'off',
-            ids: raw.filter(function (k) { return now - k.t < HOUR; }).sort(function (a, b) { return b.t - a.t; }).map(function (k) { return [k.id, k.t]; }) });
+            ids: raw.filter(function (k) { return now - k.t < HOUR && near(k.p, info[x.sg]); }).sort(function (a, b) { return b.t - a.t; }).map(function (k) { return [k.id, k.t]; }) });
         }).sort(function (a, b) { return b.hot - a.hot || b.last - a.last; });
       } else if (gankable(s) && by.ganks[i]) {
         var k = risk.ganks(by.ganks[i], now);
@@ -105,6 +105,9 @@
       }
       return out;
     });
+  }
+  function near(p, at) {   // the kills gate-risk counts: within 300 km of the gate, or no position known
+    return !p || !at || at[1] == null || Math.hypot(p[0] - at[1], p[1] - at[2], p[2] - at[3]) <= 300000;
   }
   function gateInfo(G) {   // data/gates.js: gate id -> [system behind it, x, y, z]
     var out = {}, g = G.g, u = G.u || 10000, id = 0;
