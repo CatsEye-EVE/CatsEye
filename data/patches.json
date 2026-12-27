@@ -2,6 +2,29 @@
  "v": 1,
  "patches": [
   {
+   "v": "5.20.0",
+   "date": "2026-12-27",
+   "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.20.0",
+   "title": {
+    "ko": "하루 이용자 수를 셉니다",
+    "en": "Counting users per day",
+    "ru": "Подсчёт пользователей по дням",
+    "ja": "日ごとの利用者数を数えます",
+    "de": "Nutzer pro Tag werden gezählt",
+    "es": "Recuento de usuarios por día",
+    "fr": "Comptage des utilisateurs par jour"
+   },
+   "text": {
+    "ko": "· Cat's Eye를 하루에 몇 명이 쓰는지 세기 시작합니다. 화면 언어, 버전, 웹·앱 구분, 처음 쓰는지, 그때의 접속자 수만 하루에 한 번 보냅니다. 기기를 알아볼 수 있는 번호나 캐릭터 정보는 보내지 않습니다.\n· 세지 않으려면 위쪽 접속자 수를 눌러 끄면 됩니다. 이미 꺼 둔 기기는 세지 않습니다. 자세한 내용은 도구 탭의 개인정보 안내에 있습니다.",
+    "en": "· Cat's Eye now counts how many people use it each day. Once a day it sends the page language, the version, web or app, whether it is a first visit and the online number at that moment. No ID that could recognise your device and nothing about your characters is sent.\n· To opt out, click the online counter at the top and switch it off. Devices that have it off already are not counted. Details are on the privacy page in the Tools tab.",
+    "ru": "· Cat's Eye начинает считать, сколько людей пользуется им за день. Раз в день отправляются язык страницы, версия, веб или приложение, первый ли это визит и число на счётчике в этот момент. ID, по которому можно узнать устройство, и сведения о персонажах не отправляются.\n· Чтобы отказаться, нажмите на счётчик вверху и отключите его. Устройства, где он уже отключён, не учитываются. Подробности на странице о конфиденциальности во вкладке «Инструменты».",
+    "ja": "· Cat's Eye を1日に何人が使っているかを数え始めます。1日1回、表示言語、バージョン、ウェブかアプリか、初めてかどうか、そのときの接続数だけを送ります。端末を見分けられる ID やキャラクターの情報は送りません。\n· 数えられたくない場合は、上の接続数を押してオフにしてください。すでにオフの端末は数えません。詳しくはツールタブのプライバシーのページにあります。",
+    "de": "· Cat's Eye zählt jetzt, wie viele es pro Tag nutzen. Einmal am Tag gehen Seitensprache, Version, Web oder App, ob es der erste Besuch ist und die Online-Zahl in diesem Moment hinaus. Eine ID, die dein Gerät erkennbar macht, oder Angaben zu deinen Charakteren sind nicht dabei.\n· Wer nicht gezählt werden will, klickt oben auf den Online-Zähler und schaltet ihn ab. Geräte, auf denen er schon aus ist, werden nicht gezählt. Einzelheiten stehen auf der Datenschutzseite im Tab Werkzeuge.",
+    "es": "· Cat's Eye empieza a contar cuántas personas lo usan cada día. Una vez al día se envían el idioma de la página, la versión, web o aplicación, si es la primera visita y el número de conectados en ese momento. No se envía ningún ID que permita reconocer tu dispositivo ni nada sobre tus personajes.\n· Para no participar, pulsa el contador de arriba y desactívalo. Los dispositivos que ya lo tienen desactivado no se cuentan. Los detalles están en la página de privacidad de la pestaña Herramientas.",
+    "fr": "· Cat's Eye compte désormais combien de personnes l’utilisent chaque jour. Une fois par jour, il envoie la langue de la page, la version, web ou application, s’il s’agit d’une première visite et le nombre de connectés à ce moment. Aucun identifiant permettant de reconnaître votre appareil et rien sur vos personnages.\n· Pour ne pas être compté, cliquez sur le compteur en haut et désactivez-le. Les appareils où il est déjà désactivé ne sont pas comptés. Les détails se trouvent sur la page de confidentialité de l’onglet Outils."
+   }
+  },
+  {
    "v": "5.19.4",
    "date": "2026-12-27",
    "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.19.4",

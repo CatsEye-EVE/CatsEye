@@ -8,14 +8,10 @@ English · [한국어](README.ko.md) · [日本語](README.ja.md) · [Русск
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.19.4 · Corrected calculations and a lighter app](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.19.4)**
+**[5.20.0 · Counting users per day](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.20.0)**
 
-- Urgent fix: with two tabs open, one tab could overwrite what the other had changed in the wormhole chain, the trade ledger and the net worth record. If the chain cannot be saved, you are told at once.
-- Fixed: the hauling calculator counts only the units that really fit. The LP ranking uses the prices of the hub you picked and marks prices it could not read. A route opened from a shared link keeps avoiding the systems it was made to avoid, and routes into Thera include the last jump.
-- Fixed: the wallet balance stayed on screen after signing out the last character, and Korean or Japanese typed into the search box of "My assets" came out garbled.
-- "My assets" and "Pilot & corp analysis" are faster, and tracking many pilots no longer slows the map. On the web, from the next update on, you can still open the version you had if the connection drops during an update.
-- Sync between devices: joining a new device or character needs this version. The EVE login then also lists the permission to set a waypoint; it only marks the login as one for the sync, and Cat's Eye never uses it. Devices already joined go on as before. Going back to the settings from before the merge is fixed too.
-- The desktop app now runs one copy at a time: starting it again brings the open window to the front. The app itself has changed, so this update downloads the whole file.
+- Cat's Eye now counts how many people use it each day. Once a day it sends the page language, the version, web or app, whether it is a first visit and the online number at that moment. No ID that could recognise your device and nothing about your characters is sent.
+- To opt out, click the online counter at the top and switch it off. Devices that have it off already are not counted. Details are on the privacy page in the Tools tab.
 <!-- release:end -->
 
 Cat's Eye is a free EVE Online map and route planner, in your browser or as a desktop app. Plot a route and the gate camps and roaming gangs on it show up with it. Capital jumps stop where you can dock, Thera and Turnur offer the shorter way when there is one, and the five trade hubs sit side by side before you haul. Built by a capsuleer, for capsuleers.

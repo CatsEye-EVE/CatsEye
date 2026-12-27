@@ -7,14 +7,10 @@
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.19.4 · Des calculs corrigés et une appli plus légère](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.19.4)**
+**[5.20.0 · Comptage des utilisateurs par jour](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.20.0)**
 
-- Correction urgente : avec deux onglets ouverts, l’un pouvait écraser ce que l’autre avait modifié dans la chaîne de trous de ver, le registre des transactions et l’historique du patrimoine. Si la chaîne ne peut pas être enregistrée, vous en êtes averti aussitôt.
-- Corrigé : le calculateur de transport ne compte que les unités qui tiennent vraiment. Le classement des PL utilise les prix du hub choisi et signale ceux qui n’ont pas pu être lus. Un itinéraire ouvert depuis un lien partagé garde ses systèmes évités, et les trajets vers Thera comptent le dernier saut.
-- Corrigé : le solde du portefeuille restait affiché après la déconnexion du dernier personnage, et le texte coréen ou japonais était brouillé dans la recherche de « Mes biens ».
-- « Mes biens » et « Analyse de pilote et corpo » sont plus rapides, et suivre de nombreux pilotes ne ralentit plus la carte. Sur le web, à partir de la prochaine mise à jour, si la connexion coupe pendant le téléchargement, la version que vous aviez s’ouvre toujours.
-- Synchro entre appareils : cette version est nécessaire pour relier un nouvel appareil ou personnage. La connexion EVE affiche alors aussi le droit de définir une étape ; il sert seulement à distinguer la connexion de synchro, Cat's Eye ne l’utilise jamais. Les appareils déjà reliés continuent comme avant. Le retour aux réglages d’avant la fusion est aussi corrigé.
-- L’application de bureau ne fonctionne plus qu’en un seul exemplaire à la fois : la relancer ramène la fenêtre ouverte au premier plan. L’application elle-même a changé, cette mise à jour télécharge donc le fichier complet.
+- Cat's Eye compte désormais combien de personnes l’utilisent chaque jour. Une fois par jour, il envoie la langue de la page, la version, web ou application, s’il s’agit d’une première visite et le nombre de connectés à ce moment. Aucun identifiant permettant de reconnaître votre appareil et rien sur vos personnages.
+- Pour ne pas être compté, cliquez sur le compteur en haut et désactivez-le. Les appareils où il est déjà désactivé ne sont pas comptés. Les détails se trouvent sur la page de confidentialité de l’onglet Outils.
 <!-- release:end -->
 
 Carte et planificateur d’itinéraires gratuits pour EVE Online, dans le navigateur ou en app de bureau. Un itinéraire montre tout de suite les gatecamps et les gangs en roaming sur son chemin. Les sauts de capitaux s’arrêtent là où l’on peut docker, Thera et Turnur proposent le chemin court quand il existe, et les cinq hubs commerciaux se comparent côte à côte avant un transport.

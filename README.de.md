@@ -7,14 +7,10 @@
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.19.4 · Berechnungen korrigiert, die App läuft flüssiger](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.19.4)**
+**[5.20.0 · Nutzer pro Tag werden gezählt](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.20.0)**
 
-- Dringende Korrektur: Bei zwei offenen Tabs konnte ein Tab überschreiben, was im anderen an Wurmlochkette, Handelsbuch und Vermögensverlauf geändert wurde. Lässt sich die Kette nicht speichern, wird das sofort gemeldet.
-- Behoben: Der Transportrechner zählt nur so viele Einheiten, wie wirklich in den Frachtraum passen. Die LP-Rangliste nutzt die Preise des gewählten Hubs und kennzeichnet Preise, die nicht gelesen werden konnten. Eine Route aus einem geteilten Link behält ihre gemiedenen Systeme, und Routen nach Thera zählen den letzten Sprung mit.
-- Behoben: Nach dem Abmelden des letzten Charakters blieb der Wallet-Kontostand sichtbar, und koreanische oder japanische Eingaben in der Suche von „Meine Assets“ wurden verstümmelt.
-- „Meine Assets“ und „Piloten- & Corp-Analyse“ sind schneller, und viele verfolgte Piloten bremsen die Karte nicht mehr. Im Browser öffnet sich ab dem nächsten Update weiterhin die bisherige Version, wenn die Verbindung beim Laden abbricht.
-- Geräte abgleichen: Um ein neues Gerät oder einen Charakter zu verbinden, ist diese Version nötig. Der EVE-Login nennt dann auch das Recht, einen Wegpunkt zu setzen; es kennzeichnet nur die Anmeldung zum Abgleich, Cat's Eye nutzt es nie. Bereits verbundene Geräte laufen weiter wie bisher. Auch die Rückkehr zu den Einstellungen vor dem Zusammenführen ist korrigiert.
-- Die Desktop-App läuft jetzt nur noch in einer Instanz: Ein weiterer Start holt das offene Fenster nach vorn. Die App selbst hat sich geändert, daher lädt dieses Update die ganze Datei.
+- Cat's Eye zählt jetzt, wie viele es pro Tag nutzen. Einmal am Tag gehen Seitensprache, Version, Web oder App, ob es der erste Besuch ist und die Online-Zahl in diesem Moment hinaus. Eine ID, die dein Gerät erkennbar macht, oder Angaben zu deinen Charakteren sind nicht dabei.
+- Wer nicht gezählt werden will, klickt oben auf den Online-Zähler und schaltet ihn ab. Geräte, auf denen er schon aus ist, werden nicht gezählt. Einzelheiten stehen auf der Datenschutzseite im Tab Werkzeuge.
 <!-- release:end -->
 
 Kostenlose Karte und Routenplaner für EVE Online, im Browser oder als Desktop-App. Eine Route zeigt gleich die Gatecamps und Roaming-Gangs auf ihr. Sprungwege für Capitals halten dort, wo man andocken kann, Thera und Turnur bieten den kürzeren Weg, wenn es einen gibt, und vor dem Transport stehen die fünf Handelshubs nebeneinander.

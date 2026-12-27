@@ -7,14 +7,10 @@
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.19.4 · Cálculos corregidos y una app más ligera](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.19.4)**
+**[5.20.0 · Recuento de usuarios por día](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.20.0)**
 
-- Corrección urgente: con dos pestañas abiertas, una podía sobrescribir lo que la otra había cambiado en la cadena de agujeros de gusano, el libro de operaciones y el registro de patrimonio. Si la cadena no se puede guardar, se avisa al momento.
-- Corregido: la calculadora de transporte cuenta solo las unidades que caben de verdad. La clasificación de PL usa los precios del hub elegido e indica los que no se pudieron leer. Una ruta abierta desde un enlace compartido respeta su lista de sistemas evitados, y las rutas a Thera cuentan el último salto.
-- Corregido: el saldo de la cartera seguía en pantalla al cerrar la sesión del último personaje, y el texto en coreano o japonés salía deformado en la búsqueda de «Mis activos».
-- «Mis activos» y «Análisis de piloto y corp» son más rápidos, y seguir a muchos pilotos ya no ralentiza el mapa. En la web, a partir de la próxima actualización, si la conexión se corta durante la descarga se sigue abriendo la versión que tenías.
-- Sincronizar dispositivos: para unir un dispositivo o personaje nuevo hace falta esta versión. El acceso de EVE mostrará también el permiso para fijar un punto de ruta; solo sirve para distinguir el acceso de sincronización y Cat's Eye nunca lo usa. Los dispositivos ya unidos siguen igual. También se ha corregido la vuelta a los ajustes anteriores a la combinación.
-- La app de escritorio ahora solo permite una instancia a la vez: al abrirla de nuevo, la ventana abierta pasa al frente. Ha cambiado la propia app, así que esta actualización descarga el archivo completo.
+- Cat's Eye empieza a contar cuántas personas lo usan cada día. Una vez al día se envían el idioma de la página, la versión, web o aplicación, si es la primera visita y el número de conectados en ese momento. No se envía ningún ID que permita reconocer tu dispositivo ni nada sobre tus personajes.
+- Para no participar, pulsa el contador de arriba y desactívalo. Los dispositivos que ya lo tienen desactivado no se cuentan. Los detalles están en la página de privacidad de la pestaña Herramientas.
 <!-- release:end -->
 
 Mapa y planificador de rutas gratuito para EVE Online, en el navegador o como app de escritorio. Al trazar una ruta ves los gatecamps y gangs en roaming que hay en ella. Los saltos de capitales paran donde puedes atracar, Thera y Turnur ofrecen el camino corto cuando lo hay, y antes de transportar comparas los cinco hubs comerciales lado a lado.
