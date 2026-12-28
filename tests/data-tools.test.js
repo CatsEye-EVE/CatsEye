@@ -85,7 +85,8 @@ def get(url):
     return json.dumps(doc).encode() if url.endswith('banners.json') else b'image'
 p.get = get
 assert p.main() == 0
-assert json.loads(out.read_text()) == dict(doc, notices=doc['notices'][1:])
+saved = json.loads(out.read_text())
+assert saved.pop('at') > 0 and saved == dict(doc, notices=doc['notices'][1:])
 assert Path(pic).read_bytes() == b'image' and len(calls) == 2
 `));
 
@@ -172,3 +173,79 @@ archive(groups, types, typeMaterials=materials, compressibleTypes=[dict(compress
 with zipfile.ZipFile('sde.zip') as z:
     assert [o[2] for o in r.build(z)['o']] == [-50, 0, 15, 100]
 `));
+
+test('Pages restores only compatible data and keeps supporter pictures through an outage', () => {
+  py(`
+import last_data as L, pull_notice as N, shutil
+L.ROOT = N.ROOT = root
+L.CACHE = root / 'cache'
+data = root / 'data'
+data.mkdir()
+for name in L.FILES:
+    shutil.copy(tools.parent / 'data' / name, data)
+b = data / 'banners.json'
+original = b.read_bytes()
+web = 'https://example.org/'
+pic = 'assets/banners/new.webp'
+doc = {'v': 1, 'items': [{'img': pic}], 'notices': [], 'unlimited': [{'id': 1}]}
+remote = {web + 'data/banners.json': json.dumps(doc).encode(), web + pic: b'image'}
+L.get = remote.__getitem__
+L.restore(b.name, [L.CACHE, web])
+assert (root / pic).read_bytes() == b'image'
+sys.argv = ['notice', 'example/notice']
+N.get = lambda url: remote[web + 'data/banners.json']
+assert N.main() == 0 and json.loads(b.read_bytes())['at'] > 0
+L.save()
+assert set(p.name for p in (L.CACHE / 'data').iterdir()) == set(L.FILES)
+b.write_bytes(original)
+(root / pic).unlink()
+remote.clear()
+L.restore(b.name, [L.CACHE, web])
+def down(url): raise OSError()
+N.get = down
+assert N.main() == 1 and json.loads(b.read_bytes())['unlimited'] == doc['unlimited']
+assert (root / pic).read_bytes() == b'image'
+h = data / 'heat.json'
+heat = json.loads(h.read_bytes())
+def dated(day, v=1):
+    return json.dumps(dict(heat, date=day, v=v)).encode()
+(L.CACHE / 'data' / h.name).write_bytes(dated('2027-01-03'))
+for live in (dated('2027-01-02'), dated('2027-01-04', 2), b'{"date":"2027-01-04","v":1}'):
+    remote[web+'data/'+h.name] = live
+    L.restore(h.name, [L.CACHE, web])
+    assert h.read_bytes() == dated('2027-01-03')
+remote[web+'data/'+h.name] = dated('2027-01-05')
+L.restore(h.name, [L.CACHE, web])
+assert h.read_bytes() == dated('2027-01-05')
+h.write_bytes(b'{}')
+L.save()
+assert (L.CACHE / 'data' / h.name).read_bytes() == dated('2027-01-03'), 'an odd file keeps its earlier copy'
+os.environ['GITHUB_REPOSITORY'] = 'Fork/Map'
+assert L.site() == 'https://fork.github.io/Map/'
+`);
+});
+
+const pages = require('./helpers').read('.github/workflows/pages.yml');
+test('Pages seeds before the map and saves only after checking the site', () => {
+  const positions = ['actions/cache/restore@', 'tools/last_data.py restore', 'tools/build_map.py --sde',
+    'tools/check_site.py _site', 'tools/last_data.py save', 'path: last-data'].map((s, i) => i === 5 ? pages.lastIndexOf(s) : pages.indexOf(s));
+  assert.ok(positions.every((p, i) => p >= 0 && (!i || p > positions[i - 1])));
+});
+
+test('group cache includes the generated map and system classifications', () => {
+  const key = pages.split('\n').find(s => s.includes('key: grp-'));
+  for (const f of ['data/map.js', 'app/dscan-fight.js']) assert.ok(key.includes("'" + f + "'"));
+  assert.ok(pages.indexOf(key) > pages.indexOf('tools/build_map.py --sde'));
+});
+
+test('LP days and NPC weeks renew per build and only successful reads enter the cache', () => {
+  assert.match(pages, /690 minutes ago.*%F/);
+  assert.match(pages, /week=.*%G-%V/);
+  for (const [dir, prefix, period] of [['lp', 'lp3', 'day'], ['npc', 'npc', 'week']]) {
+    const key = prefix + '-${{ steps.sde.outputs.build }}-';
+    assert.ok(pages.includes('key: ' + key + '${{ steps.period.outputs.' + period + ' }}'));
+    assert.ok(pages.includes('restore-keys: ' + key + '\n'));
+    assert.ok(pages.includes('if: steps.' + dir + "cache.outputs.cache-hit != 'true'"));
+    assert.ok(pages.includes('if: steps.' + dir + "read.outputs.made == 'yes'\n        uses: actions/cache/save@"));
+  }
+});

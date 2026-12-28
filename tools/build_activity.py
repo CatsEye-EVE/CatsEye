@@ -399,8 +399,12 @@ def main():
         mer = reports(mer, now, sector)
     except (Exception, SystemExit) as e:   # noqa: BLE001 - the last report stays
         print(f'monthly report: {e!r}', file=sys.stderr)
+    # A long gap can take several builds to fill before the board has 300 days.
+    if days:
+        store(out / 'activity-days.json', pack(days, dt.date.fromisoformat(max(days)), mer, trade))
     small, big = boards(days, kind, mer, trade)
-    store(out / 'activity-days.json', pack(days, dt.date.fromisoformat(small['d']), mer, trade))
+    if small['d'] < load(out / 'activity.json').get('d', ''):
+        return
     store(out / 'activity.json', small)
     store(out / 'activity-year.json', big)
     print('activity', small['d'], {k: v[0] for g in ('sec', 'fac') for k, v in small[g].items()}, 'hubs', {k: v[0] for k, v in small.get('hub', {}).items() if k != 'd'}, 'regions', len(big['reg']), 'report', big.get('mer', {}).get('m', '-'))

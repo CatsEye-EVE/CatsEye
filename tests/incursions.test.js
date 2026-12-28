@@ -22,7 +22,7 @@ test('incOf keeps known staging systems and the infested ones, in the snapshot r
 test('the request follows the cache rules and is skipped when the viewer hides incursions', () => {
   assert.match(live, /skip\.inc \? null : get\(ESI \+ '\/incursions' \+ Q, \{ withTime: true \}\)\.catch/);
   assert.match(live, /var inc = incOf\(res\[10\], kept\) \|\| prev\.inc \|\| null;/);
-  const ctx = { mapSettings: settings, state: {whRoute:false}, uiOff:new Set() };
+  const ctx = { mapSettings: settings, state: {whRoute:false, avoidArea:[]}, areaLink:[], uiOff:new Set() };
   require('node:vm').runInNewContext(js.slice(js.indexOf('  function liveSkip()'), js.indexOf('  function firstMode()')), ctx);
   for (const hideCard of [true,false]) for (const hideLayer of [true,false]) {
     settings.toggle(ctx.uiOff, 'card:fw', !hideCard);

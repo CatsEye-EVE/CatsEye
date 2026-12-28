@@ -157,7 +157,8 @@ def last_good(kept, out):
     """the ranking of the last build before anything can fail: the copy in the repository is older"""
     try:
         text = kept.read_text(encoding='utf-8')
-        if not out.exists() or json.loads(text)['day'] > json.loads(out.read_text(encoding='utf-8'))['day']:
+        doc = json.loads(text)
+        if doc.get('v') == 1 and (not out.exists() or doc['day'] > json.loads(out.read_text(encoding='utf-8'))['day']):
             out.write_text(text, encoding='utf-8')
     except (OSError, ValueError, KeyError, TypeError):
         pass
@@ -181,28 +182,38 @@ def main():
     today = dt.datetime.now(dt.timezone.utc).date()
     recent = {}
     day = newest(cache, today, recent)
-    sources = [r[2] for d, r in recent.items() if d <= day and r]
-    key = hashlib.sha256(json.dumps([str(day), sources, DAYS, MIN_DAYS, MIN_TRADES, LOW_DAYS, o, s, sorted(gives), sorted(needs)]).encode()).hexdigest()[:16]
+    span = [day - dt.timedelta(n) for n in range(DAYS)]
     kept = cache / 'lprank.json' if cache else None
-    previous = json.loads(kept.read_text(encoding='utf-8')) if kept and kept.exists() else {}
-    # An older missing file can return without changing the newest days in the cache key.
-    if previous.get('key') == key and previous.get('missing') == 0:
-        Path(a.out).write_bytes(kept.read_bytes())
+    out = Path(a.out)
+    previous = json.loads(out.read_bytes()) if out.exists() else {}
+
+    def digest(d):
+        if d in recent:
+            return recent[d][2] if recent[d] else None
+        try:
+            return hashlib.sha256((cache / f'market-history-{d}.csv.bz2').read_bytes()).hexdigest()
+        except OSError:
+            return None
+
+    def key():
+        sources = [digest(d) for d in span]
+        return hashlib.sha256(json.dumps([str(day), sources, DAYS, MIN_DAYS, MIN_TRADES, LOW_DAYS, o, s, sorted(gives), sorted(needs)]).encode()).hexdigest()[:16]
+
+    # Hash compressed files without parsing the older days on a hit.
+    if cache and previous.get('missing') == 0 and previous.get('key') == key():
         print('LP ranking data of', day, 'still stand')
         return
-    span = [day - dt.timedelta(n) for n in range(DAYS)]
     older = [d for d in span if d not in recent]
     with ProcessPoolExecutor(4) as ex:
         recent.update(zip(older, ex.map(past, older, repeat(cache))))
     files = [recent[d] for d in span]
     days = window(files)
     missing = sum(not r for r in files)
-    if previous.get('key') == key and missing > previous.get('missing', DAYS):
-        Path(a.out).write_bytes(kept.read_bytes())
+    if kept and kept.exists() and previous.get('day') == str(day) and missing > previous.get('missing', DAYS):
         print('Keeping LP ranking data of', day, 'with fewer missing days')
         return
     h = trades(days, gives, needs)
-    doc = {'v': 1, 'day': str(day), 'days': DAYS, 'missing': missing, 'key': key, 'o': o, 's': s, 'h': h}
+    doc = {'v': 1, 'day': str(day), 'days': DAYS, 'missing': missing, 'key': key(), 'o': o, 's': s, 'h': h}
     text = json.dumps(doc, separators=(',', ':'))
     Path(a.out).write_text(text, encoding='utf-8')
     if kept:

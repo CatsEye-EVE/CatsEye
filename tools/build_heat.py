@@ -41,7 +41,7 @@ Output
           only when such a snapshot exists. A move is listed only when it holds from a price that was really traded
           then (see real_move). Left out without --cache
    "chk": {"mv": true when the order book check ran, "day": rows of REGION in the newest file}
-   "s0": "YYYY-MM-DD"   first day of the SERIES-day price series below (the last one is "date")
+   "s0": "YYYY-MM-DD"   first day of the SERIES-day price series below (the last one is "s1")
    "mi": [mineral index, ...]   ISK value of a fixed basket (mean daily units over the window), first day = 100
    "mn": [[typeId, [average price, ...]], ...]   MINERALS in The Forge
    "k":  [[typeId, regionId, [average price, ...]], ...]   KEY items
@@ -564,7 +564,7 @@ def series(newest):
         vols.append(sum(u) / len(u))
     basket = [sum(q * m[1][d] for q, m in zip(vols, mn)) for d in range(SERIES)]
     key = [[tid, region, esi_series(region, tid, first, newest)[0]] for tid, region in KEY]
-    return {'s0': first.isoformat(), 'mi': [round(b / basket[0] * 100, 2) for b in basket], 'mn': mn, 'k': key}
+    return {'s0': first.isoformat(), 's1': newest.isoformat(), 'mi': [round(b / basket[0] * 100, 2) for b in basket], 'mn': mn, 'k': key}
 
 
 class RangeFile(io.RawIOBase):
@@ -705,6 +705,8 @@ def main():
         old = json.loads(Path(args.out).read_text(encoding='utf-8'))
     except (OSError, ValueError):
         old = {}
+    if doc['date'] < old.get('date', ''):
+        raise SystemExit('keeping newer market overview')
     if cache:
         try:
             book, at = region_book()
@@ -724,15 +726,28 @@ def main():
                 print('now part left out -', e)
         if iv:
             doc['iv'] = iv
-    for part, keys in ((lambda: series(newest), ('s0', 'mi', 'mn', 'k')), (lambda: {'mer': mer(today)}, ('mer',))):
-        try:
-            doc.update(part())
-        except Exception as e:   # one source down keeps the last good copy of its part
-            print('kept from the previous file:', ', '.join(keys), '-', e)
-            doc.update({k: old[k] for k in keys if k in old})
+        for key, clock in (('now', 't'), ('iv', 't1')):
+            if old.get(key, {}).get(clock, 0) > doc.get(key, {}).get(clock, 0):
+                doc[key] = old[key]
+    sections(doc, old, newest, today)
     Path(args.out).write_text(json.dumps(doc, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
     print('heatmap', newest.isoformat(), len(out), 'types, ISK a day', f'{sum(r[2] for r in out) / 1e12:.2f}T;',
           'minerals', doc.get('mi', ['-'])[-1], '; MER', doc.get('mer', {}).get('m', '-'))
+
+
+def sections(doc, old, newest, today):
+    if 's1' not in old and old.get('mi'):
+        old['s1'] = (dt.date.fromisoformat(old['s0']) + dt.timedelta(len(old['mi']) - 1)).isoformat()
+    for part, keys in ((lambda: series(newest), ('s0', 's1', 'mi', 'mn', 'k')), (lambda: {'mer': mer(today)}, ('mer',))):
+        try:
+            fresh = part()
+            if ('mer' in fresh and fresh['mer']['m'] < old.get('mer', {}).get('m', '') or
+                    's1' in fresh and fresh['s1'] < old.get('s1', '')):
+                raise ValueError('older reading')
+            doc.update(fresh)
+        except (Exception, SystemExit) as e:   # one source down keeps the last good copy of its part
+            print('kept from the previous file:', ', '.join(keys), '-', e)
+            doc.update({k: old[k] for k in keys if k in old})
 
 
 if __name__ == '__main__':

@@ -168,11 +168,17 @@
     try { var x = JSON.parse(sessionStorage.getItem(KEEP) || 'null'); if (x && x.id === id && Date.now() - x.at < KEEP_MS) { keep(false); return x; } } catch (e) { /* nothing kept */ }
     return null;
   }
+  var pending = false, nextStatus = 0;
   function init(c, u, draw) {
     C = c; U = u; redraw = draw;
-    if (!X.store || open) return;
-    open = { yes: false };   // each: the older store counts every role as one report
-    ask('/status').then(function (j) { open = { yes: !!j.open, day: +j.day || MANY, kinds: Array.isArray(j.kinds) ? j.kinds : OLD, roles: +j.roles || ROLES, each: !j.kinds }; if (open.yes) redraw(); }, function () { /* no store, no form */ });
+    if (!X.store || pending || Date.now() < nextStatus) return;
+    pending = true;
+    ask('/status').then(function (j) {
+      if (!j || typeof j.open !== 'boolean') throw new Error('status');
+      // The older store counts every role as one report.
+      open = { yes: j.open, day: +j.day || MANY, kinds: Array.isArray(j.kinds) ? j.kinds : OLD, roles: +j.roles || ROLES, each: !j.kinds };
+      nextStatus = Date.now() + 36e5; pending = false; redraw();
+    }).catch(function () { pending = false; nextStatus = Date.now() + 60000; });   // asked again later; a form that stands stays
   }
   // what the report shows from the records already needs no report; what it only estimates does
   var GUESS = { tackle: 1, logi: 1, ewar: 1, camp: 1, rat: 1, skirm: 1 }, SAME = { haul: 'hauler' };

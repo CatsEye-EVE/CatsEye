@@ -700,7 +700,7 @@
         if (who !== mineOf || table !== mineTable) return;
         var best = quote.best;
         g.rows.forEach(function (y) {
-          mineRes[y.key] = { price: y.price, best: best, sys: quote.sys, under: best != null && (y.buy ? best > y.price : best < y.price) };
+          mineRes[y.key] = { price: y.price, at: Date.now(), failures: 0, best: best, sys: quote.sys, under: best != null && (y.buy ? best > y.price : best < y.price) };
         });
         if (shown && st.page && st.page.board === 'mine') updateMine(g);
         if (!minePendingAlerts.has(g.key)) return;
@@ -724,7 +724,14 @@
           if (mineAlertOn()) api.notify({ key: key, eventId: [x.best, r.price], title: t('mine.alertT', mineName(r.type)), body: t(r.buy ? 'mine.alertB' : 'mine.alertS', fullIsk(x.best), fullIsk(r.price)) });
         });
       }, function () {
-        if (who === mineOf && table === mineTable) minePendingAlerts.delete(g.key);   // retry on the next tick
+        if (who !== mineOf || table !== mineTable) return;
+        minePendingAlerts.delete(g.key);   // retry on the next tick
+        g.rows.forEach(function (y) {
+          var x = mineRes[y.key];
+          if (!x) x = mineRes[y.key] = { price: y.price, failures: 0 };
+          x.failures++;
+        });
+        if (shown && st.page && st.page.board === 'mine') updateMine(g);
       });
     });
   }
@@ -752,7 +759,8 @@
   }
   function mineStatus(r) {
     var x = mineRes[r.key];
-    if (!x) return '<span class="mnote-i">…</span>';
+    if (x && (x.failures >= 2 || (x.failures && x.at != null && Date.now() - x.at > 15 * 60000))) return '<span class="mfail">' + esc(t('mine.stale')) + '</span>';
+    if (!x || x.at == null) return '<span class="mnote-i">…</span>';
     if (x.best == null) return esc(t('mine.alone'));
     return x.under ? '<b class="mine-under">' + esc(t('mine.under', fullIsk(Math.abs(x.best - r.price)))) + '</b>' : '<span class="mine-top">' + esc(t('mine.top')) + '</span>';
   }
@@ -2289,8 +2297,9 @@
   function loadHeat() {
     if (heat && Date.now() - heatAt < HEAT_TTL) return Promise.resolve(heat);
     if (!heatP) heatP = window.WCNet.fetch(api.heatSrc).then(function (r) { if (!r.ok) throw new Error('heat.json ' + r.status); return r.json(); })
-      .then(function (d) { if (!d || !Array.isArray(d.t)) throw new Error('heat.json'); heat = d; heatAt = Date.now(); heatP = null; return d; },
-        function (e) { heatP = null; if (heat) { heatAt = Date.now(); return heat; } throw e; });
+      .then(function (d) { if (!d || !Array.isArray(d.t)) throw new Error('heat.json'); heat = d; heatAt = Date.now(); return d; })
+      .catch(function (e) { if (heat) return heat; throw e; })
+      .finally(function () { heatP = null; });
     return heatP;
   }
   function heatColor(v) {
@@ -2363,15 +2372,23 @@
       '<div class="ovw" id="ovw">' + (heatTable ? '<div class="hm-table" id="hm"></div>' : '<p class="mnote">' + esc(t('mkt.loading')) + '</p>') + '</div>' +
       qTip(t('mkt.heatNote') + ' ' + t('mkt.ovNote'), t('q.heat'));
     loadHeat().then(function () {
-      if (tok !== st.token) return;
-      $('hmSub').textContent = ovSubText();
-      var b1 = main.querySelector('[data-act="hspan"][data-d="1"]');
-      if (b1) b1.textContent = d1Label();
-      if (!heatTable) $('ovw').innerHTML = ovCols();
-      drawHeat();
+      if (tok === st.token) paintHeat();
     }, function (e) {
       if (tok === st.token) $('ovw').innerHTML = '<p class="mnote mfail">' + esc(t('mkt.fail', e.message)) + '</p>';
     });
+  }
+  function paintHeat() {
+    $('hmSub').textContent = ovSubText();
+    var b1 = $('mmain').querySelector('[data-act="hspan"][data-d="1"]');
+    if (b1) b1.textContent = d1Label();
+    if (!heatTable) $('ovw').innerHTML = ovCols();
+    drawHeat();
+  }
+  // the overview left open reads the file again when its hour is over, and is drawn again only when there is a newer one
+  function heatTick() {
+    if (!shown || document.hidden || !heat || !st.page || st.page.board !== 'heat' || Date.now() - heatAt < HEAT_TTL) return;
+    var tok = st.token, was = heat, key = function (d) { return [d.date, d.now && d.now.t, d.iv && d.iv.t1].join(); };
+    loadHeat().then(function (d) { if (d !== was && key(d) !== key(was) && tok === st.token && shown) paintHeat(); }, function () { /* the last one stays */ });
   }
   function heatLegend() {
     var b = HEAT_BINS[heatSpan], cells = [];
@@ -3334,6 +3351,8 @@
     setTimeout(feeSkills, 5000);
     var hs = api.load('mktHeat', null);
     heatSpan = hs && hs.span === 7 ? 7 : 1;
+    setInterval(heatTick, 10 * 60000);
+    document.addEventListener('visibilitychange', heatTick);
     // a missing item icon hides itself (no inline handler: the page's CSP allows no inline script)
     document.addEventListener('error', function (e) {
       var el = e.target;

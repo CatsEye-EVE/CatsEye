@@ -3,6 +3,20 @@
 'use strict';
 const { execFileSync } = require('node:child_process');
 const path = require('node:path');
+const fs = require('node:fs');
+
+function catalogueDate(root, file) {
+  const source = path.join(root, 'data', file);
+  if (!fs.existsSync(source)) return;
+  const text = fs.readFileSync(source, 'utf8');
+  return (text.match(/"sde"\s*:\s*"(\d{4}-\d{2}-\d{2})"/) || [])[1];
+}
+
+function warnCatalogue(root) {
+  const items = catalogueDate(root, 'items.js');
+  const latest = ['lpstore.js', 'reproc.js'].map(file => catalogueDate(root, file)).filter(Boolean).sort().pop();
+  if (items < latest) console.warn('Desktop catalogue uses SDE ' + items + '. Refresh data/items.js for SDE ' + latest + ' before release.');
+}
 
 function checkRelease(root, version, history) {
   const git = (...args) => execFileSync('git', args, { cwd: root, encoding: 'utf8' }).trim();
@@ -33,8 +47,9 @@ function checkRelease(root, version, history) {
 }
 
 if (require.main === module) {
+  warnCatalogue(path.resolve(__dirname, '..'));
   const version = require('../app/version.js');
   checkRelease(path.resolve(__dirname, '..'), version, require('../data/patches.json').patches);
   console.log('Release check passed for ' + version);
 }
-module.exports = { checkRelease };
+module.exports = { checkRelease, catalogueDate, warnCatalogue };

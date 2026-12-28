@@ -665,6 +665,7 @@
     'mine.n': ['{0}건', '{0} orders', 'Ордеров: {0}', '{0}件', '{0} Aufträge', '{0} órdenes', '{0} ordres'],
     'mine.fold': ['접기', 'Collapse', 'Свернуть', '折りたたむ', 'Einklappen', 'Contraer', 'Replier'],
     'mine.unfold': ['펼치기', 'Expand', 'Развернуть', '展開', 'Ausklappen', 'Expandir', 'Déplier'],
+    'mine.stale': ['이전 비교 결과', 'Comparison out of date', 'Сравнение устарело', '古い比較結果', 'Vergleich veraltet', 'Comparación desactualizada', 'Comparaison périmée'],
     'mine.top': ['1순위', 'Top', 'Лучшая', '1位', 'Vorne', 'Primera', 'En tête'],
     'mine.under': ['언더컷 {0}', 'Undercut by {0}', 'Перебит на {0}', 'アンダーカット {0}', 'Unterboten um {0}', 'Rebajada en {0}', 'Dépassé de {0}'],
     'mine.alone': ['경쟁 오더 없음', 'No other orders', 'Других ордеров нет', '競合注文なし', 'Keine anderen Aufträge', 'Sin otras órdenes', 'Aucun autre ordre'],

@@ -212,12 +212,18 @@ def spotted(auto, found, sales, today):
     return [s for s in out if not any(x['k'] == s['k'] and x['s'] <= s['t'] and (x['e'] or x['s']) >= s['s'] for x in sales)]
 
 
+def valid_history(doc):
+    return (isinstance(doc, dict) and doc.get('v') == 1 and isinstance(doc.get('at'), str) and doc['at']
+            and isinstance(doc.get('cur'), list) and isinstance(doc.get('days'), list) and doc['days']
+            and all(isinstance(r, list) and len(r) >= 2 for r in doc['days']))
+
+
 def live(src):
     if not re.match(r'https?:', src):
         return load(src) if src else {}
     try:
         doc = json.loads(fetch(src))
-        if not isinstance(doc, dict) or doc.get('v') != 1 or not doc.get('days') or not doc.get('at'):
+        if not valid_history(doc):
             raise ValueError('invalid sales history')
         return doc
     except urllib.error.HTTPError as e:
@@ -227,14 +233,14 @@ def live(src):
         print(f'live sales: {e}; using saved history', file=sys.stderr)
     except Exception as e:   # noqa: BLE001 - the cached copy stays
         print(f'live sales: {e}; using saved history', file=sys.stderr)
-    return {}
+    return None
 
 
 def saved(path):
     """the last history the site build kept; one that cannot be read must not stop the next"""
     try:
         doc = load(path) if path and Path(path).exists() else {}
-        return doc if isinstance(doc, dict) else {}
+        return doc if valid_history(doc) else {}
     except Exception as e:   # noqa: BLE001
         print(f'saved sales: {e}', file=sys.stderr)
         return {}
@@ -272,11 +278,21 @@ def main():
     ap.add_argument('--out', default=str(ROOT / 'data' / 'sales.json'))
     ap.add_argument('--live', default=LIVE, help='address or file of the copy that is live; "" for none')
     ap.add_argument('--cache', help='last sales history saved by Pages')
+    ap.add_argument('--fallback', action='store_true', help='keep the latest readable sales history')
     args = ap.parse_args()
+    published, cached = live(args.live), saved(args.cache)
+    if published is None and not cached:
+        print('Live sales history unavailable and no readable cache. Stop publication and retry next build.', file=sys.stderr)
+        raise SystemExit(3)
+    if args.fallback:
+        last = max((published or {}, cached), key=lambda d: d.get('at', ''))
+        if last:
+            store(args.out, last)
+        return
     now = dt.datetime.now(dt.timezone.utc)
     today, stamp = now.date(), now.strftime('%Y-%m-%dT%H:%M')
     sales = json.loads((ROOT / 'tools' / 'sales.json').read_text(encoding='utf-8'))['sales']
-    olds = [d for d in (live(args.live), saved(args.cache),
+    olds = [d for d in (published or {}, cached,
                         load(ROOT / 'data' / 'sales.json')) if d.get('v') == 1 and d.get('days')]
     olds.sort(key=lambda d: d['at'], reverse=True)
 

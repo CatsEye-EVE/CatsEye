@@ -100,6 +100,19 @@ self.addEventListener('activate', function (e) {
 });
 self.addEventListener('fetch', function (e) {
   if (!own(e.request) || /\/sw\.js$/.test(new URL(e.request.url).pathname)) return;
+  if (e.request.cache === 'no-store') {
+    var offlineKey = tagged(e.request) ? e.request : plainKey(e.request);
+    // A build probe must fail offline. A navigation can still start the stored map.
+    var probe = e.request.mode !== 'navigate' && mapPage(plainKey(e.request));
+    e.respondWith(fetch(e.request).catch(async function (err) {
+      if (!probe) {
+        var hit = await (await caches.open(CACHE)).match(offlineKey);
+        if (hit) return hit;
+      }
+      throw err;
+    }));
+    return;
+  }
   if (!tagged(e.request)) {
     var key = plainKey(e.request);
     var stored = caches.open(CACHE).then(function (c) { return c.match(key); }).catch(function () { return null; });
@@ -108,7 +121,7 @@ self.addEventListener('fetch', function (e) {
       if (!res.ok || res.type !== 'basic') return null;
       var map = mapPage(key);
       // The open map probes for builds without navigating to them.
-      if (map && (e.request.cache === 'no-store' || e.request.mode !== 'navigate')) return;
+      if (map && e.request.mode !== 'navigate') return;
       var copy = res.clone();
       return caches.open(CACHE).then(function (c) { return map ? stage(c, key, copy) : c.put(key, copy); });
     }).catch(function () { return null; }));

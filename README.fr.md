@@ -7,10 +7,16 @@
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.21.1 · Heure plus lisible dans l’aperçu de partage](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.21.1)**
+**[5.21.2 · Corrigé : des données figées ou revenues en arrière](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.21.2)**
 
-- « Aperçu du partage » affiche maintenant l’heure du résultat de façon lisible, par exemple 2026-12-28 11:21 UTC. Les liens déjà créés fonctionnent toujours.
-- Les statistiques d’utilisation du responsable indiquent maintenant quand les patchs sont sortis. Aucune nouvelle donnée n’est collectée auprès des joueurs.
+- Corrigé : si certains prix ne pouvaient pas être lus pendant la mise à jour du site, l’indice des minéraux et les prix clés pouvaient revenir à des valeurs vieilles de plusieurs semaines. Les dernières bonnes valeurs restent désormais. Il en va de même pour l’activité des secteurs, le classement des PL et les bannières.
+- Corrigé : le classement des PL ne lisait les articles et les coûts des magasins de PL qu’après les patchs du jeu. Il les lit maintenant chaque jour. Les ordres de PNJ utilisés par l’estimation sont lus chaque semaine.
+- L’aperçu du marché, « Ce que valait chaque promo » et l’activité des secteurs se mettent à jour même si tu les laisses ouverts. Au changement de jour, une promo terminée disparaît de « En ce moment ».
+- Corrigé : si les prix ne pouvaient pas être lus après un changement de hub dans « Bénéfice PI », le calcul continuait avec ceux du hub précédent. Les volumes échangés sont aussi relus.
+- Corrigé : dans une chaîne de trous de ver laissée ouverte, les kills et les sauts de la dernière heure n’étaient plus mis à jour. Si le serveur d’EVE continue d’envoyer d’anciens chiffres, la carte les signale comme non actualisés au lieu d’afficher EN DIRECT.
+- Corrigé : si une réponse du serveur de connexion s’interrompait en route, la position et le vaisseau de ton personnage pouvaient ne plus être mis à jour.
+- « Mes ordres » affiche « Comparaison périmée » tant que les autres ordres ne peuvent pas être vérifiés. Si EVE n’envoie pas de prix moyens, tes biens ne sont plus enregistrés à 0 ce jour-là.
+- Application de bureau : les systèmes d’insurrection à bulles que les itinéraires évitent sont mis à jour même si FW est masqué. La recherche du marché trouve les quatre SKIN ajoutés le 17 décembre.
 <!-- release:end -->
 
 Carte et planificateur d’itinéraires gratuits pour EVE Online, dans le navigateur ou en app de bureau. Un itinéraire montre tout de suite les gatecamps et les gangs en roaming sur son chemin. Les sauts de capitaux s’arrêtent là où l’on peut docker, Thera et Turnur proposent le chemin court quand il existe, et les cinq hubs commerciaux se comparent côte à côte avant un transport.

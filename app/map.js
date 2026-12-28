@@ -6031,7 +6031,7 @@
   }
   function usualNow(id) {   // kills usually seen on this weekday within an hour of now, null when not loaded
     var h = hourData[id];
-    if (!h || !h.grid || h.grid.length !== 168) return null;
+    if (!h || !h.grid || h.grid.length !== 168 || !h.at || Date.now() - h.at > 7 * 86400000) return null;
     var total = 0, win = 0, now = new Date(), d0 = now.getUTCDay(), h0 = now.getUTCHours();
     for (var n = 0; n < 168; n++) total += h.grid[n];
     if (!total || !h.perDay) return 0;
@@ -6046,7 +6046,7 @@
   function hourRun(list) {   // stats for these systems, one request at a time
     list.forEach(function (i) {
       var id = S[i].id, h = hourData[id];
-      if ((h && Date.now() - h.at < HOUR_TTL) || Date.now() - (hourFail[id] || 0) < HOUR_RETRY || hourQ.indexOf(id) >= 0) return;
+      if (hourBusy === id || (h && Date.now() - h.at < HOUR_TTL) || Date.now() - (hourFail[id] || 0) < HOUR_RETRY || hourQ.indexOf(id) >= 0) return;
       hourQ.push(id);
     });
     hourPump();
@@ -6243,6 +6243,7 @@
       (insBubble(s) ? '<br><span class="ins-bubble">' + esc(t('ins.bubble')) + '</span>' : '') + '</dd>';
     if (state.layers.gatecamp && canRefresh() && campable(s)) {
       var gcs = campOf(s.i);
+      if (hourData[s.id]) hourRun([s.i]);   // renew an estimate even with kill times folded
       var un = usualNow(s.id);
       h += '<dt>' + esc(t('gc.row')) + '</dt><dd>' + (gcs ? campHtml(gcs) : esc(feedEmpty('gc'))) +
         (un != null ? '<br><span class="gc-sum usual' + (un >= USUAL_HIGH ? ' high' : un >= USUAL_MID ? '' : ' low') + '" title="' + esc(t('gc.usualTip')) + '">' + esc(t('gc.usualCard', usualTxt(un))) + '</span>' : '') + '</dd>';
@@ -6759,7 +6760,13 @@
   function initActivity() {
     actPlace();
     (window.requestIdleCallback || function (f) { setTimeout(f, 1500); })(function () { setTimeout(function () { actUp = true; actDraw(); }, 600); }, { timeout: 8000 });
-    setInterval(actDraw, ACT_MS);
+    function renew() {
+      if (document.hidden) return;
+      if (curView === 'util' && window.WCUtil) window.WCUtil.renewActivity();
+      else actDraw();
+    }
+    setInterval(renew, ACT_MS);
+    document.addEventListener('visibilitychange', renew);
     if (window.matchMedia) window.matchMedia('(min-width: 861px)').addEventListener('change', function () { actPlace(); actDraw(); });
   }
   // d-scan, local intel and fight analysis move from the side panel to the Tools tab
@@ -7291,7 +7298,7 @@
   }
   function fwOn() { return !uiOff.has('mode:fw'); }
   // data the viewer has hidden is not requested (WCLive.buildLive opts.skip); Thera links stay while routes use them
-  function liveSkip() { return mapSettings.skip(uiOff, state.whRoute); }
+  function liveSkip() { return mapSettings.skip(uiOff, state.whRoute, state.avoidArea.concat(areaLink).indexOf('ins') >= 0); }
   function firstMode() { return mapSettings.firstMode(uiOff); }
   function applyUi() {
     if (window.WCFieldRef) window.WCFieldRef.syncFw();
@@ -8602,10 +8609,16 @@
     await loadScript(file, m[1]);
     var candidate = window.WC_LIVE;
     window.WC_LIVE = old;
+    // Compare snapshots, since local ESI merges advance L.generated too.
+    if (old && old.generated && !(Date.parse(candidate && candidate.generated) >= Date.parse(old.generated))) return;
     if (candidate && candidate !== old && candidate.sov) return { live: candidate, hash: m[1] };
   }
   async function fetchRefresh(full, skip, build) {
-    if (isDesktop && full) return window.wcDesktop.refresh(skip);
+    if (isDesktop && full) {
+      // Older desktop builders only understand fw, and the shell may strip ins.
+      if (skip.fw && skip.ins === false) skip = Object.assign({}, skip, { fw: false });
+      return window.wcDesktop.refresh(skip);
+    }
     var base = L, pack = build && await newPack().catch(function () { return null; });
     var live = await window.WCLive.buildLive(M, pack ? pack.live : base, { skip: skip });
     return { live: live, base: base, pack: pack };

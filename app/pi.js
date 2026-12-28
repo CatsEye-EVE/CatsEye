@@ -434,10 +434,10 @@
 
   // ---------- page (browser only) ----------
   var api = null, box = null, cfg = null, built = false;
-  var open = {}, prices = null, priceAt = 0, priceState = '', skillState = '', skillChar = 0, skillGot = null, skOpen = null, reqN = 0;
+  var open = {}, prices = null, priceStation = null, priceAt = 0, priceState = '', skillState = '', skillChar = 0, skillGot = null, skOpen = null, reqN = 0;
   var SK = ['cc', 'ic', 'cce', 'acc', 'br'];
   var picked = 0, lines = null, traced = 0, boardRo = null;   // the board: the product lit up, its links(), the input followed, what redraws the lines
-  var vols = {};   // 'region:type' -> units traded a day, 'wait' or 'fail'
+  var vols = {};   // 'region:type' -> {value, until}, including zero trades
   // the systems: their names, the planets of wormhole systems read so far, '' | 'wait' | 'fail', and the open suggestions
   var places = null, holes = {}, sysState = '', sysN = 0, sug = [], sugAt = 0;
 
@@ -766,7 +766,7 @@
   }
   // the units traded a day of the products shown, read in the background and put in their cells as they come
   function volCell(id, units) {
-    var h = hubOf(cfg.hub), v = h ? vols[h.region + ':' + id] : null;
+    var h = hubOf(cfg.hub), x = h && vols[h.region + ':' + id], v = x && x.until > Date.now() ? x.value : null;
     if (typeof v !== 'number') return v === 'fail' ? '–' : '…';
     var share = v > 0 ? units / v : null;
     return qtyTxt(v) + (share == null || !(units > 0) ? '' : '<small class="pi-units' + (share > 1 ? ' pi-skc' : '') + '">' + esc(api.t('pi.volShare', share < 0.001 ? '<0.1%' : pct(share))) + '</small>');
@@ -775,13 +775,13 @@
     var m = mkt(), h = hubOf(cfg.hub);
     if (!m || !h || !m.history) return;
     list.forEach(function (r) {
-      var k = h.region + ':' + r.id;
-      if (vols[k] != null && vols[k] !== 'fail') return;
-      if (vols[k] === 'fail' && Date.now() - (vols.failed || 0) < 60000) return;
-      vols[k] = 'wait';
+      var k = h.region + ':' + r.id, entry = vols[k];
+      if (entry && entry.until > Date.now()) return;
+      entry = vols[k] = { until: Infinity };
       var put = function (v) {
-        vols[k] = v;
-        if (v === 'fail') vols.failed = Date.now();
+        if (vols[k] !== entry) return;   // refreshed or changed hubs meanwhile
+        entry.value = v;
+        entry.until = Date.now() + (v === 'fail' ? 60000 : 6 * 36e5);
         var td = box.querySelector('td[data-pivol="' + r.id + '"]'), now = hubOf(cfg.hub);
         if (td && now && now.region === h.region) td.innerHTML = volCell(r.id, +td.dataset.units);
       };
@@ -871,12 +871,14 @@
 
   function loadPrices(force) {
     var m = mkt(), h = hubOf(cfg.hub), n = ++reqN;
+    var station = h && h.station;
+    if (force || station !== priceStation) vols = {};
+    if (station !== priceStation) { prices = null; priceAt = 0; priceStation = station; }
     if (!m || !h) { priceState = 'fail'; out(); return; }
-    if (force) prices = null;
     priceState = 'wait'; out();
     m.stationPrices(h.station, allTypes()).then(function (p) {
       if (n !== reqN) return;
-      prices = p; priceAt = Date.now(); priceState = ''; out();
+      prices = p; priceAt = p.at || Date.now(); priceState = ''; out();
     }, function () { if (n === reqN) { priceState = 'fail'; out(); } });
   }
 
@@ -1044,7 +1046,7 @@
     if (!box) return;
     if (!built) { built = true; setLang(); } else { feeSel(); out(); }   // the market's fees may have changed meanwhile
     if (cfg.sys.length && sysState !== 'wait' && !avail()) loadPlaces();
-    if (!prices && priceState !== 'wait') loadPrices();
+    if ((!prices || Date.now() - priceAt >= 36e5) && priceState !== 'wait') loadPrices();
     if (cfg.char && skillChar !== cfg.char) loadSkills();
     if (wanted) { var id = wanted; wanted = 0; cfg.view = 'table'; form(); goTo(id); }
   }
@@ -1062,7 +1064,15 @@
     skillLevels: skillLevels, allTypes: allTypes, readCfg: readCfg, VOL: VOL, tree: tree, totals: totals, treeQty: treeQty,
     steps: steps, planetCount: planetCount, addPlanets: addPlanets, canMake: canMake, makeable: makeable, PTYPE: PTYPE, feeMode: feeMode, feesFor: feesFor, chainOf: chainOf, links: links, trace: trace, rankOf: rankOf,
     init: init, show: show, setLang: setLang, put: function (type) { wanted = type; },
-    reload: function () { if (!api) return; cfg = readCfg(api.load('pi', null)); if (built) { form(); loadPlaces(); } }   // the sync wrote them
+    reload: function () {   // the sync wrote them
+      if (!api) return;
+      cfg = readCfg(api.load('pi', null));
+      if (!built) return;
+      var h = hubOf(cfg.hub);
+      form();
+      if ((h && h.station) !== priceStation) loadPrices();
+      loadPlaces();
+    }
   };
   if (typeof module === 'object' && module.exports) module.exports = WCPI;
   else root.WCPI = WCPI;

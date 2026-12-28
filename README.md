@@ -8,10 +8,16 @@ English · [한국어](README.ko.md) · [日本語](README.ja.md) · [Русск
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.21.1 · Easier-to-read time in the share preview](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.21.1)**
+**[5.21.2 · Fixes for information that stopped updating or went back in time](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.21.2)**
 
-- “Share preview” now shows the time of the result in a readable form, such as 2026-12-28 11:21 UTC. Links you already made still work.
-- The owner’s usage statistics now mark when patches went out. Nothing new is collected from players.
+- Fixed: if some prices could not be read while the site was updating, the mineral index and key prices could fall back to values from weeks ago. The last good values now stay. The same goes for sector activity, the LP ranking and the banners.
+- Fixed: the LP ranking read the items and costs of the LP stores only after game patches. It now reads them every day. NPC orders used in the appraisal are read every week.
+- Market overview, “What sales were worth” and sector activity now update while you leave them open. When the day changes, a sale that has ended leaves “Right now”.
+- Fixed: if prices could not be read after you changed the hub in PI profit, it went on calculating with the prices of the previous hub. Trade volumes are now read again too.
+- Fixed: kills and jumps of the last hour stopped updating in a wormhole chain left open. If the EVE server keeps sending old counts, the map lists them as not updated instead of showing LIVE.
+- Fixed: if a reply from the login server broke off halfway, your character’s location and ship could stop updating.
+- “My orders” shows “Comparison out of date” while other orders cannot be checked. If EVE sends no average prices, your assets are no longer recorded as worth 0 that day.
+- Desktop app: the insurgency bubble systems that routes avoid now update even when FW is hidden. The market search finds the four SKINs added on December 17.
 <!-- release:end -->
 
 Cat's Eye is a free EVE Online map and route planner, in your browser or as a desktop app. Plot a route and the gate camps and roaming gangs on it show up with it. Capital jumps stop where you can dock, Thera and Turnur offer the shorter way when there is one, and the five trade hubs sit side by side before you haul. Built by a capsuleer, for capsuleers.

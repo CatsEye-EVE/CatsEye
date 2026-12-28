@@ -175,7 +175,7 @@ test('it is loaded after the map, on wide screens only, can be switched off, and
   assert.match(util, /if \(!api\.activity \|\| \$\('util'\)\.hidden\) return;/, 'a phone that opens the map loads nothing of it'); assert.match(css, /@media \(min-width: 861px\) \{ html:not\(\[data-start\]\) \.app\.act-on:not\(\.v-page\) > \.bar/);
   assert.match(read('app/activity.css'), /prefers-reduced-motion: reduce/);
   ['.github/workflows/build.yml', '.github/workflows/pages.yml', 'desktop-map/scripts/prepare-web.js'].forEach((f) => ['app/activity.js', 'app/activity.css'].forEach((x) => assert.ok(read(f).includes(x), f + ' lacks ' + x)));
-  assert.match(read('.github/workflows/pages.yml'), /python3 tools\/build_activity\.py \|\| echo/); assert.match(read('tools/live-check.js'), /Sector activity on the site/);
+  assert.match(read('.github/workflows/pages.yml'), /python3 tools\/build_activity\.py --live "" \|\| echo/); assert.match(read('tools/live-check.js'), /Sector activity on the site/);
 });
 
 test('every text of it is there in seven languages', () => {
@@ -183,4 +183,99 @@ test('every text of it is there in seven languages', () => {
   ['high', 'low', 'null', 'wh', 'pochven'].forEach((k) => used.add('act.s.' + k)); FACS.forEach((k) => used.add('act.f.' + k)); ['act.fail', 'look.act', 'util.act'].forEach((k) => used.add(k));
   used.forEach((k) => { const m = new RegExp("^    '" + k.replace(/\./g, '\\.') + "': (\\[.*\\]),$", 'm').exec(I); assert.ok(m, k); assert.strictEqual(Function('return ' + m[1])().filter(Boolean).length, 7, k); });
   assert.ok(used.size > 25);
+});
+
+test('a short year saves newly counted days while the public board stays put', () => {
+  assert.equal(py(`
+import tempfile
+with tempfile.TemporaryDirectory() as folder:
+    A.ROOT = A.Path(folder)
+    out = A.ROOT / 'data'
+    out.mkdir()
+    sys.argv = ['activity', '--out', str(out), '--live', '']
+    A.store(out / 'activity-days.json', {})
+    A.store(out / 'activity.json', {'d': '2026-12-22'})
+    A.world = lambda: ({}, {}, {})
+    A.volumes = lambda: {}
+    A.reports = lambda *args: {}
+    A.count_day = lambda *args: ({'high': 10}, {'1': 10})
+    A.read_trade = lambda *args: None
+    for i in range(2):
+        try: A.main()
+        except SystemExit as e: assert 'only' in str(e)
+    assert A.load(out / 'activity.json')['d'] == '2026-12-22'
+    print(len(A.unpack(A.load(out / 'activity-days.json'))))
+`), 24);
+});
+
+test('the visible Tools page renews on its timer and when the tab returns', async () => {
+  const vm = require('node:vm'), map = read('app/map.js'), util = read('app/util.js'), calls = [];
+  const ctx = { ACT_MS: 600000, curView: 'util', page: '', actPlace() {}, requestIdleCallback() {},
+    setInterval(f) { ctx.tick = f; }, document: { hidden: true, addEventListener(k, f) { ctx[k] = f; } },
+    $: () => ({ innerHTML: 'loaded' }), api: { activity: async () => ({
+      board: (box, renew) => calls.push(['board', renew]), page: (box, renew) => calls.push(['page', renew])
+    }) } };
+  ctx.window = ctx;
+  vm.runInNewContext(util.slice(util.indexOf('  function showActivity('), util.indexOf('  function showOpi(')) +
+    map.slice(map.indexOf('  function initActivity()'), map.indexOf('  function initUtil()')), ctx);
+  ctx.WCUtil = { renewActivity: () => ctx.showActivity(true) };
+  ctx.initActivity(); ctx.tick();
+  ctx.document.hidden = false; ctx.tick(); await Promise.resolve();
+  ctx.page = 'act'; ctx.visibilitychange(); await Promise.resolve();
+  ctx.page = 'wh'; ctx.tick(); await Promise.resolve();
+  assert.deepStrictEqual(calls, [['board', true], ['page', true]]);
+});
+
+test('activity waits for the board day, renews the year on the same day and leaves unchanged charts alone', async t => {
+  const fresh = require.resolve('../app/activity.js'); delete require.cache[fresh];
+  const B = require(fresh), p = page(), calls = [];
+  let clock = Date.now(), date = '2026-12-22', month = '2026-10', writes = 0, html = '';
+  t.mock.method(Date, 'now', () => clock);
+  Object.defineProperty(p.e, 'innerHTML', { get: () => html, set: v => { html = v; writes++; } });
+  B.init({ t: (k, a) => k + ' ' + a, locale: () => 'en-US', num: String, system: String, region: String,
+    players: async () => null, site: async path => {
+      const d = JSON.parse(read(path)); d.d = date;
+      if (path.includes('year')) { calls.push('year'); d.mer = { m: month, sec: {} }; }
+      else { await Promise.resolve(); calls.push('board'); }
+      return d;
+    } });
+  B.pick('low');
+  await B.page(p.e);
+  await B.page(p.e, true);
+  assert.equal(writes, 1);
+  const scroll = { scrollTop: 300 }, active = { tagName: 'BUTTON', dataset: { ax: 'low' } };
+  let focused = false;
+  p.e.ownerDocument = { activeElement: active, getElementById: () => scroll };
+  p.e.closest = () => null;
+  p.e.contains = () => true;
+  p.e.querySelectorAll = () => [{ ...active, matches: () => false, focus() { focused = true; scroll.scrollTop = 0; } }];
+  clock += 3600000; date = '2026-12-23';
+  await B.page(p.e, true);
+  assert.deepStrictEqual(calls, ['board', 'year', 'board', 'year']);
+  assert.equal(focused, true);
+  assert.equal(scroll.scrollTop, 300);
+  clock += 3600000; month = '2026-11';
+  await B.page(p.e, true);
+  assert.match(html, /November 2026/);
+  assert.match(html, /data-ax="low"[^>]*aria-pressed="true"/);
+  clock += 3600000;
+  await B.page(p.e, true);
+  assert.equal(writes, 3);
+});
+
+test('two files of different days are shown together and the older one is asked for again at the next look', async t => {
+  const fresh = require.resolve('../app/activity.js'); delete require.cache[fresh];
+  const B = require(fresh), p = page(), calls = [];
+  let year = '2026-12-22';
+  B.init({ t: (k, a) => k + ' ' + a, locale: () => 'en-US', num: String, system: String, region: String,
+    players: async () => null, site: async path => {
+      const d = JSON.parse(read(path)); calls.push(path); d.d = path.includes('year') ? year : '2026-12-23'; return d;
+    } });
+  await B.page(p.e);
+  assert.match(p.e.innerHTML, /ax-board/);
+  year = '2026-12-23';
+  await B.page(p.e);
+  assert.equal(calls.filter(x => x.includes('year')).length, 2);
+  await B.page(p.e);
+  assert.equal(calls.length, 3);
 });

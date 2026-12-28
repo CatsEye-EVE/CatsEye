@@ -27,7 +27,7 @@ async function get(url, tries = 3) {
       const text = await r.text();
       let body = null;
       try { body = JSON.parse(text); } catch (e) { /* checked below */ }
-      return { status: r.status, body, headers: r.headers };
+      return { status: r.status, body, text, headers: r.headers };
     } catch (e) { last = e; await pause(5000 * (i + 1)); }
   }
   throw last;
@@ -53,6 +53,12 @@ function rows(url, fields, min, pick) {
     need(r.status === 200 && Array.isArray(list), 'not a list (HTTP ' + r.status + ')');
     need(list.length >= min, 'only ' + list.length + ' rows');
     if (list.length) fields.forEach((k) => need(list.some((x) => k.split('.').reduce((v, p) => (v === undefined || v === null ? undefined : v[p]), x) !== undefined), k + ' missing'));
+    if (/\/universe\/system_(kills|jumps)\?/.test(url)) {
+      const now = new Date(Date.now()), modified = r.headers.get('last-modified');
+      if (now.getUTCHours() !== 11 || now.getUTCMinutes() >= 30) {
+        need(now - Date.parse(modified) <= 3 * 3600000, 'Last-Modified ' + modified);
+      }
+    }
     return list.length + ' rows';
   };
 }
@@ -112,6 +118,32 @@ const checks = [
     need(g.status === 200 && g.body && g.body.position && g.body.destination && num(g.body.destination.solarSystemID), 'mapStargates: position / destination missing (HTTP ' + g.status + ')');
     return 'ok';
   } },
+  { name: 'Desktop catalogue', soft: true, run: async () => {
+    const r = await get('https://developers.eveonline.com/static-data/tranquility/latest.jsonl');
+    const latest = JSON.parse(r.text.split('\n')[0]).releaseDate.slice(0, 10);
+    const items = require('./check-release').catalogueDate(root, 'items.js');
+    need(r.status === 200 && Date.parse(latest) - Date.parse(items) <= 14 * DAY, 'catalogue ' + items + ', CCP ' + latest);
+    return items;
+  } },
+  { name: 'Supporters on the site', run: async () => {
+    const r = await get('https://raw.githubusercontent.com/CatsEye-EVE/notice/main/banners.json');
+    need(r.status === 200 && r.body && Array.isArray(r.body.items), 'notice repository unavailable');
+    if (!('unlimited' in r.body)) return 'no supporter list';
+    const site = await get(SITE + 'data/banners.json');
+    need(site.status === 200 && site.body && Array.isArray(site.body.unlimited) &&
+      (!r.body.unlimited.length || site.body.unlimited.length), 'supporter list missing on site');
+    return site.body.unlimited.length + ' entries';
+  } },
+  ...[['lpstore.js', 'WC_LP', 4], ['npc.js', 'WC_NPC', 16]].map(([file, key, days]) => ({
+    name: file + ' on the site', run: async () => {
+      const r = await get(SITE + 'data/' + file), prefix = 'window.' + key + '=';
+      need(r.status === 200 && r.text.startsWith(prefix), 'missing ' + file);
+      const d = JSON.parse(r.text.slice(prefix.length).trim().replace(/;$/, ''));
+      const age = (Date.now() - d.at * 1000) / DAY;
+      need(age <= days, file + ' is ' + age.toFixed(1) + ' days old');
+      return age.toFixed(1) + ' days old';
+    }
+  })),
   { name: 'Market overview on the site', run: async () => {
     const r = await get(SITE + 'data/heat.json'), d = r.body;
     need(r.status === 200 && d && Array.isArray(d.t), 'no overview (HTTP ' + r.status + ')');
@@ -119,6 +151,9 @@ const checks = [
     ['mv', 'vs', 'vs7', 'mi', 'mn', 'k', 'mer', 'now', 'iv'].forEach((k) => need(d[k], k + ' missing'));
     const age = (Date.now() - Date.parse(d.date + 'T00:00:00Z')) / DAY, h = (Date.now() / 1000 - d.now.t) / 3600, iv = (Date.now() / 1000 - d.iv.t1) / 3600;
     need(age < 4, 'newest day ' + d.date + ' is ' + age.toFixed(1) + ' days old');
+    const end = Date.parse(d.s0) + (d.mi.length - 1) * DAY;
+    need(end === Date.parse(d.s1) && (Date.now() - end) / DAY < 4, 'mineral series ends ' + d.s1);
+    need((Date.now() - Date.parse(d.mer.m + '-01T00:00:00Z')) / DAY < 100, 'monthly report of ' + d.mer.m);
     need(h < 14, 'Jita prices are ' + h.toFixed(1) + ' hours old');
     need(d.now.ref && d.now.mv, 'no prices from 24 hours before');
     need(iv < 14, 'intraday list is ' + iv.toFixed(1) + ' hours old');

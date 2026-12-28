@@ -12,7 +12,7 @@
   // digits of a display board, 5 x 7 dots
   var FONT = { 0: '01110100011001110101110011000101110', 1: '00100011000010000100001000010001110', 2: '01110100010000100010001000100011111', 3: '11111000100010000010000011000101110', 4: '00010001100101010010111110001000010',
     5: '11111100001111000001000011000101110', 6: '00110010001000011110100011000101110', 7: '11111000010001000100010000100001000', 8: '01110100011000101110100011000101110', 9: '01110100011000101111000010001001100', ' ': '00000000000000000000000000000000000' };
-  var api = null, now = null, nowAt = 0, nowP = null, year = null, yearP = null, online = null, pick = 'wh', seen = [], regs = null, regsAt = 0, regsP = null, regBad = false, at = 0, named = {}, HOLES = 1;
+  var api = null, now = null, nowAt = 0, nowP = null, year = null, yearAt = 0, yearP = null, online = null, pick = 'wh', seen = [], regs = null, regsAt = 0, regsP = null, regBad = false, at = 0, named = {}, HOLES = 1;
 
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function tone(v) { return v >= UP ? 'up' : v <= DOWN ? 'down' : 'mid'; }
@@ -34,14 +34,16 @@
   function load() {
     if (now && Date.now() - nowAt < HOUR) return Promise.resolve(now);
     return nowP || (nowP = api.site('data/activity.json').then(function (d) {
-      if (!d || !d.sec || !KEY.every(function (k) { return Array.isArray(d.sec[k]); })) throw new Error('activity.json');
+      if (!d || !d.d || (now && d.d < now.d) || !d.sec || !KEY.every(function (k) { return Array.isArray(d.sec[k]); })) throw new Error('activity.json');
       now = d; nowAt = Date.now(); return d;
     }).catch(function (e) { if (now) return now; throw e; }).finally(function () { nowP = null; }));
   }
   function loadYear() {
-    if (year && now && year.d === now.d) return Promise.resolve(year);
+    if (year && now && year.d === now.d && Date.now() - yearAt < HOUR) return Promise.resolve(year);
     return yearP || (yearP = api.site('data/activity-year.json').then(function (d) {
-      if (!d || !d.sec) throw new Error('activity-year.json');
+      if (!d || !d.sec || (year && d.d < year.d)) throw new Error('activity-year.json');
+      if (year && year.mer && (!d.mer || d.mer.m < year.mer.m)) d.mer = year.mer;
+      yearAt = Date.now();
       return (year = d);
     }).catch(function (e) { if (year) return year; throw e; }).finally(function () { yearP = null; }));
   }
@@ -189,7 +191,7 @@
   }
   // draws the card, and again when its numbers and then the names have come
   function drawDetail(el) {
-    var box = el.querySelector('.ax-here'), put1 = function () { if (box.isConnected) box.innerHTML = detail(); };
+    var box = el.querySelector('.ax-here'), put1 = function () { if (box.isConnected) keepPlace(box, function () { box.innerHTML = detail(); }); };
     if (!box) return Promise.resolve();
     if (!at) at = year.reg.length ? year.reg[0][0] : 10000002;
     put1();
@@ -247,7 +249,22 @@
   }
 
   // ---------- places: each is drawn at once with what is known, then again with the players online ----------
-  function put(el, draw, need) {
+  function keepPlace(el, draw) {
+    var doc = el.ownerDocument, active = doc && doc.activeElement, scroll = doc && doc.getElementById('utilMain');
+    var top = scroll && scroll.scrollTop, focused = active && el.contains(active);
+    draw();
+    if (focused) {
+      var next = Array.prototype.find.call(el.querySelectorAll('button,select,svg[tabindex],a,summary'), function (b) {
+        if (b.tagName !== active.tagName) return false;
+        if (b.matches('select,svg,summary')) return true;
+        if (b.href) return b.href === active.href;
+        return Object.keys(active.dataset).some(function (k) { return b.dataset[k] === active.dataset[k]; });
+      });
+      if (next) next.focus({ preventScroll: true });
+    }
+    if (scroll) scroll.scrollTop = top;
+  }
+  function put(el, draw, need, renew) {
     var p = seen.filter(function (x) { return x.el === el; })[0];
     if (!p) {
       seen.push(p = { el: el, draw: draw });
@@ -264,10 +281,24 @@
       });
       if (draw === drawPage) el.addEventListener('change', function (e) { if (e.target.closest('.ax-sel')) { at = +e.target.value; drawDetail(el).then(function () { var s = el.querySelector('.ax-sel select'); if (s && document.activeElement === document.body) s.focus(); }); } });
     }
-    var was = online;
-    return Promise.all([load(), need && loadYear()]).then(function () {
-      draw(el);
-      players().then(function () { if (online !== was && el.isConnected) head2(el, draw); });
+    return load().then(function () {
+      if (need) return loadYear();
+    }).then(function () {
+      if (renew && need && level() && (!regs || Date.now() - regsAt >= HOUR)) {
+        var before = JSON.stringify(regs);
+        return loadRegs().then(function () { return before !== JSON.stringify(regs); }, function () { return false; });
+      }
+    }).then(function (changed) {
+      if (renew && el.ownerDocument && (el.ownerDocument.hidden || el.closest('[hidden]'))) return;
+      var data = JSON.stringify([now, need && year, Date.now() - day(now.d, 1) > LATE]);
+      if (!renew || data !== p.data) {
+        if (renew) keepPlace(el, function () { draw(el); });
+        else draw(el);
+        p.data = data; p.online = online;
+      } else if (changed) drawDetail(el);
+      players().then(function () {
+        if (online !== p.online && el.isConnected) { head2(el, draw); p.online = online; }
+      });
     });
   }
   // only the number of players has changed: the chart and what is hovered or focused stay
@@ -281,7 +312,7 @@
 
   root.WCActivity = {
     init: function (a) { api = a; },
-    line: function (el) { return put(el, drawLine); }, board: function (el) { return put(el, drawBoard); }, page: function (el) { return put(el, drawPage, true); },
+    line: function (el) { return put(el, drawLine); }, board: function (el, renew) { return put(el, drawBoard, false, renew); }, page: function (el, renew) { return put(el, drawPage, true, renew); },
     redraw: redraw, pick: function (k) { pick = k; },
     who: function () { seen.forEach(function (p) { if (p.draw === drawPage && p.el.isConnected && p.el.innerHTML && year) drawDetail(p.el); }); },   // another character, or a tier has begun or ended
     tone: tone, diff: diff, cells: cells, ticker: ticker, led: led

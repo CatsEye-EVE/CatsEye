@@ -10,6 +10,7 @@ the repository stays when the download fails or the file does not look like a no
 import json
 import re
 import sys
+import time
 import urllib.request
 from pathlib import Path
 
@@ -25,6 +26,12 @@ def get(url):
     if len(body) > MAX:
         raise ValueError('too large: ' + url)
     return body
+
+
+def valid(doc):
+    return (isinstance(doc, dict) and isinstance(doc.get('unlimited', []), list) and
+            all(isinstance(doc.get(k), list) and all(isinstance(x, dict) for x in doc[k])
+                for k in ('items', 'notices')))
 
 
 def pictures(doc):
@@ -49,12 +56,15 @@ def main():
         text = get(raw + 'banners.json').decode('utf-8')
         doc = json.loads(text)
     except (OSError, ValueError) as e:
-        print(f'{repo}: {e}; kept the repository copy')
+        print(f'{repo}: {e}; kept the previous copy')
         return 1
-    if not isinstance(doc, dict) or not isinstance(doc.get('items'), list) or not isinstance(doc.get('notices'), list):
-        print('banners.json has no items and notices; kept the repository copy')
+    if not valid(doc):
+        print('banners.json has no items and notices; kept the previous copy')
+        return 1
+    if doc.get('v', 1) != 1:
         return 1
     # Pages adds the verified release notice after copying operational content.
+    doc['at'] = int(time.time())
     doc['notices'] = [n for n in doc['notices'] if isinstance(n, dict) and not str(n.get('id', '')).lower().startswith('patch-')]
     text = json.dumps(doc, ensure_ascii=False, indent=1) + '\n'
     got = 0
@@ -67,7 +77,7 @@ def main():
             if not body:
                 raise ValueError('empty picture')
         except (OSError, ValueError) as e:
-            print(f'{img}: {e}; kept the repository copy')
+            print(f'{img}: {e}; kept the previous copy')
             return 1
         dest.parent.mkdir(parents=True, exist_ok=True)
         dest.write_bytes(body)

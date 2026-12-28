@@ -58,3 +58,21 @@ test('a major step needs an approval record for the exact version on the bump co
   check('4.0.0');
   assert.throws(() => check('5.0.0'), /Invalid release step/);
 });
+
+test('an older desktop catalogue only warns and either export can reveal it', t => {
+  const { warnCatalogue } = require('../tools/check-release');
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'ce-catalogue-'));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  fs.mkdirSync(path.join(root, 'data'));
+  const write = (name, day) => fs.writeFileSync(path.join(root, 'data', name + '.js'), 'window.X={"sde":"2026-12-' + day + '"};');
+  const log = t.mock.method(console, 'warn', () => {});
+  for (const file of ['items', 'lpstore', 'reproc']) write(file, 10);
+  warnCatalogue(root);
+  assert.equal(log.mock.callCount(), 0);
+  for (const file of ['lpstore', 'reproc']) {
+    write(file, 17);
+    warnCatalogue(root);
+    write(file, 10);
+  }
+  assert.equal(log.mock.callCount(), 2);
+});

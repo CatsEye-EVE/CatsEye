@@ -155,3 +155,27 @@ test('first warming must save the requested language before publishing the map',
   assert.ok(w.entries.has(base + lang));
   assert.equal(await w.entries.get(base).text(), html);
 });
+
+test('no-store goes to the network even for tagged files and only navigation may use offline HTML', async () => {
+  const w = worker(), opt = { cache: 'no-store', mode: 'cors' };
+  await w.visit(common, opt);
+  assert.deepEqual(w.calls, [common]);
+  w.offline = true;
+  await assert.rejects(w.visit('map.html', opt), /offline/);
+  assert.equal((await w.visit('', { cache: 'no-store' })).body, old.html);
+  assert.equal((await w.visit(common, opt)).body, common);
+});
+
+test('a compatible pack cannot move snapshot time backwards after a local merge', async () => {
+  const src = read('app/map.js'), file = 'data/map_live.js', snapshot = { generated: '2026-12-28T12:00Z' };
+  const ctx = { location: { pathname: '/' }, document: { scripts: [] }, L: { generated: '2026-12-28T15:00Z' },
+    WC_HASH: { [file]: 'aaaaaaaaaa' }, WC_LIVE: snapshot, WCNet: { fetch: async () => ({ ok: true, text: async () => JSON.stringify({ [file]: 'bbbbbbbbbb' }) }) },
+    loadScript: async () => { ctx.WC_LIVE = { sov: {}, generated: ctx.time }; } };
+  ctx.window = ctx;
+  vm.runInNewContext(src.slice(src.indexOf('  var buildStale'), src.indexOf('  async function fetchRefresh')), ctx);
+  ctx.time = '2026-12-28T11:00Z';
+  assert.equal(await ctx.newPack(), undefined);
+  assert.equal(ctx.WC_LIVE, snapshot);
+  ctx.time = '2026-12-28T13:00Z';
+  assert.equal((await ctx.newPack()).hash, 'bbbbbbbbbb');
+});

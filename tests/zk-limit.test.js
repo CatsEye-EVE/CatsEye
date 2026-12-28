@@ -103,3 +103,19 @@ test('a stopped zKillboard queue gives the wait, also for a block that looks lik
   assert.match(js, /\(\(\/waiting\/\.test\(m\) \|\| held\) && zkWhy === 'limit'\) \? t\('rp\.zkLimit', mins\)/);
   assert.match(js, /\/waiting\|HTTP 5\\d\\d\/\.test\(m\) \|\| held \? t\('rp\.zkBusy', mins\)/);
 });
+
+test('a selected off-route estimate renews once and disappears after seven days', () => {
+  const s = { id: 42, i: 0 }, h = { at: Date.now(), grid: Array(168).fill(1), perDay: 8 };
+  let calls = 0;
+  const c = { s, S: [s], hourData: { 42: h }, hourQ: [], hourBusy: false, hourFail: {}, HOUR_TTL: 43200000,
+    HOUR_RETRY: 600000, document: { hidden: false }, ZK_STATS: '', zkApi() { calls++; return new Promise(() => {}); } };
+  const card = js.slice(js.indexOf('      var gcs = campOf(s.i);'), js.indexOf("      h += '<dt>' + esc(t('gc.row'))"));
+  c.campOf = () => null;
+  vm.runInNewContext(['hourRun', 'hourPump', 'usualNow'].map(fn).join('\n') + '\nfunction show() {' + card + 'return un;}', c);
+  assert.ok(c.show() > 0); assert.equal(calls, 0);
+  h.at -= 13 * 3600000;
+  assert.ok(c.show() > 0); c.show();
+  assert.equal(calls, 1); assert.equal(c.hourQ.length, 0);
+  h.at -= 7 * 86400000;
+  assert.equal(c.show(), null);
+});

@@ -2733,8 +2733,12 @@
   var tellOn = null;
   function tell() {
     var c = S.c;
-    if (root.WCTell || tellOn || !c.loadScript || !S.rep || S.rep.kind !== 'character') return;
-    tellOn = Promise.resolve(c.loadScript('app/optell.js')).then(function () { if (root.WCTell) root.WCTell.init(c, { esc: esc, face: face, link: function (id, n) { return zkA('character', id, n); }, rep: function () { return S.rep; } }, function () { if (!S.busy) draw(); }); }, function () { /* the report is all there is */ });
+    if (tellOn || !S.rep || S.rep.kind !== 'character') return;
+    if (root.WCTell) {
+      root.WCTell.init(c, { esc: esc, face: face, link: function (id, n) { return zkA('character', id, n); }, rep: function () { return S.rep; } }, function () { if (!S.busy) draw(); });
+    } else if (c.loadScript) {
+      tellOn = Promise.resolve(c.loadScript('app/optell.js')).then(function () { tellOn = null; if (root.WCTell) tell(); }, function () { tellOn = null; });
+    }
   }
   function draw() {
     var el = S.el, c = S.c;
@@ -2757,7 +2761,7 @@
       return '<button type="button" class="mbtn" data-opi-pick="' + i + '">' + esc(T('opi.kind.' + x.kind)) + ' · ' + esc(x.name) + '</button>';
     }).join(' ') + '</div>';
     if (S.rep) h += '<div class="opi-bar-top"><button type="button" class="link" id="opiClose">' + esc(T('opi.close')) + '</button></div>' + reportHtml(S.rep) + (root.WCTell && !S.busy ? root.WCTell.html(S.rep) : '');
-    el.innerHTML = h; tell();
+    el.innerHTML = h;
     if (focus) { var q = el.querySelector('#' + focus[0]), to = q && (focus[0] === 'opiQ' ? q.value.length : focus[1]); if (q) { q.focus(); q.setSelectionRange(to, to); } }
     needFits();
   }
@@ -2842,6 +2846,7 @@
     var c = S.c, now = Date.now(), who = c.sso && c.sso.current && c.sso.current(), x = saved(c, who, now).filter(function (y) { return targetKey(y.r) === k; })[0];
     if (!x) return false;
     S.share = null; S.rep = x.r; S.keep = [x.who, x.day]; S.slide = 0; S.flyBad = {}; S.err = ''; S.pick = null; S.q = x.r.name || S.q;
+    tell();
     // the tables its names come from: after a reload they are not there yet, and it was drawn with type numbers for good
     // (owner, 2026-12-22: "#33697" for a Prospect). The ships first, then the modules when there are fits to name
     var show = function () { if (S.rep === x.r && !S.busy) draw(); }, lang = c.nameLang ? c.nameLang() : c.lang(), fits = x.r.fly || (x.r.duet && x.r.duet.fits && x.r.duet.fits.losses);
@@ -2868,7 +2873,7 @@
       // the user's own system, when it is known and somewhere people fight
       var me = !S.place && r.hist && c.hereSys && c.hereSys(), i = me && root.WCPlace && sysAt(me);
       if (i && i.sp !== 'h') S.place = { sp: i.sp, c: i.c, e: i.e, sys: me, hole: i.sp === 'w' ? root.WCPlace.holeOf(i.c) : null };
-      keep(r);
+      keep(r); tell();
       return r;
     }, function (e) {
       drop(); S.err = failed(e);

@@ -37,6 +37,8 @@ After approval for a major release, run e.g. `python3 tools/bump_version.py majo
 and include the printed `Owner-Approved-Major: 5.0.0` trailer in the version commit on main.
 The trailer records the decision. The person making the commit must obtain the approval.
 
+Before committing, refresh the desktop catalogue, translations and ships with `python3 tools/build_map.py --sde sde.zip --no-verite` using CCP’s latest JSONL archive.
+
 1. Commit the app changes together with the synchronized version files and a new first entry in
    `data/patches.json`. Keep older entries. Include the date, exact tag URL, and titles and text
    in ko/en/ru/ja/de/es/fr. Run `node tools/sync-readmes.js` to update all seven README files. Match any patch notice to this version.

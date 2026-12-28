@@ -464,7 +464,7 @@ test('revoking order access clears an open book without waiting for the next pol
   ctx.window.WCSSO = {on: fn => { change = fn; }};
   ctx.document.addEventListener = () => {};
   Object.assign(ctx, {setTimeout() {}, setInterval() {}, loadFees() {}, loadHaul() {}, feeSkills() {},
-    renderFeeSk() {}, asF: {}, Led: null, asKey: () => '1', item: {tab: 'orders'},
+    renderFeeSk() {}, heatTick() {}, asF: {}, Led: null, asKey: () => '1', item: {tab: 'orders'},
     renderTab: () => { marked = ctx.mineRows().length; }});
   vm.runInNewContext(part('mktview', '  var inited = false, shown', '  function show()'), ctx);
   ctx.init(ctx.api);
@@ -491,4 +491,26 @@ test('the navigation count follows a successful first read of My orders', async 
   ctx.renderMine();
   await wait();
   assert.equal(count, 1);
+});
+
+test('My orders marks two misses or one old comparison stale and clears it on success without alerts', async () => {
+  const {ctx, hub, writes, alerts} = market();
+  let now = 10000000, fail = false;
+  ctx.Date = {now: () => now};
+  ctx.shown = true;
+  ctx.Mkt.orders = async () => {
+    if (fail) throw Error('offline');
+    return [{location_id: hub.station, price: 11}];
+  };
+  const check = async () => { ctx.checkMineGroups(ctx.mineGroups(ctx.mineRows())); await wait(); return writes.at(-1); };
+  assert.match(await check(), /mine.top/);
+  fail = true;
+  assert.match(await check(), /mine.top/);
+  assert.match(await check(), /mine.stale/);
+  fail = false;
+  assert.match(await check(), /mine.top/);
+  fail = true;
+  now += 15 * 60000 + 1;
+  assert.match(await check(), /mine.stale/);
+  assert.equal(alerts.length, 0);
 });

@@ -215,7 +215,9 @@
   function readTrades() {
     if (trades && Date.now() - tradesAt < DAY / 4) return Promise.resolve(trades);
     if (!tradesP) tradesP = root.WCNet.fetch(api.lpRankSrc).then(function (r) { if (!r.ok) throw new Error('lprank.json ' + r.status); return r.json(); })
-      .then(function (d) { if (!d || !d.h || !Array.isArray(d.o) || !Array.isArray(d.s)) throw new Error('lprank.json'); trades = d; tradesAt = Date.now(); tradesP = null; return d; }, function (e) { tradesP = null; if (trades) return trades; throw e; });
+      .then(function (d) { if (!d || !d.h || !Array.isArray(d.o) || !Array.isArray(d.s)) throw new Error('lprank.json'); trades = d; tradesAt = Date.now(); return d; })
+      .catch(function (e) { if (trades) return trades; throw e; })
+      .finally(function () { tradesP = null; });
     return tradesP;
   }
   function row(o) {

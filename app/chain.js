@@ -1040,16 +1040,25 @@
 
   // ---------- kills and jumps in the last hour (ESI, public) ----------
   function loadKills() {
-    if (killReq || now() - kills.at < KILLS_MS || !root.fetch) return;
+    if (document.hidden || killReq || now() - kills.at < KILLS_MS || !root.fetch) return;
     killReq = Promise.all(['/universe/system_kills/', '/universe/system_jumps/'].map(function (p) {
       return window.WCNet.fetch(ESI + p + DS).then(function (r) { if (!r.ok) throw new Error('ESI ' + r.status); return r.json(); });
     })).then(function (x) {
       var k = {}, j = {};
-      (x[0] || []).forEach(function (o) { k[o.system_id] = [o.ship_kills || 0, o.pod_kills || 0, o.npc_kills || 0]; });
-      (x[1] || []).forEach(function (o) { j[o.system_id] = o.ship_jumps || 0; });
+      function count(v) { return Number.isSafeInteger(v) && v >= 0; }
+      x.forEach(function (rows, i) {
+        if (!Array.isArray(rows) || !rows.every(function (o) {
+          if (!o || !Number.isSafeInteger(o.system_id) || o.system_id <= 0) return false;
+          if (i) return count(o.ship_jumps);
+          var a = [o.ship_kills, o.pod_kills, o.npc_kills];
+          return a.some(count) && a.every(function (v) { return v === undefined || count(v); });
+        })) throw new Error('Invalid ESI counts');
+      });
+      x[0].forEach(function (o) { k[o.system_id] = [o.ship_kills || 0, o.pod_kills || 0, o.npc_kills || 0]; });
+      x[1].forEach(function (o) { j[o.system_id] = o.ship_jumps; });
       kills = { at: now(), k: k, j: j };
       if (shown) render();
-    }, function () { kills.at = now() - KILLS_MS + 60000; }).then(function () { killReq = null; });
+    }).catch(function () { kills.at = now() - KILLS_MS + 60000; }).finally(function () { killReq = null; });
   }
 
   // ---------- drawing ----------
@@ -2585,7 +2594,7 @@
     // links close on time even while the chain is out of sight and nobody is logged in (the map draws them too)
     setInterval(function () { if (!shown && !drag && expire()) store(); }, 60000);
     poll();
-    document.addEventListener('visibilitychange', function () { if (!document.hidden) poll(); });
+    document.addEventListener('visibilitychange', function () { if (!document.hidden) { if (shown) loadKills(); poll(); } });
     if (root.WCSSO) root.WCSSO.on(function () { poll(); });
   }
   function show() {
@@ -2597,6 +2606,7 @@
     clearInterval(tickTimer);
     tickTimer = setInterval(function () {
       if (!shown || drag || box || pan) return;
+      loadKills();
       if (expire()) { store(); render(); } else { if (ch.l.some(function (l) { return l.e; })) redrawLinks(); renderOld(); }
     }, 30000);
   }

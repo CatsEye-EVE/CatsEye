@@ -35,6 +35,7 @@ on:
       - 'tools/build_heat.py'
       - 'tools/build_activity.py'
       - 'tools/pull_notice.py'
+      - 'tools/last_data.py'
       - 'tools/release-notice.js'
       - 'tools/guide_pages.js'
       - 'tools/feature_pages.js'
@@ -135,6 +136,15 @@ jobs:
           test -s sde.zip || curl -fsSL --retry 3 --retry-delay 10 -o sde.zip "$url"
       - name: Killmails, last 90 days
         run: python3 tools/killers.py fetch km 90
+      - name: Restore the last checked data
+        id: last
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: last-data
+          key: last-data-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: last-data-
+      - name: Start with the newest available data
+        run: python3 tools/last_data.py restore
       - name: Map data (coalitions matched to the verite.space map; the list file stays when it fails)
         run: python3 tools/build_map.py --sde sde.zip --killers km --publish-coalitions
       # All killmails of 90 days for each large corporation and alliance (opponent analysis). Made when the selected archives or
@@ -149,7 +159,7 @@ jobs:
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: grp
-          key: grp-${{ steps.km.outputs.digest }}-${{ hashFiles('tools/build_groups.js', 'app/opgroup.js', 'app/opcorp.js', 'app/opintel.js', 'app/oprisk.js', 'data/ships.js') }}
+          key: grp-${{ steps.km.outputs.digest }}-${{ hashFiles('tools/build_groups.js', 'app/opgroup.js', 'app/opcorp.js', 'app/opintel.js', 'app/oprisk.js', 'data/ships.js', 'data/map.js', 'app/dscan-fight.js') }}
           restore-keys: grp-
       - name: Group files for the opponent analysis
         id: grp
@@ -166,40 +176,79 @@ jobs:
         run: python3 tools/build_tank.py --sde sde.zip || echo "tank data kept from the repository"
       - name: Reprocessing data for the appraisal (the committed copy stays when it fails)
         run: python3 tools/build_reproc.py --sde sde.zip || echo "reprocessing data kept from the repository"
-      # NPC orders change with game patches, and reading every region takes about two minutes: once per CCP build
-      - name: NPC order cache
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+      - name: ESI reading periods (LP day changes at 11:30 UTC)
+        id: period
+        run: |
+          echo "day=$(date -u -d '690 minutes ago' +%F)" >> "$GITHUB_OUTPUT"
+          echo "week=$(date -u +%G-%V)" >> "$GITHUB_OUTPUT"
+      - name: Restore NPC export
+        id: npccache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: npc
-          key: npc-${{ steps.sde.outputs.build }}
-      - name: NPC orders for the appraisal (the committed copy stays when it fails)
+          key: npc-${{ steps.sde.outputs.build }}-${{ steps.period.outputs.week }}
+          restore-keys: npc-${{ steps.sde.outputs.build }}-
+      - name: Renew NPC export
+        id: npcread
+        if: steps.npccache.outputs.cache-hit != 'true'
         run: |
-          mkdir -p npc
-          test -s npc/npc.js || python3 tools/build_npc.py --out npc/npc.js || { rm -f npc/npc.js; echo "NPC orders kept from the repository"; }
-          test ! -s npc/npc.js || cp npc/npc.js data/npc.js
-      # the stores change with game patches too: read once per CCP build, after the item and reprocessing data it builds on
-      - name: LP store cache
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+          mkdir fresh
+          if python3 tools/build_npc.py --out fresh/npc.js; then
+            mkdir -p npc
+            mv fresh/* npc/
+            echo "made=yes" >> "$GITHUB_OUTPUT"
+          else
+            echo "Keeping the last NPC export"
+          fi
+          rm -rf fresh
+      - name: Save renewed NPC export
+        if: steps.npcread.outputs.made == 'yes'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: npc
+          key: ${{ steps.npccache.outputs.cache-primary-key }}
+      - name: Use NPC export if current
+        run: python3 tools/last_data.py export npc npc.js
+      - name: Restore LP export
+        id: lpcache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: lp/*
-          key: lp3-${{ steps.sde.outputs.build }}
-      - name: LP stores (the committed copy stays when it fails)
+          key: lp3-${{ steps.sde.outputs.build }}-${{ steps.period.outputs.day }}
+          restore-keys: lp3-${{ steps.sde.outputs.build }}-
+      - name: Renew LP export
+        id: lpread
+        if: steps.lpcache.outputs.cache-hit != 'true'
         run: |
-          mkdir -p lp
-          test -s lp/lpstore.js || python3 tools/build_lp.py --sde sde.zip --out lp/lpstore.js --offers lp/offers.json || { rm -f lp/lpstore.js lp/offers.json; echo "LP stores kept from the repository"; }
-          test ! -s lp/lpstore.js || cp lp/lpstore.js data/lpstore.js
+          mkdir fresh
+          if python3 tools/build_lp.py --sde sde.zip --out fresh/lpstore.js --offers fresh/offers.json; then
+            mkdir -p lp
+            mv fresh/* lp/
+            echo "made=yes" >> "$GITHUB_OUTPUT"
+          else
+            echo "Keeping the last LP export"
+          fi
+          rm -rf fresh
+      - name: Save renewed LP export
+        if: steps.lpread.outputs.made == 'yes'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: lp/*
+          key: ${{ steps.lpcache.outputs.cache-primary-key }}
+      - name: Use LP export if current
+        run: python3 tools/last_data.py export lp lpstore.js
       # This job reads the repository only: it runs packages and takes in data from outside. The coalition list goes to
       # the small job "coalitions" below, which alone may write.
       - name: Coalition list for the apps
         id: coal
         if: github.ref == 'refs/heads/main'
         run: git diff --quiet -- data/coalitions.json || echo "list=$(gzip -9nc data/coalitions.json | base64 -w0)" >> "$GITHUB_OUTPUT"
-      - name: Market heatmap (EVE Ref daily history; the committed copy stays when it fails)
-        run: python3 tools/build_heat.py --cache mh || echo "heatmap kept from the repository"
+      - name: Market heatmap (EVE Ref daily history; the previous copy stays when it fails)
+        run: python3 tools/build_heat.py --cache mh || echo "heatmap kept from the previous copy"
       - name: Trades behind the LP ranking (the same daily history; the last ranking stays when it fails)
         run: python3 tools/build_lprank.py --offers lp/offers.json --cache mh || echo "LP ranking data of the last build kept"
       - name: Sector activity (public killmail archive, starting from the counts that are live; kept when it fails)
-        run: python3 tools/build_activity.py || echo "sector activity kept from the repository"
+        run: python3 tools/build_activity.py --live "" || echo "sector activity kept from the previous copy"
       - name: Restore the last sales history
         id: salescache
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
@@ -211,12 +260,13 @@ jobs:
       - name: PLEX and Omega sales with the PLEX price and exchange rates of their day
         id: sales
         run: |
-          if python3 tools/build_sales.py --cache sales-cache.json; then
+          SALES_LIVE="$(python3 tools/last_data.py site)data/sales.json"
+          if python3 tools/build_sales.py --live "$SALES_LIVE" --cache sales-cache.json; then
             cp data/sales.json sales-cache.json
             echo "made=yes" >> "$GITHUB_OUTPUT"
           else
-            test -s sales-cache.json || curl -fsSL --retry 3 --max-time 60 -o sales-cache.json https://catseye-eve.github.io/CatsEye/data/sales.json || rm -f sales-cache.json
-            test ! -s sales-cache.json || cp sales-cache.json data/sales.json
+            if [ "$?" -eq 3 ]; then exit 3; fi
+            python3 tools/build_sales.py --live "$SALES_LIVE" --cache sales-cache.json --fallback
             echo "sales kept as they were"
           fi
       - name: Keep the sales history
@@ -225,8 +275,8 @@ jobs:
         with:
           path: sales-cache.json
           key: ${{ steps.salescache.outputs.cache-primary-key }}
-      - name: Notices and banners from the notice repository (the committed copy stays when it fails)
-        run: python3 tools/pull_notice.py || echo "notices kept from the repository"
+      - name: Notices and banners from the notice repository (the previous copy stays when it fails)
+        run: python3 tools/pull_notice.py || echo "notices kept from the previous copy"
       - name: Identify the published release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -393,6 +443,14 @@ jobs:
           PY
           python3 tools/check_site.py _site "$base"
           touch _site/.nojekyll
+      - name: Collect checked data before the next build
+        run: python3 tools/last_data.py save
+      - name: Keep checked data
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: last-data
+          key: ${{ steps.last.outputs.cache-primary-key }}
       # Ship sprite sheets for the 3D fight replay, made by ships.yml from CCP's ship models. They are CCP's art,
       # so they are served here and never committed; the newest set is taken, and without one the replay draws
       # its own hulls.

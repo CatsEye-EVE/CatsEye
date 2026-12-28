@@ -10,7 +10,7 @@ const root = path.join(__dirname, '..');
 const tool = fs.readFileSync(path.join(root, 'tools', 'live-check.js'), 'utf8');
 const flow = fs.readFileSync(path.join(root, '.github', 'workflows', 'live-check.yml'), 'utf8');
 
-test('the check covers every source and warns only for the one a runner may be refused', () => {
+test('the check covers every source and keeps optional checks separate', () => {
   const { checks } = require('../tools/live-check.js');
   const names = checks.map((c) => c.name);
   assert.equal(new Set(names).size, names.length);
@@ -18,7 +18,7 @@ test('the check covers every source and warns only for the one a runner may be r
     /ESI routes/, /kills in the last hour/, /jumps in the last hour/, /ESI sovereignty$/, /campaigns/, /warfare systems/, /warfare totals/, /incursions/, /static data/, /Market overview/, /Coalition/, /insurgencies/]) {
     assert.ok(names.some((n) => want.test(n)), String(want));
   }
-  assert.deepEqual(checks.filter((c) => c.soft).map((c) => c.name), ['Pirate insurgencies (eveonline.com)', 'zKillboard API (system stats)']);
+  assert.deepEqual(checks.filter((c) => c.soft).map((c) => c.name), ['Desktop catalogue', 'Pirate insurgencies (eveonline.com)', 'zKillboard API (system stats)']);
   checks.forEach((c) => assert.equal(typeof c.run, 'function'));
 });
 
@@ -73,4 +73,42 @@ test('a fresh Steam timestamp cannot hide a stale currency', async (t) => {
   await check.run();
   d.steam.times.KRW = '2020-01-01T12:00';
   await assert.rejects(check.run(), /KRW/);
+});
+
+test('live checks catch stale parts, exports and missing supporters independently', async t => {
+  const { checks } = require('../tools/live-check');
+  const run = prefix => checks.find(c => c.name.startsWith(prefix)).run();
+  let now = Date.parse('2026-12-28T11:30Z'), body, modified;
+  t.mock.method(Date, 'now', () => now);
+  t.mock.method(global, 'fetch', async url => ({
+    status: 200, headers: { get: () => modified },
+    text: async () => url.includes('/notice/main/') ? '{"items":[],"unlimited":[{}]}' :
+      typeof body === 'string' ? body : JSON.stringify(body)
+  }));
+  for (const [file, key, days] of [['lpstore.js', 'WC_LP', 4], ['npc.js', 'WC_NPC', 16]]) {
+    body = 'window.' + key + '={"at":' + (now / 1000 - days * 86400) + '};';
+    await run(file);
+    now += 1000;
+    await assert.rejects(run(file), /days old/);
+  }
+  body = { t: Array(300), mv: {}, vs: [], vs7: [], mi: [1], mn: [], k: [], mer: { m: '2026-11' },
+    date: '2026-12-27', now: { t: now / 1000, ref: 1, mv: {} }, iv: { t1: now / 1000 }, s0: '2026-12-02', s1: '2026-12-02' };
+  await assert.rejects(run('Market overview'), /mineral/);
+  body.s0 = body.s1 = body.date;
+  body.mer.m = '2026-07';
+  await assert.rejects(run('Market overview'), /monthly/);
+  body = {};
+  await assert.rejects(run('Supporters'), /supporter list/);
+  body.unlimited = [{}];
+  await run('Supporters');
+  body = '{"releaseDate":"2030-12-28T00:00:00Z"}\n{}';
+  await assert.rejects(run('Desktop catalogue'), /catalogue/);
+  body = Array(100).fill({ system_id: 1, ship_kills: 0, npc_kills: 0, pod_kills: 0, ship_jumps: 0 });
+  modified = 'Mon, 28 Dec 2026 08:00:00 GMT';
+  for (const name of ['ESI kills', 'ESI jumps']) {
+    now = Date.parse('2026-12-28T11:29Z');
+    await run(name);
+    now += 60000;
+    await assert.rejects(run(name), /Last-Modified/);
+  }
 });

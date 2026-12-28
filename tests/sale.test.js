@@ -6,7 +6,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const { spawnSync, execFileSync } = require('node:child_process');
+const { spawnSync } = require('node:child_process');
 const { read } = require('./helpers');
 const S = require('../app/sale.js'), T = require('../app/i18n.js');
 
@@ -195,7 +195,7 @@ test('texts in seven languages, and the page is built and packed with the others
   assert.doesNotMatch(read('app/guide-ko.js'), /\d(?:천만|백만|억)/); assert.doesNotMatch(read('app/map.js'), /'억'/);
   assert.match(read('map.html'), /<template id="saleSource"><script src="app\/sale\.js/);
   for (const f of ['.github/workflows/build.yml', 'desktop-map/scripts/prepare-web.js']) assert.ok(read(f).includes('app/sale.js'), f);
-  assert.match(read('.github/workflows/pages.yml'), /python3 tools\/build_sales\.py --cache sales-cache\.json; then/); assert.match(read('app/map.js'), /saleSrc: siteData\('sales'\)/);
+  assert.match(read('.github/workflows/pages.yml'), /python3 tools\/build_sales\.py --live "\$SALES_LIVE" --cache sales-cache\.json; then/); assert.match(read('app/map.js'), /saleSrc: siteData\('sales'\)/);
 });
 
 test('current Omega uses the live PLEX quote, historical Omega keeps the listed sale', () => {
@@ -229,6 +229,7 @@ tmp = tempfile.TemporaryDirectory()
 cache = Path(tmp.name) / 'sales.json'
 sys.argv = ['sales', '--cache', str(cache)]
 repo = B.load(B.ROOT / 'data/sales.json')
+cache.write_text(json.dumps(repo))
 def offline(*args):
     raise OSError('offline')
 B.fetch = B.ecb = B.cbr = B.everef = offline
@@ -266,19 +267,37 @@ print(json.dumps([[len(x['steam']['log']), x['steam']['at'], sum(s.get('a', 0) f
 test('a failed sales build leaves the last history on the site, and keeps no copy of its own', () => {
   const flow = read('.github/workflows/pages.yml'), step = flow.slice(flow.indexOf('        id: sales\n'), flow.indexOf('      - name: Keep the sales history'));
   const run = step.slice(step.indexOf('run: |') + 6).replace(/^ {10}/gm, ''), os = require('node:os');
-  for (const [cached, live, want] of [['cache', 'live', 'cache'], ['', 'live', 'live'], ['', '', 'repository']]) {
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ce-sales-'));
-    try {
-      fs.mkdirSync(path.join(dir, 'data')); fs.mkdirSync(path.join(dir, 'bin'));
-      fs.writeFileSync(path.join(dir, 'data/sales.json'), 'repository');
-      if (cached) fs.writeFileSync(path.join(dir, 'sales-cache.json'), cached);
-      fs.writeFileSync(path.join(dir, 'bin/python3'), '#!/bin/sh\nexit 1\n', { mode: 0o755 });
-      fs.writeFileSync(path.join(dir, 'bin/curl'), live ? '#!/bin/sh\nprintf live > sales-cache.json\n' : '#!/bin/sh\nexit 22\n', { mode: 0o755 });
-      execFileSync('bash', ['-e', '-c', run], { cwd: dir, env: { PATH: path.join(dir, 'bin') + ':' + process.env.PATH, GITHUB_OUTPUT: path.join(dir, 'out') } });
-      assert.equal(fs.readFileSync(path.join(dir, 'data/sales.json'), 'utf8'), want);
-      assert.ok(!fs.existsSync(path.join(dir, 'out')));
-    } finally { fs.rmSync(dir, { recursive: true, force: true }); }
-  }
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ce-sales-'));
+  try {
+    fs.writeFileSync(path.join(dir, 'python3'), '#!/bin/sh\ncase "$1" in *last_data*) echo https://example.org/;; *) exit 3;; esac\n', { mode: 0o755 });
+    fs.writeFileSync(path.join(dir, 'curl'), '#!/bin/sh\nexit 22\n', { mode: 0o755 });
+    const r = spawnSync('bash', ['-e', '-c', run], { cwd: dir, env: { PATH: dir + ':' + process.env.PATH, GITHUB_OUTPUT: path.join(dir, 'out') } });
+    assert.equal(r.status, 3, r.stderr.toString());
+    assert.ok(!fs.existsSync(path.join(dir, 'out')));
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+  assert.deepEqual(builds(`
+import urllib.error
+out = cache.with_name('out.json')
+B.store = lambda path, doc: out.write_text(json.dumps(doc))
+sys.argv += ['--fallback']
+B.main()
+assert B.load(out) == repo
+out.unlink()
+cache.write_text('{"v":1}')
+for fallback in (True, False):
+    try:
+        build('2026-12-27')
+        assert False
+    except SystemExit as e:
+        assert e.code == 3 and not out.exists()
+    if fallback:
+        sys.argv.pop()
+def missing(url, *args):
+    raise urllib.error.HTTPError(url, 404, 'missing', {}, None)
+B.fetch = missing
+build('2026-12-27')
+print(json.dumps(B.load(out)['v']))
+`), 1);
   assert.match(flow, /if: steps\.sales\.outputs\.made == 'yes'/);
   assert.deepEqual(py(`
 import contextlib, io, tempfile
@@ -329,7 +348,7 @@ B.fetch = fail
 out = []
 for status in (404, 503):
     with contextlib.redirect_stderr(io.StringIO()) as messages:
-        assert B.live(B.LIVE) == {}
+        assert B.live(B.LIVE) == ({} if status == 404 else None)
     out.append('first sales build' in messages.getvalue())
 print(json.dumps(out))
 `), [true, false]);

@@ -227,6 +227,11 @@
         if (!Array.isArray(rows) || !rows.every(function (x) {
           return x && Number.isSafeInteger(x[id]) && x[id] > 0 && (!valid || valid(x));
         })) throw new Error('Invalid ESI response for ' + path);
+        if ((key === 'kills' || key === 'jumps') && Date.now() - Date.parse(r.at) > 3 * 3600000) {
+          errors[key] = true;   // keep the counts, but do not call a frozen hour live
+          var before = key === 'kills' || prev.jumpAt == null ? prev.hAt : prev.jumpAt;
+          if (Date.parse(before) > Date.parse(r.at)) return null;
+        }
         return { body: rows, at: r.at };
       }).catch(function (e) { errors[key] = e; return null; });
     }
@@ -245,7 +250,8 @@
       skip.coal ? null : get(COALITIONS).catch(function () { return null; }),
       skip.fw ? null : get(ESI + '/fw/stats' + Q, { withTime: true }).catch(function () { return null; }),
       skip.fw ? null : get(ESI + '/fw/leaderboards/corporations' + Q, { withTime: true }).catch(function () { return null; }),
-      opts.fetch && !skip.fw ? get(INSURGENCY, { withTime: true }).catch(function () { return null; }) : null,
+      // Older pages and shells omit ins. Hidden FW alone cannot rule out route avoidance.
+      opts.fetch && !skip.ins ? get(INSURGENCY, { withTime: true }).catch(function () { return null; }) : null,
       skip.inc ? null : get(ESI + '/incursions' + Q, { withTime: true }).catch(function () { return null; })
     ]);
     // claim per system: {alliance: {alliance_id, sovereignty_hub, development, ...}} | {faction: {faction_id}} (format in build_map.py)

@@ -159,10 +159,16 @@
   function failWhy(e) { return e && e.status === 403 && e.detail ? why(e) + ': ' + String(e.detail).slice(0, 60) : why(e); }
 
   // prices: a day's averages, so the kept ones stand in until today's are here
+  // ESI normally has over 16,000 priced types. Older clients could keep an empty table.
+  function usablePrices(m) {
+    if (!m || Array.isArray(m)) return false;
+    var ids = Object.keys(m);
+    return ids.length >= 1000 && ids.every(function (id) { return +id > 0 && Number.isInteger(+id) && Number.isFinite(m[id]) && m[id] > 0; });
+  }
   function keptPrices() {
     var K = keep();
     if (prices || !K) return Promise.resolve();
-    return keptAny(K, 'prices').then(function (x) { if (!prices && x && x.m && x.at > Date.now() - 7 * 864e5) { prices = x.m; pricesAt = +x.at || 0; } });
+    return keptAny(K, 'prices').then(function (x) { if (!prices && x && usablePrices(x.m) && x.at > Date.now() - 7 * 864e5) { prices = x.m; pricesAt = +x.at || 0; } });
   }
   function loadPrices() {
     if (prices && Date.now() - pricesAt < PRICE_TTL) return Promise.resolve(prices);
@@ -170,12 +176,17 @@
       priceReq = window.WCNet.fetch(ESI + '/markets/prices/?' + DS).then(function (r) { if (!r.ok) throw new Error('ESI ' + r.status); return r.json(); })
         .then(function (list) {
           var m = {};
-          (Array.isArray(list) ? list : []).forEach(function (x) { var v = +x.average_price || +x.adjusted_price; if (v > 0) m[x.type_id] = v; });
+          if (!Array.isArray(list)) throw new Error('prices');
+          list.forEach(function (x) {
+            var v = x.average_price || x.adjusted_price;
+            if (Number.isInteger(x.type_id) && x.type_id > 0 && Number.isFinite(v) && v > 0) m[x.type_id] = v;
+          });
+          if (!usablePrices(m)) throw new Error('prices');
           prices = m; pricesAt = Date.now(); priceReq = null;
           var K = keep(), A = sso(), c = K && A.chars()[0];
           if (c) K.put('prices', c.id, { at: pricesAt, m: m });
           return m;
-        }, function (e) { priceReq = null; if (prices) return prices; throw e; });
+        }).catch(function (e) { priceReq = null; if (prices) return prices; throw e; });
     }
     return priceReq;
   }

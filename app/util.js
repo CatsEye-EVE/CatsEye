@@ -983,13 +983,15 @@
     showLazy('ap');
   }
   // ---------- sector activity (app/activity.js): the board on the first page, and its own page ----------
-  function showActivity() {
+  function showActivity(renew) {
+    if (page && page !== 'act') return;
     if (!api.activity || $('util').hidden) return;   // the pages are also laid out while the map is on screen
     var own = page === 'act', box = $(own ? 'upage-act' : 'actHome');
     if (!box) return;
     box.hidden = false;
     if (own && !box.innerHTML) box.innerHTML = '<p class="note" role="status">' + esc(api.t('loadingShort')) + '</p>';
-    api.activity().then(function (A) { return own ? A.page(box) : A.board(box); }).catch(function () {
+    api.activity().then(function (A) { return own ? A.page(box, renew) : A.board(box, renew); }).catch(function () {
+      if (renew && box.querySelector('.ax-top')) return;
       if (own) box.innerHTML = '<p class="note" role="alert">' + esc(api.t('act.fail')) + '</p>'; else if (!box.firstChild) box.hidden = true;   // the tools stand without it
     });
   }
@@ -1279,7 +1281,7 @@
   function show(p) { if (built) { mountRest(); go(came ? page : p || ''); came = false; } }   // a page, the first one of Tools, or the one a login came back to
   function pageKey() { return page; }
 
-  root.WCUtil = { shareCard: shareCard, resultCard: resultCard, cardMessage: cardMessage, scanCard: scanCard, give: give, fitText: fitText, analyse: analyse, tiers: tiers, checkLocal: checkLocal, putBack: putBack, keepText: keepText, came: function () { return came; }, asked: function () { return asked; }, localReady: localReady, askKind: askKind, openText: openText, init: init, show: show, tabOf: tabOf, rail: rail, openMenu: openMenu, appraisal: function (host) { apTo(host); }, setLang: setLang, go: go, pageKey: pageKey, detectIntel: detectIntel, parse: parse, summarize: summarize, distKm: distKm,
+  root.WCUtil = { shareCard: shareCard, resultCard: resultCard, cardMessage: cardMessage, scanCard: scanCard, give: give, fitText: fitText, analyse: analyse, tiers: tiers, checkLocal: checkLocal, putBack: putBack, keepText: keepText, came: function () { return came; }, asked: function () { return asked; }, localReady: localReady, askKind: askKind, openText: openText, init: init, show: show, tabOf: tabOf, rail: rail, openMenu: openMenu, appraisal: function (host) { apTo(host); }, setLang: setLang, go: go, pageKey: pageKey, renewActivity: function () { showActivity(true); }, detectIntel: detectIntel, parse: parse, summarize: summarize, distKm: distKm,
     initDscan: initDscan, pairShips: pairShips, pack: pack, unpack: unpack, TOKEN_MAX: TOKEN_MAX, packScan: packScan, findLink: findLink, openLink: openLink, linkMade: linkMade, openShared: openShared, copyLater: copyLater, linkData: linkData, linkRead: linkRead, scanPayload: scanPayload, scanRows: scanRows,
     gradeName: gradeName, isNavy: isNavy, metaOf: metaOf, metaTag: metaTag, metaWrap: metaWrap, brkOf: brkOf, brkRank: brkRank };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.WCUtil;

@@ -342,3 +342,28 @@ retry = build()
 print(json.dumps([r.get('missing') for r in (partial, retry, json.loads((L.Path(tmp.name) / 'lprank.json').read_text()))]))
 `), [1, 1, 1]);
 });
+
+test('a failed reading keeps the actual series end and the latest MER month', () => {
+  assert.deepEqual(py(`
+old = {'s0': '2026-12-01', 'mi': [100, 99], 'k': [[1]], 'mer': {'m': '2026-11'}}
+def fail(day): raise OSError()
+H.series = fail
+H.mer = lambda day: {'m': '2026-10'}
+d = {'date': '2026-12-27'}
+H.sections(d, old, None, None)
+print(json.dumps([d['s1'], d['k'], d['mer']['m']]))
+`), ['2026-12-02', [[1]], '2026-11']);
+});
+
+test('LP ranking notices a corrected tenth day and skips older parsing on a hit', () => {
+  assert.equal(py(LP + `
+a = build()
+(L.Path(tmp.name) / ('market-history-' + date(10) + '.csv.bz2')).write_bytes(csv(10, 33))
+b = build()
+assert a['key'] != b['key'] and b['h']['amarr']['34'][0] == 6
+def unexpected(*args): raise AssertionError()
+L.past = unexpected
+assert build() == b
+print('true')
+`), true);
+});

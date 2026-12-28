@@ -26,7 +26,7 @@ function mock() {
   P.forEach((p) => (p.items || []).forEach((x, i) => { x.item_id = p.id * 100 + i; }));
   window.fetch = async (url) => {
     const u = String(url), json = (b) => new Response(JSON.stringify(b), { headers: { 'Content-Type': 'application/json' } });
-    if (/\/markets\/prices\//.test(u)) return json(Object.keys(PRICE).map((k) => ({ type_id: +k, average_price: PRICE[k] })));
+    if (/\/markets\/prices\//.test(u)) return json(Object.keys(PRICE).map((k) => ({ type_id: +k, average_price: PRICE[k] })).concat(Array.from({ length: 1000 }, (_, i) => ({ type_id: 9e6 + i, average_price: 1 }))));   // a table as long as the app expects of ESI
     if (/aggregates/.test(u)) {
       const out = {};
       new URL(u).searchParams.get('types').split(',').forEach((k) => { if (PRICE[k]) out[k] = { buy: { max: PRICE[k] * 0.8, orderCount: 3, volume: 9 }, sell: { min: PRICE[k] * 1.1, orderCount: 3, volume: 9 } }; });

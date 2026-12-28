@@ -41,7 +41,7 @@ function device() {
       setTimeout: (f, ms) => { d.now += ms || 0; setImmediate(f); return 0; }, clearTimeout() {}, Promise, JSON, Date: FakeDate, Math, structuredClone,
       localStorage: { getItem: (k) => ls.get(k) ?? null, setItem: (k, v) => ls.set(k, v) },
       WCSSO: { on: (f) => on.push(f) },
-      WCNet: { fetch: async () => { d.log.push('prices'); return { ok: true, json: async () => [{ type_id: 34, average_price: 5 }] }; } }
+      WCNet: { fetch: async () => { d.log.push('prices'); return { ok: true, json: async () => d.prices || Array.from({ length: 1000 }, (_, i) => ({ type_id: i + 1, average_price: 5 })) }; } }
     };
     ctx.window = ctx;
     vm.createContext(ctx);
@@ -260,4 +260,23 @@ test('invalid item and location identifiers cannot erase a kept order valuation'
     assert.ok(sum.chars[0].ordersMissing);
     assert.equal(sum.escrow, 500);
   }
+});
+
+test('empty or implausible price tables cannot qualify a day or replace a good valuation', async () => {
+  const d = device(), { W } = d.page();
+  d.kept.set('1:prices', { at: d.now, m: {} });
+  for (const reply of [[], {}, Array(1000).fill({ type_id: 34, average_price: 1 }),
+    Array.from({ length: 999 }, (_, i) => ({ type_id: i + 1, adjusted_price: 1 }))]) {
+    d.prices = reply;
+    assert.equal((await W.load(true)).priced, false);
+  }
+  d.prices = null;
+  const good = await W.load(true);
+  assert.equal(good.total, 200);
+  d.now += 2 * HOUR;
+  d.prices = [];
+  const kept = await W.load(true);
+  assert.equal(kept.total, 200);
+  assert.equal(kept.priceAt, good.priceAt);
+  assert.equal(d.kept.get('1:prices').at, good.priceAt);
 });

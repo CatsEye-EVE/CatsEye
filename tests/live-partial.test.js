@@ -5,7 +5,7 @@ const vm=require('node:vm');
 const {read}=require('./helpers');
 const live=require('../app/live');
 const map={s:[[1],[2],[3]]};
-const oldTime='2026-12-21T01:00:00Z', newTime='2026-12-21T02:00:00Z';
+const oldTime='2026-12-21T01:00:00Z', newTime=new Date().toISOString().replace(/\.\d+Z$/, 'Z');
 const previous={
   a:[[400,'Former'],[700,'Defender']],sov:{1:[0,0,5,23,42]},dev:{1:[1,2,3,'start',1]},
   camp:[[2,'ihub',1,'start',0.3,0.7]],fw:{2:5},fwx:{2:[5,6,1,25,2500]},fwAt:oldTime,
@@ -19,14 +19,14 @@ const fresh={
   'universe/system_jumps':[{system_id:3,ship_jumps:20}],
   'universe/names':[{id:100,name:'New owner'},{id:200,name:'New defender'}]
 };
-async function refresh(overrides={},prev=previous) {
+async function refresh(overrides={},prev=previous,times={},ins) {
   live.clearCache();
   const inputs={...fresh,...overrides};
-  return live.buildLive(map,prev,{skip:{fw:!inputs['fw/leaderboards/corporations'],coal:true,scout:true,inc:true},fetch:async url=>{
+  return live.buildLive(map,prev,{skip:{ins,fw:!inputs['fw/leaderboards/corporations'],coal:true,scout:true,inc:true},fetch:async url=>{
     const key=new URL(url).pathname.slice(1), value=inputs[key];
     if (value===null) throw Error('offline');
     assert.ok(value,key);
-    return {ok:true,status:200,headers:{get:k=>k==='last-modified'?newTime:null},json:async()=>value};
+    return {ok:true,status:200,headers:{get:k=>k==='last-modified'?times[key] || newTime:null},json:async()=>value};
   }});
 }
 test('owners and defenders keep stable IDs across independent layer failures',async()=>{
@@ -94,4 +94,32 @@ test('partial observations do not show LIVE and explain the affected layers',()=
   ctx.showRefreshState();
   assert.equal(els.fresh.textContent,'fresh.live');
   assert.equal(els.refreshStatus.textContent,'');
+});
+test('frozen hourly sources remain readable and mark only the overdue source partial',async()=>{
+  const frozen=new Date(Date.now()-4*3600000).toISOString();
+  for(const key of ['kills','jumps']){
+    const a=await refresh({}, {}, {['universe/system_'+key]:frozen});
+    assert.deepEqual(a.partial,[key]);
+    assert.deepEqual(a.h,{2:[11,12,13,0],3:[0,0,0,20]});
+  }
+});
+test('hidden FW still reads Frontlines for saved or shared bubble avoidance',async()=>{
+  const src=read('app/map.js'), ctx={mapSettings:require('../app/map-settings'),uiOff:new Set(['mode:fw']),state:{avoidArea:[]},areaLink:[]};
+  vm.runInNewContext(src.match(/function liveSkip\(\).*$/m)[0],ctx);
+  const inputs={'api/warzone/insurgency':[]}, prev={ins:{list:[[1]]}};
+  for(const list of [ctx.state.avoidArea,ctx.areaLink]){
+    list.push('ins');
+    const skip=ctx.liveSkip();
+    assert.equal(skip.fw,true);
+    assert.equal(skip.ins,false);
+    assert.deepEqual((await refresh(inputs,prev,{},skip.ins)).ins.list,[]);
+    list.pop();
+  }
+  assert.equal(ctx.liveSkip().ins,true);
+  assert.deepEqual((await refresh(inputs,prev,{},true)).ins,prev.ins);
+  assert.deepEqual((await refresh(inputs,prev)).ins.list,[]);
+  ctx.isDesktop=true;
+  ctx.window={wcDesktop:{refresh:s=>s}};
+  vm.runInNewContext(src.slice(src.indexOf('  async function fetchRefresh'),src.indexOf('  function refreshSchedule')),ctx);
+  assert.equal((await ctx.fetchRefresh(true,{fw:true,ins:false})).fw,false);
 });

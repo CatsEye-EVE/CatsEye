@@ -29,9 +29,9 @@
       return off.length === uiOff.size && off.every(function (k) { return uiOff.has(k); });
     }) || '';
   }
-  function liveSkip(uiOff, whRoute) {
+  function liveSkip(uiOff, whRoute, avoidIns) {
     var routeWh = whRoute && !uiOff.has('card:measure');
-    return { fw: uiOff.has('mode:fw'), coal: uiOff.has('mode:coal') && uiOff.has('mode:sov'),
+    return { fw: uiOff.has('mode:fw'), ins: uiOff.has('mode:fw') && !avoidIns, coal: uiOff.has('mode:coal') && uiOff.has('mode:sov'),
       scout: uiOff.has('layer:thera') && uiOff.has('layer:turnur') && uiOff.has('card:wh') && !routeWh,
       inc: uiOff.has('card:fw') && uiOff.has('layer:inc') };
   }

@@ -194,9 +194,9 @@
       timer = setTimeout(function () { no(new Error('timeout')); if (ac) { try { ac.abort(); } catch (e) { /* done */ } } }, ms || TIMEOUT_MS);
     })]).then(function (v) { clearTimeout(timer); return v; }, function (e) { clearTimeout(timer); throw e; });
   }
-  function post(path, form) {
+  function post(path, form, late) {
     var body = Object.keys(form).map(function (k) { return k + '=' + encodeURIComponent(form[k]); }).join('&');
-    return timed(fetch(LOGIN + path, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: body }))
+    var answer = fetch(LOGIN + path, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: body })
       .then(function (r) {
         if (path === 'revoke') return null;
         return r.json().catch(function () { return {}; }).then(function (j) {
@@ -204,6 +204,11 @@
           return j;
         });
       });
+    // Stop waiting, but let a rotated refresh token reach the same login even after timeout.
+    return timed(answer).catch(function (e) {
+      if (late && e.message === 'timeout') answer.then(late).catch(function () {});
+      throw e;
+    });
   }
   // keeps a token answer: access token in memory, refresh token stored
   function take(j, pick) {
@@ -327,18 +332,22 @@
     var c = charOf(id);
     if (!c || !c.rt || c.bad) return Promise.reject(new Error('login'));
     var used = c.rt, gen = generations[id] || 0;
-    var p = refreshing[id] = post('token', { grant_type: 'refresh_token', refresh_token: used, client_id: CLIENT_ID })
+    var p = refreshing[id] = post('token', { grant_type: 'refresh_token', refresh_token: used, client_id: CLIENT_ID }, function (j) {
+      var current = charOf(id);
+      if (current && current.rt === used && (generations[id] || 0) === gen && j.refresh_token &&
+          j.refresh_token !== used && claims(j.access_token).id === id && covers(scopesOf(j), current.scp)) take(j);
+    })
       .then(function (j) {
         // a login in another tab (or window) while this refresh ran gave the character more scopes: the answer to the
         // old refresh token must not overwrite it. Refresh again with the newer one
         var now = charOf(id);
         if (!now || (generations[id] || 0) !== gen) throw new Error('login');
-        if (now && now.rt && now.rt !== used && !covers(scopesOf(j), now.scp)) { delete refreshing[id]; return refresh(id); }
+        if (now.rt && now.rt !== used && !covers(scopesOf(j), now.scp)) { delete refreshing[id]; return refresh(id); }
         take(j); return tok[id].at;
       }, function (e) {
         var now = charOf(id);
         if (!now || (generations[id] || 0) !== gen) throw new Error('login');
-        if (now && now.rt && now.rt !== used) { delete refreshing[id]; return refresh(id); }   // another tab refreshed first
+        if (now.rt && now.rt !== used) { delete refreshing[id]; return token(id); }   // another tab, or the late answer of a refresh that ran out of time, was first
         if (e.status === 400 || e.status === 401) {
           var v = read();
           v.chars.forEach(function (x) { if (x.id === id) x.bad = true; });
@@ -527,11 +536,12 @@
     if (passBusy) return passBusy;
     var v = passRead(), c = v.chars.filter(function (x) { return x.id === v.cur; })[0];
     if (!c || !c.rt) return Promise.reject(new Error('login'));
-    passBusy = post('token', { grant_type: 'refresh_token', refresh_token: c.rt, client_id: CLIENT_ID }).then(function (j) {
+    function accept(j) {
       var active = passRead();
       if (active.cur !== c.id || !active.chars.some(function (x) { return x.id === c.id && x.rt === c.rt; })) throw new Error('login');
       passTake(j, c.id); return j.access_token;
-    }, function (e) {
+    }
+    passBusy = post('token', { grant_type: 'refresh_token', refresh_token: c.rt, client_id: CLIENT_ID }, accept).then(accept, function (e) {
       if (e.status === 400 || e.status === 401) { var x = passRead();
         if (!x.chars.some(function (y) { return y.id === c.id && y.rt === c.rt; })) throw e;
         x.chars = x.chars.filter(function (y) { return y.id !== c.id; }); if (x.cur === c.id) x.cur = 0; passWrite(x); emit(); }
@@ -668,7 +678,7 @@
     if (now - openTo.at < (openTo.known ? OPEN_MS : 60000)) return;
     openTo.at = now;
     var n = ++openTo.n, l = openSrcs(now), step = function (i) {
-      return timed(fetch(l[i], /^https:\/\/api\./.test(l[i]) ? { cache: 'no-cache', headers: { Accept: 'application/vnd.github.raw+json' } } : { cache: 'no-cache' })).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).then(function (d) {
+      return timed(fetch(l[i], /^https:\/\/api\./.test(l[i]) ? { cache: 'no-cache', headers: { Accept: 'application/vnd.github.raw+json' } } : { cache: 'no-cache' }).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })).then(function (d) {
         if (!d || !Array.isArray(d.items)) throw new Error('list');
         return Array.isArray(d.unlimited) ? d.unlimited : [];
       }).catch(function (e) { if (i + 1 < l.length) return step(i + 1); throw e; });
@@ -685,10 +695,10 @@
     var now = Date.now(), due = ids.filter(function (id) { var x = ally[id]; return !x || now - x.at >= (x.known ? ALLY_MS : 60000); });
     if (due.length) {
       due.forEach(function (id) { var x = ally[id]; ally[id] = { at: now, known: !!(x && x.known), corp: (x && x.corp) || 0, ally: (x && x.ally) || 0 }; });
-      timed(fetch(ESI + '/characters/affiliation?' + DS, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(due) })).then(function (r) {
+      timed(fetch(ESI + '/characters/affiliation?' + DS, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(due) }).then(function (r) {
         if (!r.ok) throw new Error('HTTP ' + r.status);
         return r.json();
-      }).then(function (l) {
+      })).then(function (l) {
         told(due, function () {
           (Array.isArray(l) ? l : []).forEach(function (a) {
             var x = a && due.indexOf(a.character_id) >= 0 && ally[a.character_id];

@@ -43,7 +43,7 @@ function loadSso(grants, opt) {
   vm.runInContext(read('app/sso.js'), ctx);
   // another tab logs character 5 in again with asset and wallet access
   const otherTab = () => store.set('wcmap:sso', JSON.stringify({ cur: 5, chars: [{ id: 5, name: 'Pilot 5', rt: 'new', scp: [ASSETS, WALLET] }], extra: [ASSETS, WALLET] }));
-  return { S: ctx.WCSSO, calls, otherTab, stored: () => JSON.parse(store.get('wcmap:sso')).chars[0] };
+  return { ctx, S: ctx.WCSSO, calls, otherTab, stored: () => JSON.parse(store.get('wcmap:sso')).chars[0] };
 }
 
 test('a login in another tab counts at once, and the older token in memory is replaced on its next use', async () => {
@@ -490,4 +490,29 @@ test('restored pages check a changed policy before notifying any pilot observers
   x.events.pageshow({persisted:true});
   assert.ok(seen.length>0);
   assert.ok(seen.every(id=>id===0));
+});
+
+test('a stalled token body releases the poll and late rotation respects the current login', async () => {
+  for (const other of [false, true]) {
+    const t = loadSso({ old: [ASSETS], new: [ASSETS, WALLET] });
+    const timers = new Set(), fetch = t.ctx.fetch;
+    t.ctx.setTimeout = f => { timers.add(f); return f; };
+    t.ctx.clearTimeout = f => timers.delete(f);
+    let finish;
+    t.ctx.fetch = async () => ({ ok: true, json: () => new Promise(ok => { finish = ok; }) });
+    const waiting = t.S.renew(5);
+    await new Promise(setImmediate);
+    assert.equal(timers.size, 1);
+    [...timers][0]();
+    await assert.rejects(waiting, /timeout/);
+    t.ctx.fetch = fetch;
+    if (other) {
+      t.otherTab();
+      await t.S.renew(5);
+      assert.deepStrictEqual(t.calls.tokens, ['new']);
+    }
+    finish({ access_token: jwt(5, [ASSETS], 1), refresh_token: 'rotated' });
+    await new Promise(setImmediate);
+    assert.equal(t.stored().rt, other ? 'new' : 'rotated');
+  }
 });

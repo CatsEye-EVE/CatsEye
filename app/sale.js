@@ -381,9 +381,11 @@
     }).join('') + '</tbody></table></div>' + (rows.length > ROWS ? '<button type="button" class="mbtn" id="slAll" aria-expanded="' + all + '">' + esc(all ? t('sale.less') : t('sale.more', rows.length)) + '</button>' : '');
   }
   function paintTable() { $('slTable').innerHTML = table(); }
+  var painted = '', snapshot = '', timer = null;
   function paint() {
     if (!D) return;
     var om = cfg.view === 'omega', box;
+    painted = iso(Date.now());
     form();
     $('slOut').innerHTML = top() + '<section><h3>' + esc(t('sale.trend')) + '</h3>' + filters() + '<div class="sl-ch"></div></section><section><h3>' + esc(t('sale.cal')) + '</h3>' + grid() + '</section><section><h3>' + esc(t('sale.list')) + '</h3><div id="slTable">' + table() + '</div></section>' +
       (om ? '<details class="pi-skd rf-fold" id="slEarly"' + (cfg.ahead ? ' open' : '') + '><summary><b>' + esc(t('sale.ahead')) + '</b></summary><div>' + (cfg.ahead ? early() : '') + '</div></details>' : '');
@@ -397,7 +399,13 @@
   function load() {
     if (ask) return ask;
     if (!D) $('slOut').innerHTML = '<p class="note" role="status">' + esc(t('loadingShort')) + '</p>';
-    ask = root.WCNet.fetch(api.saleSrc).then(function (r) { if (!r.ok) throw new Error('sales.json ' + r.status); return r.json(); }).then(function (j) { D = unpack(j); D.got = Date.now(); paint(); })
+    ask = root.WCNet.fetch(api.saleSrc).then(function (r) { if (!r.ok) throw new Error('sales.json ' + r.status); return r.json(); }).then(function (j) {
+        if (!j.list || !Array.isArray(j.days) || !j.days.length || !Array.isArray(j.sales) || (D && D.at && (!j.at || j.at < D.at))) throw new Error('sales.json');
+        var data = JSON.stringify([j.cur, j.list, j.sales, j.shop, j.steam, j.days]);
+        if (data !== snapshot) { D = unpack(j); snapshot = data; painted = ''; }
+        D.at = j.at; D.got = Date.now();
+        if (visible() && painted !== iso(Date.now())) paint();
+      })
       .catch(function () { if (!D) $('slOut').innerHTML = '<p class="note" role="alert">' + esc(t('ap.failed')) + '</p><button type="button" class="mbtn" id="slRetry">' + esc(t('room.retry')) + '</button>'; }).then(function () { ask = null; });
     return ask;
   }
@@ -440,12 +448,19 @@
     el.addEventListener('click', onClick);
     el.addEventListener('change', onChange);
     el.addEventListener('toggle', onToggle, true);
+    document.addEventListener('visibilitychange', check);
   }
   function show() {
     if (!el) return;
     $('slH').textContent = t('util.sale');
-    if (D) paint();
-    if (!D || Date.now() - D.got > 36e5) load();
+    check();
+  }
+  function visible() { return !document.hidden && !el.hidden && el.offsetParent !== null; }
+  function check() {
+    if (!visible()) { clearInterval(timer); timer = null; return; }
+    if (timer == null) timer = setInterval(check, 60000);
+    if (D && painted !== iso(Date.now())) paint();
+    if (!D || Date.now() - D.got >= 36e5) load();
   }
   function setLang() { if (el) { $('slH').textContent = t('util.sale'); paint(); } }
 
