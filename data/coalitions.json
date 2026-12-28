@@ -1,7 +1,7 @@
 {
  "v": 1,
- "updated": "2026-12-26 16:23",
- "basis": "Coalition names after the null-sec coalition influence map on verite.space (curated by StarFleetCommander); core alliances matched to its map of 2026-12-26 16:13 UTC. Other alliances are placed automatically from killmails.",
+ "updated": "2026-12-28 08:16",
+ "basis": "Coalition names after the null-sec coalition influence map on verite.space (curated by StarFleetCommander); core alliances matched to its map of 2026-12-27 16:13 UTC. Other alliances are placed automatically from killmails.",
  "coalitions": [
   {
    "key": "imperium",
@@ -93,6 +93,7 @@
   "Burning Contingent Holdings",
   "Cold Horizon",
   "Curatores Veritatis Alliance",
+  "D3ad End",
   "DRAKE LAIR.",
   "Deepwater Hooligans",
   "Ferrata Victrix",
@@ -113,7 +114,6 @@
   "Sedition.",
   "Siege Green.",
   "Sportmodel",
-  "Suddenly An Unpaid Alliance Bill",
   "The Last Guild of Exiles",
   "The Meridian",
   "The Skeleton Crew",
@@ -126,7 +126,7 @@
   "ZERG SPAWNER"
  ],
  "auto": {
-  "map": "2026-12-26 16:13",
-  "changes": 1
+  "map": "2026-12-27 16:13",
+  "changes": 0
  }
 }
