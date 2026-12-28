@@ -7,19 +7,17 @@
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.20.2 · Analyse und LP-Rangliste berichtigt, sicherere App-Updates](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.20.2)**
+**[5.21.0 · Kurze öffentliche Links für Ergebnisse und Werkzeugseiten nach Themen](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.21.0)**
 
-- Behoben (dringend): Die EVE-Anmeldung konnte enden, nachdem ein Gerät dem Abgleich beigetreten war oder Spielermeldungen im Verwaltungsfenster geprüft wurden.
-- Behoben: Die LP-Rangliste zählte bei vielen Gegenständen zu wenig Handel. Die Omega-Werte in „Was Angebote wert waren“ rechnen mit dem heutigen PLEX-Preis.
-- Behoben: Die Analyse von Corporations und Allianzen richtet sich nach den Verbündeten des jeweiligen Kampfes und zählt jedes Schiff, in das ein Pilot umgestiegen ist. Der Anteil der Highsec-Ganks in der Pilotenanalyse zählt nur Kills im Highsec. Der Local-Bedrohungscheck wertet auch Verluste gegen NPCs aus und erkennt Abyss-Runner.
-- Die Markierungen für Streamer und YouTuber in der Analyse öffnen jetzt den Kanal des Piloten. Ständige Begleiter einer Gang werden seltener für Twinks gehalten, und ein später erstellter Hauptcharakter wird öfter gefunden.
-- Behoben: Die Kampflog-Analyse zählt ein umbenanntes Log nicht mehr doppelt, und ein länger gewordenes Log ergänzt nur das Neue. Ein Sprung durch ein Gate beendet den Kampf. Schiffe, mit denen Piloten zurückkamen, stehen im Kampfbericht und in der 3D-Kampfwiedergabe.
-- Behoben: Die Rechner lesen ISK-Beträge mit Nachkommastellen wie 1,000,000.00 richtig. Die Fracht eines Kurierauftrags wird nicht mehr auf mehrere Fahrten verteilt. Der PI-Gewinn kennt die 18 Systeme ohne PI, etwa Jita.
-- Behoben: Auf der Karte können auch Black Ops einen Sprung im Highsec beginnen. Die Seite für Capital-Sprünge öffnet die Karte direkt bei der Sprungkarte. Die Routenprüfung unterscheidet Systeme mit gleichem koreanischen oder japanischen Namen.
-- Behoben: Reicht der Speicher beim Verbinden eines Geräts mit dem Abgleich nicht, bleiben seine Einstellungen, wie sie waren. Beim Wiederherstellen einer Sicherung siehst du, wenn etwas nicht gespeichert werden konnte. Eine in einem anderen Tab gelöschte Signatur der Kette kommt nicht zurück.
-- Die Ertragsstufen in Schätzung und Aufbereitung haben jetzt auch -50 % (halb) und +100 % (doppelt).
-- Anleitung: rund 270 Korrekturen in sieben Sprachen, von falschen Erklärungen und Namen von Schaltflächen bis zu holprigen Sätzen.
-- Desktop-App: Eine volle Festplatte oder eine neue Version, die sich nicht öffnet, kostet dich nicht mehr die installierte App. Die App selbst hat sich geändert, daher lädt sie diesmal die ganze Datei.
+- Mit „Teilen …“ prüfst du vorab die Zusammenfassung eines D-Scans, einer Schätzung, einer Route, einer Wurmlochkette, eines Kampfberichts oder der LP-Rangliste. Du kannst einen Text für Discord oder EVE Mail kopieren oder die Zusammenfassung auf der Website deiner Corporation einbetten.
+- Der kurze öffentliche Link entsteht erst, wenn du in der Vorschau den Link, den Text oder den Einbettungscode kopierst. Jeder mit der Adresse kann die Zusammenfassung 365 Tage lang lesen. Du kannst den Link nicht zurückziehen.
+- Die Werkzeugseiten sind jetzt nach Themen geordnet. Es gibt Bereiche für neue Piloten, Transporte, Wurmlöcher, Handel, PvP und Industrie. Unter „Patchnotes“ kannst du den Feed in deiner Sprache abonnieren.
+- Unter „Meine Aufträge“ geht die Prüfung mehrerer Aufträge schneller. Auch die Marktsuche und die Berechnung der Sprünge von mehreren Ausgängen einer Wurmlochkette zu den Handelszentren sind schneller.
+- Bei der Berechnung von Preisänderungen zählen nur Tage mit Handel. Wenn du den Link zu einer Schätzung erneut teilst, bleiben der Preisstand und die Zahl der nicht erkannten Zeilen erhalten.
+- Die Seite zum LP-Rechner zeigt für jede Region die LP-Shop-Produkte mit dem höchsten täglichen Handelsvolumen. Die Gewinnrechnung berücksichtigt Mindestmengen bei Kaufaufträgen und verfügbare Materialien. Stehen zu wenig Erz oder Mineralien zum Verkauf, zeigt der Vergleich keine Ersparnis an.
+- Zwei Charaktere mit Aufträgen zum selben Preis erhalten jetzt getrennte Meldungen. Eine verspätete Preisprüfung löst für einen bereits erfüllten Auftrag keine Meldung mehr aus.
+- Bei einer unvollständigen Antwort während des Abgleichs bleiben deine Einstellungen und noch nicht gesendeten Änderungen erhalten. Wenn die Aufträge nicht aktualisiert werden konnten, siehst du eine Warnung. Unvollständige Summen erscheinen nicht mehr als Vermögensverlust.
+- Routen zählen Wurmlochsprünge nicht mehr als Eintritte in den Lowsec oder Nullsec. Bei älteren Kämpfen, die über den Monatswechsel um Mitternacht UTC hinausgingen, sucht der Kampfbericht in beiden Monaten nach Killmails.
 <!-- release:end -->
 
 Kostenlose Karte und Routenplaner für EVE Online, im Browser oder als Desktop-App. Eine Route zeigt gleich die Gatecamps und Roaming-Gangs auf ihr. Sprungwege für Capitals halten dort, wo man andocken kann, Thera und Turnur bieten den kürzeren Weg, wenn es einen gibt, und vor dem Transport stehen die fünf Handelshubs nebeneinander.
@@ -126,6 +124,8 @@ Eine neue Anmeldung auf der Website gilt, bis du den Tab schließt. Die Desktop-
 ## Datenschutz
 
 Charakterdaten bleiben auf dem Gerät. Der Onlinezähler sendet standardmäßig eine temporäre ID, Sprache, Version und Clienttyp an einen öffentlichen MQTT-Relay. Einmal am Tag meldet die App ohne ID an den Speicher von Cat's Eye, dass sie genutzt wurde. Zum Abschalten auf den Zähler klicken.
+
+Beim Kopieren unter „Teilen …“ wird die Zusammenfassung für 365 Tage öffentlich und kann nicht zurückgezogen werden.
 
 <details>
 <summary>Alles, was wohin geht</summary>

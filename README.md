@@ -8,19 +8,17 @@ English · [한국어](README.ko.md) · [日本語](README.ja.md) · [Русск
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.20.2 · Corrected analysis and LP ranking, safer app updates](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.20.2)**
+**[5.21.0 · Short public links for results and tool pages by topic](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.21.0)**
 
-- Fixed (urgent): the EVE login could end after a device joined the sync, or after player reports were checked in the admin window.
-- Fixed: the LP ranking counted too few trades for many items. The Omega figures of "What sales were worth" use the PLEX price of today.
-- Fixed: the corporation and alliance analysis goes by the allies of each fight and counts every ship a pilot changed to. The share of highsec ganks in the pilot analysis counts highsec kills only. The local threat check also looks at losses to NPCs and recognises Abyss runners.
-- The Streamer and YouTuber marks in the analysis now open that pilot's channel. Gang mates who are always there are taken for alts less often, and a main that was created later is found more often.
-- Fixed: the combat log analysis no longer counts a renamed log twice, and a log that has grown adds only what is new. A jump through a gate ends the fight. Ships that pilots came back in show up in the fight report and the 3D replay.
-- Fixed: the calculators read ISK amounts with decimals such as 1,000,000.00 correctly. A courier contract is no longer split into several trips. PI profit knows the 18 systems where PI is not possible, such as Jita.
-- Fixed: on the map, Black Ops can also start a jump in highsec. The capital jump page opens the map right on the jump card. The route check tells systems with the same Korean or Japanese name apart.
-- Fixed: if storage runs out while a device joins the sync, its settings stay as they were. Restoring a backup tells you when some items could not be saved. A chain signature deleted in another tab no longer comes back.
-- The yield grades of the appraisal and of reprocessing now include -50% (half) and +100% (double).
-- The guide: about 270 corrections in seven languages, from wrong explanations and button names to awkward sentences.
-- Desktop app: a full disk or a new version that will not open no longer costs you the installed app. The app itself has changed, so this time it downloads the full file.
+- Open “Share preview” to check the summary of a D-scan, appraisal, route, wormhole chain, fight report or LP ranking. You can copy a message for Discord or EVE Mail, or embed the summary on your corporation’s site.
+- Cat’s Eye creates a short public link only when you copy the link, message or embed code from the preview. Anyone with the address can read the summary for 365 days. You can’t withdraw the link.
+- Tool pages are now grouped by topic, with sections for new pilots, hauling, wormholes, trading, PvP and industry. Open “Patch notes” to subscribe to the patch feed in your language.
+- “My orders” checks groups of orders faster. Item searches are quicker, and the wormhole chain takes less time to count jumps from several exits to trade hubs.
+- Price changes are now calculated using only days with trades. When you share an appraisal link again, it still shows when the prices were checked and how many lines the app couldn’t read.
+- The LP calculator page shows which LP store items sell the most units per day in each region. LP profit estimates account for minimum quantities on buy orders and available materials. The ore comparison no longer shows savings when supplies run short.
+- Two characters with orders at the same price now get separate alerts. A late price check no longer triggers an alert for an order that’s already been filled.
+- If sync gets an incomplete reply, your settings and unsent changes stay on the device. If orders fail to refresh, you see a warning. Incomplete totals no longer show up as a drop in asset value.
+- Routes no longer count wormhole jumps as entries into lowsec or nullsec. For older fights that crossed midnight UTC at the end of a month, the fight report looks for killmails in both months.
 <!-- release:end -->
 
 Cat's Eye is a free EVE Online map and route planner, in your browser or as a desktop app. Plot a route and the gate camps and roaming gangs on it show up with it. Capital jumps stop where you can dock, Thera and Turnur offer the shorter way when there is one, and the five trade hubs sit side by side before you haul. Built by a capsuleer, for capsuleers.
@@ -127,6 +125,8 @@ A new login on the website lasts until you close the tab. The desktop app keeps 
 ## Privacy
 
 Character records stay on your device. By default the online counter sends a temporary ID, language, version and web/app type to a public MQTT relay, and once a day the app tells Cat's Eye's own store, without any ID, that one more device used it. Click the counter to opt out.
+
+Copying from “Share preview” makes the summary public for 365 days and can’t be undone.
 
 <details>
 <summary>Everything that is sent, and where</summary>

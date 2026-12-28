@@ -7,19 +7,17 @@
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.20.2 · Análisis y clasificación de PL corregidos, actualizaciones más seguras](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.20.2)**
+**[5.21.0 · Enlaces públicos cortos para los resultados y páginas de herramientas por tema](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.21.0)**
 
-- Corregido (urgente): la sesión de EVE podía cerrarse después de unir un dispositivo a la sincronización o de revisar los informes de los jugadores en la ventana de administración.
-- Corregido: la clasificación de PL contaba menos operaciones de las reales en muchos objetos. Los cálculos de Omega en «Lo que valió cada oferta» usan el precio de PLEX de hoy.
-- Corregido: el análisis de corporaciones y alianzas se guía por los aliados de cada combate y cuenta todas las naves a las que cambió un piloto. La proporción de ganks en highsec del análisis de pilotos solo cuenta bajas en highsec. El análisis de amenazas del local también mira las pérdidas contra NPC y reconoce a los corredores del Abismo.
-- Las marcas de streamer y youtuber del análisis abren ahora el canal del piloto. Los compañeros habituales de un gang se confunden menos con alts, y un principal creado más tarde se encuentra más a menudo.
-- Corregido: el análisis del registro de combate ya no cuenta dos veces un registro renombrado, y de uno que ha crecido añade solo lo nuevo. Un salto por una puerta termina el combate. Las naves con las que los pilotos volvieron aparecen en el informe del combate y en la repetición 3D.
-- Corregido: las calculadoras leen bien los importes de ISK con decimales, como 1,000,000.00. La carga de un contrato de transporte ya no se reparte en varios viajes. El beneficio de PI conoce los 18 sistemas donde no es posible, como Jita.
-- Corregido: en el mapa, los Black Ops también pueden empezar un salto en highsec. La página de saltos de capitales abre el mapa directamente en la tarjeta de salto. La comprobación de ruta distingue los sistemas con el mismo nombre coreano o japonés.
-- Corregido: si falta espacio al unir un dispositivo a la sincronización, sus ajustes quedan como estaban. Al restaurar una copia se avisa si algo no se pudo guardar. Una firma de la cadena borrada en otra pestaña ya no vuelve.
-- Los grados de rendimiento de la tasación y el reprocesado incluyen ahora -50 % (la mitad) y +100 % (el doble).
-- Guía: unas 270 correcciones en siete idiomas, desde explicaciones y nombres de botones equivocados hasta frases torpes.
-- Aplicación de escritorio: un disco lleno o una versión nueva que no se abre ya no te dejan sin la aplicación instalada. La propia aplicación ha cambiado, así que esta vez se descarga el archivo completo.
+- Pulsa «Vista previa del enlace» para revisar el resumen de un escaneo direccional, una tasación, una ruta, una cadena de agujeros de gusano, un informe de combate o la clasificación de PL. Puedes copiar un mensaje para Discord o EVE Mail o insertar el resumen en la web de tu corporación.
+- El enlace público corto solo se crea cuando copias el enlace, el mensaje o el código de inserción desde la vista previa. Cualquiera que tenga la dirección puede leer el resumen durante 365 días. No puedes retirar el enlace.
+- Las páginas de herramientas se agrupan por temas, con secciones para nuevos pilotos, transporte, agujeros de gusano, comercio, PvP e industria. En «Notas del parche» puedes suscribirte a las novedades en tu idioma mediante el canal Atom.
+- Ahora es más rápido comprobar varias órdenes en «Mis órdenes», buscar objetos en el mercado y calcular los saltos desde varias salidas de una cadena de agujeros de gusano hasta los centros de comercio.
+- Al calcular las variaciones de precio se omiten los días sin operaciones. Al volver a compartir un enlace de tasación se conservan la hora de consulta de los precios y el número de líneas que no se pudieron leer.
+- La página de la calculadora de PL muestra los productos de las tiendas de PL con mayor volumen diario por región. El cálculo del beneficio tiene en cuenta las cantidades mínimas de las órdenes de compra y los materiales disponibles. Si no hay suficiente mena o minerales a la venta, la comparación no muestra un ahorro.
+- Dos personajes con órdenes al mismo precio reciben avisos por separado. Una comprobación de precio tardía ya no genera avisos de órdenes que ya se han completado.
+- Si la respuesta se corta durante la sincronización, conservas los ajustes y los cambios pendientes de envío. Si falla la actualización de las órdenes, verás un aviso. Los totales incompletos ya no aparecen como una pérdida de valor de tus bienes.
+- Las rutas ya no cuentan los saltos por agujeros de gusano como entradas en lowsec o nullsec. Si un combate antiguo cruzó la medianoche UTC de fin de mes, el informe busca los killmails de ambos meses.
 <!-- release:end -->
 
 Mapa y planificador de rutas gratuito para EVE Online, en el navegador o como app de escritorio. Al trazar una ruta ves los gatecamps y gangs en roaming que hay en ella. Los saltos de capitales paran donde puedes atracar, Thera y Turnur ofrecen el camino corto cuando lo hay, y antes de transportar comparas los cinco hubs comerciales lado a lado.
@@ -126,6 +124,8 @@ Una sesión nueva en la web dura hasta que cierras la pestaña. La app de escrit
 ## Privacidad
 
 Los registros de personajes se guardan en el dispositivo. Por defecto el contador envía un ID temporal, idioma, versión y tipo de cliente a un servidor MQTT público y, una vez al día, la aplicación avisa sin ningún ID al almacén de Cat's Eye de que se ha usado. Pulsa el contador para desactivarlo.
+
+Al copiar desde «Vista previa del enlace», el resumen se hace público durante 365 días sin opción de retirarlo.
 
 <details>
 <summary>Todo lo que se envía y adónde</summary>

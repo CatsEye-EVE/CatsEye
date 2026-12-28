@@ -2490,3 +2490,11 @@ Owner: "codex로 시킬만한 작업 더 있니?", then "추천순서대로 전�
 - All 17 new cases in `tests/web-performance.test.js`, `tests/assets-kept.test.js` and `tests/result-cards.test.js` failed at `e2262a6`. Seven also failed on the first draft. All 540 focused Node tests passed in 47 files across both repositories, including the local site build before minification. Some subprocesses used temporary files for I/O. Checked all 51 changed translation entries in seven languages. The full suite and browser checks await the runner. Installed apps and live services remain untested here.
 - For the next weekly release, bundle market, chain and replay improvements, sync and asset recovery, calculator and route corrections, public previews and these fixes. Include the directory, LP volume and patch feeds in Pages. No version or publication changes here.
 - The owner should deploy this branch’s `server/reports/worker.js` to `catseye-reports` first. Prepare one weekly version, the seven-language history and README updates, and preview the exact tag’s English announcement locally. Publish the app before or with the root D-scan shell. Check orders with a real account, shared previews on phone and desktop, both sitemaps and the next scheduled date cache restore.
+
+### 2026-12-28 — 5.21.0 goes out
+
+- Owner: "지금까지 작업한거 전부 배포 진행해" (2026-12-28), one day after 5.20.2 and so before the weekly turn, on the owner's word. One minor step for everything since 5.20.2 on `claude/happy-dijkstra-2bmc63`.
+- The owner pasted this branch's `server/reports/worker.js` into `catseye-reports` before the release. Checked live: a missing card and a wrong form are refused, one test card opens without scripts or login, its preview tags and picture are there, and HTML in its text stays text. Reports, daily count and older short links were not tried live.
+- The stricter reply checks in `app/sync.js` were compared with the replies of `server/sync/worker.js`, which did not change.
+- All 196 built tool and topic pages were opened at 320 px with scripts off: each answers, has one heading and is not wider than the screen.
+- Order: app first, then the root site (`d/boot.js`). Bottlenecks outside the page and a security review were taken out of this round by the owner.
