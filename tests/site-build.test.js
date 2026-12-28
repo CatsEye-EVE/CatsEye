@@ -42,6 +42,12 @@ test('the site builds as the workflow builds it and passes its checks', { skip: 
     const fallback = map.match(/<noscript>([^]*?)<\/noscript>/);
     assert.ok(fallback && fallback[1].includes('overflow:auto'), 'scrollable map fallback');
     assert.ok(read('guide.html').includes('id="route"'), 'guide alias works without scripting');
+    const alias = read('guide.html');
+    assert.ok(!alias.includes('data-guide="en"'), 'the generic guide still uses the saved language');
+    assert.ok(alias.includes('rel="canonical" href="' + BASE + 'guide-en.html"'));
+    const toc = h => h.match(/<nav class="g-toc"[^>]*>([^]*?)<\/nav>/)[1];
+    assert.ok(toc(alias).includes('href="#route"'), 'the script-free contents link to the route section');
+    assert.equal(toc(alias), toc(read('guide-en.html')));
     const sitemap = read('sitemap.xml');
     for (const [i, lang] of ['ko','en','ru','ja','de','es','fr'].entries()) {
       const suffix = lang === 'en' ? '' : lang + '/';
@@ -74,6 +80,32 @@ for snapshot, value, expected in [('12', 1, '12'), ('13', 1, '12'), ('14', 2, '1
     live.write_text('window.WC_LIVE={"generated":"2026-09-' + snapshot + 'T09:00Z","v":' + str(value) + '};')
     sm.write_sitemap(site, sys.argv[2], [], {'files': []})
     assert json.loads(state.read_text())['']['date'] == '2026-09-' + expected
+`);
+    // A new map snapshot alone must not redate the route pages. Gate positions and the
+    // localized graph used by the check can change without a change to the instructions.
+    run(PY, ['-', site, BASE], `
+from pathlib import Path
+import json, sys
+from tools import site_sitemap as sm
+site = Path(sys.argv[1])
+sm.changed = lambda *paths: '2026-09-12'
+route, ko, jump = 'tools/route-planner/', 'tools/route-planner/ko/', 'tools/capital-jump-planner/'
+features = {'files': [route, ko, jump], 'checks': {'route-planner': 'route', 'capital-jump-planner': 'jump'}, 'groups': []}
+def dates(day):
+    (site / 'data/map_live.js').write_text('window.WC_LIVE={"generated":"2026-09-' + day + 'T09:00Z"};')
+    sm.write_sitemap(site, sys.argv[2], ['ko'], features)
+    state = json.loads((site.parent / 'site-dates.json').read_text())
+    return [state[key]['date'][-2:] for key in (route, ko, jump)]
+assert dates('12') == ['12', '12', '12']
+assert dates('13') == ['12', '12', '12']
+(site / 'tools/route-data-ko.js').write_text('window.WC_ROUTES={"n":["지타"]};')
+assert dates('14') == ['12', '14', '12']
+(site / 'data/gates.js').write_text('window.WC_GATES={"g":[]};')
+assert dates('15') == ['15', '15', '12']
+assert dates('16') == ['15', '15', '12']
+(site / 'data/map.js').write_text('window.WC_MAP={"g":[]};')
+assert dates('17') == ['15', '15', '12']
+assert json.loads((site.parent / 'site-dates.json').read_text())['']['date'] == '2026-09-17'
 `);
     fs.writeFileSync(path.join(site, 'sitemap.xml'), sitemap);
     const homePath = path.join(site, 'index.html');

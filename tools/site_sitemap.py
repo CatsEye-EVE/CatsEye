@@ -50,7 +50,7 @@ def write_sitemap(site, base, langs, features):
     ranking = json.loads((site / 'data/lprank.json').read_text(encoding='utf-8'))['day']
     generator = 'tools/feature_pages.js'
     shared = [generator, 'app/i18n.js']
-    add('', ['map.html', *shared], snapshot, ['data/map_live.js', 'app/map.js'])
+    add('', ['map.html', *shared], snapshot, ['data/map.js', 'data/map_live.js', 'app/map.js'])
     add('about.html', ['about.html', 'assets/brand', *shared], scripts=['app/about.js'])
     for name, tool in [('appraisal', 'appraisal'), ('gank', 'gank'), ('wormholes', 'whref'), ('pi', 'pi')]:
         add(name + '.html', [name + '.html'], scripts=['app/dscan-page.js', 'app/' + tool + '.js'])
@@ -69,12 +69,17 @@ def write_sitemap(site, base, langs, features):
         elif slug == 'start' or (slug and slug not in features['groups']):
             paths.append(f'app/guide-{lang}.js')
         scripts = []
+        data = ranking if slug == 'lp-store-calculator' else ''
         if slug in features['checks']:
             paths.extend(['tools/route-check-text.js', 'tools/route-check.css'])
-            scripts = ['tools/route-check.js']
+            # The map build supplies the system graph and gate positions. Their version
+            # tags are stripped from the HTML above, so include the files this check reads.
+            suffix = '-' + lang if lang in ('ko', 'ja') else ''
+            scripts = ['tools/route-check.js', f'tools/route-data{suffix}.js']
+            data = snapshot
             if features['checks'][slug] == 'route':
-                scripts.extend(['app/route.js', 'app/gate-risk.js', 'app/killfeed.js'])
-        add(rel, paths, ranking if slug == 'lp-store-calculator' else '', scripts)
+                scripts.extend(['app/route.js', 'app/gate-risk.js', 'app/killfeed.js', 'data/gates.js'])
+        add(rel, paths, data, scripts)
     rows = (f'  <url><loc>{escape(base + rel)}</loc><lastmod>{row["date"]}</lastmod></url>\n'
             for rel, row in pages.items())
     (site / 'sitemap.xml').write_text('<?xml version="1.0" encoding="UTF-8"?>\n'

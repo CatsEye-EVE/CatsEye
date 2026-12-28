@@ -25,11 +25,11 @@
     'util.ap': 'Appraisal', 'util.gank': 'Gank risk calculator', 'util.whReference': 'Wormhole reference', 'util.pi': 'PI profit' };
   // what each page runs: its name, how the card is made, and the module whose texts change with the language
   var TOOLS = {
-    ds: { guide: 'dscan', name: 'dp.name', mod: 'WCUtil', make: function (box) { window.WCUtil.initDscan(api, box); } },
-    ap: { guide: 'item-appraisal', name: 'util.ap', mod: 'WCAppraisal', make: function (box) { window.WCAppraisal.init(api, box); window.WCAppraisal.show(); } },
-    gank: { guide: 'gank-calculator', name: 'util.gank', mod: 'WCGank', make: function (box) { window.WCGank.mount(box, api); window.WCGank.show(); } },
-    wh: { guide: 'wormhole-sites', name: 'util.whReference', mod: 'WCWhRef', make: function (box) { window.WCWhRef.mount(box, api); window.WCWhRef.show(); } },
-    pi: { guide: 'pi-calculator', name: 'util.pi', mod: 'WCPI', make: function (box) { window.WCPI.init(api, box); window.WCPI.show(); } }
+    ds: { name: 'dp.name', mod: 'WCUtil', guide: 'dscan', make: function (box) { window.WCUtil.initDscan(api, box); } },
+    ap: { name: 'util.ap', mod: 'WCAppraisal', guide: 'item-appraisal', make: function (box) { window.WCAppraisal.init(api, box); window.WCAppraisal.show(); } },
+    gank: { name: 'util.gank', mod: 'WCGank', guide: 'gank-calculator', make: function (box) { window.WCGank.mount(box, api); window.WCGank.show(); } },
+    wh: { name: 'util.whReference', mod: 'WCWhRef', guide: 'wormhole-sites', make: function (box) { window.WCWhRef.mount(box, api); window.WCWhRef.show(); } },
+    pi: { name: 'util.pi', mod: 'WCPI', guide: 'pi-calculator', make: function (box) { window.WCPI.init(api, box); window.WCPI.show(); } }
   }, tool = TOOLS.ds;
 
   function $(id) { return document.getElementById(id); }
@@ -205,7 +205,7 @@
     $('dpFull').textContent = t('dp.full');
     $('dpFan').textContent = t('fan');
     $('dpGuide').href = BASE + 'tools/' + tool.guide + '/' + (lang === 'en' ? '' : lang + '/');
-    $('dpGuide').textContent = t(TX()['site.guide'] ? 'site.guide' : 'help.guide');
+    $('dpGuide').textContent = t((TX()['site.guide'] || [])[LI[lang]] ? 'site.guide' : 'help.guide');
     $('dpAbout').textContent = t('aboutLink');
     if (local) local.render();
     if (fight) fight.setLang();

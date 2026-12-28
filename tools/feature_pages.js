@@ -462,7 +462,7 @@ function pilot(src,base,slug,l) {
  const {crumbs,ld}=navigation(base,slug,l,name,lead,shot);
  return src.replace(/<link rel="canonical" href="[^"]+">/,'<link rel="canonical" href="'+esc(base+r)+'">')
   .replace(/<meta property="og:url" content="[^"]+">/,'<meta property="og:url" content="'+esc(base+r)+'">')
-  .replace(/<meta property="og:image" content="[^"]+">/,'<meta property="og:image" content="'+esc(base+shot)+'">')
+  .replace(/(<meta property="og:image" content=")[^"]+?(assets\/guide\/[^"]+")/,(m,tag,image)=>tag+esc(base)+image)
   .replace('</head>',()=>alternates(base,slug)+'\n<meta name="twitter:card" content="summary_large_image">\n'+ld+'\n</head>')
   .replace(/<header>[\s\S]*?<\/header>/,header(base,slug,l)).replace(/<style>[\s\S]*?<\/style>/,pageStyle(base))
   .replace('<main>','<main>'+crumbs).replace('</main>',links(base,l,slug)+'</main>').replace(/<footer>[\s\S]*?<\/footer>/,footer(base,l));

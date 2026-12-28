@@ -197,3 +197,22 @@ test('the five standalone pages link back to their own guide in the selected lan
     }
   }
 });
+
+test('a cached language file without the new guide label uses the existing label in that language', async () => {
+  const fields = {}, text = require('../app/i18n');
+  const ctx = {
+    document: {documentElement:{}, getElementById: id => fields[id] ||= {
+      dataset:{}, querySelector:()=>null, addEventListener(k, f){this[k]=f;}
+    }},
+    location:new URL('https://catseye-eve.github.io/d/'), navigator:{language:'en'}, URL,
+    WCText:{...text, 'site.guide': [null, text['help.guide'][1]]},
+    WCUtil:{initDscan(){},setLang(){},findLink:util.findLink}, addEventListener(){}
+  };
+  ctx.window=ctx;
+  vm.runInNewContext(read('app/dscan-page.js'),ctx);
+  await ctx.WCDscanPage.start();
+  fields.dpLang.value='de';
+  fields.dpLang.change();
+  await new Promise(setImmediate);
+  assert.equal(fields.dpGuide.textContent,text['help.guide'][4]);
+});

@@ -357,9 +357,8 @@ jobs:
                        f' › <span aria-current="page">{plain(G["title"])}</span></nav>')
               if l == 'en':
                   # The generic address still lets guide.js pick the language. Supply the English text without scripts.
-                  alias = raw.replace('<!-- head -->', head, 1).replace('<div id="gDoc"></div>',
-                      f'<div id="gDoc"><noscript>{trail}{G["doc"]}</noscript></div>', 1)
-                  alias = alias.replace("<title>Cat's Eye guide</title>", f'<title>{plain(G["page"])}</title>', 1)
+                  alias = p.replace(' data-guide="en"', '', 1)
+                  alias = alias.replace(G['doc'], f'<noscript>{trail}{G["doc"]}</noscript>', 1)
                   (site / 'guide.html').write_text(csp(tagged(alias)), encoding='utf-8')
               p = p.replace('<div class="g-head">', '<div class="g-head">' + trail, 1)
               (site / f'guide-{l}.html').write_text(csp(tagged(p)), encoding='utf-8')

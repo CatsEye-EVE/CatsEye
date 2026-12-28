@@ -91,3 +91,13 @@ test('instruction titles describe the specific task and direct app links open a 
   for (const l of LANGS) for (const [slug,hash] of Object.entries(destinations))
     assert.ok(read(rel(slug,l)).includes('class="cta" href="'+base+hash+'"'),slug);
 });
+
+test('English articles keep their chosen social previews independently of the inline illustration', () => {
+  for (const slug of require('../tools/feature_pages').PILOTS) {
+    const original = fs.readFileSync(path.join(__dirname, '../tools', slug, 'index.html'), 'utf8');
+    const preview = h => h.match(/<meta property="og:image" content="([^"]+)"/)[1];
+    const image = preview(original);
+    assert.ok(fs.existsSync(path.join(__dirname, '..', image.slice(base.length))));
+    assert.equal(preview(read(rel(slug, 'en'))), image, slug);
+  }
+});
