@@ -44,6 +44,8 @@ function page(today, span) {
       }
     }
     fits('patch days');
+    const say = q('.add-say'), next = q('[data-add-fold="table"]');
+    check(say.scrollHeight <= say.clientHeight + 1 && say.getBoundingClientRect().bottom <= next.getBoundingClientRect().top + 1, 'the patches of the day run into what follows');
   };
   (async () => {
     WCAdminDays.mount(box(), api); check(q('[data-add="login"]') && !asked.length, 'a login first'); fits('the login'); q('[data-add="login"]').click();
