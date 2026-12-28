@@ -171,3 +171,29 @@ test('the full app accepts the fallback link for a six-character D-scan or analy
   assert.equal(util.findLink('#op=A2xY9k7'), null);
   assert.equal(util.findLink('#lc=A2xY9k'), null);
 });
+
+test('the five standalone pages link back to their own guide in the selected language', async () => {
+  const text = require('../app/i18n.js');
+  const names = ['ko','en','ru','ja','de','es','fr'];
+  for (const [kind, slug] of Object.entries({ds:'dscan',ap:'item-appraisal',pi:'pi-calculator',gank:'gank-calculator',wh:'wormhole-sites'})) {
+    const fields = {}, mod = {mount(){}, init(){}, initDscan(){}, show(){}, setLang(){}, findLink:util.findLink};
+    const ctx = {
+      document: {documentElement:{}, getElementById: id => fields[id] ||= {
+        dataset:{}, querySelector:()=>null, addEventListener(k, f){this[k]=f;}
+      }},
+      location:new URL('https://catseye-eve.github.io/d/'), navigator:{language:'en'}, URL,
+      WCText:text, WCUtil:mod, WCAppraisal:mod, WCPI:mod, WCGank:mod, WCWhRef:mod, addEventListener(){}
+    };
+    ctx.window=ctx;
+    vm.runInNewContext(read('app/dscan-page.js'),ctx);
+    await ctx.WCDscanPage.start(kind);
+    assert.match(fields.dp.innerHTML,/id="dpGuide"/);
+    for(const [i,l] of names.entries()) {
+      fields.dpLang.value=l;
+      fields.dpLang.change();
+      await new Promise(setImmediate);
+      assert.equal(fields.dpGuide.href,'https://catseye-eve.github.io/CatsEye/tools/'+slug+'/'+(l==='en'?'':l+'/'));
+      assert.equal(fields.dpGuide.textContent,text['site.guide'][i]);
+    }
+  }
+});

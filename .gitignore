@@ -13,3 +13,4 @@ km/
 reports-export-*.json
 catseye-reports-lab/
 .wrangler/
+/site-dates.json

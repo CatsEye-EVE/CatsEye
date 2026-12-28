@@ -19,7 +19,7 @@ const UI = [
 ];
 // [slug, guide section(s), screenshot or empty, selected detail indexes, titles, unique summaries, page that opens only this tool]
 // Details come from the corresponding maintained, translated user-guide section.
-const TOPICS = [
+const TOOLS = [
  ['route-planner',['route','routex'],'route',[0,2,4,5],
  ['Route Planner','경로 계산기','Планировщик маршрутов','ルートプランナー','Routenplaner','Planificador de rutas','Planificateur d’itinéraires'],
  ['Compare shortest and safer gate routes, reorder waypoints and avoid dangerous systems before undocking.','최단 경로와 안전 우선 경로를 비교하고 경유지를 최적화하며 위험한 항성계를 회피하세요.','Сравнивайте короткие и более безопасные маршруты, меняйте порядок остановок и исключайте опасные системы.','最短ルートと安全優先ルートを比較し、経由地を並べ替え、危険な星系を回避できます。','Vergleiche kürzeste und sicherere Routen, optimiere Zwischenstopps und meide gefährliche Systeme.','Compara rutas cortas y más seguras, optimiza las paradas y evita sistemas peligrosos.','Comparez les trajets courts et plus sûrs, optimisez les étapes et évitez les systèmes dangereux.']],
@@ -49,7 +49,7 @@ const TOPICS = [
  ['Build a wormhole chain with signatures, statics, mass and lifetime notes. Export important chains; the chain map is in alpha.','시그니처, 스태틱, 질량과 수명 정보를 웜홀 체인에 기록하세요. 알파 단계 기능이므로 중요한 체인은 내보내기로 보관하세요.','Создавайте цепочки с сигнатурами, статиками, массой и сроком жизни. Экспортируйте важные цепочки: функция в альфе.','シグネチャ、スタティック、質量、寿命を記録したチェーンを作成できます。アルファ版なので重要なチェーンはエクスポートしてください。','Erstelle Wurmlochketten mit Signaturen, Statics, Masse und Lebensdauer. Exportiere wichtige Ketten; die Funktion ist im Alpha-Stadium.','Crea cadenas con firmas, estáticos, masa y vida restante. Exporta las importantes: la función está en alfa.','Construisez des chaînes avec signatures, statics, masse et durée de vie. Exportez les chaînes importantes : la fonction est en alpha.']],
  ['wormhole-sites',['whref'],'whsites',[0,1,2,3,4],
  ['Wormhole Sleeper Site Guide','웜홀 슬리퍼 사이트 가이드','Справочник сайтов слиперов в червоточинах','ワームホール スリーパーサイト早見表','Sleeper-Seiten-Guide für Wurmlöcher','Guía de sitios de durmientes en agujeros de gusano','Guide des sites dormeurs en trou de ver'],
- ['Look up sleeper waves, triggers, blue loot and gas or ore value for every C1–C6 site, plus wormhole effects, statics and jump distance by mass. The community Wormhole Site Guide sheet is credited as the source.','C1~C6 사이트마다 슬리퍼 웨이브, 트리거, 블루 룻, 가스·광석 가치를 찾아보고 웜홀 이펙트, 스태틱, 질량별 점프 거리도 확인하세요. 커뮤니티 시트 Wormhole Site Guide를 출처로 표기합니다.','Волны слиперов, триггеры, синий лут и стоимость газа или руды для каждого сайта C1–C6, а также эффекты червоточин, статики и дальность прыжка по массе. Источник — общественная таблица Wormhole Site Guide.','C1〜C6の各サイトのスリーパーのウェーブ、トリガー、ブルールート、ガス・鉱石の価値と、ワームホール効果、固定接続、質量別ジャンプ距離を調べられます。出典はコミュニティのシートWormhole Site Guideです。','Sleeper-Wellen, Trigger, Blue Loot sowie Gas- und Erzwert jeder C1–C6-Seite nachschlagen, dazu Wurmloch-Effekte, Statics und Sprungabstand nach Masse. Quelle: das Community-Sheet Wormhole Site Guide.','Consulta las oleadas de durmientes, los disparadores, el botín azul y el valor del gas o mineral de cada sitio C1–C6, además de efectos, estáticos y distancia de salto por masa. Fuente: la hoja comunitaria Wormhole Site Guide.','Consultez les vagues de dormeurs, les déclencheurs, le butin bleu et la valeur du gaz ou du minerai de chaque site C1–C6, ainsi que les effets, statiques et distances de saut selon la masse. Source : la feuille communautaire Wormhole Site Guide.']],
+ ['Look up sleeper waves, triggers, blue loot and gas or ore value for every C1–C6 site, plus wormhole effects, statics and jump distance by mass. The community Wormhole Site Guide sheet is credited as the source.','C1~C6 사이트마다 슬리퍼 웨이브, 트리거, 블루 룻, 가스·광석 가치를 찾아보고 웜홀 이펙트, 스태틱, 질량별 점프 거리도 확인하세요. 커뮤니티 시트 Wormhole Site Guide를 출처로 표기합니다.','Волны слиперов, триггеры, синий лут и стоимость газа или руды для каждого сайта C1–C6, а также эффекты червоточин, статики и дальность прыжка по массе. Источник — общественная таблица Wormhole Site Guide.','C1〜C6の各サイトのスリーパーのウェーブ、トリガー、ブルールート、ガス・鉱石の価値と、ワームホール効果、固定接続、質量別ジャンプ距離を調べられます。出典はコミュニティのシートWormhole Site Guideです。','Sleeper-Wellen, Trigger, Blue Loot sowie Gas- und Erzwert jeder C1–C6-Seite nachschlagen, dazu Wurmloch-Effekte, Statics und Sprungabstand nach Masse. Quelle: das Community-Sheet Wormhole Site Guide.','Consulta las oleadas de durmientes, los disparadores, el botín azul y el valor del gas o mineral de cada sitio C1–C6, además de efectos, estáticos y distancia de salto por masa. Fuente: la hoja comunitaria Wormhole Site Guide.','Consultez les vagues de dormeurs, les déclencheurs, le butin bleu et la valeur du gaz ou du minerai de chaque site C1–C6, ainsi que les effets, statiques et distances de saut selon la masse. Source : la feuille communautaire Wormhole Site Guide.'],'wormholes.html'],
  ['dscan',['dscan'],'dscan',[0,1,2,3,4],
  ['D-Scan Analyzer','디스캔 분석기','Анализатор D-скана','Dスキャン分析ツール','D-Scan-Analyse','Analizador de D-scan','Analyseur D-scan'],
  ['Paste directional scanner results to group ships by distance or hull class and flag notable ship types. The pasted scan is processed on your device.','방향성 스캐너 결과를 붙여 넣어 거리·함급별로 분류하고 주의할 함선을 확인하세요. 스캔 내용은 기기에서 처리됩니다.','Вставьте результаты направленного сканера для группировки по дистанции и классу корабля. Данные скана обрабатываются на устройстве.','指向性スキャンを貼り付け、距離や艦種ごとに分類し、注意すべき艦を確認できます。スキャンは端末内で処理されます。','Füge D-Scan-Ergebnisse ein, gruppiere Schiffe nach Entfernung oder Klasse und erkenne auffällige Schiffstypen. Die Verarbeitung erfolgt lokal.','Pega el escaneo direccional para agrupar naves por distancia o clase. El escaneo se procesa en tu dispositivo.','Collez un scan directionnel pour regrouper les vaisseaux par distance ou classe. Le scan est traité sur votre appareil.'],'../d/'],
@@ -147,7 +147,7 @@ html:is([data-theme="graphite"],[data-theme="classic"])[data-accent="caldari"]{-
 html:is([data-theme="graphite"],[data-theme="classic"])[data-accent="gallente"]{--accent:#45b48f}
 html:is([data-theme="graphite"],[data-theme="classic"])[data-accent="minmatar"]{--accent:#c86c4c}
 html[data-fs="l"]{--fz:1.125}html[data-fs="xl"]{--fz:1.25}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:calc(16px * var(--fz))/1.65 var(--ui);overflow-wrap:break-word;-webkit-text-size-adjust:100%}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:calc(16px * var(--fz))/1.65 var(--ui);overflow-wrap:anywhere;-webkit-text-size-adjust:100%}
 html[lang="ko"] body{word-break:keep-all}
 a{color:var(--link)}a:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
 header{background:var(--bar);border-bottom:1px solid var(--line)}
@@ -173,6 +173,10 @@ img{max-width:100%;height:auto;object-fit:contain;border:1px solid var(--line2)}
 .card{min-width:0;background:var(--win);border:1px solid var(--line);padding:18px 20px}
 .card:hover,.card:focus-within{border-color:var(--accent)}
 .card h2{margin:0 0 10px;font-size:calc(19px * var(--fz));border:0;padding:0}.card h2 a{color:var(--ink);text-decoration:none}.card h2 a:hover{text-decoration:underline}.card p{margin:0;color:var(--muted)}
+.crumbs{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline;margin-bottom:18px;font-size:14px}
+.crumbs a[aria-current]{color:var(--text);text-decoration:none}
+.card ul{padding-inline-start:18px;margin-bottom:0}
+.cta,.brand,.toplinks,.hero>div{min-width:0;max-width:100%}
 .related{margin-top:32px;background:var(--win);border:1px solid var(--line);padding:18px 22px}
 .related h2{margin-top:0}.related ul{columns:2;column-gap:30px}.related li{break-inside:avoid}
 footer{color:var(--muted);border-top:1px solid var(--line);padding-block:22px 30px;font-size:13px}
@@ -206,6 +210,41 @@ function header(base,slug,l) {
 const TEXT = require('../app/i18n.js'), LP = require('../app/lpstore.js');
 const column = l => ['ko','en','ru','ja','de','es','fr'].indexOf(l);
 const words = (l,k,...args) => TEXT[k][column(l)].replace(/\{(\d+)\}/g,(_,n)=>args[n]);
+// One primary home per tool. Keep the flat addresses so old links and route fragments still work.
+const GROUPS = {
+ start: ['agent-finder'],
+ routes: ['route-planner','gate-camp-checker','hauling-report','gank-calculator','capital-jump-planner'],
+ wormholes: ['wormhole-mapper','wormhole-sites','thera-turnur'],
+ trade: ['market-hauling','item-appraisal','lp-store-calculator','asset-manager'],
+ intel: ['dscan','local-intel','opponent-analysis','sovereignty-map','combat-log-analyzer','battle-report'],
+ industry: ['pi-calculator','reprocessing-calculator']
+};
+const NEXT = {
+ 'agent-finder':['route-planner','lp-store-calculator','item-appraisal'],
+ 'route-planner':['thera-turnur'], 'gate-camp-checker':['local-intel'],
+ 'hauling-report':['market-hauling'], 'gank-calculator':['item-appraisal'],
+ 'capital-jump-planner':['sovereignty-map'],
+ 'wormhole-mapper':['dscan'], 'wormhole-sites':['item-appraisal'], 'thera-turnur':['route-planner'],
+ 'market-hauling':['hauling-report'], 'item-appraisal':['reprocessing-calculator'], 'lp-store-calculator':['agent-finder'],
+ 'pi-calculator':['market-hauling','hauling-report'], 'reprocessing-calculator':['item-appraisal','market-hauling']
+};
+const bySlug = new Map(TOOLS.map(t=>[t[0],t]));
+const parent = new Map();
+for(const [group,slugs] of Object.entries(GROUPS)) for(const slug of slugs) {
+ if(!bySlug.has(slug)||parent.has(slug)) throw Error('Unknown or repeated tool '+slug);
+ parent.set(slug,group);
+}
+if(parent.size!==TOOLS.length) throw Error('Every tool must belong to one group');
+const groups = Object.keys(GROUPS).map(slug=>[
+ slug,slug==='start'?['start','screen','login','faq']:[],'',[],
+ LANGS.map(l=>words(l,'site.'+slug)),LANGS.map(l=>words(l,'site.'+slug+'.desc'))
+]);
+const TOPICS = [...TOOLS,...groups];
+const OPEN = {
+ 'wormhole-mapper':'#chain','hauling-report':'#utab-haul','opponent-analysis':'#utab-opi',
+ 'combat-log-analyzer':'#utab-pvp','battle-report':'#utab-pvp','agent-finder':'#tool-agents',
+ 'lp-store-calculator':'#utab-lp','reprocessing-calculator':'#utab-re'
+};
 const feedName = l => 'patches-'+l+'.atom';
 function patchFeed(base,l,patches) {
  const xml = s => esc(s.replace(/[^\u0009\u000a\u000d\u0020-\ud7ff\ue000-\ufffd\u{10000}-\u{10ffff}]/gu,''));
@@ -289,7 +328,7 @@ function checkForm(base,site,l,slug) {
   :'<fieldset><legend>'+esc(t.pref)+'</legend><div class="rc-seg"><label><input type="radio" name="rcPref" value="short" checked><span>'+esc(t.short)+'</span></label><label><input type="radio" name="rcPref" value="safe"><span>'+esc(t.safe)+'</span></label></div></fieldset>';
  const pairs=jump?[]:[[30000142,30002187,'Jita','Amarr'],[30000142,30002659,'Jita','Dodixie'],[30002187,30002813,'Amarr','Tama']];
  const tries=pairs.length?'<p class="rc-try">'+esc(t.tryIt)+' '+pairs.map(p=>'<button type="button" data-from="'+p[0]+'" data-to="'+p[1]+'">'+p[2]+' → '+p[3]+'</button>').join(' ')+'</p>':'';
- return '<section class="rc" id="rc" data-kind="'+kind+'" data-base="'+esc(base)+'" data-files="'+esc(JSON.stringify(files))+'" data-t="'+esc(JSON.stringify(t))+'"><form novalidate><div class="rc-row">'+field('rcFrom',t.from,t.ph)+swap+field('rcTo',t.to,jump?t.ph:t.toOpt)+'</div><div class="rc-row rc-opts">'+opts+'<button type="submit" class="cta">'+esc(jump?t.plan:t.run)+'</button></div></form><p id="rcMsg" class="rc-msg" role="alert" hidden></p>'+tries+'<noscript><p class="rc-msg">'+esc(t.noscript)+'</p></noscript><p id="rcSay" class="rc-say" aria-live="polite"></p><div id="rcOut" hidden></div></section><script defer src="'+esc(tagged(base,site,'tools/route-check.js'))+'"></script>';
+ return '<section class="rc" id="rc" data-kind="'+kind+'" data-base="'+esc(base)+'" data-files="'+esc(JSON.stringify(files))+'" data-t="'+esc(JSON.stringify(t))+'"><form novalidate><div class="rc-row">'+field('rcFrom',t.from,t.ph)+swap+field('rcTo',t.to,jump?t.ph:t.toOpt)+'</div><div class="rc-row rc-opts">'+opts+'<button type="submit" class="cta">'+esc(jump?t.plan:t.run)+'</button></div></form><p id="rcMsg" class="rc-msg" role="alert" hidden></p>'+tries+'<noscript><style>.rc form,.rc-try{display:none}</style><p class="rc-msg">'+esc(t.noscript)+'</p></noscript><p id="rcSay" class="rc-say" aria-live="polite"></p><div id="rcOut" hidden></div></section><script defer src="'+esc(tagged(base,site,'tools/route-check.js'))+'"></script>';
 }
 function withCheck(html,base,site,l,slug) {
  if(!CHECK[slug]) return html;
@@ -306,11 +345,15 @@ function alternates(base,slug) {
  return LANGS.map(l=>'<link rel="alternate" hreflang="'+l+'" href="'+esc(base+rel(slug,l))+'">').join('\n')+'\n<link rel="alternate" hreflang="x-default" href="'+esc(base+rel(slug,'en'))+'">';
 }
 function languages(base,slug,l) {
- return '<nav class="language-bar" aria-label="Language">'+LANGS.map((x,i)=>'<a href="'+esc(base+rel(slug,x))+'" lang="'+x+'" hreflang="'+x+'"'+(x===l?' aria-current="page"':'')+'>'+NAMES[i]+'</a>').join(' ')+'</nav>';
+ return '<nav class="language-bar" aria-label="'+esc(words(l,'site.language'))+'">'+LANGS.map((x,i)=>'<a href="'+esc(base+rel(slug,x))+'" lang="'+x+'" hreflang="'+x+'"'+(x===l?' aria-current="page"':'')+'>'+NAMES[i]+'</a>').join(' ')+'</nav>';
+}
+function related(base,l,topics) {
+ const i=LANGS.indexOf(l);
+ return '<section class="related"><h2>'+esc(UI[i][4])+'</h2><ul>'+topics.map(t=>'<li><a href="'+esc(base+rel(t[0],l))+'">'+esc(t[4][i])+'</a></li>').join('')+'</ul></section>';
 }
 function links(base,l,slug) {
- const i=LANGS.indexOf(l);
- return '<section class="related"><h2>'+esc(UI[i][4])+'</h2><ul>'+TOPICS.filter(t=>t[0]!==slug).map(t=>'<li><a href="'+esc(base+rel(t[0],l))+'">'+esc(title(t,i))+'</a></li>').join('')+'</ul></section>';
+ const siblings=GROUPS[parent.get(slug)].filter(s=>s!==slug);
+ return related(base,l,[...siblings,...(NEXT[slug]||[])].map(s=>bySlug.get(s)));
 }
 // a description of at most 160 characters that ends with a sentence, or else with a word
 function clip(x) {
@@ -320,33 +363,42 @@ function clip(x) {
  if(end>=70) return cut.slice(0,end);
  return cut.replace(/[\s,、，;:·—(]+[^\s、，]*$/,'')+'…';
 }
-// what the page is and where it stands, for search engines (a data block: no script runs, so the CSP stays as it is)
-function facts(base,slug,l,h,desc,url,shot) {
- const i=LANGS.indexOf(l), at=(n,name,item)=>({'@type':'ListItem',position:n,name,item});
- const list=[at(1,"Cat's Eye",base),at(2,UI[i][0],base+rel('',l))];
- if(slug) list.push(at(3,h,url));
- const graph=[{'@type':'BreadcrumbList',itemListElement:list}];
- if(slug) graph.push({'@type':'WebApplication',name:h,url,description:desc,inLanguage:l,applicationCategory:'GameApplication',operatingSystem:'Web browser, Windows, macOS, Linux',isAccessibleForFree:true,offers:{'@type':'Offer',price:'0',priceCurrency:'USD'},image:base+(shot||'assets/social.jpg'),isPartOf:{'@id':base+'#app'}});
- return '<script type="application/ld+json">'+JSON.stringify({'@context':'https://schema.org','@graph':graph}).replace(/</g,'\\u003c')+'</script>';
+// Share the exact trail and card labels between the HTML and the search data.
+function navigation(base,slug,l,h,desc,shot,cards) {
+ const url=base+rel(slug,l), group=parent.get(slug);
+ const trail=[["Cat’s Eye",base]];
+ if(slug) trail.push([group?words(l,'site.'+group):UI[LANGS.indexOf(l)][0],base+rel(group||'',l)]);
+ trail.push([h,url]);
+ const crumbs='<nav class="crumbs" aria-label="'+esc(words(l,'site.trail'))+'">'+trail.map(([name,item],i)=>
+  '<a href="'+esc(item)+'"'+(i===trail.length-1?' aria-current="page"':'')+'>'+esc(name)+'</a>').join(' <span aria-hidden="true">›</span> ')+'</nav>';
+ const page={'@type':cards?'CollectionPage':CHECK[slug]?'WebApplication':'WebPage',name:h,url,description:desc,
+  inLanguage:l,image:base+(shot||'assets/social.jpg'),isPartOf:{'@id':base+'#website'}};
+ if(cards) page.mainEntity={'@type':'ItemList',itemListElement:cards.map(({name,url},i)=>({'@type':'ListItem',position:i+1,name,url}))};
+ const graph=[{'@type':'BreadcrumbList',itemListElement:trail.map(([name,item],i)=>({'@type':'ListItem',position:i+1,name,item}))},page];
+ const ld='<script type="application/ld+json">'+JSON.stringify({'@context':'https://schema.org','@graph':graph}).replace(/</g,'\\u003c')+'</script>';
+ return {crumbs,ld};
 }
-function shell(base,slug,l,h,desc,body,shot) {
- const i=LANGS.indexOf(l), u=UI[i], url=base+rel(slug,l), t=h+" | Cat's Eye";
- const fullDesc=GAME[i]+(i===1?' (EVE Online)':i===2?' (Ева онлайн)':i===3?'（イブオンライン）':'')+' — '+desc;
+function shell(base,slug,l,h,desc,body,{shot='',cards,summary=desc}) {
+ const {crumbs,ld}=navigation(base,slug,l,h,desc,shot,cards);
+ const i=LANGS.indexOf(l), url=base+rel(slug,l), t=h+" | Cat's Eye";
+ const fullDesc=GAME[i]+(i===1?' (EVE Online)':i===2?' (Ева онлайн)':i===3?'（イブオンライン）':'')+' — '+summary;
  const metaDesc=clip(fullDesc);
- return '<!doctype html>\n<html lang="'+l+'"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noai, noimageai"><meta http-equiv="Content-Security-Policy" content="default-src \'self\'; style-src \'self\' \'unsafe-inline\'; img-src \'self\'; object-src \'none\'; base-uri \'none\'; form-action \'none\'">\n<title>'+esc(t)+'</title><meta name="description" content="'+esc(metaDesc)+'"><link rel="canonical" href="'+esc(url)+'">\n'+alternates(base,slug)+'\n<meta property="og:title" content="'+esc(t)+'"><meta property="og:description" content="'+esc(metaDesc)+'"><meta property="og:url" content="'+esc(url)+'"><meta property="og:image" content="'+esc(base+(shot||'assets/social.jpg'))+'"><meta name="twitter:card" content="summary_large_image"><link rel="icon" href="'+esc(base+'assets/favicon-32.png')+'">'+facts(base,slug,l,h,metaDesc,url,shot)+pageStyle(base)+'</head><body>\n'+header(base,slug,l)+'<main><h1>'+esc(h)+'</h1>'+body+'</main>'+footer(base,l)+'</body></html>\n';
+ return '<!doctype html>\n<html lang="'+l+'"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noai, noimageai"><meta http-equiv="Content-Security-Policy" content="default-src \'self\'; style-src \'self\' \'unsafe-inline\'; img-src \'self\'; object-src \'none\'; base-uri \'none\'; form-action \'none\'">\n<title>'+esc(t)+'</title><meta name="description" content="'+esc(metaDesc)+'"><link rel="canonical" href="'+esc(url)+'">\n'+alternates(base,slug)+'\n<meta property="og:title" content="'+esc(t)+'"><meta property="og:description" content="'+esc(metaDesc)+'"><meta property="og:url" content="'+esc(url)+'"><meta property="og:image" content="'+esc(base+(shot||'assets/social.jpg'))+'"><meta name="twitter:card" content="summary_large_image"><link rel="icon" href="'+esc(base+'assets/favicon-32.png')+'">'+ld+pageStyle(base)+'</head><body>\n'+header(base,slug,l)+'<main>'+crumbs+'<h1>'+esc(h)+'</h1>'+body+'</main>'+footer(base,l)+'</body></html>\n';
 }
 function ctas(base,l,guide,own) {
  const u=UI[LANGS.indexOf(l)];
  return '<p><a class="cta" href="'+esc(new URL(own||'',base).href)+'">'+esc(u[1])+'</a> · <a href="'+esc(DL)+'">'+esc(u[5])+'</a> · <a href="'+esc(DISCORD)+'">'+esc(u[6])+'</a></p>'+(guide?'<p><a href="'+esc(base+'guide-'+l+'.html#'+guide)+'">'+esc(u[2])+'</a></p>':'');
 }
 function feature(base,l,t,g,extra) {
- const i=LANGS.indexOf(l), u=UI[i], [slug,ids,key,indices]=t, h=title(t,i), lead=t[5][i];
+ const i=LANGS.indexOf(l), u=UI[i], [slug,ids,key,indices]=t, lead=t[5][i];
+ const intent='site.intent.'+slug;
+ const h=TEXT[intent]?GAME[i]+' · '+words(l,intent):title(t,i);
  const sections=ids.map(id=>g.sections.find(s=>s.id===id));
  if(sections.some(s=>!s)) throw Error('Missing guide section '+slug+' '+l);
  const s=sections[0], raw=s.steps||s.list||[], selected=indices.map(n=>raw[n]).filter(Boolean);
  if(selected.length!==indices.length) throw Error('Missing guide detail '+slug+' '+l);
  const shot=key?'assets/guide/'+key+'-'+l+'.webp':'';
- let body='<div'+(shot?' class="hero"':'')+'><div><p>'+esc(lead)+'</p>'+ctas(base,l,ids[0],t[6])+'</div>'+(shot?'<img src="'+esc(base+shot)+'" alt="'+esc(h)+'" decoding="async">':'')+'</div>';
+ let body='<div'+(shot?' class="hero"':'')+'><div><p>'+esc(lead)+'</p>'+ctas(base,l,ids[0],t[6]||OPEN[slug])+'</div>'+(shot?'<img src="'+esc(base+shot)+'" alt="'+esc(h)+'" decoding="async">':'')+'</div>';
  body+=extra;
  if(selected.length) body+='<h2>'+esc(u[3])+'</h2><'+(s.steps?'ol':'ul')+'>'+selected.map(x=>'<li>'+x+'</li>').join('')+'</'+(s.steps?'ol':'ul')+'>';
  if(slug==='thera-turnur') {
@@ -369,11 +421,51 @@ function feature(base,l,t,g,extra) {
  if(notes.length) body+='<h2>'+esc(u[8])+'</h2>'+notes.map(x=>'<p>'+x+'</p>').join('');
  // the guide's links to its other topics lead to the guide here
  body=body.replace(/href="#(\w+)"/g,(m,id)=>'href="'+esc(base+'guide-'+l+'.html#'+id)+'"');
- return shell(base,slug,l,h,lead,body+links(base,l,slug),shot);
+ // The short guide summary distinguishes the instructions from the standalone calculator.
+ const end=l==='ja'?'。':'.';
+ const summary=t[6]?t[4][i]+' · '+words(l,'site.guide')+end+' '+s.s+(/[.!?。]$/.test(s.s)?'':end):lead;
+ return shell(base,slug,l,h,lead,body+links(base,l,slug),{shot,summary});
 }
-function hub(base,l) {
- const i=LANGS.indexOf(l), h=UI[i][0], desc=HUB[i];
- return shell(base,'',l,h,desc,ctas(base,l,'')+'<div class="cards">'+TOPICS.map(t=>'<article class="card"><h2><a href="'+esc(base+rel(t[0],l))+'">'+esc(title(t,i))+'</a></h2><p>'+esc(t[5][i])+'</p></article>').join('')+'</div>','');
+function hub(base,l,g,group) {
+ const i=LANGS.indexOf(l), slug=group?group[0]:'', h=group?GAME[i]+' · '+group[4][i]:UI[i][0], desc=group?group[5][i]:HUB[i];
+ const contents=group?GROUPS[slug].map(s=>bySlug.get(s)):groups;
+ const item=t=>({name:t[4][i],url:base+rel(t[0],l)});
+ const cards=contents.map(t=>({...item(t),lead:t[5][i],children:group?[]:GROUPS[t[0]].map(s=>item(bySlug.get(s)))}));
+ let body='<p>'+esc(desc)+'</p>';
+ if(group&&group[1].length) {
+  body+='<ol>'+group[1].map(id=>'<li><a href="'+esc(base+'guide-'+l+'.html#'+id)+'">'+esc(g.sections.find(s=>s.id===id).h)+'</a></li>').join('')+'</ol>';
+ }
+ body+='<div class="cards">'+cards.map(c=>{
+  const list=group?'':'<ul>'+c.children.map(child=>'<li><a href="'+esc(child.url)+'">'+esc(child.name)+'</a></li>').join('')+'</ul>';
+  return '<article class="card"><h2><a href="'+esc(c.url)+'">'+esc(c.name)+'</a></h2><p>'+esc(c.lead)+'</p>'+list+'</article>';
+ }).join('')+'</div>';
+ if(group) body+=related(base,l,groups.filter(t=>t!==group));
+ return shell(base,slug,l,h,desc,body,{cards:cards.flatMap(c=>[c,...c.children])});
+}
+
+// Keep About's first visit and the map's saved language. Both pages already set html[lang].
+function home(base) {
+ const nav=l=>'<nav class="site-home" lang="'+l+'"><p>'+esc(words(l,'site.home'))+'</p><div>'+
+  groups.map(t=>'<a href="'+esc(base+rel(t[0],l))+'">'+esc(t[4][LANGS.indexOf(l)])+'</a>').join('')+'</div></nav>';
+ const style='<style>.site-home{display:none;overflow-wrap:anywhere}'+LANGS.map(l=>'html[lang="'+l+'"] .site-home[lang="'+l+'"]').join(',')+
+  '{display:block}.site-home div,.site-langs{display:flex;flex-wrap:wrap;gap:4px 16px}.site-home a,.site-langs a{color:var(--link);padding:5px 0}</style>';
+ const fallback='<noscript><style>#app{display:none}html,body{height:auto;overflow:auto}.site-reader strong{font-size:1.75rem}.site-reader{max-width:44rem;margin:auto;padding:1rem;font-size:16px;line-height:1.6;overflow-wrap:anywhere}</style>'+
+  '<main class="site-reader"><strong role="heading" aria-level="1">Cat’s Eye</strong>'+nav('en')+'<p><a href="'+esc(base+'guide-en.html')+'">'+esc(UI[0][2])+'</a></p>'+
+  '<nav class="site-langs">'+LANGS.map((l,i)=>'<a href="'+esc(base+rel('',l))+'" lang="'+l+'">'+NAMES[i]+'</a>').join('')+'</nav></main></noscript>';
+ return {style,nav:LANGS.map(nav).join(''),fallback,desc:words('en','site.home')};
+}
+
+function pilot(src,base,slug,l) {
+ const r=rel(slug,l), name=src.match(/<h1>([^<]+)<\/h1>/)[1].replace(/&amp;/g,'&');
+ const lead=src.match(/<div class="hero"><div><p>([^<]+)<\/p>/)[1].replace(/&amp;/g,'&');
+ const shot=src.match(/<img src="\.\.\/\.\.\/(assets\/guide\/[^"]+)"/)[1];
+ const {crumbs,ld}=navigation(base,slug,l,name,lead,shot);
+ return src.replace(/<link rel="canonical" href="[^"]+">/,'<link rel="canonical" href="'+esc(base+r)+'">')
+  .replace(/<meta property="og:url" content="[^"]+">/,'<meta property="og:url" content="'+esc(base+r)+'">')
+  .replace(/<meta property="og:image" content="[^"]+">/,'<meta property="og:image" content="'+esc(base+shot)+'">')
+  .replace('</head>',()=>alternates(base,slug)+'\n<meta name="twitter:card" content="summary_large_image">\n'+ld+'\n</head>')
+  .replace(/<header>[\s\S]*?<\/header>/,header(base,slug,l)).replace(/<style>[\s\S]*?<\/style>/,pageStyle(base))
+  .replace('<main>','<main>'+crumbs).replace('</main>',links(base,l,slug)+'</main>').replace(/<footer>[\s\S]*?<\/footer>/,footer(base,l));
 }
 function build(base,site,guides=loadGuides()) {
  if(!base.endsWith('/')) throw Error('Base must end with /');
@@ -399,13 +491,14 @@ function build(base,site,guides=loadGuides()) {
  }
  for(const l of LANGS){
   fs.writeFileSync(path.join(site,feedName(l)),patchFeed(base,l,patches));
-  write(rel('',l),hub(base,l),'',l);
-  for(const t of TOPICS){
+  write(rel('',l),hub(base,l,guides[l]),'',l);
+  for(const group of groups) write(rel(group[0],l),hub(base,l,guides[l],group),group[0],l);
+  for(const t of TOOLS){
    const slug=t[0],r=rel(slug,l);
    if(l==='en'&&PILOTS.includes(slug)){
     const src=fs.readFileSync(path.join(ROOT,'tools',slug,'index.html'),'utf8');
     if(!src.includes('</head>')||!src.includes('</main>'))throw Error('Pilot markup missing '+slug);
-    const html=src.replace(/<link rel="canonical" href="[^"]+">/,'<link rel="canonical" href="'+esc(base+r)+'">').replace(/<meta property="og:url" content="[^"]+">/,'<meta property="og:url" content="'+esc(base+r)+'">').replace('</head>',alternates(base,slug)+'\n<meta name="twitter:card" content="summary_large_image">\n'+facts(base,slug,l,title(t,0),/<meta name="description" content="([^"]*)"/.exec(src)[1],base+r,t[2]?'assets/guide/'+t[2]+'-en.webp':'')+'\n</head>').replace(/<header>[\s\S]*?<\/header>/,header(base,slug,l)).replace(/<style>[\s\S]*?<\/style>/,pageStyle(base)).replace('</main>',links(base,l,slug)+'</main>').replace(/<footer>[\s\S]*?<\/footer>/,footer(base,l));
+    const html=pilot(src,base,slug,l);
     write(r,withCheck(html,base,site,l,slug),slug,l);
    }else {
     const extra=slug==='lp-store-calculator'?lpVolumes(base,l,ranking,regions,productNames(l,items)):'';
@@ -416,4 +509,8 @@ function build(base,site,guides=loadGuides()) {
  return files;
 }
 module.exports={LANGS,TOPICS,PILOTS,CHECK,rel,build,loadGuides,patchFeed,lpVolumes};
-if(require.main===module) process.stdout.write(JSON.stringify(build(process.argv[2],process.argv[3])));
+if(require.main===module) {
+ const [base,site,mode]=process.argv.slice(2), files=build(base,site);
+ const tools=Object.fromEntries(LANGS.map((l,i)=>[l,UI[i][0]]));
+ process.stdout.write(JSON.stringify(mode==='--site'?{files,home:home(base),groups:Object.keys(GROUPS),checks:CHECK,tools}:files));
+}

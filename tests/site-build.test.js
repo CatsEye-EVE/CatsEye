@@ -36,6 +36,73 @@ test('the site builds as the workflow builds it and passes its checks', { skip: 
       assert.match(policy, /img-src 'self';/, file);
       assert.match(policy, /connect-src 'none';/, file);
     }
+    const read = f => fs.readFileSync(path.join(site, f), 'utf8');
+    const map = read('index.html'), about = read('about.html');
+    assert.equal(map, read('map.html'));
+    const fallback = map.match(/<noscript>([^]*?)<\/noscript>/);
+    assert.ok(fallback && fallback[1].includes('overflow:auto'), 'scrollable map fallback');
+    assert.ok(read('guide.html').includes('id="route"'), 'guide alias works without scripting');
+    const sitemap = read('sitemap.xml');
+    for (const [i, lang] of ['ko','en','ru','ja','de','es','fr'].entries()) {
+      const suffix = lang === 'en' ? '' : lang + '/';
+      const guide = read('guide-' + lang + '.html');
+      assert.ok(guide.includes('href="' + BASE + 'tools/' + suffix + '"'));
+      for (const home of [map, about]) {
+        const nav = home.match(new RegExp('<nav class="site-home" lang="' + lang + '">([^]*?)</nav>'));
+        assert.ok(nav && nav[1].includes(require('../app/i18n')['site.home'][i]), lang);
+        for (const group of ['start','routes','wormholes','trade','intel','industry']) {
+          const url = BASE + 'tools/' + group + '/' + suffix;
+          assert.ok(nav[1].includes('href="' + url + '"'), url);
+          assert.ok(sitemap.includes('<loc>' + url + '</loc>'), url);
+          if (lang === 'en') assert.ok(fallback[1].includes('href="' + url + '"'), url);
+        }
+      }
+    }
+    assert.ok(!sitemap.includes('<loc>'+BASE+'guide.html</loc>'));
+    assert.ok(!sitemap.includes('<loc>'+BASE+'map.html</loc>'));
     assert.match(run(PY, ['tools/check_site.py', site, BASE]), /^Validated \d+ sitemap entries/);
+    // Reuse the generated pages. Only the live map changes, first its extraction time, then its content.
+    run(PY, ['-', site, BASE], `
+from pathlib import Path
+import json, sys
+from tools import site_sitemap as sm
+site = Path(sys.argv[1])
+state = site.parent / 'site-dates.json'
+sm.changed = lambda *paths: '2026-09-01'
+live = site / 'data/map_live.js'
+for snapshot, value, expected in [('12', 1, '12'), ('13', 1, '12'), ('14', 2, '14')]:
+    live.write_text('window.WC_LIVE={"generated":"2026-09-' + snapshot + 'T09:00Z","v":' + str(value) + '};')
+    sm.write_sitemap(site, sys.argv[2], [], {'files': []})
+    assert json.loads(state.read_text())['']['date'] == '2026-09-' + expected
+`);
+    fs.writeFileSync(path.join(site, 'sitemap.xml'), sitemap);
+    const homePath = path.join(site, 'index.html');
+    for (const duplicate of ['<title>Second title</title>', '<meta name="description" content="Second description">']) {
+      fs.writeFileSync(homePath, map.replace('</head>', duplicate + '</head>'));
+      const bad = spawnSync(PY, ['tools/check_site.py', site, BASE], {cwd:ROOT, encoding:'utf8'});
+      assert.notEqual(bad.status, 0);
+      assert.match(bad.stderr, /Expected one title and one description/);
+    }
   } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
+});
+
+test('unchanged content retains its date across builds and LP data can advance it independently', { skip: !PY && 'needs Python' }, () => {
+  const r = spawnSync(PY, ['-c', `
+from tools.site_sitemap import page_date
+row = None
+for text, source, data, expected in [
+    ('initial', '2026-09-12', '', '2026-09-12'),
+    ('initial', '2026-09-15', '', '2026-09-12'),
+    ('new words', '2026-09-17', '', '2026-09-17'),
+    ('regional volume', '2026-09-17', '2026-09-18', '2026-09-18'),
+    ('regional volume', '2026-09-19', '2026-09-18', '2026-09-18')]:
+    row = page_date(text.encode(), row, source, data)
+    assert row['date'] == expected, row
+try:
+    page_date(b'no history', None, '', '')
+    raise AssertionError('invented modification date')
+except ValueError:
+    pass
+`], {cwd: ROOT, encoding:'utf8'});
+  assert.equal(r.status,0,r.stderr);
 });

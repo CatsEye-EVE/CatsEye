@@ -12,13 +12,17 @@ class Page(HTMLParser):
         super().__init__()
         self.canonical, self.alt, self.ids, self.links, self.lang = [], {}, set(), [], ''
         self.title, self.about, self.tag = '', '', ''
+        self.titles = self.descriptions = 0
         self.feed(path.read_text(encoding='utf-8'))
         self.close()
 
     def handle_starttag(self, tag, attrs):
         a = dict(attrs)
         self.tag = tag
+        if tag == 'title':
+            self.titles += 1
         if tag == 'meta' and a.get('name') == 'description':
+            self.descriptions += 1
             self.about = a.get('content') or ''
         if tag == 'html':
             self.lang = a.get('lang')
@@ -70,6 +74,8 @@ def check(site, base):
     # what a search result shows: every page says for itself what it is, and which game it is for
     seen = {}
     for url, page in pages.items():
+        if page.titles != 1 or page.descriptions != 1:
+            raise ValueError('Expected one title and one description: ' + url)
         if not page.title.strip() or not page.about.strip():
             raise ValueError('No title or description: ' + url)
         if 'EVE Online' not in page.title and '이브 온라인' not in page.title and url != base + 'about.html':

@@ -102,7 +102,6 @@
   .three .box { display: flex; flex-direction: column; align-items: flex-start; } .three .btn { margin-top: auto; }
   .three .handy { flex-direction: row; gap: 16px; overflow: hidden; padding-bottom: 0; }
   .handy img { flex: none; width: 112px; height: 200px; object-fit: cover; object-position: top; border: 1px solid var(--line2); border-bottom: 0; align-self: flex-end; background: #000; }
-  .f-names { columns: 3; column-gap: 24px; } .f-names li { break-inside: avoid; }
   .more { display: flex; flex-wrap: wrap; gap: 4px 18px; } .box .more { margin-bottom: 0; }
   .box { border: 1px solid var(--line); background: var(--win); padding: 18px 20px; }
   .box h3 { margin: 0 0 6px; font-size: 18px; color: var(--ink); }
@@ -117,7 +116,6 @@
     .feats, .fgroup.f-market .feats { grid-template-columns: repeat(2, minmax(0, 1fr)); } .f-market .feat:first-child { grid-column: 1 / -1; }
     .fgroups { grid-template-columns: minmax(0, 1fr); }
     .two, .three { grid-template-columns: minmax(0, 1fr); }
-    .f-names { columns: 1; }
     .a-end label { display: none; }
     .mark b { font-size: 26px; }
   }
@@ -141,7 +139,7 @@
       <div class="mark"><img src="assets/icon-180.png" alt="" width="72" height="72"><div><b>CAT'S EYE</b><small>EVE ONLINE · INTELLIGENCE · OVERVIEW</small></div></div>
       <h1>See New Eden Differently.</h1>
       <p class="sub" data-t="sub">One map. Every route. Your entire New Eden.</p>
-      <p data-t="intro">Cat's Eye is a free map and toolbox for EVE Online. In the Map tab, plot a route and the gate camps and roaming gangs on it show up with it, along with the way through Thera or Turnur when that is shorter. Capital jumps prefer systems where you can dock. The Market tab puts the five trade hubs side by side. The Industry tab works out planets, reprocessing and compressed ore. The Tools tab reads a d-scan or a local list, sizes up the pilots and corporations you meet, and works out LP and hauling trips.</p>
+      <!-- site-home -->
       <div class="cta">
         <a class="btn" href="./" data-t="open">Open the map</a>
         <a class="btn sub" href="https://github.com/CatsEye-EVE/CatsEye/releases/latest" data-t="dl">Download the desktop app</a>
@@ -161,6 +159,7 @@
   </section>
 
   <h2 data-t="featH">What it does</h2>
+  <p data-t="intro">Cat's Eye is a free map and toolbox for EVE Online. In the Map tab, plot a route and the gate camps and roaming gangs on it show up with it, along with the way through Thera or Turnur when that is shorter. Capital jumps prefer systems where you can dock. The Market tab puts the five trade hubs side by side. The Industry tab works out planets, reprocessing and compressed ore. The Tools tab reads a d-scan or a local list, sizes up the pilots and corporations you meet, and works out LP and hauling trips.</p>
   <div class="fgroups">
   <section class="fgroup f-maps" aria-labelledby="fg0"><h3 id="fg0" data-g="0">Map and routes</h3><div class="feats">
     <a class="feat" href="guide.html#route" data-guide="route"><i class="pic"><img data-shot="route" alt="" loading="lazy"></i><span><b data-f="route">Planning a gate route</b><small data-d="route">Shortest and safer routes side by side, with up to 20 stops in the best order.</small></span></a>
@@ -189,7 +188,7 @@
     <a class="feat" href="./#utab-pi"><i class="pic"><img data-shot="pi" alt="" loading="lazy"></i><span><b data-f="pi">PI profit</b><small data-d="pi">What each product earns a day, or only what the planets of your systems can make.</small></span></a>
     <a class="feat" href="./#utab-re"><i class="pic"><img data-shot="re" alt="" loading="lazy"></i><span><b data-f="re">Reprocessing and compressed ore</b><small data-d="re">Sell it or reprocess it, item by item, and the cheapest ore for the minerals you need.</small></span></a>
     <a class="feat" href="guide.html#trip" data-guide="trip"><i class="pic"><img data-shot="trip" alt="" loading="lazy"></i><span><b data-f="trip">Hauling calculator</b><small data-d="trip">Three routes for your fit and cargo: danger, trips and profit per jump.</small></span></a>
-    <a class="feat" href="guide.html#camps" data-guide="camps"><i class="pic"><img data-shot="gank" alt="" loading="lazy"></i><span><b data-f="gank">Gank risk calculator</b><small data-d="gank">Whether your fit and cargo are worth ganking, and in which ships.</small></span></a>
+    <a class="feat" href="guide.html#gank" data-guide="gank"><i class="pic"><img data-shot="gank" alt="" loading="lazy"></i><span><b data-f="gank">Gank risk calculator</b><small data-d="gank">Whether your fit and cargo are worth ganking, and in which ships.</small></span></a>
   </div></section>
   <section class="fgroup f-wh" aria-labelledby="fg4"><h3 id="fg4" data-g="4">Wormholes</h3><div class="feats">
     <a class="feat" href="guide.html#chain" data-guide="chain"><i class="pic"><img data-shot="chain" alt="" loading="lazy"></i><span><b data-f="chain">Mapping a wormhole chain</b><small data-d="chain">Recorded from your own jumps, with signatures, mass and time left.</small></span></a>
@@ -199,7 +198,7 @@
 
   <nav aria-label="Feature guides"><h2 lang="en">Feature guides · EVE Online tools</h2>
     <p><a href="tools/" hreflang="en" lang="en">English</a> · <a href="tools/ko/" hreflang="ko" lang="ko">한국어</a> · <a href="tools/ru/" hreflang="ru" lang="ru">Русский</a> · <a href="tools/ja/" hreflang="ja" lang="ja">日本語</a> · <a href="tools/de/" hreflang="de" lang="de">Deutsch</a> · <a href="tools/es/" hreflang="es" lang="es">Español</a> · <a href="tools/fr/" hreflang="fr" lang="fr">Français</a></p>
-    <ul class="f-names" lang="en"><li><a href="tools/route-planner/" hreflang="en">Route planner</a></li><li><a href="tools/capital-jump-planner/" hreflang="en">Capital jump planner</a></li><li><a href="tools/gate-camp-checker/" hreflang="en">Gate camp checker</a></li><li><a href="tools/thera-turnur/" hreflang="en">Thera and Turnur</a></li><li><a href="tools/market-hauling/" hreflang="en">Market and hauling</a></li><li><a href="tools/item-appraisal/" hreflang="en">Item Appraisal</a></li><li><a href="tools/hauling-report/" hreflang="en">Hauling Risk Report</a></li><li><a href="tools/gank-calculator/" hreflang="en">Gank Risk Calculator</a></li><li><a href="tools/wormhole-mapper/" hreflang="en">Wormhole mapper</a></li><li><a href="tools/wormhole-sites/" hreflang="en">Wormhole Sleeper Site Guide</a></li><li><a href="tools/dscan/" hreflang="en">D-scan analyzer</a></li><li><a href="tools/local-intel/" hreflang="en">Local intel</a></li><li><a href="tools/opponent-analysis/" hreflang="en">Pilot, corp and alliance analysis</a></li><li><a href="tools/combat-log-analyzer/" hreflang="en">Combat log analyzer</a></li><li><a href="tools/asset-manager/" hreflang="en">Asset manager</a></li><li><a href="tools/agent-finder/" hreflang="en">Agent finder</a></li><li><a href="tools/sovereignty-map/" hreflang="en">Sovereignty and faction warfare map</a></li><li><a href="tools/lp-store-calculator/" hreflang="en">LP Store Calculator</a></li><li><a href="tools/pi-calculator/" hreflang="en">PI Profit Calculator</a></li><li><a href="tools/reprocessing-calculator/" hreflang="en">Reprocessing and Compressed Ore Calculator</a></li><li><a href="tools/battle-report/" hreflang="en">Battle Report Tool</a></li></ul></nav>
+  </nav>
 
   <h2 data-t="getH">Web, desktop and phone</h2>
   <div class="three">

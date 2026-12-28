@@ -42,6 +42,7 @@ on:
       - 'tools/route-check.css'
       - 'tools/route-check-text.js'
       - 'tools/check_site.py'
+      - 'tools/site_sitemap.py'
       - 'tools/route-planner/**'
       - 'tools/capital-jump-planner/**'
       - 'tools/gate-camp-checker/**'
@@ -231,6 +232,12 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           curl --fail --silent --show-error --retry 3 --max-time 30 -H "Authorization: Bearer $GH_TOKEN" https://api.github.com/repos/CatsEye-EVE/CatsEye/releases/latest -o "$RUNNER_TEMP/release.json"
+      - name: Keep modification dates for unchanged pages
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: site-dates.json
+          key: site-dates-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: site-dates-
       - name: Site
         run: |
           owner="$(echo "$GITHUB_REPOSITORY_OWNER" | tr 'A-Z' 'a-z')"
@@ -267,9 +274,11 @@ jobs:
           for f in sorted(site.rglob('*')):
               if f.is_file() and f.name not in ('map.html', 'guide.html', 'about.html', 'appraisal.html', 'gank.html', 'wormholes.html', 'pi.html'):
                   tag[f.relative_to(site).as_posix()] = hashlib.sha256(f.read_bytes()).hexdigest()[:10]
-          # Search results show about 155 characters, so the words people search for ("EVE Online map") come first.
-          desc = ('Free EVE Online map for the browser and desktop: gate routes with live gate camps and ganks, capital jump '
-                  'planner, Thera and Turnur shortcuts, sov and market.')
+          features = json.loads(subprocess.run(
+              ['node', 'tools/feature_pages.js', base, str(site), '--site'],
+              capture_output=True, text=True, check=True).stdout)
+          home = features['home']
+          desc = home['desc']
           assert len(desc) <= 160, len(desc)
           # Structured data: the site name Google shows ("Cat's Eye") and what the page is (a free web app).
           ld = {'@context': 'https://schema.org', '@graph': [
@@ -286,9 +295,9 @@ jobs:
                'sameAs': ['https://github.com/CatsEye-EVE/CatsEye']}]}
           ldtag = ('<script type="application/ld+json">' +
                    json.dumps(ld, ensure_ascii=False, separators=(',', ':')).replace('</', '<\\/') + '</script>\n')
-          tags = ('<meta property="og:title" content="Cat\'s Eye: See New Eden Differently">\n'
-                  f'<meta name="description" content="{desc}">\n'
-                  f'<meta property="og:description" content="{desc}">\n'
+          tags = ('<meta property="og:title" content="EVE Online Map, Gate Camps &amp; Route Planner | Cat\'s Eye">\n'
+                  f'<meta name="description" content="{html.escape(desc)}">\n'
+                  f'<meta property="og:description" content="{html.escape(desc)}">\n'
                   '<meta property="og:site_name" content="Cat\'s Eye">\n'
                   f'<meta property="og:image" content="{base}assets/social.jpg">\n'
                   f'<meta property="og:url" content="{base}">\n'
@@ -299,6 +308,9 @@ jobs:
           def tagged(html):
               return re.sub(r'((?:src|href)="((?:app|data)/[^"?]+))"',
                             lambda m: m.group(1) + ('?v=' + tag[m.group(2)] if m.group(2) in tag else '') + '"', html)
+          page = page.replace('</head>', home['style'] + '</head>', 1)
+          page = page.replace('<!-- body -->', home['fallback'], 1)
+          page = page.replace('<div class="credit-legal">', home['nav'] + '<div class="credit-legal">', 1)
           page = tagged(page)
           # tags for scripts loaded on demand (system info, market items, the 3D fight replay, the UI text of each
           # language, the admin panel)
@@ -315,17 +327,7 @@ jobs:
           alts = ''.join(f'<link rel="alternate" hreflang="{l}" href="{base}guide-{l}.html">\n' for l in LANGS)
           alts += f'<link rel="alternate" hreflang="x-default" href="{base}guide-en.html">\n'
           ghash = '<script>window.WC_HASH = ' + json.dumps(guide, separators=(',', ':')) + ';</script>\n'
-          gtags = ('<meta property="og:title" content="Cat\'s Eye guide">\n'
-                   '<meta name="description" content="How to use Cat\'s Eye, the EVE Online map, with real examples: routes, gate camps and ganks, jump routes, system info, agents, market and hauling.">\n'
-                   '<meta property="og:description" content="How to use Cat\'s Eye, the EVE Online map, with real examples: routes, gate camps and ganks, jump routes, system info, agents, market and hauling.">\n'
-                   f'<meta property="og:image" content="{base}assets/social.jpg">\n'
-                   f'<meta property="og:url" content="{base}guide.html">\n' +
-                   # without scripts the page shows the English guide, so that is its canonical page (app/guide.js
-                   # moves the link to the language it shows)
-                   f'<link rel="canonical" href="{base}guide-en.html">\n' + alts +
-                   '<meta name="twitter:card" content="summary_large_image">\n' + ghash)
           raw = (site / 'guide.html').read_text(encoding='utf-8')
-          (site / 'guide.html').write_text(csp(tagged(raw.replace('<!-- head -->', '<!-- head -->\n' + gtags, 1))), encoding='utf-8')
           # guide-<lang>.html: the text already in the HTML, rendered by app/guide.js's own functions
           parts = json.loads(subprocess.run(['node', 'tools/guide_pages.js'], capture_output=True, text=True, check=True).stdout)
           def plain(x):   # text without tags, safe in an element and in a double-quoted attribute
@@ -350,11 +352,21 @@ jobs:
                            ('<div id="gDoc"></div>', f'<div id="gDoc">{G["doc"]}</div>')):
                   assert a in p, a
                   p = p.replace(a, b, 1)
+              directory = base + 'tools/' + ('' if l == 'en' else l + '/')
+              trail = (f'<nav><a href="{base}">Cat’s Eye</a> › <a href="{directory}">{plain(features["tools"][l])}</a>'
+                       f' › <span aria-current="page">{plain(G["title"])}</span></nav>')
+              if l == 'en':
+                  # The generic address still lets guide.js pick the language. Supply the English text without scripts.
+                  alias = raw.replace('<!-- head -->', head, 1).replace('<div id="gDoc"></div>',
+                      f'<div id="gDoc"><noscript>{trail}{G["doc"]}</noscript></div>', 1)
+                  alias = alias.replace("<title>Cat's Eye guide</title>", f'<title>{plain(G["page"])}</title>', 1)
+                  (site / 'guide.html').write_text(csp(tagged(alias)), encoding='utf-8')
+              p = p.replace('<div class="g-head">', '<div class="g-head">' + trail, 1)
               (site / f'guide-{l}.html').write_text(csp(tagged(p)), encoding='utf-8')
           # about page: same tags as the map, its own share card
           adesc = ('Cat\'s Eye, the free EVE Online map and toolbox: routes with live gate camps, capital jumps, five trade hubs, '
                    'PI profit, compressed ore, d-scan and pilot analysis. Web, desktop and phone. Kits for streamers and banner ads.')
-          atags = ('<meta property="og:title" content="Cat\'s Eye: See New Eden Differently">\n'
+          atags = ('<meta property="og:title" content="About Cat\'s Eye: free EVE Online map for web and desktop">\n'
                    f'<meta name="description" content="{adesc}">\n'
                    f'<meta property="og:description" content="{adesc}">\n'
                    f'<meta property="og:image" content="{base}assets/brand/share/share-app-en.jpg">\n'
@@ -362,6 +374,7 @@ jobs:
                    f'<link rel="canonical" href="{base}about.html">\n'
                    '<meta name="twitter:card" content="summary_large_image">\n')
           about = (site / 'about.html').read_text(encoding='utf-8')
+          about = about.replace('<!-- site-home -->', home['nav'], 1).replace('</head>', home['style'] + '</head>', 1)
           (site / 'about.html').write_text(csp(tagged(about.replace('<!-- head -->', '<!-- head -->\n' + atags, 1))), encoding='utf-8')
           # single-tool pages: the same tags, and the ones for the data and texts they load on demand
           for name in ('appraisal.html', 'gank.html', 'wormholes.html', 'pi.html'):
@@ -375,42 +388,8 @@ jobs:
                       '<meta name="twitter:card" content="summary_large_image">\n'
                       f'<link rel="canonical" href="{base}{name}">\n')
               (site / name).write_text(csp(tagged(own.replace('<!-- head -->', head, 1))), encoding='utf-8')
-          # sitemap for search engines (robots.txt at the host root points here)
-          # lastmod: the map's data changes with every build; a guide changes only with its commits
-          import datetime
-          day = datetime.date.today().isoformat()
-          from functools import cache
-          @cache
-          def changed(*paths):
-              r = subprocess.run(['git', 'log', '-1', '--format=%cs', '--', *paths], capture_output=True, text=True)
-              return r.stdout.strip() or day
-          urls = [(base, day)] + [(f'{base}guide-{l}.html', changed('guide.html', 'app/guide.js', f'app/guide-{l}.js', 'assets/guide'))
-                                  for l in LANGS]
-          urls.append((f'{base}about.html', changed('about.html', 'app/about.js', 'assets/brand')))
-          urls.append((f'{base}appraisal.html', changed('appraisal.html', 'app/appraisal.js')))
-          urls.append((f'{base}gank.html', changed('gank.html', 'app/gank.js')))
-          urls.append((f'{base}wormholes.html', changed('wormholes.html', 'app/whref.js')))
-          urls.append((f'{base}pi.html', changed('pi.html', 'app/pi.js')))
-          # Localized, static feature guides and tool directories. Preserve the original English URLs.
-          feature_urls = json.loads(subprocess.run(
-              ['node', 'tools/feature_pages.js', base, str(site)],
-              capture_output=True, text=True, check=True).stdout)
-          for rel in feature_urls:
-              assert re.fullmatch(r'tools/(?:[a-z-]+/)*', rel), rel
-              assert (site / rel / 'index.html').is_file(), rel
-              parts = rel.strip('/').split('/')
-              lang = parts[-1] if parts[-1] in LANGS else 'en'
-              slug = parts[1] if len(parts) > 1 and parts[1] not in LANGS else ''
-              paths = ['tools/feature_pages.js', f'app/guide-{lang}.js', 'assets/guide']
-              if slug and (Path('tools') / slug / 'index.html').is_file():
-                  paths.append(f'tools/{slug}/index.html')
-              lastmod = changed(*paths)
-              if slug == 'lp-store-calculator':
-                  lastmod = max(lastmod, json.loads(Path('data/lprank.json').read_text())['day'])
-              urls.append((base + rel, lastmod))
-          assert len({u for u, d in urls}) == len(urls), 'duplicate sitemap URL'
-          (site / 'sitemap.xml').write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
-              ''.join(f'  <url><loc>{u}</loc><lastmod>{d}</lastmod></url>\n' for u, d in urls) + '</urlset>\n', encoding='utf-8')
+          from tools.site_sitemap import write_sitemap
+          write_sitemap(site, base, LANGS, features)
           print(len(tag), 'files tagged')
           PY
           python3 tools/check_site.py _site "$base"

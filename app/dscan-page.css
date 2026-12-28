@@ -2,6 +2,8 @@
 html, body { height: auto; }
 body { overflow: auto; }
 #dp { min-height: 100vh; display: flex; flex-direction: column; }
+#dp noscript { max-width: 44rem; margin: 0 auto; padding: 16px; font-size: 16px; overflow-wrap: anywhere; }
+#dp noscript a { color: var(--link); }
 .dp-bar {
   display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px;
   padding-block: 8px;

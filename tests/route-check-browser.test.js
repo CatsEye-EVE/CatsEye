@@ -45,6 +45,20 @@ function parentPage() {
       if (slug[0] !== 'c') await until(() => d.querySelectorAll('.rc-list li').length === 13, slug + ' ' + l);
       if (d.documentElement.scrollWidth > 360) wide.push(slug + ' ' + l + d.documentElement.scrollWidth);
     }
+    // No scripts in the child frame. Only the test harness can inspect the resulting phone layout.
+    frame.setAttribute('sandbox', 'allow-same-origin');
+    frame.width = '320';
+    for (const slug of ['', 'start/', 'routes/', 'wormholes/', 'trade/', 'industry/', 'intel/', 'gate-camp-checker/']) {
+      for (const l of ['', 'ko/', 'ru/', 'ja/', 'de/', 'es/', 'fr/']) {
+        const url = '/CatsEye/tools/' + slug + l;
+        d = await open(url);
+        const link = d.querySelector('.card a, .hero a');
+        if (!link || !link.offsetWidth || !d.querySelector('.crumbs').offsetHeight || !d.querySelector('main > p, .hero p').offsetHeight)
+          throw Error('no readable content ' + url);
+        if (d.querySelector('.rc form')?.offsetHeight) throw Error('inactive route form ' + url);
+        if (d.documentElement.scrollWidth > 320) wide.push(url + ' ' + d.documentElement.scrollWidth);
+      }
+    }
     out.textContent = 'CHECK_RESULT ' + (wide.length ? 'FAIL ' + wide.join(', ') : 'PASS');
   })().catch((e) => { out.textContent = 'CHECK_RESULT FAIL ' + e.message; });
 }

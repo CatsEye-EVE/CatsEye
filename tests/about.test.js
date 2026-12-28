@@ -65,3 +65,11 @@ test('a picture has one address: the one app/about.js gives it for the language'
   assert.deepEqual(imgs.filter((t) => / src=/.test(t)), []);
   assert.match(html, /<noscript>.*assets\/guide\/screen-en\.webp/);
 });
+
+test('the gank calculator and camp check cards lead to their separate instructions', () => {
+  for (const id of ['gank','camps']) {
+    const link = html.split('\n').find(line=>line.includes('data-f="' + id + '"'));
+    assert.ok(link.includes('href="guide.html#' + id + '" data-guide="' + id + '"'), id);
+    for (const lang of LANGS) assert.ok(fs.readFileSync(path.join(root, 'app/guide-'+lang+'.js'),'utf8').includes("id: '"+id+"'"));
+  }
+});

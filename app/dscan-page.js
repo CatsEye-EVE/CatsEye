@@ -25,11 +25,11 @@
     'util.ap': 'Appraisal', 'util.gank': 'Gank risk calculator', 'util.whReference': 'Wormhole reference', 'util.pi': 'PI profit' };
   // what each page runs: its name, how the card is made, and the module whose texts change with the language
   var TOOLS = {
-    ds: { name: 'dp.name', mod: 'WCUtil', make: function (box) { window.WCUtil.initDscan(api, box); } },
-    ap: { name: 'util.ap', mod: 'WCAppraisal', make: function (box) { window.WCAppraisal.init(api, box); window.WCAppraisal.show(); } },
-    gank: { name: 'util.gank', mod: 'WCGank', make: function (box) { window.WCGank.mount(box, api); window.WCGank.show(); } },
-    wh: { name: 'util.whReference', mod: 'WCWhRef', make: function (box) { window.WCWhRef.mount(box, api); window.WCWhRef.show(); } },
-    pi: { name: 'util.pi', mod: 'WCPI', make: function (box) { window.WCPI.init(api, box); window.WCPI.show(); } }
+    ds: { guide: 'dscan', name: 'dp.name', mod: 'WCUtil', make: function (box) { window.WCUtil.initDscan(api, box); } },
+    ap: { guide: 'item-appraisal', name: 'util.ap', mod: 'WCAppraisal', make: function (box) { window.WCAppraisal.init(api, box); window.WCAppraisal.show(); } },
+    gank: { guide: 'gank-calculator', name: 'util.gank', mod: 'WCGank', make: function (box) { window.WCGank.mount(box, api); window.WCGank.show(); } },
+    wh: { guide: 'wormhole-sites', name: 'util.whReference', mod: 'WCWhRef', make: function (box) { window.WCWhRef.mount(box, api); window.WCWhRef.show(); } },
+    pi: { guide: 'pi-calculator', name: 'util.pi', mod: 'WCPI', make: function (box) { window.WCPI.init(api, box); window.WCPI.show(); } }
   }, tool = TOOLS.ds;
 
   function $(id) { return document.getElementById(id); }
@@ -183,7 +183,7 @@
       '<svg class="lang-ico" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" stroke-width="1.2"/><path d="M1.5 8h13M8 1.5c2 2 2.8 4.2 2.8 6.5S10 12.5 8 14.5M8 1.5C6 3.5 5.2 5.7 5.2 8s.8 4.5 2.8 6.5" fill="none" stroke="currentColor" stroke-width="1.2"/></svg>' +
       '<span class="sr">Language</span></label><select id="dpLang" class="lang"></select></div></div></header>' +
       '<main class="dp-main"><div id="dpCard"></div></main>' +
-      '<footer class="dp-foot"><p><span id="dpFan"></span> <a id="dpAbout" href="' + esc(BASE + 'about.html') + '"></a></p>' +
+      '<footer class="dp-foot"><p><a id="dpGuide" target="_blank" rel="noopener"></a></p><p><span id="dpFan"></span> <a id="dpAbout" href="' + esc(BASE + 'about.html') + '"></a></p>' +
       '<p>EVE Online and the EVE logo are the registered trademarks of CCP hf. All rights are reserved worldwide. All other trademarks are the property of their respective owners. ' +
       'EVE Online, the EVE logo, EVE and all associated logos and designs are the intellectual property of CCP hf.</p></footer>';
     var sel = $('dpLang'), names = TX().langName || [];
@@ -204,6 +204,8 @@
     $('dpSub').textContent = t(tool.name);
     $('dpFull').textContent = t('dp.full');
     $('dpFan').textContent = t('fan');
+    $('dpGuide').href = BASE + 'tools/' + tool.guide + '/' + (lang === 'en' ? '' : lang + '/');
+    $('dpGuide').textContent = t(TX()['site.guide'] ? 'site.guide' : 'help.guide');
     $('dpAbout').textContent = t('aboutLink');
     if (local) local.render();
     if (fight) fight.setLang();
