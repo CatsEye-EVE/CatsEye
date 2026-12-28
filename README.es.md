@@ -7,17 +7,10 @@
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.21.0 · Enlaces públicos cortos para los resultados y páginas de herramientas por tema](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.21.0)**
+**[5.21.1 · Hora más fácil de leer en la vista previa para compartir](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.21.1)**
 
-- Pulsa «Vista previa del enlace» para revisar el resumen de un escaneo direccional, una tasación, una ruta, una cadena de agujeros de gusano, un informe de combate o la clasificación de PL. Puedes copiar un mensaje para Discord o EVE Mail o insertar el resumen en la web de tu corporación.
-- El enlace público corto solo se crea cuando copias el enlace, el mensaje o el código de inserción desde la vista previa. Cualquiera que tenga la dirección puede leer el resumen durante 365 días. No puedes retirar el enlace.
-- Las páginas de herramientas se agrupan por temas, con secciones para nuevos pilotos, transporte, agujeros de gusano, comercio, PvP e industria. En «Notas del parche» puedes suscribirte a las novedades en tu idioma mediante el canal Atom.
-- Ahora es más rápido comprobar varias órdenes en «Mis órdenes», buscar objetos en el mercado y calcular los saltos desde varias salidas de una cadena de agujeros de gusano hasta los centros de comercio.
-- Al calcular las variaciones de precio se omiten los días sin operaciones. Al volver a compartir un enlace de tasación se conservan la hora de consulta de los precios y el número de líneas que no se pudieron leer.
-- La página de la calculadora de PL muestra los productos de las tiendas de PL con mayor volumen diario por región. El cálculo del beneficio tiene en cuenta las cantidades mínimas de las órdenes de compra y los materiales disponibles. Si no hay suficiente mena o minerales a la venta, la comparación no muestra un ahorro.
-- Dos personajes con órdenes al mismo precio reciben avisos por separado. Una comprobación de precio tardía ya no genera avisos de órdenes que ya se han completado.
-- Si la respuesta se corta durante la sincronización, conservas los ajustes y los cambios pendientes de envío. Si falla la actualización de las órdenes, verás un aviso. Los totales incompletos ya no aparecen como una pérdida de valor de tus bienes.
-- Las rutas ya no cuentan los saltos por agujeros de gusano como entradas en lowsec o nullsec. Si un combate antiguo cruzó la medianoche UTC de fin de mes, el informe busca los killmails de ambos meses.
+- «Vista previa del enlace» muestra ahora la hora del resultado de forma legible, por ejemplo 2026-12-28 11:21 UTC. Los enlaces ya creados siguen funcionando.
+- Las estadísticas de uso del responsable indican ahora cuándo salieron los parches. No se recoge ningún dato nuevo de los jugadores.
 <!-- release:end -->
 
 Mapa y planificador de rutas gratuito para EVE Online, en el navegador o como app de escritorio. Al trazar una ruta ves los gatecamps y gangs en roaming que hay en ella. Los saltos de capitales paran donde puedes atracar, Thera y Turnur ofrecen el camino corto cuando lo hay, y antes de transportar comparas los cinco hubs comerciales lado a lado.

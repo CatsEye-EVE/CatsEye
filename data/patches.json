@@ -2,6 +2,29 @@
  "v": 1,
  "patches": [
   {
+   "v": "5.21.1",
+   "date": "2026-12-28",
+   "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.21.1",
+   "title": {
+    "ko": "공유 미리보기의 시각을 읽기 쉽게",
+    "en": "Easier-to-read time in the share preview",
+    "ru": "Время в предпросмотре ссылки читается легче",
+    "ja": "共有プレビューの時刻を読みやすく",
+    "de": "Besser lesbare Zeit in der Vorschau zum Teilen",
+    "es": "Hora más fácil de leer en la vista previa para compartir",
+    "fr": "Heure plus lisible dans l’aperçu de partage"
+   },
+   "text": {
+    "ko": "· ‘공유 미리보기’에 나오는 기준 시각이 2026-12-28 11:21 UTC처럼 읽기 쉽게 나옵니다. 이미 만든 링크는 그대로 열립니다.\n· 관리자용 이용 통계에 패치가 나간 날과 시각이 표시됩니다. 이용자에게서 새로 모으는 정보는 없습니다.",
+    "en": "· “Share preview” now shows the time of the result in a readable form, such as 2026-12-28 11:21 UTC. Links you already made still work.\n· The owner’s usage statistics now mark when patches went out. Nothing new is collected from players.",
+    "ru": "· В окне «Предпросмотр ссылки» время результата теперь показано в понятном виде, например 2026-12-28 11:21 UTC. Уже созданные ссылки работают как прежде.\n· В статистике посещений для владельца теперь отмечено, когда вышли обновления. Новые данные об игроках не собираются.",
+    "ja": "· 「共有プレビュー」に出る結果の時刻が、2026-12-28 11:21 UTC のように読みやすくなりました。作成済みのリンクはそのまま開けます。\n· 管理者用の利用統計に、パッチを公開した日と時刻が表示されます。利用者から新しく集める情報はありません。",
+    "de": "· „Teilen …“ zeigt die Zeit des Ergebnisses jetzt gut lesbar, zum Beispiel 2026-12-28 11:21 UTC. Bereits erstellte Links funktionieren weiter.\n· Die Nutzungsstatistik des Betreibers zeigt jetzt, wann Patches erschienen sind. Von Spielern wird nichts Neues erfasst.",
+    "es": "· «Vista previa del enlace» muestra ahora la hora del resultado de forma legible, por ejemplo 2026-12-28 11:21 UTC. Los enlaces ya creados siguen funcionando.\n· Las estadísticas de uso del responsable indican ahora cuándo salieron los parches. No se recoge ningún dato nuevo de los jugadores.",
+    "fr": "· « Aperçu du partage » affiche maintenant l’heure du résultat de façon lisible, par exemple 2026-12-28 11:21 UTC. Les liens déjà créés fonctionnent toujours.\n· Les statistiques d’utilisation du responsable indiquent maintenant quand les patchs sont sortis. Aucune nouvelle donnée n’est collectée auprès des joueurs."
+   }
+  },
+  {
    "v": "5.21.0",
    "date": "2026-12-28",
    "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.21.0",

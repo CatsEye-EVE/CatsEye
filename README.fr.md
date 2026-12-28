@@ -7,17 +7,10 @@
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.21.0 · Liens publics courts pour les résultats et pages d’outils par thème](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.21.0)**
+**[5.21.1 · Heure plus lisible dans l’aperçu de partage](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.21.1)**
 
-- Cliquez sur « Aperçu du partage » pour vérifier le résumé d’un scan directionnel, d’une estimation, d’un itinéraire, d’une chaîne de trous de ver, d’un rapport de combat ou du classement des PL. Vous pouvez copier un message pour Discord ou EVE Mail ou intégrer le résumé au site de votre corporation.
-- Le lien public court n’est créé que lorsque vous copiez le lien, le message ou le code d’intégration depuis l’aperçu. Toute personne qui a l’adresse peut lire le résumé pendant 365 jours. Vous ne pouvez pas retirer le lien.
-- Les pages d’outils sont regroupées par thème, avec des rubriques pour les nouveaux pilotes, le transport, les trous de ver, le commerce, le PvP et l’industrie. Dans « Notes de mise à jour », vous pouvez vous abonner au flux dans votre langue.
-- La vérification de plusieurs ordres dans « Mes ordres » et la recherche d’objets sur le marché sont plus rapides. Le calcul des sauts entre plusieurs sorties d’une chaîne de trous de ver et les pôles commerciaux l’est aussi.
-- Le calcul des variations de prix ignore les jours sans échange. Quand vous partagez à nouveau un lien d’estimation, il conserve l’heure du relevé des prix et le nombre de lignes illisibles.
-- La page du calculateur de PL présente les produits des boutiques de PL les plus échangés par jour dans chaque région. Le calcul du bénéfice tient compte des quantités minimales des ordres d’achat et des matériaux disponibles. Si les quantités de minerai ou de minéraux en vente sont insuffisantes, le comparatif n’affiche plus d’économie.
-- Deux personnages qui passent des ordres au même prix reçoivent chacun leur alerte. Une vérification tardive du prix ne déclenche plus d’alerte pour un ordre déjà exécuté.
-- Si la réponse est interrompue pendant la synchronisation, vos réglages et les modifications en attente d’envoi sont conservés. Un avertissement s’affiche si les ordres n’ont pas pu être actualisés. Les totaux incomplets n’apparaissent plus comme une perte de valeur de vos biens.
-- Les itinéraires ne comptent plus les sauts par trou de ver comme des entrées en lowsec ou en nullsec. Pour les anciens combats à cheval sur deux mois à minuit UTC, le rapport recherche les killmails des deux mois.
+- « Aperçu du partage » affiche maintenant l’heure du résultat de façon lisible, par exemple 2026-12-28 11:21 UTC. Les liens déjà créés fonctionnent toujours.
+- Les statistiques d’utilisation du responsable indiquent maintenant quand les patchs sont sortis. Aucune nouvelle donnée n’est collectée auprès des joueurs.
 <!-- release:end -->
 
 Carte et planificateur d’itinéraires gratuits pour EVE Online, dans le navigateur ou en app de bureau. Un itinéraire montre tout de suite les gatecamps et les gangs en roaming sur son chemin. Les sauts de capitaux s’arrêtent là où l’on peut docker, Thera et Turnur proposent le chemin court quand il existe, et les cinq hubs commerciaux se comparent côte à côte avant un transport.

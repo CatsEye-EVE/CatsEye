@@ -2501,8 +2501,8 @@ Owner: "codex로 시킬만한 작업 더 있니?", then "추천순서대로 전�
 - Released 2026-12-28 about 11:20 UTC: web, desktop (14 files), site notice and Discord announcement all succeeded, then the root site. Checked live in Chromium: map, about, one topic page, appraisal, LP tab and `/d/` load without a page error; 209 sitemap addresses; Korean and English feeds start with 5.21.0. The share preview on `/d/` opens and sends nothing before a copy.
 - For the next release: the preview shows its time as raw ISO text (`2026-12-28T11:21:22.799Z`). Not tried: installed apps, a real EVE account, the preview in a Discord channel, embedding on another site.
 
-### 2026-12-28 — Patch days in the usage view, readable time in the share preview (not out yet)
+### 2026-12-28 — Patch days in the usage view, readable time in the share preview (5.21.1)
 
 - Owner: "그 접속자수 수집 시점 중간중간에 패치 시점을 알면 좋을듯". In the owner window's usage tab (`app/admin-days.js`, `app/map.css`) a dot stands over each day with a release; the chosen day lists its versions with time and title, newest first, beside the hour with most people online. Days follow the store's Korean day. Titles come from `data/patches.json`, times from the public GitHub releases, read once per opening; without them the date alone counts. The worker and what is collected did not change.
 - `app/util.js`: the share preview and the copied text show `2026-12-28 11:21 UTC` instead of the raw ISO time. The value sent and old links stay.
-- Tests: whole suite passed. Looked at with made-up counts and the real patch history at 1000 and 390 px. Owner: "다음배포작업시 합쳐줘" (2026-12-28): **whoever prepares the next release merges `claude/happy-dijkstra-2bmc63` first** and names both changes that players or the owner see in its notes. Not to main before that: a push there publishes the web app at once.
+- Tests: whole suite passed. Looked at with made-up counts and the real patch history at 1000 and 390 px. Owner: first "다음배포작업시 합쳐줘", then "아 걍 지금 배포해" (2026-12-28): goes out as 5.21.1, one small step, before the weekly turn on the owner's word. The worker did not change.

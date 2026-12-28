@@ -8,17 +8,10 @@ English · [한국어](README.ko.md) · [日本語](README.ja.md) · [Русск
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.21.0 · Short public links for results and tool pages by topic](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.21.0)**
+**[5.21.1 · Easier-to-read time in the share preview](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.21.1)**
 
-- Open “Share preview” to check the summary of a D-scan, appraisal, route, wormhole chain, fight report or LP ranking. You can copy a message for Discord or EVE Mail, or embed the summary on your corporation’s site.
-- Cat’s Eye creates a short public link only when you copy the link, message or embed code from the preview. Anyone with the address can read the summary for 365 days. You can’t withdraw the link.
-- Tool pages are now grouped by topic, with sections for new pilots, hauling, wormholes, trading, PvP and industry. Open “Patch notes” to subscribe to the patch feed in your language.
-- “My orders” checks groups of orders faster. Item searches are quicker, and the wormhole chain takes less time to count jumps from several exits to trade hubs.
-- Price changes are now calculated using only days with trades. When you share an appraisal link again, it still shows when the prices were checked and how many lines the app couldn’t read.
-- The LP calculator page shows which LP store items sell the most units per day in each region. LP profit estimates account for minimum quantities on buy orders and available materials. The ore comparison no longer shows savings when supplies run short.
-- Two characters with orders at the same price now get separate alerts. A late price check no longer triggers an alert for an order that’s already been filled.
-- If sync gets an incomplete reply, your settings and unsent changes stay on the device. If orders fail to refresh, you see a warning. Incomplete totals no longer show up as a drop in asset value.
-- Routes no longer count wormhole jumps as entries into lowsec or nullsec. For older fights that crossed midnight UTC at the end of a month, the fight report looks for killmails in both months.
+- “Share preview” now shows the time of the result in a readable form, such as 2026-12-28 11:21 UTC. Links you already made still work.
+- The owner’s usage statistics now mark when patches went out. Nothing new is collected from players.
 <!-- release:end -->
 
 Cat's Eye is a free EVE Online map and route planner, in your browser or as a desktop app. Plot a route and the gate camps and roaming gangs on it show up with it. Capital jumps stop where you can dock, Thera and Turnur offer the shorter way when there is one, and the five trade hubs sit side by side before you haul. Built by a capsuleer, for capsuleers.
