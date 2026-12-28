@@ -2498,3 +2498,5 @@ Owner: "codex로 시킬만한 작업 더 있니?", then "추천순서대로 전�
 - The stricter reply checks in `app/sync.js` were compared with the replies of `server/sync/worker.js`, which did not change.
 - All 196 built tool and topic pages were opened at 320 px with scripts off: each answers, has one heading and is not wider than the screen.
 - Order: app first, then the root site (`d/boot.js`). Bottlenecks outside the page and a security review were taken out of this round by the owner.
+- Released 2026-12-28 about 11:20 UTC: web, desktop (14 files), site notice and Discord announcement all succeeded, then the root site. Checked live in Chromium: map, about, one topic page, appraisal, LP tab and `/d/` load without a page error; 209 sitemap addresses; Korean and English feeds start with 5.21.0. The share preview on `/d/` opens and sends nothing before a copy.
+- For the next release: the preview shows its time as raw ISO text (`2026-12-28T11:21:22.799Z`). Not tried: installed apps, a real EVE account, the preview in a Discord channel, embedding on another site.
