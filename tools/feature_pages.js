@@ -202,9 +202,54 @@ function header(base,slug,l) {
  const u=UI[LANGS.indexOf(l)];
  return '<header><div class="topbar"><a class="brand" href="'+esc(base)+'"><img src="'+esc(base+'app/mark.png')+'" alt="" width="38" height="26"><span>Cat’s Eye<small>'+esc(TAGLINE[LANGS.indexOf(l)])+'</small></span></a><div class="toplinks"><a href="'+esc(base+rel('',l))+'">'+esc(u[0])+'</a><a href="'+esc(base+'guide-'+l+'.html')+'">'+esc(u[2])+'</a><a class="cta" href="'+esc(base)+'">'+esc(u[1])+'</a></div></div>'+languages(base,slug,l)+'</header>';
 }
+// Guide languages start with English. The app and SDE tables start with Korean.
+const TEXT = require('../app/i18n.js'), LP = require('../app/lpstore.js');
+const column = l => ['ko','en','ru','ja','de','es','fr'].indexOf(l);
+const words = (l,k,...args) => TEXT[k][column(l)].replace(/\{(\d+)\}/g,(_,n)=>args[n]);
+const feedName = l => 'patches-'+l+'.atom';
+function patchFeed(base,l,patches) {
+ const xml = s => esc(s.replace(/[^\u0009\u000a\u000d\u0020-\ud7ff\ue000-\ufffd\u{10000}-\u{10ffff}]/gu,''));
+ const url = xml(base+feedName(l)), updated = p => p.date+'T00:00:00Z';
+ const entries = patches.map(p=>{
+  // The earliest notes pointed to guide sections, sometimes the same one.
+  if(!/^\d+\.\d+\.\d+$/.test(p.v) || !/^\d{4}-\d\d-\d\d$/.test(p.date) ||
+     !(p.url==='https://github.com/CatsEye-EVE/CatsEye/releases/tag/v'+p.v ||
+       /^https:\/\/catseye-eve\.github\.io\/CatsEye\/guide\.html#\w+$/.test(p.url))) throw Error('Invalid patch '+p.v);
+  return '<entry><id>'+xml(base)+'#patch-'+p.v+'</id><updated>'+updated(p)+'</updated>'+
+   '<title>'+p.v+' · '+xml(p.title ? p.title[l] : words(l,'notice.log'))+'</title><link href="'+xml(p.url)+'"/>'+
+   '<content type="text">'+xml(p.text[l])+'</content></entry>';
+ });
+ return '<?xml version="1.0" encoding="utf-8"?>\n<feed xmlns="http://www.w3.org/2005/Atom" xml:lang="'+l+'">'+
+  '<title>Cat’s Eye · '+xml(words(l,'notice.log'))+'</title><id>'+url+'</id><link rel="self" href="'+url+'"/>'+
+  '<author><name>Cat’s Eye</name></author><updated>'+updated(patches[0])+'</updated>\n'+entries.join('\n')+'\n</feed>\n';
+}
+
+// The history also contains materials bought to fill offers. Count only
+// products that meet the calculator's own trading thresholds, once per type.
+function lpVolumes(base,l,D,regions,names) {
+ const products=new Set(D.o.map(o=>o[0])), t=(k,...args)=>words(l,k,...args);
+ const volume=new Intl.NumberFormat(l,{maximumFractionDigits:3});
+ let html='';
+ for(const {key,region} of require('../app/mkt.js').HUBS) {
+  const h=D.h[key]||{}, r=regions.find(r=>r[0]===region);
+  const best=Array.from(products).filter(id=>Number.isSafeInteger(id)&&names.get(id)&&LP.sure(h[id])&&h[id][0]>0)
+   .sort((a,b)=>h[b][0]-h[a][0]||a-b).slice(0,5);
+  if(!best.length||!r) continue;
+  html+='<article class="card"><h3>'+esc(r[1+column(l)]||r[2])+'</h3><ol>'+best.map(id=>
+   '<li><a href="'+esc(base+'#mkt='+id)+'">'+esc(names.get(id))+'</a> · '+volume.format(h[id][0])+'</li>').join('')+'</ol></article>';
+ }
+ return html?'<section id="lp-volume"><h2>'+esc(t('card.trades'))+'</h2><p>'+esc(t('card.region',D.days))+
+  ' '+esc(LP.historyNote(D,t))+'</p><div class="cards">'+html+'</div></section>':'';
+}
+function productNames(l,items) {
+ const raw=l==='en'?'':fs.readFileSync(path.join(ROOT,'data/items_'+l+'.js'),'utf8');
+ const names=raw?JSON.parse(raw.slice(raw.indexOf('['),raw.lastIndexOf(']')+1)):[];
+ return new Map(items.t.map((row,i)=>[row[0],names[i]||items.n[i]]));
+}
+
 function footer(base,l) {
  const i=LANGS.indexOf(l),a=LEGAL[i],u=UI[i];
- return '<footer><div class="footer-inner"><div class="footer-brand"><a class="brand" href="'+esc(base)+'"><img src="'+esc(base+'app/mark.png')+'" alt="" width="38" height="26"><span>Cat’s Eye<small>'+esc(TAGLINE[i])+'</small></span></a><p>'+esc(a[3])+': <a href="https://zkillboard.com/character/2115848793/">Enso Mighty</a></p></div><div><nav class="footer-links" aria-label="'+esc(a[0])+'"><a href="'+esc(base+'about.html?lang='+l)+'">'+esc(a[0])+'</a><a href="'+esc(base+'guide-'+l+'.html')+'">'+esc(a[1])+'</a><a href="https://github.com/CatsEye-EVE/CatsEye">GitHub</a><a href="'+esc(DISCORD)+'">'+esc(u[6])+'</a><a href="'+esc(DL)+'">'+esc(u[5])+'</a></nav><p>'+esc(a[2])+': <a href="mailto:evecatseye@gmail.com">evecatseye@gmail.com</a></p></div></div><p class="footer-legal">'+esc(a[4])+'</p></footer>';
+ return '<footer><div class="footer-inner"><div class="footer-brand"><a class="brand" href="'+esc(base)+'"><img src="'+esc(base+'app/mark.png')+'" alt="" width="38" height="26"><span>Cat’s Eye<small>'+esc(TAGLINE[i])+'</small></span></a><p>'+esc(a[3])+': <a href="https://zkillboard.com/character/2115848793/">Enso Mighty</a></p></div><div><nav class="footer-links" aria-label="'+esc(a[0])+'"><a href="'+esc(base+'about.html?lang='+l)+'">'+esc(a[0])+'</a><a href="'+esc(base+'guide-'+l+'.html')+'">'+esc(a[1])+'</a><a href="'+esc(base+feedName(l))+'">'+esc(words(l,'notice.log'))+' · Atom</a><a href="https://github.com/CatsEye-EVE/CatsEye">GitHub</a><a href="'+esc(DISCORD)+'">'+esc(u[6])+'</a><a href="'+esc(DL)+'">'+esc(u[5])+'</a></nav><p>'+esc(a[2])+': <a href="mailto:evecatseye@gmail.com">evecatseye@gmail.com</a></p></div></div><p class="footer-legal">'+esc(a[4])+'</p></footer>';
 }
 // ---------- the route check ----------
 const CT = require('./route-check-text.js');
@@ -231,6 +276,7 @@ function routeData(site) {
  const D=JSON.stringify({r:regions,s,g:M.g});
  for(const [l,col] of [['en',2],['ko',1],['ja',12]])
   fs.writeFileSync(path.join(site,'tools','route-data'+(l==='en'?'':'-'+l)+'.js'),'window.WC_ROUTES='+D+';\n'+(l==='en'?'':'window.WC_ROUTES.n='+JSON.stringify(M.s.map(r=>r[col]&&r[col]!==r[2]?r[col]:0))+';\n'),'utf8');
+ return M.r;
 }
 function checkForm(base,site,l,slug) {
  const kind=CHECK[slug], t=CT.TEXT[l], jump=kind==='jump', local=l==='ko'||l==='ja'?'-'+l:'';
@@ -293,7 +339,7 @@ function ctas(base,l,guide,own) {
  const u=UI[LANGS.indexOf(l)];
  return '<p><a class="cta" href="'+esc(new URL(own||'',base).href)+'">'+esc(u[1])+'</a> · <a href="'+esc(DL)+'">'+esc(u[5])+'</a> · <a href="'+esc(DISCORD)+'">'+esc(u[6])+'</a></p>'+(guide?'<p><a href="'+esc(base+'guide-'+l+'.html#'+guide)+'">'+esc(u[2])+'</a></p>':'');
 }
-function feature(base,l,t,g) {
+function feature(base,l,t,g,extra) {
  const i=LANGS.indexOf(l), u=UI[i], [slug,ids,key,indices]=t, h=title(t,i), lead=t[5][i];
  const sections=ids.map(id=>g.sections.find(s=>s.id===id));
  if(sections.some(s=>!s)) throw Error('Missing guide section '+slug+' '+l);
@@ -301,6 +347,7 @@ function feature(base,l,t,g) {
  if(selected.length!==indices.length) throw Error('Missing guide detail '+slug+' '+l);
  const shot=key?'assets/guide/'+key+'-'+l+'.webp':'';
  let body='<div'+(shot?' class="hero"':'')+'><div><p>'+esc(lead)+'</p>'+ctas(base,l,ids[0],t[6])+'</div>'+(shot?'<img src="'+esc(base+shot)+'" alt="'+esc(h)+'" decoding="async">':'')+'</div>';
+ body+=extra;
  if(selected.length) body+='<h2>'+esc(u[3])+'</h2><'+(s.steps?'ol':'ul')+'>'+selected.map(x=>'<li>'+x+'</li>').join('')+'</'+(s.steps?'ol':'ul')+'>';
  if(slug==='thera-turnur') {
   const how=[
@@ -333,9 +380,16 @@ function build(base,site,guides=loadGuides()) {
  const files=[];
  fs.mkdirSync(path.join(site,'tools'),{recursive:true});
  fs.writeFileSync(path.join(site,'tools','feature-theme.js'),THEME_JS,'utf8');
- routeData(site);
+ const regions=routeData(site);
+ // release-notice.js has already removed unpublished versions from the Pages copy.
+ const data=fs.existsSync(path.join(site,'data/patches.json'))?site:ROOT;
+ const patches=JSON.parse(fs.readFileSync(path.join(data,'data/patches.json'),'utf8')).patches;
+ const ranking=JSON.parse(fs.readFileSync(path.join(ROOT,'data/lprank.json'),'utf8'));
+ const raw=fs.readFileSync(path.join(ROOT,'data/items.js'),'utf8');
+ const items=JSON.parse(raw.slice(raw.indexOf('{'),raw.lastIndexOf('}')+1));
  fs.copyFileSync(path.join(__dirname,'route-check.js'),path.join(site,'tools','route-check.js'));
- function write(r,html,slug){
+ function write(r,html,slug,l){
+  html=html.replace('</head>','<link rel="alternate" type="application/atom+xml" title="'+esc(words(l,'notice.log'))+'" href="'+esc(base+feedName(l))+'"></head>');
   const f=path.join(site,r,'index.html');
   const policy="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; "+(CHECK[slug]==='route'?'connect-src https://r2z2.zkillboard.com; ':'')+"base-uri 'none'; form-action 'none'; object-src 'none'";
   const head='<meta http-equiv="Content-Security-Policy" content="'+policy+'"><meta name="referrer" content="strict-origin-when-cross-origin">';
@@ -344,18 +398,22 @@ function build(base,site,guides=loadGuides()) {
   fs.mkdirSync(path.dirname(f),{recursive:true});fs.writeFileSync(f,html,'utf8');files.push(r);
  }
  for(const l of LANGS){
-  write(rel('',l),hub(base,l));
+  fs.writeFileSync(path.join(site,feedName(l)),patchFeed(base,l,patches));
+  write(rel('',l),hub(base,l),'',l);
   for(const t of TOPICS){
    const slug=t[0],r=rel(slug,l);
    if(l==='en'&&PILOTS.includes(slug)){
     const src=fs.readFileSync(path.join(ROOT,'tools',slug,'index.html'),'utf8');
     if(!src.includes('</head>')||!src.includes('</main>'))throw Error('Pilot markup missing '+slug);
     const html=src.replace(/<link rel="canonical" href="[^"]+">/,'<link rel="canonical" href="'+esc(base+r)+'">').replace(/<meta property="og:url" content="[^"]+">/,'<meta property="og:url" content="'+esc(base+r)+'">').replace('</head>',alternates(base,slug)+'\n<meta name="twitter:card" content="summary_large_image">\n'+facts(base,slug,l,title(t,0),/<meta name="description" content="([^"]*)"/.exec(src)[1],base+r,t[2]?'assets/guide/'+t[2]+'-en.webp':'')+'\n</head>').replace(/<header>[\s\S]*?<\/header>/,header(base,slug,l)).replace(/<style>[\s\S]*?<\/style>/,pageStyle(base)).replace('</main>',links(base,l,slug)+'</main>').replace(/<footer>[\s\S]*?<\/footer>/,footer(base,l));
-    write(r,withCheck(html,base,site,l,slug),slug);
-   }else write(r,withCheck(feature(base,l,t,guides[l]),base,site,l,slug),slug);
+    write(r,withCheck(html,base,site,l,slug),slug,l);
+   }else {
+    const extra=slug==='lp-store-calculator'?lpVolumes(base,l,ranking,regions,productNames(l,items)):'';
+    write(r,withCheck(feature(base,l,t,guides[l],extra),base,site,l,slug),slug,l);
+   }
   }
  }
  return files;
 }
-module.exports={LANGS,TOPICS,PILOTS,CHECK,rel,build,loadGuides};
+module.exports={LANGS,TOPICS,PILOTS,CHECK,rel,build,loadGuides,patchFeed,lpVolumes};
 if(require.main===module) process.stdout.write(JSON.stringify(build(process.argv[2],process.argv[3])));

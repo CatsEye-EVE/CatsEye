@@ -49,7 +49,7 @@
     ko: { priv: {
       lead: 'Cat\'s Eye에는 따로 만드는 계정이 없어요. 지도와 시세, 계산기는 로그인 없이 쓸 수 있어요. 무엇이 내 기기에 남고, 무엇이 밖으로 나가고, 무엇이 따로 보관되는지 적었어요.',
       here: ['내 기기에만 남는 것', [
-        '설정, 즐겨찾기, 저장한 경로, 그림, 웜홀 체인은 이 기기에 저장해요. 공유 방에 들어가거나 {sso.sync}을 켰을 때만 밖으로 나가요.',
+        '설정, 즐겨찾기, 저장한 경로, 그림, 웜홀 체인은 이 기기에 저장해요. {card.local}',
         '붙여 넣은 디스캔 원문과 전투 로그 분석에서 연 게임 로그는 기기 안에서만 읽어요.',
         '자산, 지갑, 계약은 EVE 서버에서 이 기기로 바로 받아요. 마지막으로 받은 자산 목록은 로그아웃하면 지워요. 하루 합계와 거래·수수료 장부는 로그아웃해도 남고, 3년이 지난 기록은 빠져요. 가진 LP는 화면에 보여 주기만 하고 저장하지 않아요.']],
       login: ['EVE 로그인', [
@@ -100,7 +100,7 @@
     en: { priv: {
       lead: 'Cat\'s Eye has no accounts of its own. The map, public prices and calculators work without logging in. This page says what stays on your device, what leaves it and what is kept elsewhere.',
       here: ['Stays on your device', [
-        'Settings, bookmarks, saved routes, drawings and the wormhole chain are saved on this device. They leave it only when you join a shared room or switch on {sso.sync}.',
+        'Settings, bookmarks, saved routes, drawings and the wormhole chain are saved on this device. {card.local}',
         'The text of the d-scans you paste and the game logs you open in the combat log analysis are read on this device only.',
         'Assets, wallet and contracts come straight from EVE to this device. The last list of assets is erased when you sign out. Daily totals and the trade and fee ledger stay after signing out; entries older than three years are dropped. Your loyalty points are shown and not kept.']],
       login: ['EVE login', [
@@ -151,7 +151,7 @@
     ru: { priv: {
       lead: 'У Cat\'s Eye нет своих аккаунтов. Карта, открытые цены и калькуляторы работают без входа. Здесь написано, что остаётся на вашем устройстве, что его покидает и что хранится отдельно.',
       here: ['Остаётся на устройстве', [
-        'Настройки, закладки, сохранённые маршруты, рисунки и цепочка вормхолов хранятся на этом устройстве. Они покидают его, только когда вы входите в общую комнату или включаете «{sso.sync}».',
+        'Настройки, закладки, сохранённые маршруты, рисунки и цепочка вормхолов хранятся на этом устройстве. {card.local}',
         'Текст вставленного д-скана и игровые логи, открытые в разборе боя, читаются только на этом устройстве.',
         'Имущество, кошелёк и контракты приходят с серверов EVE прямо на устройство. Последний список имущества стирается при выходе. Суммы по дням и журнал сделок и комиссий остаются и после выхода; записи старше трёх лет убираются. Ваши LP только показываются и не сохраняются.']],
       login: ['Вход EVE', [
@@ -202,7 +202,7 @@
     ja: { priv: {
       lead: 'Cat\'s Eye に独自のアカウントはありません。マップ、公開価格、計算ツールはログインなしで使えます。このページでは、端末に残るもの、外に送るもの、別の場所に保管するものを説明します。',
       here: ['端末にだけ残るもの', [
-        '設定、ブックマーク、保存したルート、描いた図、ワームホールのチェーンはこの端末に保存します。共有ルームに入るか「{sso.sync}」をオンにしたときだけ外に出ます。',
+        '設定、ブックマーク、保存したルート、描いた図、ワームホールのチェーンはこの端末に保存します。 {card.local}',
         '貼り付けたDスキャンの原文と、戦闘ログ分析で開いたゲームログは、この端末の中だけで読み取ります。',
         '資産、ウォレット、契約は EVE のサーバーからこの端末に直接届きます。最後に受け取った資産の一覧はログアウトすると消えます。日ごとの合計と取引・手数料の帳簿はログアウト後も残り、3年を過ぎた記録は外れます。所持LPは表示するだけで保存しません。']],
       login: ['EVE ログイン', [
@@ -253,7 +253,7 @@
     de: { priv: {
       lead: 'Cat\'s Eye hat keine eigenen Konten. Karte, öffentliche Preise und Rechner funktionieren ohne Anmeldung. Hier steht, was auf deinem Gerät bleibt, was es verlässt und was woanders liegt.',
       here: ['Bleibt auf deinem Gerät', [
-        'Einstellungen, Lesezeichen, gespeicherte Routen, Zeichnungen und die Wurmlochkette liegen auf diesem Gerät. Sie verlassen es nur, wenn du einem geteilten Raum beitrittst oder „{sso.sync}“ einschaltest.',
+        'Einstellungen, Lesezeichen, gespeicherte Routen, Zeichnungen und die Wurmlochkette liegen auf diesem Gerät. {card.local}',
         'Der Text eingefügter D-Scans und die Gamelogs, die du in der Kampflog-Analyse öffnest, werden nur auf diesem Gerät gelesen.',
         'Besitz, Wallet und Verträge kommen direkt von EVE auf dieses Gerät. Die letzte Besitzliste wird beim Abmelden gelöscht. Tagessummen und das Handels- und Gebührenbuch bleiben auch danach; Einträge, die älter als drei Jahre sind, fallen weg. Deine Loyalitätspunkte werden angezeigt, aber nicht gespeichert.']],
       login: ['EVE-Login', [
@@ -304,7 +304,7 @@
     es: { priv: {
       lead: 'Cat\'s Eye no tiene cuentas propias. El mapa, los precios públicos y las calculadoras funcionan sin iniciar sesión. Aquí se explica qué se queda en tu dispositivo, qué sale de él y qué se guarda en otro sitio.',
       here: ['Se queda en tu dispositivo', [
-        'Los ajustes, marcadores, rutas guardadas, dibujos y la cadena de agujeros de gusano se guardan en este dispositivo. Solo salen de él si entras en una sala compartida o activas «{sso.sync}».',
+        'Los ajustes, marcadores, rutas guardadas, dibujos y la cadena de agujeros de gusano se guardan en este dispositivo. {card.local}',
         'El texto de los d-scans que pegas y los registros del juego que abres en el análisis de combate se leen solo en este dispositivo.',
         'Los activos, la cartera y los contratos llegan directamente de EVE a este dispositivo. La última lista de activos se borra al cerrar sesión. Los totales diarios y el libro de operaciones y comisiones se quedan después; lo que tiene más de tres años se descarta. Tus PL solo se muestran, no se guardan.']],
       login: ['Sesión de EVE', [
@@ -355,7 +355,7 @@
     fr: { priv: {
       lead: 'Cat\'s Eye n’a pas de comptes à lui. La carte, les prix publics et les calculateurs fonctionnent sans connexion. Cette page dit ce qui reste sur votre appareil, ce qui en sort et ce qui est conservé ailleurs.',
       here: ['Reste sur votre appareil', [
-        'Les réglages, favoris, itinéraires enregistrés, dessins et la chaîne de trous de ver sont enregistrés sur cet appareil. Ils n’en sortent que si vous rejoignez un salon partagé ou activez « {sso.sync} ».',
+        'Les réglages, favoris, itinéraires enregistrés, dessins et la chaîne de trous de ver sont enregistrés sur cet appareil. {card.local}',
         'Le texte des d-scans collés et les journaux de jeu ouverts dans l’analyse de combat sont lus uniquement sur cet appareil.',
         'Les biens, le portefeuille et les contrats arrivent directement d’EVE sur cet appareil. La dernière liste de biens est effacée à la déconnexion. Les totaux quotidiens et le registre des transactions et des frais restent ensuite ; ce qui a plus de trois ans est retiré. Vos PL sont affichés, pas enregistrés.']],
       login: ['Connexion EVE', [
@@ -415,6 +415,7 @@
       if (k === 'mail') return '<a href="mailto:' + MAIL + '">' + MAIL + '</a>';
       if (k === 'kit') return out(REPO + 'assets/brand/streamer-kit/README.md', X[lang()].lic.kit);
       if (k === '0') return CHECKED;
+      if (k === 'card.local') return esc(api.t(k, api.t('sso.sync'), api.t('card.open')));
       return '<b>' + esc(k === 'wipe' ? WIPE[lang()] : api.t(k)) + '</b>';
     });
   }
@@ -427,7 +428,8 @@
     }).join('') + '</tbody></table>';
   }
   function priv(x) {
-    return sec(x.here[0], list(x.here[1])) + sec(x.login[0], list(x.login[1])) + sec(x.send[0], table(x.send[1], x.send[2]) + x.send[3].map(function (s) { return '<p>' + rich(s) + '</p>'; }).join('')) +
+    var cards = ['card.scan', 'util.ap', 'nav.measure', 'card.chain', 'rp.title', 'lpr.tab'].map(function (k) { return esc(api.t(k)); });
+    return sec(x.here[0], list(x.here[1])) + sec(x.login[0], list(x.login[1])) + sec(x.send[0], table(x.send[1], x.send[2]) + '<p>' + esc(api.t('card.open')) + ' (' + cards.join(', ') + ') · ' + esc(api.t('card.notice')) + '</p>' + x.send[3].map(function (s) { return '<p>' + rich(s) + '</p>'; }).join('')) +
       sec(x.kept[0], pairs(x.kept[1].map(function (r) { return [esc(r[0]), rich(r[1])]; }))) + sec(x.stop[0], list(x.stop[1])) + '<p class="note">' + rich(x.checked) + '</p>';
   }
   function lic(x) {

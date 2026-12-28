@@ -459,7 +459,7 @@
   // ---------- the ranking, in its own file ----------
   // what app/lprank.js borrows from this page
   function lend() {
-    return { t: t, esc: esc, opts: opts, write: write, item: item, corpName: corpName, few: few, daily: daily, days: days, whole: whole, per: per, fees: fees, save: store, data: readTrades, when: api.when, openItem: api.openItem, openAgents: api.openAgents,
+    return { t: t, lang: api.lang, esc: esc, opts: opts, write: write, item: item, corpName: corpName, few: few, daily: daily, days: days, whole: whole, per: per, fees: fees, save: store, data: readTrades, when: api.when, openItem: api.openItem, openAgents: api.openAgents,
       agents: api.agentList, divisions: api.divisions, count: function (v) { return A().count(v); }, cfg: function () { return cfg; }, field: field, marketName: function () { return A().marketName(cfg.hub); },
       typing: function () { var n = document.activeElement; return !!(n && n.dataset && n.dataset.lr === 'lp' && n.value !== n.defaultValue); },
       hubs: function () { return A().HUBS.map(function (k) { return [k, A().marketName(k)]; }); }, openStore: function (co) { to(co); view('store'); } };

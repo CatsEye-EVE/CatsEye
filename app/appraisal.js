@@ -3,7 +3,7 @@
    its own for the last two (app/refine.js), which use the arithmetic and the prices here.
    Prices: Fuzzwork's hub summaries first, then the public ESI order books of the most valuable lines, which add the
    buy orders placed in other systems whose range reaches the hub. NPC prices come from data/npc.js, materials from
-   data/reproc.js. Lists, notes and prices stay on this device; a link carries them itself (WCUtil.pack).
+   data/reproc.js. Ordinary links carry their own data (WCUtil.pack). A public card sends a preview without notes.
    The arithmetic takes plain data, so tests run it without a browser. window.WCAppraisal / module.exports. */
 (function (root) {
   'use strict';
@@ -247,11 +247,11 @@
 
   // ---------- links ----------
   // {k: 'ap', v: 1, t: s, h market, d kind, b side, x way, p percent, c note, i: [[type, n, buy, sell, buy5, sell5]], u: [lines not read]}
-  function payload(c) {
-    var z = function (v) { return v > 0 ? Math.round(v * 100) / 100 : 0; };
+  function payload(c, exact) {
+    var z = function (v) { return v > 0 ? (exact ? v : Math.round(v * 100) / 100) : 0; };
     return { k: 'ap', v: 1, t: Math.round(c.at / 1000), h: c.hub, d: c.kind, b: c.side, x: c.way, p: c.pct, c: c.note || undefined,
       i: c.rows.map(function (r) { var q = c.quotes[r.type] || {}; return [r.type, r.n, z(q.buy), z(q.sell), z(q.buy5), z(q.sell5)]; }),
-      u: c.fails.length ? c.fails.slice(0, 20) : undefined };
+      u: c.fails.length ? c.fails.slice(0, 20) : undefined, unread: c.unread || undefined };
   }
   // a link's content, checked piece by piece; throws on junk
   function fromPayload(p) {
@@ -265,6 +265,7 @@
     });
     return { at: at > 0 && at < 8.64e15 ? at : Date.now(), hub: pick(p.h, MARKETS), kind: pick(p.d, KINDS), side: pick(p.b, SIDES), way: pick(p.x, WAYS),
       pct: percent(p.p), note: typeof p.c === 'string' ? p.c.slice(0, NOTE_MAX) : '', rows: rows, quotes: quotes, trends: {}, shared: true,
+      unread: Number.isSafeInteger(p.unread) && p.unread > 0 && p.unread <= LINES_MAX ? p.unread : 0,
       fails: Array.isArray(p.u) ? p.u.filter(function (s) { return typeof s === 'string'; }).slice(0, 20).map(function (s) { return s.slice(0, 120); }) : [] };
   }
   function percent(v) { v = +v; return finite(v) && v >= 1 && v <= 200 ? Math.round(v * 100) / 100 : 100; }
@@ -518,17 +519,20 @@
     var s = totals(rowsOf(c), c.quotes, c.way, volume), main = s[c.side], k = c.pct / 100, all = merge(c.rows).length;
     var warn = [];
     if (c.fails.length) warn.push('<div class="ap-warn" role="alert"><b>' + esc(t('ap.fails', few(c.fails.length))) + '</b><ul>' + c.fails.slice(0, 20).map(function (f) { return '<li>' + esc(f) + '</li>'; }).join('') + '</ul></div>');
+    else if (c.unread) warn.push('<p class="ap-warn" role="alert">' + esc(t('ap.fails', few(c.unread))) + '</p>');
     if (main.missing.length && !busy) warn.push('<p class="note ap-miss">' + esc(t('ap.missing', few(main.missing.length), list(main.missing))) + '</p>');
     if (s.noVol.length) warn.push('<p class="note">' + esc(t('ap.noVol', list(s.noVol))) + '</p>');
     var state = c.shared ? t('ap.sharedAt', api.when(c.at)) : c.hub === 'npc' ? t('ap.npcAt', c.pricedAt ? api.when(c.pricedAt) : '–') :
       c.books && c.books.done < c.books.all ? t('ap.checking', nf(c.books.done, 0), nf(c.books.all, 0)) :
       c.books ? t('ap.checked', api.when(c.pricedAt)) + (c.books.of > c.books.all ? ' ' + t('ap.checkedTop', nf(c.books.all, 0)) : '') + (c.books.failed ? ' ' + t('ap.checkFail', nf(c.books.failed, 0)) : '') : t('loadingShort');
+    var ready = !busy && (c.shared || (c.pricedAt && (!c.books || (c.books.done === c.books.all && !c.books.failed))));
     return '<div class="ap-head"><span class="ap-kind">' + esc(t('ap.kind.' + c.kind) + ' · ' + marketName(c.hub) + ' · ' + sideName(c)) + '</span>' +
       '<strong class="ap-sum">' + (main.missing.length >= all ? '–' : esc(isk(main.isk * k)) + ' <small>ISK</small>') + '</strong>' +
       (c.note ? '<p class="ap-memo">' + esc(c.note) + '</p>' : '') +
       dl([[t('mkt.buy'), sideSum(s.buy, all)], [t('ap.side.split'), sideSum(s.split, all)], [t('mkt.sell'), sideSum(s.sell, all)], [t('ap.volume'), nf(s.m3, 2) + ' m³'], [t('ap.lines'), nf(all, 0)]]) +
       '<p class="note" role="status">' + esc(state) + '</p>' + warn.join('') +
       '<div class="actions intel-btns"><button type="button" class="mbtn" data-apdo="link">' + esc(t('linkCopy')) + '</button><button type="button" class="mbtn" data-apdo="text">' + esc(t('ap.copyText')) + '</button>' +
+      (ready ? '<button type="button" class="mbtn" data-apdo="card">' + esc(t(api.openCardApp ? 'card.full' : 'card.open')) + '</button>' : '') +
       (c.shared ? '<button type="button" class="mbtn" data-apdo="fork">' + esc(t('ap.fork')) + '</button>' : '') + '</div><p class="note" id="apLinkMsg" aria-live="polite">' + esc(linkNote) + '</p></div>';
   }
   function numIn(id, label, value) { return '<label class="gk-cargo" for="' + id + '"><span>' + esc(label) + '</span><input id="' + id + '" type="text" inputmode="decimal" autocomplete="off" value="' + esc(value) + '"></label>'; }
@@ -661,6 +665,24 @@
     var rows = which === 're' ? re.rows : which === 'ore' ? ore[oreTab] : rowsOf(cur), q = which === 're' ? re.quotes : which === 'ore' ? ore.quotes : cur.quotes, way = which === 'ore' ? 'now' : cur.way;
     return rows.map(function (r) { var b = unit(q[r.type], 'buy', way), s = unit(q[r.type], 'sell', way); return [typeName(r.type), r.n].concat(which === 'ore' && oreTab === 'buy' ? [] : [b == null ? '' : b, s == null ? '' : s]).join('\t'); }).join('\n');
   }
+  // The light page only connects to price sources. Hand the list to the
+  // full app in a fragment, leaving notes and unparsed input on this page.
+  function cardPayload(c) {
+    // Rounding the average price before multiplying can change a large stack's total.
+    return payload(Object.assign({}, c, { at: c.pricedAt || c.at, rows: rowsOf(c), note: '',
+      unread: c.fails.length || c.unread, fails: [] }), true);
+  }
+  function appraisalCard(c) {
+    var rows = rowsOf(c), sum = totals(rows, c.quotes, c.way, volume)[c.side], n = sum.missing.length;
+    var total = rows.every(function (r) { return unit(c.quotes[r.type], c.side, c.way) == null; }) ? '–' : isk(sum.isk * c.pct / 100) + ' ISK';
+    var unread = c.fails.length || c.unread;
+    return { kind: 'ap', at: c.pricedAt || c.at, title: t('ap.kind.' + (c.kind || 'ap')),
+      summary: marketName(c.hub) + ' · ' + sideName(c) + ' · ' + total + (n ? ' · ' + t('ap.part', few(n)) : '') + (unread ? ' · ' + t('ap.fails', few(unread)) : ''),
+      rows: rows.map(function (r) {
+        var p = unit(c.quotes[r.type], c.side, c.way);
+        return nf(r.n, 0) + ' × ' + typeName(r.type) + ' · ' + (p == null ? '–' : isk(p * r.n * c.pct / 100) + ' ISK');
+      }) };
+  }
   function copyText() {
     var c = cur, s = totals(rowsOf(c), c.quotes, c.way, volume);
     return ['[' + t('ap.kind.' + c.kind) + '] ' + marketName(c.hub) + ' · ' + sideName(c) + ' · ' + api.when(c.at), isk(s[c.side].isk * c.pct / 100) + ' ISK · ' + nf(s.m3, 2) + ' m³']
@@ -671,16 +693,18 @@
     try { root.navigator.clipboard.writeText(text).then(done, hand); } catch (e) { hand(); }
   }
   function act(kind, btn) {
-    if (kind === 'link') {
+    if (kind === 'link' || (kind === 'card' && api.openCardApp)) {
       var c = cur;
-      root.WCUtil.pack(payload(c.merge ? Object.assign({}, c, { rows: merge(c.rows) }) : c)).then(function (tok) {
+      root.WCUtil.pack(kind === 'card' ? cardPayload(c) : payload(c.merge ? Object.assign({}, c, { rows: merge(c.rows) }) : c)).then(function (tok) {
         if (c !== cur) return;
         if (tok.length > root.WCUtil.TOKEN_MAX) { $('apLinkMsg').textContent = linkNote = t('ap.linkLong'); return; }
+        if (kind === 'card') return api.openCardApp(tok);
         var url = api.linkFor('ap', tok);
         api.copyLink(btn, url);
         $('apLinkMsg').textContent = linkNote = url.length > 1900 ? t('share.long', nf(url.length, 0)) : t('share.done');
       });
-    } else if (kind === 'text') copy(btn, copyText());
+    } else if (kind === 'card') root.WCUtil.shareCard(t, api.lang(), appraisalCard(cur));
+    else if (kind === 'text') copy(btn, copyText());
     else if (kind === 'fork') {   // someone's list becomes mine to change, at today's prices
       ['hub', 'kind', 'side', 'way', 'pct'].forEach(function (k) { cfg[k] = cur[k]; });
       $('apIn').value = cur.rows.map(function (r) { return typeName(r.type, 'en') + '\t' + r.n; }).join('\n'); $('apNote').value = cur.note;

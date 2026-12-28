@@ -404,7 +404,10 @@ jobs:
               paths = ['tools/feature_pages.js', f'app/guide-{lang}.js', 'assets/guide']
               if slug and (Path('tools') / slug / 'index.html').is_file():
                   paths.append(f'tools/{slug}/index.html')
-              urls.append((base + rel, changed(*paths)))
+              lastmod = changed(*paths)
+              if slug == 'lp-store-calculator':
+                  lastmod = max(lastmod, json.loads(Path('data/lprank.json').read_text())['day'])
+              urls.append((base + rel, lastmod))
           assert len({u for u, d in urls}) == len(urls), 'duplicate sitemap URL'
           (site / 'sitemap.xml').write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
               ''.join(f'  <url><loc>{u}</loc><lastmod>{d}</lastmod></url>\n' for u, d in urls) + '</urlset>\n', encoding='utf-8')

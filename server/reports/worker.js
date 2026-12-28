@@ -273,9 +273,11 @@ async function owner(db, path, b, now) {
 const SIGNS = 'acdefghikmnopqrstuvwxyABCDEFGHJKLMNPQRSTUVWXYZ23456789', CODE = /^[ac-ikm-yA-HJ-NP-Z2-9]{6}$/, PAGE = 'https://catseye-eve.github.io/d/#';
 let from = { day: 0, n: new Map() };
 const newCode = () => Array.from(crypto.getRandomValues(new Uint32Array(6)), (v) => SIGNS[v % SIGNS.length]).join('');
-async function link(db, b, ip, now) {
-  const t = b.t, day = dayOf(now);
-  if (typeof t !== 'string' || t.length < 20 || t.length > LIMIT.token || !/^[zj][\w-]+$/.test(t)) throw new Refuse(400, 'form');
+async function link(db, b, ip, now, snapshot) {
+  const t = snapshot ? JSON.stringify(card(b)) : b.t, day = dayOf(now);
+  if (snapshot) {
+    if (new TextEncoder().encode(t).length > 12000) throw new Refuse(413, 'form');
+  } else if (typeof t !== 'string' || t.length < 20 || t.length > LIMIT.token || !/^[zj][\w-]+$/.test(t)) throw new Refuse(400, 'form');
   if (from.day !== day) from = { day, n: new Map() };
   const n = from.n.get(ip) || 0; if (n >= LIMIT.linksOne) throw new Refuse(429, 'day');
   if ((await db.prepare('SELECT COUNT(*) AS n FROM links WHERE at >= ?').bind(day * DAY + TURN).first()).n >= LIMIT.links) throw new Refuse(429, 'all');
@@ -286,10 +288,67 @@ async function link(db, b, ip, now) {
   }
   throw new Refuse(503, 'store');
 }
-async function linked(db, c, now) {
+// A public snapshot is deliberately separate from the opaque /l tokens. Only
+// /s renders HTML. Never use a supplied URL for a link, an image or a redirect.
+const SITE = 'https://catseye-eve.github.io/CatsEye/';
+const CARDS = {
+  ds: ['https://catseye-eve.github.io/d/', 'app'], ap: [SITE + 'appraisal.html', 'market'],
+  route: [SITE + '#tool-measure', 'route'], ch: [SITE + '#chain', 'draw'],
+  rp: [SITE + '#utab-pvp', 'kills'], lp: [SITE + '#utab-lp', 'market']
+};
+function card(b) {
+  const bad = () => { throw new Refuse(400, 'form'); };
+  const line = (s, n) => {
+    if (typeof s !== 'string' || !s.trim() || s.length > n || /[\x00-\x1f\x7f-\x9f\u2028-\u202e\u2066-\u2069]/.test(s)) bad();
+    return s;
+  };
+  const { kind, lang, hash, at } = b;
+  if (typeof kind !== 'string' || !Object.hasOwn(CARDS, kind) || !['ko','en','ru','ja','de','es','fr'].includes(lang) ||
+      !Number.isSafeInteger(at) || at < 0 || at > 8640000000000000 || !Array.isArray(b.rows) || b.rows.length > 100) bad();
+  if (typeof hash !== 'string' || (hash && !(kind === 'route' && /^#route=3\d{7}-3\d{7}(?:&v=3\d{7}(?:\.3\d{7}){0,49})?$/.test(hash)) &&
+      !(kind === 'rp' && /^#rp=3\d{7}-\d{10}-\d{10}$/.test(hash)))) bad();
+  return { kind, lang, at, hash, title: line(b.title, 80), summary: line(b.summary, 240), rows: b.rows.map(s => line(s, 500)),
+    more: line(b.more, 80), make: line(b.make, 80) };
+}
+// Enforce the byte limit even if there is no Content-Length.
+async function cardBody(req) {
+  if (!req.body) throw new Refuse(400, 'form');
+  const reader = req.body.getReader(), data = new Uint8Array(LIMIT.body);
+  let n = 0;
+  for (;;) {
+    const { value, done } = await reader.read();
+    if (done) return new TextDecoder().decode(data.subarray(0, n));
+    if (n + value.length > data.length) {
+      reader.cancel().catch(() => {});
+      throw new Refuse(413, 'form');
+    }
+    data.set(value, n);
+    n += value.length;
+  }
+}
+function cardPage(b, code) {
+  const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  const [tool, pic] = CARDS[b.kind], title = esc(b.title) + " · Cat’s Eye", time = new Date(b.at).toISOString().slice(0, 16).replace('T', ' ') + ' UTC';
+  const image = SITE + 'assets/brand/share/share-' + pic + '-' + (b.lang === 'ko' ? 'ko' : 'en') + '.jpg';
+  const anchor = (href, label) => '<a target="_blank" rel="noopener noreferrer" href="' + esc(href) + '">' + esc(label) + '</a>';
+  const html = `<!doctype html><html lang="${b.lang}"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${title}</title><meta property="og:title" content="${title}"><meta property="og:site_name" content="Cat’s Eye">
+<meta property="og:type" content="website"><meta property="og:url" content="https://catseye-reports.evecatseye.workers.dev/s/${code}">
+<meta property="og:description" content="${esc(b.summary)} · ${time}"><meta property="og:image" content="${image}">
+<meta name="twitter:card" content="summary_large_image">
+<style>body{color-scheme:light dark;font:1rem/1.5 system-ui;max-width:42rem;margin:auto;padding:1rem;overflow-wrap:anywhere}h1{font-size:1.2rem;margin:0}li{padding:.3rem 0;border-bottom:1px solid #8886}ul{list-style:none;padding:0}footer{font-size:.75rem;margin-top:1.5rem}a{color:inherit}</style>
+<h1>${title}</h1><small>${time}</small><p>${esc(b.summary)}</p>
+<ul>${b.rows.map(s => '<li>' + esc(s) + '</li>').join('')}</ul>
+${b.hash ? anchor(SITE + b.hash, b.more) + ' · ' : ''}${anchor(tool, b.make)}
+<footer>EVE Online and the EVE logo are the registered trademarks of CCP hf. All rights are reserved worldwide. All other trademarks are the property of their respective owners. EVE Online, the EVE logo, EVE and all associated logos and designs are the intellectual property of CCP hf.</footer></html>`;
+  return new Response(html, { headers: { 'Content-Type': 'text/html; charset=utf-8', 'X-Content-Type-Options': 'nosniff',
+    'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex, nofollow, noarchive', 'Referrer-Policy': 'no-referrer',
+    'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'" } });
+}
+async function linked(db, c, now, snapshot = false) {
   const r = await db.prepare('SELECT token, at FROM links WHERE code = ?').bind(c).first();
-  if (!r || r.at < now - LIMIT.keep * DAY) throw new Refuse(404, 'link');
-  return { t: r.token };
+  if (!r || r.at < now - LIMIT.keep * DAY || snapshot !== r.token.startsWith('{')) throw new Refuse(404, 'link');
+  return snapshot ? cardPage(card(JSON.parse(r.token)), c) : { t: r.token };
 }
 
 // ---------- how many use the app each day ----------
@@ -359,15 +418,16 @@ async function handle(req, env, now, get) {
     const open = String(env.OPEN || '1') !== '0';   // the variable OPEN = 0 closes the form everywhere without a release
     if (path === '/status') return say(200, { open, day: LIMIT.day, kinds: KINDS, roles: LIMIT.roles, links: 1, days: 1 });   // the form offers what this version takes
     if (req.method === 'GET' && path.startsWith('/l/') && CODE.test(path.slice(3))) { await tables(env.DB); return say(200, await linked(env.DB, path.slice(3), now)); }
+    if (req.method === 'GET' && path.startsWith('/s/') && CODE.test(path.slice(3))) { await tables(env.DB); return await linked(env.DB, path.slice(3), now, true); }
     // the code alone, for a short domain of our own in front of this Worker: on to the page that reads it
     if (req.method === 'GET' && CODE.test(path.slice(1))) return new Response(null, { status: 302, headers: { Location: PAGE + path.slice(1) } });
     if (req.method !== 'POST') throw new Refuse(404, 'path');
     if (+req.headers.get('Content-Length') > LIMIT.body) throw new Refuse(413, 'form');
-    const me = ['/l', '/day', '/days'].includes(path) ? null : await pilot(req, now, get), text = await req.text(); let b;
+    const me = ['/l', '/s', '/day', '/days'].includes(path) ? null : await pilot(req, now, get), text = path === '/s' ? await cardBody(req) : await req.text(); let b;
     if (text.length > LIMIT.body) throw new Refuse(413, 'form');
     try { b = JSON.parse(text || '{}'); } catch (e) { throw new Refuse(400, 'form'); }
     if (!b || typeof b !== 'object') throw new Refuse(400, 'form');
-    if (path === '/l') { await tables(env.DB); return say(200, await link(env.DB, b, req.headers.get('CF-Connecting-IP') || '', now)); }
+    if (path === '/l' || path === '/s') { await tables(env.DB); return say(200, await link(env.DB, b, req.headers.get('CF-Connecting-IP') || '', now, path === '/s')); }
     if (path === '/day') {
       if (String(env.DAYS || '1') === '0') throw new Refuse(403, 'closed');
       if (b.d !== undefined && b.d !== homeDay(now)) return say(409, { d: homeDay(now) });

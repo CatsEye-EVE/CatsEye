@@ -607,7 +607,7 @@
     if (!o.share) return '';
     var k = a.esc(o.key || ''), b = function (what, label) { return '<button type="button" class="rp-btn" data-rp-share="' + what + '" data-rp-key="' + k + '">' + a.esc(a.t(label)) + '</button>'; };
     return '<details class="rp-share"><summary class="rp-btn">' + a.esc(a.t('rp.share')) + '</summary><div class="rp-share-menu">' +
-      b('img', 'rp.shareImg') + (o.share.save ? b('save', 'rp.shareSave') : '') + b('link', 'rp.shareLink') +
+      b('img', 'rp.shareImg') + (o.share.save ? b('save', 'rp.shareSave') : '') + b('link', 'rp.shareLink') + b('card', 'card.open') +
       '<p class="note rp-share-msg" aria-live="polite">' + a.esc(a.t('rp.shareNote')) + '</p></div></details>';
   }
   /* the report as one page under the fight; o: {where, start, secs, w, related (url), capped, key, got, win, share} */

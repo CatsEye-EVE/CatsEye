@@ -394,12 +394,13 @@
       if (!patches) { box.innerHTML = '<p class="notice-log-note">' + esc(o.t(failed ? 'notice.logFail' : 'mkt.loading')) + '</p>'; return; }
       var lang = o.lang(), open = {};
       Array.prototype.forEach.call(box.querySelectorAll('details[open]'), function (d) { open[d.dataset.v] = 1; });
-      box.innerHTML = patches.filter(function (p) { return patchOk(p, lang); }).map(function (p) {
+      var history = patches.filter(function (p) { return patchOk(p, lang); }).map(function (p) {
         var lg = noticeLang({ text: p.text }, lang), title = textIn(p.title, lg) || textIn(p.text, lg).split('\n')[0].replace(/^[·•\s]+/, '');
         return '<details class="notice-ver" data-v="' + esc(p.v) + '"' + (open[p.v] ? ' open' : '') + '><summary><b>' + esc(p.v) + '</b><time>' + esc(p.date) + '</time>' +
           (title ? '<span>' + esc(title) + '</span>' : '') + '</summary><p>' + esc(textIn(p.text, lg)) + '</p>' +
           (p.url ? '<a class="notice-more" href="' + esc(p.url) + '" target="_blank" rel="noopener noreferrer">' + esc(o.t('notice.more')) + '</a>' : '') + '</details>';
       }).join('') || '<p class="notice-log-note">' + esc(o.t('notice.logFail')) + '</p>';
+      box.innerHTML = '<a class="notice-more" href="' + esc(siteBase() + 'patches-' + lang + '.atom') + '" target="_blank" rel="noopener noreferrer">' + esc(o.t('notice.log')) + ' · Atom</a>' + history;
     }
     function paintRep() {
       var box = s.rep.lastChild, who = o.who ? o.who() : null;

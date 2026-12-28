@@ -283,6 +283,16 @@
     var on = cfg().side === x;
     return '<th class="cnum"' + (on ? ' aria-sort="descending"' : '') + '><button type="button" class="sortbtn' + (on ? ' on' : '') + '" data-lrsort="' + x + '">' + u.esc(way(x)) + (on ? ' ▼' : '') + '</button><small>' + u.esc(t('lps.per')) + '</small></th>';
   }
+  function rankingCard(good) {
+    var c = f(), filters = c.lv ? [t('lpr.lv', c.lv), u.divisions()[c.dv], t('af.' + (c.sec === 'all' ? 'any' : c.sec))] : [t('lpr.every')];
+    if (c.bp) filters.push(t('lpr.bp'));
+    var best = good[0];
+    return { kind: 'lp', at: pricedAt, title: t('lpr.tab'),
+      summary: u.marketName() + ' · ' + u.whole(c.lp) + ' LP · ' + way(cfg().side) + ' · ' + u.corpName(best.corps[0].co) + ' · ' + u.per(best.plan.per) + ' ' + t('lps.per'),
+      rows: [filters.join(' · '), S.historyNote(D, t)].concat(good.map(function (r, i) {
+        return (i + 1) + '. ' + u.corpName(r.corps[0].co) + ' · ' + u.per(r.plan.per) + ' ' + t('lps.per');
+      })) };
+  }
   function html() {
     if (state === 'load') return '<p class="note" role="status">' + u.esc(t('loadingShort')) + '</p>';
     if (state === 'fail') return '<p class="note" role="alert">' + u.esc(t('lpr.failed')) + '</p><button type="button" class="mbtn" data-lrretry>' + u.esc(t('room.retry')) + '</button>';
@@ -293,6 +303,8 @@
     if (busy) h += '<p class="note" role="status">' + u.esc(t('lpr.busy', u.few(nAsked - wait), u.few(nAsked))) + '</p>';
     else if (Object.keys(failed).length) h += '<p class="note" role="alert">' + u.esc(t('as.retry')) + '</p><button type="button" class="mbtn" data-lrretry>' + u.esc(t('room.retry')) + '</button>';
     else if (good.length && !partial) h += '<p class="rf-say" role="status">' + (good[0].plan.isk > 0 ? u.esc(says(cfg().side, good[0], good[0].plan)) : '') + (best ? ' <small>' + u.esc(says(cfg().side === 'sell' ? 'buy' : 'sell', best, best.other)) + '</small>' : '') + '</p>';
+    if (!busy && !partial && !Object.keys(failed).length && good.length && good[0].plan.isk > 0)
+      h += '<button type="button" class="mbtn" data-lrcard>' + u.esc(t('card.open')) + '</button>';
     h += good.length ? '<div class="mscroll' + (busy ? ' rf-busy' : '') + '"><table class="mtable mc ap-t rf-t lps-t lpr-t"><thead><tr><th>' + u.esc(t('af.co')) + '</th>' + SIDES.map(head).join('') + '<th>' + u.esc(t('lpr.top')) + '<small>' + u.esc(way(cfg().side)) + '</small></th></tr></thead><tbody>' +
       good.slice(0, more).map(tableRow).join('') + '</tbody></table></div>' : partial ? '' : '<p class="note">' + u.esc(t(l.length ? 'lpr.noSale' : 'lpr.none')) + '</p>';
     if (good.length > more) h += '<button type="button" class="link" data-lrnext>' + u.esc(t('mkt.moreN', u.few(good.length - more))) + '</button>';
@@ -307,7 +319,11 @@
   function onClick(e) {
     var b = e.target.closest('button'), d = b && b.dataset;
     if (!b) return;
-    if (d.lpitem) u.openItem(+d.lpitem);
+    if (d.lrcard != null) {
+      var good = rows().slice(0, more).filter(function (r) { return r.plan.isk > 0; });
+      if (good.length && !wait && !looking && !Object.keys(failed).length && !Object.keys(dead).length) root.WCUtil.shareCard(t, u.lang(), rankingCard(good));
+    }
+    else if (d.lpitem) u.openItem(+d.lpitem);
     else if (d.lrmore) { open[d.lrmore] = !open[d.lrmore]; paint(); }
     else if (d.lrcorps) { all[d.lrcorps] = true; paint(); }
     else if (d.lragents) u.openAgents(+d.lragents, false, f().lv ? { dv: f().dv, lv: f().lv, sec: f().sec } : null);

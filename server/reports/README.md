@@ -42,6 +42,18 @@ so this file did not have to change. Each part counts as a link.
   `https://<domain>/<code>` already leads to the page; the app then only needs the new address in `PAGE` of
   `app/opshare.js` and in `findLink()` of `app/util.js`.
 
+### Public result cards
+
+The preview in `app/util.js` stays local until the pilot copies a link, a message or an iframe.
+Deploy this Worker before enabling those buttons. `POST /s` accepts a summary in one of the seven
+languages, up to 100 rows and 12,000 bytes after validation. It shares the limits and the
+`links` table above. Only `GET /s/<code>` can read a card. An existing `/l` code cannot become a card.
+
+The HTML has no script, login or analytics. Anyone with the address can read or embed it.
+Chat services may cache previews independently. The only links lead back to Cat’s Eye.
+Routes can pass endpoints and stops, and fights can pass a system and time range.
+Prices, routes and wormhole connections describe the point in time on the card.
+
 ## Users per day
 
 A device says once a day "one more" (`app/daily.js`, `POST /day`): the day in Korea, web or app, page language, version, whether it is the first

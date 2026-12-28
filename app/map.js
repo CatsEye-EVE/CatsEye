@@ -966,6 +966,33 @@
         '<button type="button" class="bm-x" data-route-del="' + esc(r.id) + '" aria-label="' + esc(t('routeDel')) + '">×</button></li>';
     }).join('') + '</ul>' : '';
   }
+  function routeCard() {
+    var from = state.start, to = state.goal, stops = stopIds(), rows = [];
+    var headline = nodeName(from) + ' → ' + nodeName(to);
+    ['short', 'safe'].forEach(function (k) {
+      var r = state.routes[k];
+      if (!r || (k === 'safe' && state.routes.short && r.key === state.routes.short.key)) return;
+      var label = t('route.' + k) + ' · ' + t('jumps', r.jumps);
+      if (!rows.length) headline += ' · ' + label;
+      rows.push(label);
+      // Thera already has a node in the path. A chain tunnel can stand for
+      // several jumps. Label it without the private systems or signatures.
+      var path = r.path.map(nodeName), pos = 0;
+      r.legs.forEach(function (l) {
+        pos += l.hub === 'thera' ? 2 : 1;
+        if (l.hub === 'chain') {
+          var marks = [t('whN', l.t.n)];
+          if (l.t.m) marks.push(t('ch.m' + l.t.m));
+          if (l.t.e) marks.push(t('ch.eol' + l.t.e));
+          path[pos] = '(' + marks.join(' · ') + ') → ' + path[pos];
+        } else if (l.hub === 'turnur') path[pos] = '(' + t('whLink', t('layer.turnur')) + ') → ' + path[pos];
+      });
+      for (var i = 0; i < path.length; i += 12) rows.push(path.slice(i, i + 12).join(' → '));
+    });
+    // Recalculate from the public stops only. Leave the sender's settings and avoid lists out.
+    return { kind: 'route', title: t('nav.measure'), summary: headline, rows: rows,
+      hash: '#route=' + S[from].id + '-' + S[to].id + (stops.length ? '&v=' + stops.join('.') : '') };
+  }
   // route as plain text for notes or chat
   function routeText() {
     var out = [], dictors = new Map(), hasSb = false;
@@ -5041,11 +5068,20 @@
     var d = new Date(st.o.start), two = function (v) { return String(v).padStart(2, '0'); };
     return 'catseye-fight-' + st.o.sysId + '-' + d.getUTCFullYear() + two(d.getUTCMonth() + 1) + two(d.getUTCDate()) + '-' + two(d.getUTCHours()) + two(d.getUTCMinutes()) + '.png';
   }
+  function fightCard(st, P) {
+    var o = st.o, a = repApi(), i = byId[o.sysId], where = i == null ? String(o.sysId) : nm(S[i]);
+    var hash = P.shareHash({ sys: o.sysId, start: o.start, end: o.end });
+    return { kind: 'rp', title: t('rp.title'), at: o.start, hash: P.readShare(hash) ? hash : '',
+      summary: where + ' · ' + P.summary(a, st.r, o),
+      rows: [P.shareText(a, st.r, { where: where, start: o.start }), t('rp.src', st.r.kms ? st.r.kms.length : 0) +
+        (st.capped ? ' ' + t('rp.capped') : '') + (st.got && st.got.failed ? ' ' + t('rp.unread', st.got.failed) : '')] };
+  }
   function repShare(btn) {
     var st = rep[btn.dataset.rpKey], P = window.WCPvpReport, what = btn.dataset.rpShare;
     if (!st || !st.r || !st.o.sysId || !P) return;
     var box = btn.closest('.rp-share-menu'), msg = box && box.querySelector('.rp-share-msg');
     var say = function (k) { if (msg) msg.textContent = t(k); };
+    if (what === 'card') { window.WCUtil.shareCard(t, lang, fightCard(st, P)); return; }
     if (what === 'link') {
       var url = repLink(st);   // the address alone, so it pastes as a link
       var ask = function () { window.prompt(t('rp.shareLink'), url); };
@@ -5513,6 +5549,7 @@
     $('routeSave').disabled = !canSave();
     $('routeCopy').disabled = !bothEnds();
     $('routeLink').disabled = !shareUrl('route');
+    $('routePreview').disabled = $('routeLink').disabled || !(state.routes.short || state.routes.safe);
     $('routeLink').title = anyHole() ? t('hole.noLink') : '';   // the chain is only on this device or in its room
     $('measureSum').textContent = sum;
     renderJf(); renderCyno();
@@ -8807,6 +8844,9 @@
     $('routeSave').addEventListener('click', routeSave);
     $('routeCopy').addEventListener('click', routeCopy);
     $('measureNums').addEventListener('toggle', function (e) { var d = e.target.closest && e.target.closest('[data-rsys]'); if (d) rsysOpen[d.dataset.rsys] = d.open; }, true);
+    $('routePreview').addEventListener('click', function () {
+      if (shareUrl('route')) window.WCUtil.shareCard(t, lang, routeCard());
+    });
     $('routeLink').addEventListener('click', function () { copyLink($('routeLink'), shareUrl('route')); });
     initCompact();
     $('bmList').addEventListener('change', function (e) { var m = e.target.closest && e.target.closest('[data-bm-st-memo]'); if (m) bmStMemo(m.dataset.bmStMemo, m.value); });

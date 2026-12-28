@@ -543,7 +543,7 @@
 
   var generation = 0, active = '', localNames = [], localFrom = 0, statusKey = '', statusCount = 0, openedLink = '', readAt = 0, code = null;   // code: {c, view} of a link of six characters that is on the screen
   // the button above a result; there is nothing to share before there is one
-  function shareOn(on) { $('dsShare').hidden = !on; $('dsLink').disabled = !on; }
+  function shareOn(on) { $('dsCard').hidden = active !== 'ds'; $('dsShare').hidden = !on; $('dsLink').disabled = !on; }
   function status(key, count) {
     statusKey = key; statusCount = count;
     $('dsStatus').textContent = key ? api.t(key, count) : '';
@@ -653,8 +653,84 @@
   // Safari only lets a page copy while the click is being handled, so it gets a promise of the text. w: the window
   function copyLater(job, w) {
     var nav = w.navigator && w.navigator.clipboard, plain = function () { return job.then(function (s) { return nav.writeText(s); }); };
-    try { return w.ClipboardItem && nav.write ? nav.write([new w.ClipboardItem({ 'text/plain': job.then(function (s) { return new Blob([s], { type: 'text/plain' }); }) })]).catch(plain) : plain(); } catch (e) { return plain(); }
+    if (!w.ClipboardItem || !nav || !nav.write) return plain();
+    var blob = job.then(function (s) { return new Blob([s], { type: 'text/plain' }); });
+    // A denied write may never consume the blob. The fallback still reports the job's error.
+    blob.catch(function () {});
+    try { return nav.write([new w.ClipboardItem({ 'text/plain': blob })]).catch(plain); } catch (e) { return plain(); }
   }
+  // A separate, public summary. No paste, saved state or arbitrary address goes
+  // into a card. Show exactly the bounded rows that will be sent, before POST.
+  var CARD_STORE = 'https://catseye-reports.evecatseye.workers.dev/s';
+  function resultCard(t, lang, x) {
+    function line(s, max) {
+      s = String(s).replace(/[\x00-\x1f\x7f-\x9f\u2028-\u202e\u2066-\u2069]/g, ' ').trim() || '–';
+      return s.length <= max ? s : s.slice(0, max - 1).replace(/[\ud800-\udbff]$/, '') + '…';
+    }
+    var c = { kind: x.kind, title: line(x.title, 80), lang: lang, at: x.at || Date.now(), summary: line(x.summary, 240),
+      hash: x.hash || '', rows: [], make: t('card.make'), more: t(x.kind === 'route' ? 'ap.recount' : 'war.more') };
+    var enc = new TextEncoder(), n = enc.encode(JSON.stringify(c)).length;
+    for (var i = 0; i < x.rows.length; i++) {
+      var row = line(x.rows[i], 500);
+      n += enc.encode(JSON.stringify(row)).length + 1;
+      if ((i === 99 && x.rows.length > 100) || n > 11990) { c.rows.push('…'); break; }
+      c.rows.push(row);
+    }
+    return c;
+  }
+  function cardMessage(c, code, format) {
+    if (typeof code !== 'string' || !/^[ac-ikm-yA-HJ-NP-Z2-9]{6}$/.test(code)) throw new Error('code');
+    var url = CARD_STORE + '/' + code;
+    if (format === 'link') return url;
+    if (format === 'embed') return '<iframe title="Cat’s Eye" loading="lazy" width="100%" height="360" referrerpolicy="no-referrer" sandbox="allow-popups allow-popups-to-escape-sandbox" src="' + url + '"></iframe>';
+    // Plain text for both clients. No Discord mentions, markup or extra links.
+    var text = (c.title + ' · ' + c.summary).replace(/[@<>*_~`|[\]\\]/g, '').replace(/https?:\/\//gi, '');
+    return text + ' · ' + new Date(c.at).toISOString().slice(0, 16).replace('T', ' ') + ' UTC\n' + url;
+  }
+  function shareCard(t, lang, x) {
+    var c = resultCard(t, lang, x), d = document.createElement('dialog'), code = '';
+    d.className = 'result-card';
+    var button = '<button type="button" class="mbtn"></button>';
+    d.innerHTML = button + '<p></p><strong></strong><pre></pre><div class="actions">' + button.repeat(3) + '</div><p role="status"></p><textarea readonly hidden></textarea>';
+    var buttons = d.querySelectorAll('button'), status = d.querySelector('[role=status]'), out = d.querySelector('textarea');
+    buttons[0].textContent = t('close');
+    buttons[0].onclick = function () { d.close(); };
+    d.onclose = function () { d.remove(); };
+    d.setAttribute('aria-label', t('card.open'));
+    d.querySelector('p').textContent = t('card.notice');
+    d.querySelector('strong').textContent = c.title + ' · ' + c.summary;
+    d.querySelector('pre').textContent = [new Date(c.at).toISOString()].concat(c.rows, c.hash || []).join('\n');
+    function copy(format) {
+      buttons[1].disabled = buttons[2].disabled = buttons[3].disabled = true;
+      status.textContent = t('share.make');
+      var job = code ? Promise.resolve({ c: code }) : Promise.resolve().then(function () {
+        return ((root.WCNet && root.WCNet.fetch) || root.fetch)(CARD_STORE, {
+          method: 'POST', credentials: 'omit', referrerPolicy: 'no-referrer', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(c)
+        }, 6000);
+      }).then(function (r) { if (!r.ok) throw new Error('store'); return r.json(); });
+      var message = job.then(function (r) {
+        var s = cardMessage(c, r.c, format);
+        code = r.c; out.value = s; out.hidden = false;
+        return s;
+      });
+      copyLater(message, root).then(function () { status.textContent = t('copied'); }, function () {
+        status.textContent = t(code ? 'opi.sh.fail' : 'card.fail');
+        if (code) out.select();
+      }).then(function () { buttons[1].disabled = buttons[2].disabled = buttons[3].disabled = false; });
+    }
+    buttons[1].textContent = t('linkCopy'); buttons[1].onclick = function () { copy('link'); };
+    buttons[2].textContent = t('card.copy'); buttons[2].onclick = function () { copy('text'); };
+    buttons[3].textContent = t('card.embed'); buttons[3].onclick = function () { copy('embed'); };
+    document.body.appendChild(d); d.showModal();
+  }
+  function scanCard(rows, ship, name, t, at) {
+    var r = summarize(rows, ship);
+    return { kind: 'ds', at: at, title: t('card.scan'), summary: t('ds.sum', r.ships, r.grid, r.total - r.ships),
+      rows: r.groups.reduce(function (list, g) {
+        return list.concat(g.types.map(function (x) { return x.n + ' × ' + name(x.type) + ' · ' + t('ds.grid') + ' ' + x.grid; }));
+      }, []) };
+  }
+
   function onScreen() {
     var both = shared ? shared.both : kept.names && kept.rows && !$('dsPair').hidden, scan = active === 'ds';
     var st = shared ? shared.t : scan ? readAt : kept.rt, lt = localFrom || (scan ? kept.nt : readAt);
@@ -694,6 +770,9 @@
     $('dsClear').addEventListener('click', function () { inp.value = ''; kept.names = kept.rows = null; pairJob++; if (pairView) pairView.clear(); resetIntel(); inp.focus(); });
     $('dsAsScan').addEventListener('click', function () { readIntel(false, 'ds'); });
     $('dsAsLocal').addEventListener('click', function () { readIntel(false, 'lc'); });
+    $('dsCard').addEventListener('click', function () {
+      if (active === 'ds') shareCard(api.t, api.lang(), scanCard(scanNow(), shipOf, typeName, api.t, shared ? shared.t : readAt));
+    });
     $('dsLink').addEventListener('click', shareNow);
     $('dsOut').addEventListener('click', function (e) { var b = e.target.closest('[data-dsv]'); if (b) { if (shared) shared.view = ''; api.save('dsView', b.dataset.dsv); renderScan(); } });
   }
@@ -705,7 +784,7 @@
       '<p class="note" id="dsPrivacy"></p><p id="dsStatus" role="status"></p>' +
       '<div class="actions intel-btns"><button type="button" class="btn-do" id="dsAsScan"></button><button type="button" class="btn-do" id="dsAsLocal"></button>' +
       '<button type="button" id="dsClear"></button></div></div>' +
-      '<div><div id="dsShare" class="ds-share" hidden><button type="button" class="btn-do" id="dsLink"></button><span class="note" id="dsLinkTip"></span><p class="note" id="dsLinkMsg" aria-live="polite"></p></div><div id="dsGo" class="ds-go" hidden></div><div class="opl" id="oplBox" hidden></div><div id="dsPair" class="ds-pair" hidden></div><div id="dsOut" class="ds-out"></div><div id="dsLocal" hidden></div></div></div>' +
+      '<div><div id="dsShare" class="ds-share" hidden><button type="button" class="btn-do" id="dsLink"></button><button type="button" class="mbtn" id="dsCard"></button><span class="note" id="dsLinkTip"></span><p class="note" id="dsLinkMsg" aria-live="polite"></p></div><div id="dsGo" class="ds-go" hidden></div><div class="opl" id="oplBox" hidden></div><div id="dsPair" class="ds-pair" hidden></div><div id="dsOut" class="ds-out"></div><div id="dsLocal" hidden></div></div></div>' +
       '</div>';
   }
   // the analysis of a pilot, corporation or alliance (app/opintel.js), its own page since 5.1.0: at the foot of the d-scan
@@ -1072,6 +1151,7 @@
     status(statusKey, statusCount);
     $('dsIn').setAttribute('aria-label', t('util.dscan'));
     $('dsClear').textContent = t('intel.clear');
+    $('dsCard').textContent = t('card.open');
     $('dsLink').textContent = t('share.go');
     $('dsLinkTip').textContent = t('share.note');
     renderScan();
@@ -1198,7 +1278,7 @@
   function show(p) { if (built) { mountRest(); go(came ? page : p || ''); came = false; } }   // a page, the first one of Tools, or the one a login came back to
   function pageKey() { return page; }
 
-  root.WCUtil = { give: give, fitText: fitText, analyse: analyse, tiers: tiers, checkLocal: checkLocal, putBack: putBack, keepText: keepText, came: function () { return came; }, asked: function () { return asked; }, localReady: localReady, askKind: askKind, openText: openText, init: init, show: show, tabOf: tabOf, rail: rail, openMenu: openMenu, appraisal: function (host) { apTo(host); }, setLang: setLang, go: go, pageKey: pageKey, detectIntel: detectIntel, parse: parse, summarize: summarize, distKm: distKm,
+  root.WCUtil = { shareCard: shareCard, resultCard: resultCard, cardMessage: cardMessage, scanCard: scanCard, give: give, fitText: fitText, analyse: analyse, tiers: tiers, checkLocal: checkLocal, putBack: putBack, keepText: keepText, came: function () { return came; }, asked: function () { return asked; }, localReady: localReady, askKind: askKind, openText: openText, init: init, show: show, tabOf: tabOf, rail: rail, openMenu: openMenu, appraisal: function (host) { apTo(host); }, setLang: setLang, go: go, pageKey: pageKey, detectIntel: detectIntel, parse: parse, summarize: summarize, distKm: distKm,
     initDscan: initDscan, pairShips: pairShips, pack: pack, unpack: unpack, TOKEN_MAX: TOKEN_MAX, packScan: packScan, findLink: findLink, openLink: openLink, linkMade: linkMade, openShared: openShared, copyLater: copyLater, linkData: linkData, linkRead: linkRead, scanPayload: scanPayload, scanRows: scanRows,
     gradeName: gradeName, isNavy: isNavy, metaOf: metaOf, metaTag: metaTag, metaWrap: metaWrap, brkOf: brkOf, brkRank: brkRank };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.WCUtil;

@@ -1265,6 +1265,14 @@
   }
 
   // ---------- toolbar ----------
+  // Only the system pairs. Never share labels, home, signatures, pilots or room data.
+  function chainCard(links, name, t) {
+    return { kind: 'ch', title: t('card.chain'), summary: t('ch.links') + ' · ' + links.length,
+      rows: links.map(function (l) {
+        return name(l.a) + ' ↔ ' + name(l.b) + (l.m ? ' · ' + t('ch.m' + l.m) : '') +
+          (l.e ? ' · ' + t(l.el === 2 ? 'ch.eol2' : 'ch.eol1') : '');
+      }) };
+  }
   function renderBar() {
     if (!built) return;
     var t = api.t, A = sso(), st = $('chAutoSt'), btn = $('chAuto');
@@ -1272,6 +1280,7 @@
     btn.classList.toggle('on', autoOn);
     var on = Object.keys(chars).filter(function (k) { return chars[k].online; }).length;
     st.textContent = !autoOn ? t('ch.autoOff') : !A || !A.chars().length ? t('ch.autoLogin') : !A.chars().some(function (c) { return A.enabled('loc', c.id); }) ? t('sso.locHint') : t('ch.autoOn', on);
+    $('chCard').disabled = !ch.l.length;
     $('chLinkTo').disabled = !(sel && sel.k === 'n');
     var live = roomLive(), sb = $('chShare');
     if (share.on && !inRoom()) stopShare();
@@ -2216,7 +2225,7 @@
       '<div class="actions"><button type="button" id="chShare" aria-pressed="false"></button><span class="ch-auto-st" id="chShareSt"></span></div>' +
       '<div class="actions ch-look">' +
       '<button type="button" id="chRefresh"></button><button type="button" id="chGrid" aria-pressed="true"></button><label class="ch-bgsel"><span id="chBgL"></span><select id="chBg"></select></label></div>' +
-      '<div class="actions ch-file"><button type="button" id="chExport"></button><button type="button" id="chImportBtn"></button>' +
+      '<div class="actions ch-file"><button type="button" id="chExport"></button><button type="button" id="chCard"></button><button type="button" id="chImportBtn"></button>' +
       '<input type="file" id="chImport" accept="application/json,.json" hidden><button type="button" id="chClear"></button></div>' +
       '<div class="actions ch-oldsig" id="chOldBox" hidden><button type="button" id="chOldSig"></button></div></div>' +
       '<span class="ch-msg" id="chSaveWarn" role="alert"></span>' +
@@ -2315,6 +2324,9 @@
       store(); render();
     });
     $('chAuto').addEventListener('click', function () { autoOn = !autoOn; api.save('chainAuto', autoOn); poll(); renderBar(); });
+    $('chCard').addEventListener('click', function () {
+      if (ch.l.length) root.WCUtil.shareCard(api.t, api.lang(), chainCard(ch.l, sysName, api.t));
+    });
     $('chExport').addEventListener('click', exportJson);
     $('chImportBtn').addEventListener('click', function () { $('chImport').click(); });
     $('chImport').addEventListener('change', function () { var f = this.files && this.files[0]; if (f) importJson(f); this.value = ''; });
@@ -2527,6 +2539,7 @@
     $('chLayout').textContent = t('ch.layout');
     $('chAuto').textContent = t('ch.auto');
     $('chAuto').title = t('ch.autoTip');
+    $('chCard').textContent = t('card.open');
     $('chExport').textContent = t('ch.export');
     saveWarning();
     $('chImportBtn').textContent = t('ch.import');
@@ -2590,6 +2603,7 @@
   function hide() { shown = false; closeMenu(); clearInterval(tickTimer); }
 
   root.WCChain = {
+    chainCard: chainCard,
     init: init, show: show, hide: hide, setLang: setLang, storage: storage,
     nodes: function () { return ch.n.slice(); },
     links: function () { return ch.l.slice(); },
