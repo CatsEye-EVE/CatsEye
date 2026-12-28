@@ -229,3 +229,35 @@ test('an unreadable order response keeps the last escrow marked until a valid em
   assert.equal(empty.escrow, 0);
   assert.ok(!empty.chars[0].ordersMissing);
 });
+
+test('a malformed order among valid rows does not replace a complete asset valuation', async () => {
+  const d = device(), { W } = d.page({ orders: true });
+  d.signedIn = [1];
+  const sell = {location_id: 60003760, type_id: 34, volume_remain: 3};
+  assert.equal((await W.load()).escrow, 500);
+  for (const row of [{}, [], {...sell, volume_remain: 'bad'}, {is_buy_order: true, escrow: 'bad'}]) {
+    d.orderReply = {body: [sell, row]};
+    const sum = await W.load(true);
+    assert.ok(sum.chars[0].ordersMissing);
+    assert.equal(sum.escrow, 500);
+    assert.equal(sum.total, 100);
+  }
+  d.orderReply = {body: [sell, {is_buy_order: true, escrow: 0}]};
+  const sum = await W.load(true);
+  assert.ok(!sum.chars[0].ordersMissing);
+  assert.equal(sum.escrow, 0);
+  assert.equal(sum.total, 115);
+});
+
+test('invalid item and location identifiers cannot erase a kept order valuation', async () => {
+  const d = device(), { W } = d.page({orders: true});
+  d.signedIn = [1];
+  assert.equal((await W.load()).escrow, 500);
+  const sell = {location_id: 60003760, type_id: 34, volume_remain: 3};
+  for (const row of [{...sell, type_id: true}, {...sell, location_id: 1.5}]) {
+    d.orderReply = {body: [row]};
+    const sum = await W.load(true);
+    assert.ok(sum.chars[0].ordersMissing);
+    assert.equal(sum.escrow, 500);
+  }
+});

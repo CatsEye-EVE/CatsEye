@@ -2459,7 +2459,16 @@
     'ap.part': ['{0}종 빠짐', '{0} without a price', 'без цены: {0}', '価格なし{0}種', '{0} ohne Preis', '{0} sin precio', '{0} sans prix'],
     'ap.noVol': ['부피를 몰라 빠진 품목: {0}', 'Volume unknown, left out: {0}', 'Объём неизвестен, не учтено: {0}', '体積不明で除外: {0}', 'Volumen unbekannt, nicht enthalten: {0}', 'Volumen desconocido, no incluido: {0}', 'Volume inconnu, non compté : {0}'],
     'ap.andMore': ['외 {0}종', 'and {0} more', 'и ещё {0}', 'ほか{0}種', 'und {0} weitere', 'y {0} más', 'et {0} de plus'],
-    'ap.sharedAt': ['{0}에 만든 공유 감정입니다. 가격은 그때 시세라 지금과 다를 수 있습니다', 'Shared appraisal made {0}. Its prices are from then and may differ now', 'Общая оценка от {0}. Цены на тот момент, сейчас могут отличаться', '{0}に作成された共有査定です。価格は当時のもので、現在とは異なることがあります', 'Geteilte Schätzung vom {0}. Die Preise sind von damals und können heute abweichen', 'Tasación compartida del {0}. Los precios son de entonces y pueden haber cambiado', 'Estimation partagée du {0}. Les prix datent de ce moment et ont pu changer'],
+    'ap.sharedAt': ['공유 감정의 시세 기준은 {0}입니다. 지금 가격과 다를 수 있습니다', 'Shared appraisal with prices from {0}. Prices may have changed', 'Общая оценка по ценам на {0}. Цены могли измениться', '共有査定の価格は{0}時点のものです。現在の価格とは異なる場合があります', 'Geteilte Schätzung mit Preisen vom {0}. Die Preise können sich geändert haben', 'Tasación compartida con precios del {0}. Los precios pueden haber cambiado', 'Estimation partagée aux prix du {0}. Les prix ont pu changer'],
+    'ap.partial': [
+      '시세 확인이 끝나지 않은 감정입니다. 공개하려면 다시 감정하세요.',
+      'Price checks were incomplete. Appraise again to share a public preview.',
+      'Проверка цен не завершена. Для публикации сводки выполните оценку заново.',
+      '価格の確認が完了していません。概要を公開するには、もう一度査定してください。',
+      'Die Preisprüfung war unvollständig. Wiederhole die Schätzung, um eine öffentliche Vorschau zu teilen.',
+      'No se terminaron de comprobar los precios. Repite la tasación para publicar un resumen.',
+      'La vérification des prix est incomplète. Refaites l’estimation pour publier un aperçu.'
+    ],
     'ap.npcAt': ['NPC 주문 확인: {0}', 'NPC orders read {0}', 'Ордера NPC прочитаны {0}', 'NPC注文の確認: {0}', 'NPC-Aufträge gelesen: {0}', 'Órdenes de NPC leídas: {0}', 'Ordres de PNJ lus : {0}'],
     'ap.checking': ['주문서 확인 중 {0}/{1}. 사거리가 닿는 매수 주문까지 더합니다', 'Reading order books {0}/{1}, to add buy orders whose range reaches the hub', 'Чтение ордеров {0}/{1}: добавляются закупки с подходящим радиусом', '注文を確認中 {0}/{1}。範囲が届く買い注文も加えます', 'Auftragsbücher werden gelesen {0}/{1}, um Kaufaufträge mit passender Reichweite zu ergänzen', 'Leyendo órdenes {0}/{1} para sumar las de compra cuyo alcance llega', 'Lecture des ordres {0}/{1}, pour ajouter les achats à portée'],
     'ap.checked': ['시세 {0}. 사거리가 닿는 매수 주문까지 반영했습니다', 'Prices from {0}, with buy orders whose range reaches the hub', 'Цены на {0}, с учётом закупок с подходящим радиусом', '価格 {0}。範囲が届く買い注文も反映', 'Preise von {0}, einschließlich Kaufaufträgen mit passender Reichweite', 'Precios de {0}, con las órdenes de compra cuyo alcance llega', 'Prix de {0}, avec les achats dont la portée suffit'],

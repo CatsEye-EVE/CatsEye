@@ -256,3 +256,38 @@ test('a refused preview can fall back to text copy without leaving a pending cli
   await assert.rejects(U.copyLater(Promise.reject(Error('store')),w),/store/);
   await new Promise(setImmediate);
 });
+
+test('an ordinary appraisal link keeps the source price time when copied again as text or a public preview', async () => {
+  const copy = A.fromPayload(await U.unpack(await U.pack(A.payload(appraisal))));
+  assert.equal(build('appraisal', 'appraisalCard', appraisalEnv, copy).at, appraisal.pricedAt);
+  assert.match(build('appraisal', 'head', appraisalEnv, copy), new RegExp(String(appraisal.pricedAt)));
+  assert.match(build('appraisal', 'copyText', {...appraisalEnv, cur: appraisal}), new RegExp(String(appraisal.pricedAt)));
+});
+
+test('ordinary links keep at most 20 unread examples but retain the full count through both sharing paths', async () => {
+  const source = {...appraisal, fails: Array.from({length: 37}, (_, i) => 'private ' + i)};
+  const copy = A.fromPayload(await U.unpack(await U.pack(A.payload(source))));
+  assert.equal(copy.fails.length, 20);
+  assert.match(build('appraisal', 'head', appraisalEnv, copy), /37 lines/);
+  const handoff = build('appraisal', 'cardPayload', appraisalEnv, copy);
+  assert.doesNotMatch(JSON.stringify(handoff), /private/);
+  for (const c of [copy, A.fromPayload(handoff), A.fromPayload(A.payload(copy))]) {
+    assert.match(build('appraisal', 'appraisalCard', appraisalEnv, c).summary, /37 lines/);
+  }
+});
+
+test('copying an unfinished appraisal link cannot turn it into a checked public result', () => {
+  for (const c of [{...appraisal, pricedAt: 0}, {...appraisal, books: {all: 2, done: 1}},
+                   {...appraisal, books: {all: 2, done: 2, failed: 1}}]) {
+    const copy = A.fromPayload(A.payload(c));
+    for (const shared of [copy, A.fromPayload(A.payload(copy))]) {
+      const h = build('appraisal', 'head', appraisalEnv, shared);
+      assert.doesNotMatch(h, /data-apdo="card"/);
+      assert.match(h, /data-apdo="fork"/);
+      assert.match(h, /data-apdo="link"/);
+      assert.ok(h.includes(t('ap.partial')));
+    }
+  }
+  const old = {k:'ap', v:1, t:now / 1000, i:[[34,1,4,5,4,5]], u:['old']};
+  assert.match(build('appraisal', 'head', appraisalEnv, A.fromPayload(old)), /data-apdo="card"/);
+});

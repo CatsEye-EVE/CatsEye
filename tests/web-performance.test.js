@@ -266,3 +266,229 @@ test('a fitting report that starts first shares both outstanding scripts with Ma
   assert.equal(ctx.I, ctx.window.WC_ITEMS);
   assert.equal(ctx.itemName(ctx.byType[34]), ctx.window.WC_ITEMS_N.ko[ctx.byType[34]]);
 });
+
+test('an open My orders table follows new, replaced and completed orders on the next poll', async () => {
+  const {ctx, hub} = market(), main = ctx.document.getElementById('mmain');
+  const order = (order_id, type_id) => ({order_id, type_id, price: 7, location_id: hub.station, region_id: hub.region});
+  let body = [];
+  ctx.api.load = (k, d) => d;
+  ctx.api.sso = () => ({current: () => ({id: 42}), has: () => true, esi: async () => ({body})});
+  ctx.shown = true;
+  ctx.renderMine();
+  await wait();
+  assert.match(main.innerHTML, /mine.emptyIn/);
+  body = [order(1, 34)];
+  ctx.mineTick();
+  await wait();
+  assert.match(main.innerHTML, /data-mine="o1"/);
+  body = [order(2, 35)];
+  ctx.mineTick();
+  await wait();
+  assert.doesNotMatch(main.innerHTML, /data-mine="o1"/);
+  assert.match(main.innerHTML, /data-mine="o2"/);
+  body = [];
+  ctx.mineTick();
+  await wait();
+  assert.match(main.innerHTML, /mine.emptyIn/);
+  assert.doesNotMatch(main.innerHTML, /data-mine="o2"/);
+});
+
+test('a late personal order list cannot undo a newer poll or alert for a completed order', async () => {
+  const {ctx, hub, alerts, scripts} = market(), pending = [];
+  ctx.api.load = (k, d) => d;
+  ctx.api.sso = () => ({current: () => ({id: 42}), has: () => true,
+    esi: () => new Promise(resolve => pending.push(body => resolve({body})))});
+  ctx.Mkt.orders = async () => [{location_id: hub.station, price: 8}];
+  ctx.mineTick();
+  ctx.mineTick();
+  pending[1]([]);
+  await wait();
+  pending[0]([{order_id: 1, type_id: 34, price: 10, location_id: hub.station, region_id: hub.region}]);
+  await wait();
+  assert.equal(ctx.mineRows().length, 0);
+  assert.equal(scripts.length, 0);
+  assert.equal(alerts.length, 0);
+});
+
+test('an invalid personal order list offers a retry instead of reporting no orders', async () => {
+  const {ctx} = market(), main = ctx.document.getElementById('mmain');
+  ctx.api.load = (k, d) => d;
+  ctx.api.sso = () => ({current: () => ({id: 42}), has: () => true, esi: async () => ({body: null})});
+  ctx.shown = true;
+  ctx.renderMine();
+  await wait();
+  assert.match(main.innerHTML, /mineRetry/);
+  assert.doesNotMatch(main.innerHTML, /mine.emptyIn/);
+});
+
+test('a new order in a previously empty group can trigger its own alert', async () => {
+  const {ctx, hub, alerts, scripts, load} = market();
+  const ready = ctx.ensureData();
+  for (const s of scripts) await load(s);
+  await ready;
+  const order = {order_id: 1, type_id: 34, price: 10, location_id: hub.station, region_id: hub.region};
+  let body;
+  ctx.api.load = (k, d) => d;
+  ctx.api.sso = () => ({current: () => ({id: 42}), has: () => true, esi: async () => ({body})});
+  ctx.Mkt.orders = async () => [{location_id: hub.station, price: 8}];
+  for (body of [[order], [order], [], [{...order, order_id: 2, price: 11}]]) {
+    ctx.mineTick();
+    await wait();
+  }
+  assert.deepEqual(alerts.map(a => Array.from(a.eventId)), [[8, 10], [8, 11]]);
+});
+
+test('opening My orders during the first poll reuses the list and still checks for an alert', async () => {
+  const {ctx, hub, scripts, load, alerts} = market(), pending = [];
+  ctx.api.load = (k, d) => d;
+  ctx.api.sso = () => ({current: () => ({id: 42}), has: () => true,
+    esi: () => new Promise(resolve => pending.push(body => resolve({body})))});
+  ctx.Mkt.orders = async () => [{location_id: hub.station, price: 8}];
+  ctx.mineTick();
+  ctx.shown = true;
+  ctx.renderMine();
+  assert.equal(pending.length, 1);
+  pending[0]([{order_id: 1, type_id: 34, price: 10, location_id: hub.station, region_id: hub.region}]);
+  await wait();
+  for (const s of scripts) await load(s);
+  assert.match(ctx.document.getElementById('mmain').innerHTML, /data-mine="o1"/);
+  assert.equal(alerts.length, 1);
+});
+
+test('one pilot’s undercut alert does not silence another pilot at the same station', async () => {
+  const {ctx, hub, alerts, scripts, load} = market();
+  const ready = ctx.ensureData();
+  for (const s of scripts) await load(s);
+  await ready;
+  let id;
+  ctx.api.load = (k, d) => d;
+  ctx.api.sso = () => ({current: () => ({id}), has: () => true, esi: async () => ({
+    body: [{order_id: id, type_id: 34, price: 10 + id, location_id: hub.station, region_id: hub.region}]
+  })});
+  ctx.Mkt.orders = async () => [{location_id: hub.station, price: 8}];
+  for (id of [1, 2, 2]) {
+    ctx.mineTick();
+    await wait();
+  }
+  assert.deepEqual(alerts.map(a => Array.from(a.eventId)), [[8, 11], [8, 12]]);
+});
+
+test('equal prices for two pilots reach alert delivery separately without repeating a manual alert', async () => {
+  const {ctx, hub, alerts, scripts, load} = market();
+  const ready = ctx.ensureData();
+  for (const s of scripts) await load(s);
+  await ready;
+  let id;
+  // The manual sell order for type 34 is shared by both pilots.
+  ctx.api.sso = () => ({current: () => ({id}), has: () => true, esi: async () => ({
+    body: [{order_id: id, type_id: 35, price: 10, location_id: hub.station, region_id: hub.region}]
+  })});
+  ctx.Mkt.orders = async () => [{location_id: hub.station, price: 8}];
+  for (id of [1, 2, 2]) {
+    ctx.mineTick();
+    await wait();
+  }
+  const sent = [];
+  const delivery = require('../app/alert-delivery').create({}, () => 'test', title => sent.push(title));
+  for (const alert of alerts) await delivery.send(alert);
+  assert.equal(sent.length, 3);
+  assert.equal(alerts.length, 3);
+});
+
+test('an open order book removes the own-order tag after a fill', async () => {
+  const {ctx, hub} = market(), box = {};
+  let body = [{order_id: 1, type_id: 34, price: 10, location_id: hub.station, region_id: hub.region}];
+  ctx.api.load = (k, d) => d;
+  ctx.api.sso = () => ({current: () => ({id: 1}), has: () => true, esi: async () => ({body})});
+  ctx.api.locName = () => 'Jita';
+  ctx.api.jumps = () => 0;
+  ctx.st.page = {item: 0};
+  ctx.shown = true;
+  ctx.item = {tab: 'orders', scope: 'hub', nB: 10, nS: 10,
+    books: {[hub.key]: {st: {buys: [], sells: [{id: 1, p: 10, q: 1}]}}}};
+  vm.runInNewContext(part('mktview', '  function renderOrders(', '  var sysReady'), ctx);
+  Object.assign(ctx, {sysReady: true, itemHub: () => hub, placeName: () => 'Jita', nf: String,
+    renderTab: () => ctx.renderOrders(box)});
+  ctx.renderTab();
+  await wait();
+  assert.match(box.innerHTML, /class="bk-mine"/);
+  body = [];
+  ctx.mineTick();
+  await wait();
+  assert.doesNotMatch(box.innerHTML, /class="bk-mine"/);
+});
+
+test('a changed sell price cannot inherit the previous undercut when the book fails', async () => {
+  const {ctx, hub} = market();
+  let price = 10;
+  ctx.shown = true;
+  ctx.api.load = (k, d) => k === 'mineAlert' ? false : d;
+  ctx.api.sso = () => ({current: () => ({id: 1}), has: () => true, esi: async () => ({
+    body: [{order_id: 1, type_id: 34, price, location_id: hub.station, region_id: hub.region}]
+  })});
+  ctx.Mkt.orders = async () => [{location_id: hub.station, price: 8}];
+  ctx.mineTick();
+  await wait();
+  assert.equal(ctx.mineRes.o1.under, true);
+  price = 7;
+  ctx.Mkt.orders = async () => { throw Error('offline'); };
+  ctx.mineTick();
+  await wait();
+  const html = ctx.document.getElementById('mmain').innerHTML;
+  assert.match(html, /mine-my[^>]*>7</);
+  assert.doesNotMatch(html, /mine-under/);
+});
+
+test('invalid order sides and nonnumeric prices cannot start a quote check', async () => {
+  const {ctx, hub} = market();
+  let row, checks = 0;
+  const sell = {order_id: 1, type_id: 34, price: 10, location_id: hub.station, region_id: hub.region};
+  ctx.api.load = (k, d) => d;
+  ctx.api.sso = () => ({current: () => ({id: 1}), has: () => true, esi: async () => ({body: [row]})});
+  ctx.Mkt.orders = async () => { checks++; return []; };
+  for (row of [{...sell, is_buy_order: 'false'}, {...sell, price: '10'}, {...sell, type_id: true}]) {
+    ctx.mineTick();
+    await wait();
+    assert.equal(checks, 0);
+    assert.ok(ctx.mineFailed);
+  }
+});
+
+test('revoking order access clears an open book without waiting for the next poll', async () => {
+  const {ctx, hub} = market();
+  let granted = true, change, marked;
+  ctx.api.load = (k, d) => d;
+  ctx.api.sso = () => ({current: () => ({id: 1}), has: () => granted, esi: async () => ({
+    body: [{order_id: 1, type_id: 34, price: 10, location_id: hub.station, region_id: hub.region}]
+  })});
+  ctx.window.WCSSO = {on: fn => { change = fn; }};
+  ctx.document.addEventListener = () => {};
+  Object.assign(ctx, {setTimeout() {}, setInterval() {}, loadFees() {}, loadHaul() {}, feeSkills() {},
+    renderFeeSk() {}, asF: {}, Led: null, asKey: () => '1', item: {tab: 'orders'},
+    renderTab: () => { marked = ctx.mineRows().length; }});
+  vm.runInNewContext(part('mktview', '  var inited = false, shown', '  function show()'), ctx);
+  ctx.init(ctx.api);
+  ctx.st.page = {item: 0};
+  ctx.shown = true;
+  ctx.mineTick();
+  await wait();
+  assert.equal(marked, 1);
+  granted = false;
+  change();
+  await wait();
+  assert.equal(marked, 0);
+});
+
+test('the navigation count follows a successful first read of My orders', async () => {
+  const {ctx, hub} = market();
+  let count = 0;
+  ctx.markNav = () => { count = ctx.mineCount(); };
+  ctx.api.load = (k, d) => d;
+  ctx.api.sso = () => ({current: () => ({id: 1}), has: () => true, esi: async () => ({
+    body: [{order_id: 1, type_id: 34, price: 10, location_id: hub.station, region_id: hub.region}]
+  })});
+  ctx.shown = true;
+  ctx.renderMine();
+  await wait();
+  assert.equal(count, 1);
+});

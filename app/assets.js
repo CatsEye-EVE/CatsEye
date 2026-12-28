@@ -419,7 +419,13 @@
     var had = reads[c.id], now = Date.now(), all = force || !had || now > until(had);
     var ord = !A.has(ORD_SCOPE, c.id) ? Promise.resolve({ rows: [], at: Infinity }) : !all && !ordersDue(had) ? Promise.resolve(null) : A.esi('/characters/' + c.id + '/orders/', { char: c.id })
       .then(function (r) {
-        if (!Array.isArray(r.body) || r.body.some(function (o) { return !o || typeof o !== 'object'; })) return { failed: true };
+        // One unusable row makes the whole valuation incomplete. Keep the previous orders for display.
+        if (!Array.isArray(r.body) || r.body.some(function (o) {
+          if (!o || (o.is_buy_order != null && typeof o.is_buy_order !== 'boolean')) return true;
+          if (o.is_buy_order) return !Number.isFinite(o.escrow) || o.escrow < 0;
+          return !Number.isSafeInteger(o.location_id) || o.location_id <= 0 || !Number.isSafeInteger(o.type_id) || o.type_id <= 0 ||
+            !Number.isSafeInteger(o.volume_remain) || o.volume_remain < 0;
+        })) return { failed: true };
         return { at: Math.max(r.expires || 0, Date.now() + TTL), rows: r.body.map(function (o) {
           return o.is_buy_order ? { is_buy_order: true, escrow: o.escrow } : { location_id: o.location_id, type_id: o.type_id, volume_remain: o.volume_remain };
         }) };

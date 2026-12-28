@@ -246,12 +246,15 @@
   }
 
   // ---------- links ----------
-  // {k: 'ap', v: 1, t: s, h market, d kind, b side, x way, p percent, c note, i: [[type, n, buy, sell, buy5, sell5]], u: [lines not read]}
+  // t: price time in seconds (creation time on older links), u: up to 20 unread examples.
+  // Keep the full count and unfinished checks when a recipient shares the result again.
   function payload(c, exact) {
     var z = function (v) { return v > 0 ? (exact ? v : Math.round(v * 100) / 100) : 0; };
-    return { k: 'ap', v: 1, t: Math.round(c.at / 1000), h: c.hub, d: c.kind, b: c.side, x: c.way, p: c.pct, c: c.note || undefined,
+    var partial = c.shared ? c.partial : !c.pricedAt || (c.books && (c.books.done !== c.books.all || c.books.failed));
+    return { k: 'ap', v: 1, t: Math.round((c.pricedAt || c.at) / 1000), h: c.hub, d: c.kind, b: c.side, x: c.way, p: c.pct, c: c.note || undefined,
       i: c.rows.map(function (r) { var q = c.quotes[r.type] || {}; return [r.type, r.n, z(q.buy), z(q.sell), z(q.buy5), z(q.sell5)]; }),
-      u: c.fails.length ? c.fails.slice(0, 20) : undefined, unread: c.unread || undefined };
+      u: c.fails.length ? c.fails.slice(0, 20) : undefined, unread: c.unread || (c.fails.length > 20 ? c.fails.length : undefined),
+      partial: partial ? true : undefined };
   }
   // a link's content, checked piece by piece; throws on junk
   function fromPayload(p) {
@@ -263,10 +266,11 @@
       quotes[x[0]] = { buy: v[0], sell: v[1], buy5: v[2], sell5: v[3] };
       return { type: x[0], n: x[1] };
     });
+    var fails = Array.isArray(p.u) ? p.u.filter(function (s) { return typeof s === 'string'; }).slice(0, 20).map(function (s) { return s.slice(0, 120); }) : [];
     return { at: at > 0 && at < 8.64e15 ? at : Date.now(), hub: pick(p.h, MARKETS), kind: pick(p.d, KINDS), side: pick(p.b, SIDES), way: pick(p.x, WAYS),
       pct: percent(p.p), note: typeof p.c === 'string' ? p.c.slice(0, NOTE_MAX) : '', rows: rows, quotes: quotes, trends: {}, shared: true,
-      unread: Number.isSafeInteger(p.unread) && p.unread > 0 && p.unread <= LINES_MAX ? p.unread : 0,
-      fails: Array.isArray(p.u) ? p.u.filter(function (s) { return typeof s === 'string'; }).slice(0, 20).map(function (s) { return s.slice(0, 120); }) : [] };
+      fails: fails, partial: p.partial === true,
+      unread: Number.isSafeInteger(p.unread) && p.unread > fails.length && p.unread <= LINES_MAX ? p.unread : 0 };
   }
   function percent(v) { v = +v; return finite(v) && v >= 1 && v <= 200 ? Math.round(v * 100) / 100 : 100; }
   function share(v, def) { v = +v; return finite(v) && v > 0 && v <= 1 ? v : def; }
@@ -518,14 +522,15 @@
   function head(c) {
     var s = totals(rowsOf(c), c.quotes, c.way, volume), main = s[c.side], k = c.pct / 100, all = merge(c.rows).length;
     var warn = [];
-    if (c.fails.length) warn.push('<div class="ap-warn" role="alert"><b>' + esc(t('ap.fails', few(c.fails.length))) + '</b><ul>' + c.fails.slice(0, 20).map(function (f) { return '<li>' + esc(f) + '</li>'; }).join('') + '</ul></div>');
+    if (c.partial) warn.push('<p class="ap-warn" role="alert">' + esc(t('ap.partial')) + '</p>');
+    if (c.fails.length) warn.push('<div class="ap-warn" role="alert"><b>' + esc(t('ap.fails', few(c.unread || c.fails.length))) + '</b><ul>' + c.fails.slice(0, 20).map(function (f) { return '<li>' + esc(f) + '</li>'; }).join('') + '</ul></div>');
     else if (c.unread) warn.push('<p class="ap-warn" role="alert">' + esc(t('ap.fails', few(c.unread))) + '</p>');
     if (main.missing.length && !busy) warn.push('<p class="note ap-miss">' + esc(t('ap.missing', few(main.missing.length), list(main.missing))) + '</p>');
     if (s.noVol.length) warn.push('<p class="note">' + esc(t('ap.noVol', list(s.noVol))) + '</p>');
     var state = c.shared ? t('ap.sharedAt', api.when(c.at)) : c.hub === 'npc' ? t('ap.npcAt', c.pricedAt ? api.when(c.pricedAt) : '–') :
       c.books && c.books.done < c.books.all ? t('ap.checking', nf(c.books.done, 0), nf(c.books.all, 0)) :
       c.books ? t('ap.checked', api.when(c.pricedAt)) + (c.books.of > c.books.all ? ' ' + t('ap.checkedTop', nf(c.books.all, 0)) : '') + (c.books.failed ? ' ' + t('ap.checkFail', nf(c.books.failed, 0)) : '') : t('loadingShort');
-    var ready = !busy && (c.shared || (c.pricedAt && (!c.books || (c.books.done === c.books.all && !c.books.failed))));
+    var ready = !busy && (c.shared ? !c.partial : c.pricedAt && (!c.books || (c.books.done === c.books.all && !c.books.failed)));
     return '<div class="ap-head"><span class="ap-kind">' + esc(t('ap.kind.' + c.kind) + ' · ' + marketName(c.hub) + ' · ' + sideName(c)) + '</span>' +
       '<strong class="ap-sum">' + (main.missing.length >= all ? '–' : esc(isk(main.isk * k)) + ' <small>ISK</small>') + '</strong>' +
       (c.note ? '<p class="ap-memo">' + esc(c.note) + '</p>' : '') +
@@ -669,13 +674,13 @@
   // full app in a fragment, leaving notes and unparsed input on this page.
   function cardPayload(c) {
     // Rounding the average price before multiplying can change a large stack's total.
-    return payload(Object.assign({}, c, { at: c.pricedAt || c.at, rows: rowsOf(c), note: '',
-      unread: c.fails.length || c.unread, fails: [] }), true);
+    return payload(Object.assign({}, c, { rows: rowsOf(c), note: '',
+      unread: c.unread || c.fails.length, fails: [] }), true);
   }
   function appraisalCard(c) {
     var rows = rowsOf(c), sum = totals(rows, c.quotes, c.way, volume)[c.side], n = sum.missing.length;
     var total = rows.every(function (r) { return unit(c.quotes[r.type], c.side, c.way) == null; }) ? '–' : isk(sum.isk * c.pct / 100) + ' ISK';
-    var unread = c.fails.length || c.unread;
+    var unread = c.unread || c.fails.length;
     return { kind: 'ap', at: c.pricedAt || c.at, title: t('ap.kind.' + (c.kind || 'ap')),
       summary: marketName(c.hub) + ' · ' + sideName(c) + ' · ' + total + (n ? ' · ' + t('ap.part', few(n)) : '') + (unread ? ' · ' + t('ap.fails', few(unread)) : ''),
       rows: rows.map(function (r) {
@@ -685,7 +690,7 @@
   }
   function copyText() {
     var c = cur, s = totals(rowsOf(c), c.quotes, c.way, volume);
-    return ['[' + t('ap.kind.' + c.kind) + '] ' + marketName(c.hub) + ' · ' + sideName(c) + ' · ' + api.when(c.at), isk(s[c.side].isk * c.pct / 100) + ' ISK · ' + nf(s.m3, 2) + ' m³']
+    return ['[' + t('ap.kind.' + c.kind) + '] ' + marketName(c.hub) + ' · ' + sideName(c) + ' · ' + api.when(c.pricedAt || c.at), isk(s[c.side].isk * c.pct / 100) + ' ISK · ' + nf(s.m3, 2) + ' m³']
       .concat(c.note ? [c.note] : [], s[c.side].missing.length ? [t('ap.missing', few(s[c.side].missing.length), list(s[c.side].missing))] : [], rowsOf(c).map(function (r) { return nf(r.n, 0) + ' × ' + typeName(r.type); }), ["Cat's Eye"]).join('\n');
   }
   function copy(btn, text) {
