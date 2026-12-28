@@ -129,17 +129,20 @@ test('preview is local until copy, reuses its code and offers a script-free embe
     fetch:async (url,opts)=>{calls.push({url,opts});return {ok:true,json:async()=>({c:'aaaaaa'})};}};
   const document={createElement:()=>dialog,body:{appendChild(){}}};
   vm.runInNewContext(fs.readFileSync('app/util.js','utf8'),{window:w,document,TextEncoder});
-  const evil='"><script>@everyone</script>';
-  w.WCUtil.shareCard(t,'en',{...sample('ap'),title:evil,rows:[evil],unknown:'private'});
+  const evil='"><script>@everyone</script>', at=Date.parse('2026-12-28T11:21:22.799Z');
+  w.WCUtil.shareCard(t,'en',{...sample('ap'),at,title:evil,rows:[evil],unknown:'private'});
   assert.equal(calls.length,0);
   assert.ok(dialog.open && !dialog.innerHTML.includes(evil));
+  assert.equal(el.pre.textContent.split('\n')[0],'2026-12-28 11:21 UTC');
   assert.ok(el.pre.textContent.includes(evil));
   for(const b of buttons.slice(1)) { b.onclick(); await new Promise(setImmediate); }
   assert.equal(calls.length,1);
   assert.equal(calls[0].opts.credentials,'omit');
+  assert.equal(JSON.parse(calls[0].opts.body).at,at);
   assert.doesNotMatch(calls[0].opts.body,/private/);
   assert.match(clips[0],/^https:\/\/[^\s]+\/s\/aaaaaa$/);
   assert.ok(clips[1].endsWith('\n'+clips[0]));
+  assert.ok(clips[1].endsWith(' · 2026-12-28 11:21 UTC\n'+clips[0]));
   assert.match(clips[2],/^<iframe [^>]+><\/iframe>$/);
   assert.ok(clips[2].includes(clips[0]));
   assert.doesNotMatch(clips[2],/script|@everyone/);

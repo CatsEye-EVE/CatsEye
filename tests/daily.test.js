@@ -173,6 +173,54 @@ test('two tabs reaching the threshold together check the marker inside the same 
   c.on.pagehide({}); assert.equal(c.sent.length, 1);
 });
 
+async function usageWithPatches(releases) {
+  const today = D.dayOf(NOON), calls = [], box = { isConnected: true, addEventListener(k, f) { this[k] = f; } };
+  const patches = [
+    { v: '5.2.0', date: '2026-12-24', title: { en: 'Earlier' } },
+    { v: '5.2.1', date: '2026-12-24', title: { en: 'Later' } },
+    { v: '5.1.0', date: '2026-12-25', title: { en: 'Date only' } }
+  ];
+  const win = { document: {}, fetch: async (url, opts) => {
+    if (url.endsWith('/days')) return { ok: true, json: async () => ({ today, from: today - 1, since: today - 1,
+      daily: [], hours: [{ day: today, hour: 8, total: 5, mid: 42 }], stops: [], parts: [] }) };
+    calls.push({ url, opts });
+    if (url.endsWith('data/patches.json')) return { ok: true, json: async () => ({ patches }) };
+    return releases();
+  } };
+  vm.runInNewContext(read('app/admin-days.js'), { window: win });
+  await win.WCAdminDays.mount(box, { lang: () => 'en', esc: String, load: () => 'private-key' });
+  await new Promise(setImmediate);
+  return { calls, box, line: () => box.innerHTML.match(/<p class="add-say"[^>]*>(.*?)<\/p>/)[1].replace(/<[^>]+>/g, ' ') };
+}
+
+test('Usage assigns published releases to Korean days and compares local release and peak times', async () => {
+  const early = '2026-12-24T15:00:00Z', late = '2026-12-24T23:30:00Z';
+  const { box, line, calls } = await usageWithPatches(() => ({ ok: true, json: async () => [
+    { tag_name: 'v5.2.0', published_at: early }, { tag_name: 'v5.2.1', published_at: late },
+    { tag_name: 'v5.1.0', published_at: '2026-12-24' }
+  ] }));
+  assert.match(line(), /5\.2\.1.*Later.*5\.2\.0.*Earlier/);
+  for (const stamp of [early, late, '2026-12-24T23:00:00Z']) assert.ok(line().includes(new Date(stamp).toTimeString().slice(0, 5)), line());
+  assert.match(line(), /5\.1\.0[^:]*Date only/);
+  assert.equal(calls.length, 2);
+  assert.ok(calls.some(c => /^https:\/\/api\.github\.com\/repos\/CatsEye-EVE\/CatsEye\/releases\?/.test(c.url)));
+  assert.doesNotMatch(JSON.stringify(calls), /private-key/);
+  box.click({ target: { closest: () => ({ dataset: { add: 'day', i: '0' } }) } });
+  assert.doesNotMatch(line(), /Earlier|Later|Date only/);
+});
+
+test('Usage keeps history dates without inventing a release time on rate limits or network failure', async () => {
+  for (const fail of [() => ({ ok: false, status: 429 }), () => { throw Error('offline'); }]) {
+    const { box, line } = await usageWithPatches(fail);
+    assert.match(line(), /5\.1\.0.*Date only/);
+    assert.doesNotMatch(line(), /Earlier|Later/);
+    box.click({ target: { closest: () => ({ dataset: { add: 'day', i: '0' } }) } });
+    assert.match(line(), /Earlier/); assert.match(line(), /Later/);
+    assert.doesNotMatch(line(), /\d+:\d+/);
+    assert.doesNotMatch(box.innerHTML, /role="status"/);
+  }
+});
+
 test('Usage can refresh after broken JSON and after an incomplete answer', async () => {
   const bodies = ['{', '{}', JSON.stringify({ today: 20000, from: 19999, since: null, daily: [], hours: [], stops: [], parts: [] })];
   const win = { document: {}, fetch: async () => ({ ok: true, json: async () => JSON.parse(bodies.shift()) }) };

@@ -678,6 +678,7 @@
     }
     return c;
   }
+  function cardTime(at) { return new Date(at).toISOString().slice(0, 16).replace('T', ' ') + ' UTC'; }
   function cardMessage(c, code, format) {
     if (typeof code !== 'string' || !/^[ac-ikm-yA-HJ-NP-Z2-9]{6}$/.test(code)) throw new Error('code');
     var url = CARD_STORE + '/' + code;
@@ -685,7 +686,7 @@
     if (format === 'embed') return '<iframe title="Cat’s Eye" loading="lazy" width="100%" height="360" referrerpolicy="no-referrer" sandbox="allow-popups allow-popups-to-escape-sandbox" src="' + url + '"></iframe>';
     // Plain text for both clients. No Discord mentions, markup or extra links.
     var text = (c.title + ' · ' + c.summary).replace(/[@<>*_~`|[\]\\]/g, '').replace(/https?:\/\//gi, '');
-    return text + ' · ' + new Date(c.at).toISOString().slice(0, 16).replace('T', ' ') + ' UTC\n' + url;
+    return text + ' · ' + cardTime(c.at) + '\n' + url;
   }
   function shareCard(t, lang, x) {
     var c = resultCard(t, lang, x), d = document.createElement('dialog'), code = '';
@@ -699,7 +700,7 @@
     d.setAttribute('aria-label', t('card.open'));
     d.querySelector('p').textContent = t('card.notice');
     d.querySelector('strong').textContent = c.title + ' · ' + c.summary;
-    d.querySelector('pre').textContent = [new Date(c.at).toISOString()].concat(c.rows, c.hash || []).join('\n');
+    d.querySelector('pre').textContent = [cardTime(c.at)].concat(c.rows, c.hash || []).join('\n');
     function copy(format) {
       buttons[1].disabled = buttons[2].disabled = buttons[3].disabled = true;
       status.textContent = t('share.make');
