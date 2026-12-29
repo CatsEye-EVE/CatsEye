@@ -12,6 +12,7 @@
 - Dringende Korrektur: Konnte die Desktop-App einen gespeicherten Login einmal nicht öffnen, speicherte sie auch neue nicht mehr, und du musstest dich bei jedem Start anmelden. Das passierte meist auf dem Mac nach einem Update der App.
 - Fragt dein Mac nach einem Update nach dem Schlüsselbund-Passwort, wähle „Immer erlauben“. Der gespeicherte Login kommt jetzt auch bei später Antwort zurück.
 - Für dieses Update muss die App vollständig heruntergeladen werden.
+- Danke für die Meldung dieses Fehlers aus der Community.
 <!-- release:end -->
 
 Kostenlose Karte und Routenplaner für EVE Online, im Browser oder als Desktop-App. Eine Route zeigt gleich die Gatecamps und Roaming-Gangs auf ihr. Sprungwege für Capitals halten dort, wo man andocken kann, Thera und Turnur bieten den kürzeren Weg, wenn es einen gibt, und vor dem Transport stehen die fünf Handelshubs nebeneinander.

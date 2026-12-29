@@ -12,6 +12,7 @@
 - Corrección urgente: si la aplicación de escritorio no podía abrir una vez la sesión guardada, tampoco guardaba las nuevas y había que iniciar sesión en cada arranque. Ocurría sobre todo en Mac tras actualizar la aplicación.
 - Si tu Mac pide la contraseña del llavero después de actualizar, elige «Permitir siempre». La sesión guardada vuelve aunque respondas tarde.
 - Esta actualización requiere descargar la aplicación completa.
+- Gracias a la persona que informó de este error.
 <!-- release:end -->
 
 Mapa y planificador de rutas gratuito para EVE Online, en el navegador o como app de escritorio. Al trazar una ruta ves los gatecamps y gangs en roaming que hay en ella. Los saltos de capitales paran donde puedes atracar, Thera y Turnur ofrecen el camino corto cuando lo hay, y antes de transportar comparas los cinco hubs comerciales lado a lado.

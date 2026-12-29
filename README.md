@@ -13,6 +13,7 @@ English · [한국어](README.ko.md) · [日本語](README.ja.md) · [Русск
 - Urgent fix: once the desktop app failed to open your saved login, it stopped saving new ones too, so you had to log in at every start. This mostly happened on a Mac after an app update.
 - If your Mac asks for the keychain password after an update, choose Always Allow. Your saved login now comes back even if you answer late.
 - This update needs a full download of the app.
+- Thank you to the player who reported this bug.
 <!-- release:end -->
 
 Cat's Eye is a free EVE Online map and route planner, in your browser or as a desktop app. Plot a route and the gate camps and roaming gangs on it show up with it. Capital jumps stop where you can dock, Thera and Turnur offer the shorter way when there is one, and the five trade hubs sit side by side before you haul. Built by a capsuleer, for capsuleers.
