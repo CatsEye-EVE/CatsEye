@@ -1,7 +1,7 @@
 {
  "v": 1,
- "updated": "2026-12-28 08:16",
- "basis": "Coalition names after the null-sec coalition influence map on verite.space (curated by StarFleetCommander); core alliances matched to its map of 2026-12-27 16:13 UTC. Other alliances are placed automatically from killmails.",
+ "updated": "2026-12-29 21:03",
+ "basis": "Coalition names after the null-sec coalition influence map on verite.space (curated by StarFleetCommander); core alliances matched to its map of 2026-12-29 16:13 UTC. Other alliances are placed automatically from killmails.",
  "coalitions": [
   {
    "key": "imperium",
@@ -37,7 +37,8 @@
     "Synergy of Steel",
     "Solyaris Chtonium",
     "Blades of Grass",
-    "No Visual."
+    "No Visual.",
+    "Brotherhood of Spacers"
    ]
   },
   {
@@ -126,7 +127,7 @@
   "ZERG SPAWNER"
  ],
  "auto": {
-  "map": "2026-12-27 16:13",
-  "changes": 0
+  "map": "2026-12-29 16:13",
+  "changes": 1
  }
 }
