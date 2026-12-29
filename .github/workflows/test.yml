@@ -84,3 +84,50 @@ jobs:
         run: |
           npx electron-builder --linux dir --x64 --publish never
           xvfb-run -a release/linux-unpacked/catseye --smoke-test --no-sandbox
+
+  # Exercise the real data path before a release. No publishing, cache writes or logins.
+  # Ordinary feature branches and PRs use the deterministic tests above.
+  hourly-map:
+    if: github.repository == 'CatsEye-EVE/CatsEye' && github.event_name == 'push' && startsWith(github.ref, 'refs/heads/release/')
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: '3.12'
+      - name: Current CCP static data version
+        id: sde
+        run: |
+          curl -fsSL --retry 3 https://developers.eveonline.com/static-data/tranquility/latest.jsonl -o latest.jsonl
+          python3 -c 'import json; print("build=" + str(int(json.loads(open("latest.jsonl").readline())["buildNumber"])))' >> "$GITHUB_OUTPUT"
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: sde.zip
+          key: sde-${{ steps.sde.outputs.build }}
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: km
+          key: km-${{ github.run_id }}
+          restore-keys: km-
+      - name: Rebuild map with public data and check all 24 ET hours from a cold start
+        env:
+          BUILD: ${{ steps.sde.outputs.build }}
+        run: |
+          test -s sde.zip || curl -fsSL --retry 3 -o sde.zip "https://developers.eveonline.com/static-data/tranquility/eve-online-static-data-$BUILD-jsonl.zip"
+          test -d km || python3 tools/killers.py fetch km 28
+          python3 tools/build_map.py --sde sde.zip --killers km --no-verite
+          git diff --exit-code --stat -- 'data/items*.js' data/ships.js
+          node <<'NODE'
+          const et = require('./app/et-hours');
+          const d = require('./data/et-hours.json');
+          const now = Date.now(), systems = Object.keys(d.s).map(id => ({id}));
+          if (!et.valid(d,now) || systems.length < 4500 || d.kmDays < 7) throw Error('Insufficient history');
+          console.log(systems.length, 'systems. Observations per hour', d.n);
+          for (let h = 0; h < 24; h++) {
+            const map = et.project(d,systems,h,now);
+            if (!map || map.max <= 1) throw Error('Missing activity at ET hour ' + h);
+          }
+          NODE

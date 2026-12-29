@@ -22,6 +22,7 @@ on:
       - 'assets/fonts/**'
       - 'assets/brand/**'
       - 'tools/build_map.py'
+      - 'tools/build_hours.py'
       - 'tools/build_tank.py'
       - 'tools/build_reproc.py'
       - 'tools/build_npc.py'
