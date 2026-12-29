@@ -7,12 +7,11 @@
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.21.3 · Dringende Korrektur: Desktop-App verlangte bei jedem Start einen Login](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.21.3)**
+**[5.22.0 · Aktive Systeme zu deiner Spielzeit](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.22.0)**
 
-- Dringende Korrektur: Konnte die Desktop-App einen gespeicherten Login einmal nicht öffnen, speicherte sie auch neue nicht mehr, und du musstest dich bei jedem Start anmelden. Das passierte meist auf dem Mac nach einem Update der App.
-- Fragt dein Mac nach einem Update nach dem Schlüsselbund-Passwort, wähle „Immer erlauben“. Der gespeicherte Login kommt jetzt auch bei später Antwort zurück.
-- Für dieses Update muss die App vollständig heruntergeladen werden.
-- Danke für die Meldung dieses Fehlers aus der Community.
+- Wähle auf der Karte „Aktivität nach Stunde“ und eine EVE-Stunde (UTC). Kräftigere Farben zeigen höhere Aktivität zu dieser Stunde in den letzten 28 Tagen.
+- Wähle ein System für sein 24-Stunden-Diagramm und die Messwerte. Ein Klick auf einen Balken wechselt die Stunde.
+- Es zählen PvP-Tage, Schiffs- und Kapselverluste, NPC-Abschüsse, Sprünge, Verwundbarkeitsfenster und CRAB-Verluste. Letztere deuten nur auf die Nutzung hin.
 <!-- release:end -->
 
 Kostenlose Karte und Routenplaner für EVE Online, im Browser oder als Desktop-App. Eine Route zeigt gleich die Gatecamps und Roaming-Gangs auf ihr. Sprungwege für Capitals halten dort, wo man andocken kann, Thera und Turnur bieten den kürzeren Weg, wenn es einen gibt, und vor dem Transport stehen die fünf Handelshubs nebeneinander.

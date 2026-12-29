@@ -1732,6 +1732,92 @@
   function sx(s) { return s.x * view.k + view.ox; }
   function sy(s) { return s.y * view.k + view.oy; }
 
+  // ---------- ET activity (a lazy 28-day report shared by desktop and web) ----------
+  var et = window.WCEtHours, etMap = null, etPending = null;
+  var etSource = et.create(function (signal) {
+    return window.WCNet.fetch(siteData('et-hours'), { signal: signal, cache: 'no-store' })
+      .then(function (r) { if (!r.ok) throw new Error('ET ' + r.status); return r.json(); });
+  });
+  var ET_COLORS = ['#b7c9d3', '#f0cc89', '#ff8842', '#e53b2d', '#aa0929'];
+  function etColor(q) {
+    var x = q * (ET_COLORS.length - 1), i = Math.min(ET_COLORS.length - 2, Math.floor(x));
+    return lerpColor(ET_COLORS[i], ET_COLORS[i + 1], x - i);
+  }
+  function etTime(h) { return hhmm(h * 60) + '–' + hhmm((h + 1) * 60) + ' ET'; }
+  function etValue(s) { var m = etMap && etMap.values[s.id]; return m ? m.score : null; }
+  function etProject() { etMap = et.project(etSource.data(), S, state.et, Date.now()); }
+  function etRedraw() {
+    if (state.mode !== 'et') return;
+    etProject(); renderLegend(); renderInfo(); draw();
+  }
+  function etRefresh() {
+    if (state.mode !== 'et' || document.hidden || curView !== 'map' || etPending) return;
+    if (etMap && !et.usable(etSource.data(), state.et, Date.now())) etRedraw();
+    etPending = etSource.refresh(Date.now());
+    if (etPending) etPending.then(function () { etPending = null; etRedraw(); });
+  }
+  function etChoose(h) {
+    if (state.mode !== 'et' || !Number.isInteger(h) || h < 0 || h >= 24) return;
+    state.et = h; save('et', h); $('etSel').value = String(h);
+    etRedraw(); etRefresh();
+  }
+  function etInit() {
+    var sel = $('etSel');
+    for (var h = 0; h < 24; h++) sel.add(new Option(etTime(h), String(h)));
+    sel.value = String(state.et);
+    sel.addEventListener('change', function () { etChoose(+this.value); });
+    $('info').addEventListener('click', function (e) {
+      var btn = e.target.closest('[data-et-hour]');
+      if (btn) {
+        etChoose(+btn.dataset.etHour);
+        var next = $('info').querySelector('[data-et-hour][aria-pressed="true"]');
+        if (next) next.focus({ preventScroll: true });
+      }
+    });
+    document.addEventListener('visibilitychange', etRefresh);
+    window.addEventListener('online', etRefresh);
+    setInterval(etRefresh, 60000);
+  }
+  function etStatus() {
+    var d = etSource.data();
+    if (!etMap) return t(d ? 'et.empty' : etSource.failed() ? 'et.error' : 'et.loading');
+    var day = new Date(d.latest[state.et] * 3600000).toISOString().slice(0, 10);
+    return (etSource.failed() ? t('et.kept') + ' · ' : '') +
+      t('et.samples', d.n[state.et], d.days, day) + (d.n[state.et] < 7 || d.kmDays < 7 ? ' · ' + t('et.low') : '');
+  }
+  function etScale() {
+    return (etMap ? '<div class="ramp" style="background:linear-gradient(90deg,' + ET_COLORS.join(',') + ')"></div>' +
+      '<div class="ramp-labels"><span>0 · ' + esc(t('act.quiet')) + '</span><span>' + esc(t('act.busy')) + ' · ' + etMap.max + '</span></div>' : '') +
+      '<div class="ml-note">' + esc(etStatus()) + '</div>';
+  }
+  function etLegend() {
+    if (!etMap) return etScale();
+    var d = etSource.data(), w = et.weights;
+    return etScale() + '<div class="note">' + esc(t('et.archives', d.kmDays, d.kmEnd)) + '</div>' +
+      qTip(t('et.method', w.pvp, w.losses, w.npc, w.jumps, w.sov, w.crab)) +
+      '<p class="note">' + esc(t('et.caution')) + '</p>';
+  }
+  function etInfo(s) {
+    var d = etSource.data(), m = etMap && etMap.values[s.id], now = Date.now();
+    if (!d || !d.s[s.id]) return '<p class="note">' + esc(d ? t('et.empty') : etStatus()) + '</p>';
+    var peak = -1, best = 0, bars = '';
+    for (var h = 0; h < 24; h++) {
+      var v = et.usable(d, h, now) ? et.measure(d, s, h).score : null;
+      if (v > best) { best = v; peak = h; }
+      var caption = etTime(h) + ' · ' + (v == null ? t('et.empty') : v + '/100');
+      bars += '<button type="button" data-et-hour="' + h + '" aria-pressed="' + (state.et === h) +
+        '" title="' + esc(caption) + '" aria-label="' + esc(caption) + '"><i style="height:' +
+        (v == null ? 0 : 5 + 0.95 * v) + '%;background:' + etColor((v || 0) / 100) + '"></i></button>';
+    }
+    function rate(v) { return v > 0 && v < 0.1 ? '<0.1' : num(Math.round(v * 10) / 10); }
+    return '<section class="et-info"><div class="et-head"><b>' + etTime(state.et) + '</b><strong>' +
+      (m ? m.score + ' / 100' : '—') + '</strong></div>' +
+      (m ? '<div>' + esc(t('et.rates', rate(m.losses), rate(m.npc), rate(m.jumps))) + '</div>' +
+        '<div>' + esc(t('et.detail', m.pvp, d.kmDays, m.crab, m.minutes)) + '</div>' : esc(etStatus())) +
+      '<div class="et-bars">' + bars + '</div><div class="et-ticks"><span>00</span><span>06</span><span>12</span><span>18</span><span>24</span></div>' +
+      (peak < 0 ? '' : '<div class="note">' + esc(t('et.peak', etTime(peak), best)) + '</div>') + '</section>';
+  }
+
   // ---------- colours ----------
   function hourValue(s) { return state.hour === 'crab' ? crabValue(s) : state.hour === 'npc' ? s.h[2] : state.hour === 'jump' ? s.h[3] : s.h[0] + s.h[1]; }
   // CRAB beacons lost in the last 7 days (killmail archive) plus the ones on the live feed this hour
@@ -1739,6 +1825,7 @@
   function crabOn() { return state.mode === 'h' && state.hour === 'crab'; }
   // activity modes share one log scale for colour and size
   function actInfo() {
+    if (state.mode === 'et') return { v: etValue, max: etMap ? etMap.max : 1, et: true };
     if (state.mode === 'k7') return { v: function (s) { return s.k[0]; }, max: killMax.k7 };
     if (state.mode === 'k90') return { v: function (s) { return s.k[1]; }, max: killMax.k90 };
     if (state.mode === 'h') return { v: hourValue, max: killMax[state.hour] };
@@ -1782,6 +1869,10 @@
       if (s.sov && s.sov.a) return allianceColor(s.sov.a);
       if (s.ds <= 0 && s.sov && s.sov.f) return NPC;
       return EMPIRE;
+    }
+    if (state.mode === 'et') {
+      var score = etValue(s);
+      return score == null ? OFF : etColor(score / etMap.max);
     }
     var act = actInfo(), v = act.v(s);
     if (!v) return OFF;
@@ -1868,9 +1959,9 @@
     }
     // activity: bigger and redder with more, the biggest drawn last so they stay on top
     busy.sort(function (a, b) { return a[0] - b[0]; }).forEach(function (e) {
-      var x = S[e[1]], q = actT(e[0], act.max);
+      var x = S[e[1]], q = act.et ? e[0] / act.max : actT(e[0], act.max);
       ctx.globalAlpha = dimmed && !state.inRange.has(e[1]) && e[1] !== state.sel ? 0.16 : 0.9;
-      ctx.fillStyle = ramp(q);
+      ctx.fillStyle = act.et ? etColor(q) : ramp(q);
       ctx.beginPath(); ctx.arc(sx(x), sy(x), actRadius(rad, q), 0, Math.PI * 2); ctx.fill();
       if (q > 0.45) { ctx.strokeStyle = q > 0.7 ? 'rgba(255, 196, 186, 0.6)' : alpha(P.bg, 0.7); ctx.lineWidth = 1; ctx.stroke(); }
     });
@@ -2543,9 +2634,13 @@
   }
   function setMode(m) {
     if (MODES.indexOf(m) < 0) m = 'sov';
+    var wasEt = state.mode === 'et';
     state.mode = m; save('mode', m);
     syncModes();
     $('hourSel').hidden = m !== 'h';
+    $('etSel').hidden = $('etKey').hidden = m !== 'et';
+    if (m === 'et') { etProject(); etRefresh(); }
+    if ((wasEt || m === 'et') && state.sel >= 0) renderInfo();
     renderLegend(); renderFw(); draw(); gcRun();
   }
   // the FW mode has two buttons, occupancy (fw) and insurgencies (ins); both are state.mode 'fw' with state.fwView
@@ -5334,10 +5429,12 @@
   function toolOk(k) { var d = k && k !== 'legend' && cardOf(k); return !!d && !d.hidden && !d.classList.contains('ui-off') && !!d.closest('#side'); }
   function placeUi() {
     var wide = tabMode(), ctl = document.querySelector('.bar .controls'), side = $('side');
-    var moved = [document.querySelector('.modes'), $('hourSel'), document.querySelector('.layers')];
+    var moved = [document.querySelector('.modes'), $('hourSel'), document.querySelector('.layers'), $('etSel')];
     var tail = [$('legendCard'), cardOf('source'), document.querySelector('.credit')];
     if (wide) {
-      $('lpModes').appendChild(moved[0]); $('lpModes').appendChild(moved[1]); $('lpLayers').appendChild(moved[2]);
+      $('lpModes').appendChild(moved[0]); $('lpModes').appendChild(moved[1]);
+      $('lpModes').appendChild(moved[3]); $('lpModes').appendChild($('etKey'));
+      $('lpLayers').appendChild(moved[2]);
       tail.forEach(function (el) { $('lpRest').appendChild(el); });
     } else {
       moved.forEach(function (el) { ctl.appendChild(el); });
@@ -6199,6 +6296,7 @@
     $('infoTitle').innerHTML = (mine ? '<span class="sw-inline" style="background:' + mine.c + '"></span>' : '') + esc(nm(s)) + ' ' + secBadge(s.ds);
     $('infoSum').textContent = nm(g);
     var h = '<div class="info-where">' + (nm(s) !== s.en ? '<span class="info-en">' + esc(s.en) + '</span> · ' : '') + esc(t('where', nm(c), nm(g))) + '</div>';
+    if (state.mode === 'et') h += etInfo(s);
     var asHere = state.layers.assets && asSum && asSum.bySys[s.id];
     if (asHere) h += '<div class="info-as"><span>' + esc(t('as.here', iskShort(asHere))) + '</span> <button type="button" class="link" data-as-open="' + s.id + '">' + esc(t('as.open')) + '</button></div>';
     var isAvoided = state.avoid.has(s.id) || state.avoidLink.has(s.id);
@@ -6473,6 +6571,10 @@
     } else if (state.mode === 'bm') {
       sum = t('mode.bm');
       h = qTip(t('bmLegend'));
+    } else if (state.mode === 'et') {
+      sum = etTime(state.et);
+      h = etLegend();
+      $('etKey').innerHTML = etScale();
     } else {
       var act = actInfo(), note = crabOn() ? t('crab.note', (L.kills || [])[2] || '-', (L.kills || [])[1] || '-') : state.mode === 'h' ? t('hourNote', when(hourStamp()) || '—') : t('killNote');
       sum = actTitle();
@@ -6547,6 +6649,11 @@
     if (!act) { box.hidden = true; return; }
     box.classList.toggle('folded', !!state.legendFold);
     box.setAttribute('aria-expanded', String(!state.legendFold));
+    if (act.et) {
+      box.innerHTML = '<div class="ml-title">' + etTime(state.et) + '</div><div class="et-key">' + etScale() + '</div>';
+      box.hidden = false;
+      return;
+    }
     box.innerHTML = '<div class="ml-title">' + esc(actTitle()) + '</div>' + scaleHtml(act) +
       '<div class="ml-note">' + esc(t('sizeNote')) + (crabOn() ? ' · ' + esc(t('crab.ml')) : state.mode === 'h' && hourStamp() ? ' · ' + esc(t('ml.hourAt', when(hourStamp()), hm(Date.parse(hourStamp()) + 3600000))) : '') + '</div>';
     box.hidden = false;
@@ -7027,7 +7134,7 @@
     // after show(): the market and chain tabs fill their section with innerHTML the first time they open, which would
     // take a banner already moved in there out of the page for good (3.14.0: no banners on those tabs, then none on the map)
     placePromo();
-    if (curView === 'map') { resize(); draw(); actDraw(); }
+    if (curView === 'map') { resize(); draw(); actDraw(); if (state.mode === 'et') etRefresh(); }
     if (feedReady) gcRun();
     navLater();
   }
@@ -8587,6 +8694,7 @@
     if (!newL || !newL.sov) return;
     L = newL;
     prepLive(true);
+    if (state.mode === 'et') { etProject(); etRefresh(); }
     renderAll();
     gcRun();
     alertCheck();
@@ -8802,6 +8910,7 @@
         if (on && LAYER_CARD[l]) showCard(LAYER_CARD[l]);
       });
     });
+    etInit();
     $('hourSel').addEventListener('change', function () { state.hour = this.value; save('hour', state.hour); crabFeed(); renderLegend(); draw(); gcRun(); });
     function foldLegend() { state.legendFold = !state.legendFold; save('legendFold', state.legendFold); renderMapLegend(); }
     $('mapLegend').addEventListener('click', foldLegend);

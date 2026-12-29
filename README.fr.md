@@ -7,12 +7,11 @@
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.21.3 · Correctif urgent : l’application de bureau demandait une connexion à chaque démarrage](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.21.3)**
+**[5.22.0 · Activité des systèmes à vos heures de jeu](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.22.0)**
 
-- Correctif urgent : si l’application de bureau n’arrivait pas une fois à ouvrir la connexion enregistrée, elle n’enregistrait plus les nouvelles et il fallait se connecter à chaque démarrage. Cela arrivait surtout sur Mac après une mise à jour de l’application.
-- Si ton Mac demande le mot de passe du trousseau après une mise à jour, choisis « Toujours autoriser ». La connexion enregistrée revient même si tu réponds tard.
-- Cette mise à jour demande de télécharger l’application complète.
-- Merci à la personne qui a signalé ce bug.
+- Choisissez « Activité par heure » et une heure EVE (UTC). Plus la couleur est intense, plus le système a été actif à cette heure sur les 28 derniers jours.
+- Sélectionnez un système pour voir son activité sur 24 heures et les chiffres du score. Touchez une barre pour changer d’heure.
+- Le score tient compte des jours de PvP, des pertes de vaisseaux et de capsules, des PNJ détruits, des sauts, des fenêtres de vulnérabilité et des pertes de CRAB. Ces dernières donnent une indication de leur utilisation.
 <!-- release:end -->
 
 Carte et planificateur d’itinéraires gratuits pour EVE Online, dans le navigateur ou en app de bureau. Un itinéraire montre tout de suite les gatecamps et les gangs en roaming sur son chemin. Les sauts de capitaux s’arrêtent là où l’on peut docker, Thera et Turnur proposent le chemin court quand il existe, et les cinq hubs commerciaux se comparent côte à côte avant un transport.

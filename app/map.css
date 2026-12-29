@@ -4703,3 +4703,20 @@ html[data-theme="light"] .opc-twin { --a: #2468c4; --b: #c4372f; }
 dialog.result-card { color:var(--text); background:var(--raised); border:1px solid var(--line2); width:min(32rem,90vw); max-height:90vh; overflow:auto; overflow-wrap:anywhere; }
 .result-card pre { font:inherit; white-space:pre-wrap; max-height:35vh; overflow:auto; }
 .result-card textarea { width:100%; min-height:5em; }
+
+/* EVE-hour activity. The compact scale stays next to the time selector even
+   when overlays have pushed the full legend below the edge of the panel. */
+#etSel { font-variant-numeric: tabular-nums; border-color: var(--sel); }
+#etKey { margin: 8px 1px 2px; }
+.et-key .ramp, .et-info .et-bars { display: flex; }
+.et-key .ramp-labels, .et-head, .et-ticks { display: flex; justify-content: space-between; }
+.et-key .ml-note { margin-top: 3px; line-height: 1.35; white-space: normal; }
+.et-info { margin-block: 8px; padding: 8px 10px; border: 1px solid var(--line2); background: var(--sunk); color: var(--text); font-size: calc(12px * var(--fz)); font-variant-numeric: tabular-nums; line-height: 1.55; }
+.et-head { margin-bottom: 4px; color: var(--ink); font-size: calc(14px * var(--fz)); }
+.et-head strong { color: var(--bad-text); }
+.et-bars { height: 50px; margin-top: 7px; background: linear-gradient(transparent 49%, var(--line) 49% 51%, transparent 51%); }
+.et-bars button { flex: 1 1 0; display: flex; align-items: end; padding: 0 1px; border: 0; border-radius: 0; background: transparent; min-width: 0; }
+.et-bars i { display: block; width: 100%; }
+.et-bars button:hover, .et-bars button[aria-pressed="true"] { background: var(--sel-dim); box-shadow: inset 0 -3px var(--sel), inset 0 0 0 1px var(--sel); }
+.et-bars button[aria-pressed="true"] i { outline: 1px solid var(--sel); }
+.et-ticks { color: var(--muted); font-size: calc(11px * var(--fz)); }

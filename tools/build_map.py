@@ -6,6 +6,7 @@ Output
   data/map.js       WC_MAP, static: regions, constellations, systems, gates (CCP SDE)
   data/map_live.js  WC_LIVE, snapshot: sovereignty and hub ADM/timers, FW (ESI), distinct killers over 7 and
                     90 days (tools/killers.py cache), co-attacks, coalition list, default bookmarks
+  data/et-hours.json  28 days of system activity by EVE hour (with --killers)
   data/items.js     WC_ITEMS, every market item for the price tab; data/items_<lang>.js hold the other languages' names
   data/sysinfo.js   WC_SYS, planets, moons, belts and NPC stations for the system card
   data/gates.js     WC_GATES, stargates of low/null systems for gate camps: {v, u: metres per unit, g: [id step,
@@ -325,8 +326,16 @@ def build_live(static, systems, faction_ko, killer_cache, verite=True):
         print('incursions:', e)
         incursions, inc_at = None, ''
     kills_h, kills_at = get_json(f'{ESI}/universe/system_kills{ESI_Q}', with_time=True)
-    jumps_h, _ = get_json(f'{ESI}/universe/system_jumps{ESI_Q}', with_time=True)
+    jumps_h, jumps_at = get_json(f'{ESI}/universe/system_jumps{ESI_Q}', with_time=True)
     kept = {s[0] for s in static['s']}
+    if killer_cache:
+        try:
+            import build_hours
+            from last_data import site
+            build_hours.build(ROOT, killer_cache, kept, (kills_h, kills_at), (jumps_h, jumps_at),
+                              CRAB, dt.datetime.now(dt.timezone.utc), site())
+        except Exception as e:  # a missing archive must not stop the rest of the map
+            print('::warning::ET activity refresh failed:', repr(e)[:200])
     hour = {}
     for o in kills_h:
         if o['system_id'] in kept:
@@ -474,7 +483,7 @@ def build_live(static, systems, faction_ko, killer_cache, verite=True):
         'camp': [[c['solar_system_id'], c.get('event_type', ''), ai.get(c.get('defender_id'), -1), c.get('start_time', ''),
                   c.get('defender_score', 0), c.get('attackers_score', 0)] for c in campaigns if c['solar_system_id'] in kept],
         'h': {k: v for k, v in hour.items() if any(v)},
-        'hAt': kills_at,
+        'hAt': kills_at, 'jumpAt': jumps_at,
         'wh': {'at': now.strftime('%Y-%m-%dT%H:%M:%SZ'), 'list': whs},
         'inc': None if incursions is None else {
             'at': inc_at or now.strftime('%Y-%m-%dT%H:%M:%SZ'),

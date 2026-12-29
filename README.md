@@ -8,12 +8,11 @@ English · [한국어](README.ko.md) · [日本語](README.ja.md) · [Русск
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.21.3 · Urgent fix: the desktop app asked you to log in at every start](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.21.3)**
+**[5.22.0 · See which systems are busy when you play](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.22.0)**
 
-- Urgent fix: once the desktop app failed to open your saved login, it stopped saving new ones too, so you had to log in at every start. This mostly happened on a Mac after an app update.
-- If your Mac asks for the keychain password after an update, choose Always Allow. Your saved login now comes back even if you answer late.
-- This update needs a full download of the app.
-- Thank you to the player who reported this bug.
+- Choose Activity by hour on the map and pick an hour in EVE Time (UTC). Deeper colours show systems that were busier at that hour over the past 28 days.
+- Select a system to see its 24-hour activity chart and the figures behind the score. Tap a bar to change the hour.
+- Scores use days with PvP, ship and pod losses, NPC kills, jumps, sovereignty vulnerability windows and CRAB losses. Beacon losses only suggest use.
 <!-- release:end -->
 
 Cat's Eye is a free EVE Online map and route planner, in your browser or as a desktop app. Plot a route and the gate camps and roaming gangs on it show up with it. Capital jumps stop where you can dock, Thera and Turnur offer the shorter way when there is one, and the five trade hubs sit side by side before you haul. Built by a capsuleer, for capsuleers.

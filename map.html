@@ -88,10 +88,12 @@
         <button type="button" class="mode" data-mode="k7" role="radio" data-t="mode.k7">7d kills</button>
         <button type="button" class="mode" data-mode="k90" role="radio" data-t="mode.k90">90d kills</button>
         <button type="button" class="mode" data-mode="h" role="radio" data-t="mode.h">Last hour</button>
+        <button type="button" class="mode" data-mode="et" role="radio" data-t="mode.et">Activity by hour</button>
         <button type="button" class="mode" data-mode="fw" role="radio" data-t="mode.fw">FW</button>
         <button type="button" class="mode" data-mode="ins" role="radio" data-t="mode.ins">Insurgencies</button>
         <button type="button" class="mode" data-mode="bm" role="radio" data-t="mode.bm">Bookmarks</button>
       </div>
+      <select id="etSel" class="hour-sel" data-ta="et.choose" aria-label="EVE Time (UTC)" hidden></select>
       <select id="hourSel" class="hour-sel" aria-label="Last hour" hidden>
         <option value="ship" data-t="hour.ship">Ship kills</option>
         <option value="npc" data-t="hour.npc">NPC kills (ratting)</option>
@@ -221,7 +223,7 @@
 
   <aside class="lpanel" id="lpanel" hidden>
     <div class="lpan-head"><span class="lpan-title" data-t="lp.title">Map</span><button type="button" class="lpan-close" id="lpClose" data-ta="lp.hide" aria-label="Hide map panel"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M10 4 6 8l4 4"/></svg></button></div>
-    <section class="lpan-sec" id="lpModes"><h3 data-t="ui.modes">Map modes</h3></section>
+    <section class="lpan-sec" id="lpModes"><h3 data-t="ui.modes">Map modes</h3><div id="etKey" class="et-key" role="status" hidden></div></section>
     <section class="lpan-sec" id="lpLayers"><h3 data-t="ui.layers">Layers</h3></section>
     <div class="lpan-rest" id="lpRest"></div>
   </aside>
@@ -469,6 +471,7 @@
 <script defer src="app/alert-delivery.js"></script>
 <script defer src="app/refresh-schedule.js"></script>
 <script defer src="app/map-settings.js"></script>
+<script defer src="app/et-hours.js"></script>
 <script defer src="app/update-controller.js"></script>
 <script defer src="app/map-layers.js"></script>
 <script defer src="app/pilot-watch.js"></script>

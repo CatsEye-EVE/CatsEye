@@ -57,6 +57,7 @@ on:
       - 'app/alert-delivery.js'
       - 'app/refresh-schedule.js'
       - 'app/map-settings.js'
+      - 'app/et-hours.js'
       - 'app/update-controller.js'
       - 'app/map-layers.js'
       - 'app/pilot-watch.js'

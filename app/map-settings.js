@@ -2,7 +2,7 @@
 // replace routes, characters, alert preferences or unrelated map settings.
 (function (root) {
   'use strict';
-  var MODES = ['sec', 'sov', 'coal', 'k7', 'k90', 'h', 'fw', 'bm'];
+  var MODES = ['sec', 'sov', 'coal', 'k7', 'k90', 'h', 'et', 'fw', 'bm'];
   var UI_LAYERS = ['gatecamp', 'kills', 'thera', 'turnur', 'chain', 'camp', 'inc', 'poch'], UI_CARDS = ['measure', 'jump', 'live', 'follow', 'bm', 'intel', 'agents', 'wh', 'fw', 'pvp', 'legend'];
   var LAYER_DEFAULT = { turnur: true, thera: true, chain: true, poch: false, camp: false, inc: false, gatecamp: true, kills: true, agents: false, assets: false };
   var SIMPLE_ON = ['mode:sec', 'mode:sov', 'card:measure', 'card:legend'];   // the "Simple" preset keeps only these
@@ -10,10 +10,10 @@
   function uiKeys() { return MODES.map(function (m) { return 'mode:' + m; }).concat(UI_LAYERS.map(function (l) { return 'layer:' + l; }), UI_CARDS.map(function (c) { return 'card:' + c; })); }
   var ROLES = {
     haul: 'mode:sec mode:h mode:fw layer:gatecamp layer:kills layer:thera layer:turnur layer:chain card:follow card:wh',
-    pvp: 'mode:sec mode:sov mode:coal mode:h mode:k7 mode:k90 mode:fw layer:gatecamp layer:kills layer:camp layer:inc card:live card:follow card:intel card:fw card:pvp',
+    pvp: 'mode:sec mode:sov mode:coal mode:h mode:et mode:k7 mode:k90 mode:fw layer:gatecamp layer:kills layer:camp layer:inc card:live card:follow card:intel card:fw card:pvp',
     capital: 'mode:sec mode:sov mode:coal mode:k7 mode:fw layer:gatecamp layer:kills layer:camp card:jump card:follow card:intel',
     wormhole: 'mode:sec mode:k7 mode:h layer:gatecamp layer:kills layer:chain layer:thera layer:turnur layer:poch card:wh card:intel card:live',
-    industry: 'mode:sec mode:sov mode:k90 layer:gatecamp layer:inc card:agents card:jump',
+    industry: 'mode:sec mode:sov mode:k90 mode:et layer:gatecamp layer:inc card:agents card:jump',
     trade: 'mode:sec mode:h layer:gatecamp layer:kills layer:thera layer:turnur card:follow'
   };
   function presetHidden(p) {
@@ -68,6 +68,7 @@
       off: off, dense: dense, folded: pick('menuFold', [true, false], dense),
       map: {
         mode: off.has('mode:' + mode) ? firstMode(off) : mode,
+        et: pick('et', Array.from({ length: 24 }, function (_, i) { return i; }), new Date().getUTCHours()),
         hour: pick('hour', ['ship', 'npc', 'jump', 'crab'], 'ship'),
         ship: pick('ship', ships.map(function (s) { return s.id; }), 'cap'),
         jdc: pick('jdc', [0, 1, 2, 3, 4, 5], 5),

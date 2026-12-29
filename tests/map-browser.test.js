@@ -49,6 +49,30 @@ function fixture() {
       check(!errors.length,errors.join(', '));
       check(document.documentElement.lang === lang,'language');
       check(q('#map').width > 0,'canvas');
+      if (!params.has('return')) {
+        const original = WCNet.fetch, prior = q('.mode[aria-checked="true"]');
+        const last = Math.floor(Date.now()/3600000), row = Array(120).fill(0);
+        let requests = 0;
+        row[23*5+1] = 8000;
+        WCNet.fetch = async (url,opts) => {
+          if (!String(url).endsWith('data/et-hours.json')) return original(url,opts);
+          requests++;
+          return {ok:true,json:async()=>({v:1,days:28,kmDays:20,kmEnd:new Date().toISOString().slice(0,10),
+            n:Array(24).fill(20),latest:Array.from({length:24},(_,h)=>last-(last-h)%24),s:{30000142:row}})};
+        };
+        try {
+          q('.mode[data-mode="et"]').click();
+          const hour = q('#etSel');
+          check(!hour.hidden && hour.options.length===24 && q('#hourSel').hidden,'ET hour control');
+          hour.value='23';
+          hour.dispatchEvent(new Event('change',{bubbles:true}));
+          await new Promise(resolve=>setTimeout(resolve,30));
+          check(requests===1 && q('#mapLegend .ramp') && q('#mapLegend').textContent.includes('23:00–00:00 ET'),'ET scale');
+          check(!q('#legend .top-list') && localStorage.getItem('wcmap:et')==='23','ET observations only');
+          prior.click();
+          check(hour.hidden,'ET control after changing mode');
+        } finally { WCNet.fetch=original; }
+      }
       // Exercise the native Path2D on a separate canvas in both browser layouts.
       const surface = document.createElement('canvas').getContext('2d');
       const map = WCViewport.create([{i:0,x:2,y:6},{i:1,x:18,y:6}],[0,1]);

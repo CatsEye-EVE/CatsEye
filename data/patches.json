@@ -2,6 +2,29 @@
  "v": 1,
  "patches": [
   {
+   "v": "5.22.0",
+   "date": "2026-12-30",
+   "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.22.0",
+   "title": {
+    "ko": "내가 접속하는 시간대의 성계 활동 지도",
+    "en": "See which systems are busy when you play",
+    "ru": "Активность систем в ваши часы игры",
+    "ja": "プレイする時間帯の星系の活動状況",
+    "de": "Aktive Systeme zu deiner Spielzeit",
+    "es": "Actividad de los sistemas a tu hora de juego",
+    "fr": "Activité des systèmes à vos heures de jeu"
+   },
+   "text": {
+    "ko": "· 지도에서 ‘시간대별 활동’을 고르고 EVE 시간(UTC)을 지정하세요. 최근 28일 중 그 시간대에 활동이 많았던 성계일수록 색이 진해집니다.\n· 성계를 누르면 24시간 활동 그래프와 점수에 반영된 수치가 보입니다. 막대를 눌러 시간대를 바꿀 수 있습니다.\n· 교전일 수, 함선·포드 손실, NPC 처치, 점프, 영유권 취약 시간, CRAB 파괴 기록을 반영합니다. CRAB 파괴 건수는 비콘 사용을 추정하는 간접 지표입니다.",
+    "en": "· Choose Activity by hour on the map and pick an hour in EVE Time (UTC). Deeper colours show systems that were busier at that hour over the past 28 days.\n· Select a system to see its 24-hour activity chart and the figures behind the score. Tap a bar to change the hour.\n· Scores use days with PvP, ship and pod losses, NPC kills, jumps, sovereignty vulnerability windows and CRAB losses. Beacon losses only suggest use.",
+    "ru": "· Выберите «Активность по часам» и час EVE (UTC). Чем насыщеннее цвет, тем активнее была система в этот час за последние 28 дней.\n· Выберите систему, чтобы увидеть график за сутки и показатели активности. Нажмите на столбец, чтобы сменить час.\n· Учитываются дни с PvP, потери кораблей и капсул, убийства NPC, прыжки, окна уязвимости и потери CRAB. Потери маяков лишь косвенно отражают их использование.",
+    "ja": "· マップで「時間帯別の活動」を選び、EVE時間（UTC）を指定してください。直近28日間の同じ時間帯に活動が多かった星系ほど濃く表示されます。\n· 星系を選ぶと24時間の活動グラフとスコアの内訳が表示されます。棒を押すと時間帯を変更できます。\n· PvP発生日数、艦船・カプセル損失、NPC撃破、ジャンプ、領有権の脆弱時間、CRAB破壊を集計します。破壊数は利用の目安です。",
+    "de": "· Wähle auf der Karte „Aktivität nach Stunde“ und eine EVE-Stunde (UTC). Kräftigere Farben zeigen höhere Aktivität zu dieser Stunde in den letzten 28 Tagen.\n· Wähle ein System für sein 24-Stunden-Diagramm und die Messwerte. Ein Klick auf einen Balken wechselt die Stunde.\n· Es zählen PvP-Tage, Schiffs- und Kapselverluste, NPC-Abschüsse, Sprünge, Verwundbarkeitsfenster und CRAB-Verluste. Letztere deuten nur auf die Nutzung hin.",
+    "es": "· Elige «Actividad por hora» y una hora de EVE (UTC). Los colores intensos indican más actividad a esa hora durante los últimos 28 días.\n· Selecciona un sistema para ver su gráfica de 24 horas y las cifras de actividad. Pulsa una barra para cambiar de hora.\n· Se cuentan días con PvP, pérdidas de naves y cápsulas, NPC destruidos, saltos, ventanas de vulnerabilidad y pérdidas de CRAB. Estas solo indican un posible uso.",
+    "fr": "· Choisissez « Activité par heure » et une heure EVE (UTC). Plus la couleur est intense, plus le système a été actif à cette heure sur les 28 derniers jours.\n· Sélectionnez un système pour voir son activité sur 24 heures et les chiffres du score. Touchez une barre pour changer d’heure.\n· Le score tient compte des jours de PvP, des pertes de vaisseaux et de capsules, des PNJ détruits, des sauts, des fenêtres de vulnérabilité et des pertes de CRAB. Ces dernières donnent une indication de leur utilisation."
+   }
+  },
+  {
    "v": "5.21.3",
    "date": "2026-12-29",
    "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.21.3",

@@ -7,12 +7,11 @@
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.21.3 · Corrección urgente: la aplicación de escritorio pedía iniciar sesión en cada arranque](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.21.3)**
+**[5.22.0 · Actividad de los sistemas a tu hora de juego](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.22.0)**
 
-- Corrección urgente: si la aplicación de escritorio no podía abrir una vez la sesión guardada, tampoco guardaba las nuevas y había que iniciar sesión en cada arranque. Ocurría sobre todo en Mac tras actualizar la aplicación.
-- Si tu Mac pide la contraseña del llavero después de actualizar, elige «Permitir siempre». La sesión guardada vuelve aunque respondas tarde.
-- Esta actualización requiere descargar la aplicación completa.
-- Gracias a la persona que informó de este error.
+- Elige «Actividad por hora» y una hora de EVE (UTC). Los colores intensos indican más actividad a esa hora durante los últimos 28 días.
+- Selecciona un sistema para ver su gráfica de 24 horas y las cifras de actividad. Pulsa una barra para cambiar de hora.
+- Se cuentan días con PvP, pérdidas de naves y cápsulas, NPC destruidos, saltos, ventanas de vulnerabilidad y pérdidas de CRAB. Estas solo indican un posible uso.
 <!-- release:end -->
 
 Mapa y planificador de rutas gratuito para EVE Online, en el navegador o como app de escritorio. Al trazar una ruta ves los gatecamps y gangs en roaming que hay en ella. Los saltos de capitales paran donde puedes atracar, Thera y Turnur ofrecen el camino corto cuando lo hay, y antes de transportar comparas los cinco hubs comerciales lado a lado.

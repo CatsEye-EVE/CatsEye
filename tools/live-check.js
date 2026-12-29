@@ -194,6 +194,18 @@ const checks = [
     need(one.status === 200 && one.body && one.body.x, 'group file without the facts for members (HTTP ' + one.status + ')');
     return d.a.length + ' alliances, ' + d.c.length + ' corporations, ' + Object.keys(v.r).length + ' regions';
   } },
+  { name: 'ET activity on the site', run: async () => {
+    const r = await get(SITE + 'data/et-hours.json'), d = r.body, now = Date.now() / 3600000;
+    need(r.status === 200 && d && d.v === 1 && d.days === 28, 'missing ET history (HTTP ' + r.status + ')');
+    need(d.n.length === 24 && d.n.every(n => Number.isInteger(n) && n > 0 && n <= d.days), 'missing hour');
+    need(d.latest.length === 24 && d.latest.every((h, i) => h % 24 === i && now >= h && now - h < 72), 'stale ET hour');
+    need(now - Math.max(...d.latest) < 8, 'ET data has stopped refreshing');
+    need(d.kmDays >= 7 && Date.now() - Date.parse(d.kmEnd + 'T00:00:00Z') < 5 * DAY, 'old killmail days');
+    const systems = Object.values(d.s);
+    need(systems.length > 4500 && systems.every(row => Array.isArray(row) && row.length === 120 &&
+      row.every(x => Number.isSafeInteger(x) && x >= 0)), 'invalid ET systems');
+    return systems.length + ' systems, ' + Math.min(...d.n) + '–' + Math.max(...d.n) + ' hours sampled per slot';
+  } },
   { name: 'Sector activity on the site', run: async () => {
     const r = await get(SITE + 'data/activity.json'), y = await get(SITE + 'data/activity-year.json'), d = r.body, K = ['high', 'low', 'null', 'wh', 'pochven'];
     need(r.status === 200 && d && d.sec, 'no board (HTTP ' + r.status + ')');
