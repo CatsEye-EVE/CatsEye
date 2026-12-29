@@ -15,41 +15,38 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: 22
-      - name: Get two published versions
+      - run: npm ci
+        working-directory: desktop-map
+      - run: npm run prepare-web
+        working-directory: desktop-map
+      - name: Package the corrected app
+        working-directory: desktop-map
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+        run: npx electron-builder --mac dir --arm64 --publish never
+      - name: Published version, then the corrected one
         run: |
-          for v in 5.20.0 5.20.2; do
-            curl -sSfL -o $v.dmg https://github.com/CatsEye-EVE/CatsEye/releases/download/v$v/CatsEye-$v-mac.dmg
-            mkdir -p m$v apps/$v; hdiutil attach -quiet -nobrowse -mountpoint $PWD/m$v $v.dmg
-            cp -R m$v/CatsEye.app apps/$v/; hdiutil detach -quiet m$v
-            codesign -dv --verbose=4 -r- apps/$v/CatsEye.app 2>&1 | grep -E "CDHash=|Signature|designated|TeamId"
-          done
-          security default-keychain; security show-keychain-info 2>&1 || true
-      - name: Same version, then an update, then the next starts
-        run: |
+          curl -sSfL -o old.dmg https://github.com/CatsEye-EVE/CatsEye/releases/download/v5.20.2/CatsEye-5.20.2-mac.dmg
+          mkdir -p m apps/old apps/new; hdiutil attach -quiet -nobrowse -mountpoint $PWD/m old.dmg
+          cp -R m/CatsEye.app apps/old/; hdiutil detach -quiet m
+          cp -R desktop-map/release/mac-arm64/CatsEye.app apps/new/
+          codesign -dv --verbose=4 apps/new/CatsEye.app 2>&1 | grep -E "CDHash=|Signature"
+          security create-keychain -p check-only check.keychain
+          security list-keychains -d user -s check.keychain login.keychain-db
+          security default-keychain -d user -s check.keychain
+          security unlock-keychain -p check-only check.keychain
+          security set-keychain-settings check.keychain
           app=$HOME/Applications/CatsEye.app; mkdir -p $HOME/Applications
           use() { rm -rf "$app"; cp -R apps/$1/CatsEye.app "$app"; }
           d() { node .github/diag/mac.mjs "$app" "$@"; echo; }
-          use 5.20.0
-          d 1-first-start-5.20.0 PilotA
-          d 2-again-5.20.0
-          use 5.20.2
-          d 3-after-update-5.20.2 PilotB
-          d 4-next-start-5.20.2
-          d 5-prompt-cancelled "" cancel
-          d 6-next-start-5.20.2
-      - name: A keychain item that was replaced
-        if: always()
-        run: |
-          app=$HOME/Applications/CatsEye.app
-          d() { node .github/diag/mac.mjs "$app" "$@"; echo; }
+          use old
+          d 1-old-first PilotA
+          use new
+          d 2-new-login-while-asked PilotB allow
+          d 3-new-next-start
           sudo pkill -f SecurityAgent || true
           security delete-generic-password -s "CatsEye Safe Storage" >/dev/null && echo deleted
-          d 7-new-key PilotC
-          d 8-next-start
-          d 9-next-start PilotD
-          d 10-next-start
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
-        if: always()
-        with:
-          name: shots
-          path: shots
+          d 4-new-key-before-login
+          d 5-new-key PilotC
+          d 6-next-start
+          ls -la ~/Library/Application\ Support/CatsEye/private-v1

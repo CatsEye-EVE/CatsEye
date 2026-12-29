@@ -26,9 +26,14 @@ console.log(`[${label}] SecurityAgent: ${sh('pgrep -lf SecurityAgent') || 'none'
 sh(`mkdir -p shots; screencapture -x shots/${label}.png`);
 if (opt === 'cancel') { console.log(`[${label}] kill agent: ${sh('sudo pkill -f SecurityAgent')}`); await sleep(3000); console.log(`[${label}] after cancel: ${await ev(look)}`); }
 if (save) {
-  const v = JSON.stringify({ cur: 90000001, chars: [{ id: 90000001, name: save, rt: 'made-up-' + save, scp: ['publicData'] }], extra: [] });
+  const v = JSON.stringify({ cur: 90000000 + save.charCodeAt(5), chars: [{ id: 90000000 + save.charCodeAt(5), name: save, rt: 'made-up-' + save, scp: ['publicData'] }], extra: [] });
   const s = Date.now();
   console.log(`[${label}] saved ${save}: ${await ev(`(wcDesktop.credentials.setItem('wcmap:sso',${JSON.stringify(v)}),wcDesktop.credentials.flushed().then(x=>JSON.stringify(x)))`)} in ${Date.now() - s} ms`);
+}
+if (opt === 'allow') {
+  await sleep(6000);
+  console.log(`[${label}] answer: ${sh('osascript .github/diag/answer.applescript')}`);
+  await sleep(3000); console.log(`[${label}] after the answer: ${await ev(look)}`);
 }
 await sleep(500);
 ev('window.close()').catch(() => {});
