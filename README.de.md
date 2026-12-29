@@ -7,16 +7,11 @@
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.21.2 · Behoben: Daten blieben stehen oder fielen auf alte Werte zurück](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.21.2)**
+**[5.21.3 · Dringende Korrektur: Desktop-App verlangte bei jedem Start einen Login](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.21.3)**
 
-- Behoben: Wenn beim Aktualisieren der Website einzelne Preise fehlten, konnten der Mineralienindex und die Leitpreise auf Wochen alte Werte zurückfallen. Jetzt bleiben die zuletzt gelesenen Werte stehen. Das gilt auch für Sektoraktivität, LP-Rangliste und Banner.
-- Behoben: Die LP-Rangliste las Angebote und Kosten der LP-Shops nur nach Spiel-Patches neu. Jetzt liest sie sie jeden Tag. NPC-Aufträge für die Schätzung werden jede Woche gelesen.
-- Marktüberblick, „Was Angebote wert waren“ und Sektoraktivität aktualisieren sich jetzt auch, wenn du sie offen lässt. Beginnt ein neuer Tag, verschwindet ein beendetes Angebot aus „Gerade“.
-- Behoben: Ließen sich nach einem Wechsel des Hubs in „PI-Gewinn“ keine Preise lesen, rechnete die Seite mit den Preisen des vorigen Hubs weiter. Auch die Handelsmengen werden jetzt neu gelesen.
-- Behoben: In einer offen gelassenen Wurmlochkette blieben Kills und Sprünge der letzten Stunde stehen. Schickt der EVE-Server weiter alte Zahlen, nennt die Karte sie als nicht aktualisiert, statt LIVE zu zeigen.
-- Behoben: Brach eine Antwort des Login-Servers mittendrin ab, konnten Standort und Schiff deines Charakters stehen bleiben.
-- „Meine Aufträge“ zeigt „Vergleich veraltet“, solange sich andere Aufträge nicht prüfen lassen. Schickt EVE keine Durchschnittspreise, werden deine Assets an diesem Tag nicht mehr mit 0 eingetragen.
-- Desktop-App: Die Aufstandssysteme mit Bubbles, die Routen meiden, werden auch bei ausgeblendetem FW aktualisiert. Die Marktsuche findet die vier SKINs vom 17. Dezember.
+- Dringende Korrektur: Konnte die Desktop-App einen gespeicherten Login einmal nicht öffnen, speicherte sie auch neue nicht mehr, und du musstest dich bei jedem Start anmelden. Das passierte meist auf dem Mac nach einem Update der App.
+- Fragt dein Mac nach einem Update nach dem Schlüsselbund-Passwort, wähle „Immer erlauben“. Der gespeicherte Login kommt jetzt auch bei später Antwort zurück.
+- Für dieses Update muss die App vollständig heruntergeladen werden.
 <!-- release:end -->
 
 Kostenlose Karte und Routenplaner für EVE Online, im Browser oder als Desktop-App. Eine Route zeigt gleich die Gatecamps und Roaming-Gangs auf ihr. Sprungwege für Capitals halten dort, wo man andocken kann, Thera und Turnur bieten den kürzeren Weg, wenn es einen gibt, und vor dem Transport stehen die fünf Handelshubs nebeneinander.

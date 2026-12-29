@@ -3794,6 +3794,7 @@
     var inp = $('dcHook'), msg = $('dcMsg');
     if (!inp) return;
     inp.value = dcHook();
+    if (deviceStore() && deviceStore().onLate) deviceStore().onLate(function () { if (!inp.value) inp.value = dcHook(); });
     var say = function (k, v) { msg.textContent = k ? t(k, v) : ''; msg.hidden = !k; };
     function saved(k) {
       if (!deviceStore()) { say(k); return; }

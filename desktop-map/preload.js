@@ -5,6 +5,7 @@ const { contextBridge, ipcRenderer } = require('electron');
 // persist these three records, and it never accepts a path from the page.
 const slots = new Map([['wcmap:sso','sso'], ['wcmap:ssoRoom','ssoRoom'], ['wcmap:dcHook','dcHook']]);
 const records = new Map();
+const removed = new Set(), lateSubs = [];
 let opening, lastWrite = Promise.resolve(), mode = 'loading', locked = [], cleanupError = false;
 function updateStatus(result) {
   mode = result ? result.mode : 'error';
@@ -35,7 +36,7 @@ function prepare() {
 }
 function change(key, value) {
   if (!slots.has(key) && key !== 'wcmap:ssoLast' && key !== 'wcmap:ssoPending') throw Error('storage');
-  if (value === null) records.delete(key);
+  if (value === null) { records.delete(key); removed.add(key); }
   else records.set(key,value);
   if (!slots.has(key)) return;
   if (value === null) {
@@ -43,12 +44,31 @@ function change(key, value) {
   }
   lastWrite = ipcRenderer.invoke('private:save',slots.get(key),value).then(updateStatus, () => updateStatus(null));
 }
+// The operating system handed the key over after the start (credentials.js): its records join those of this session.
+// A character signed in meanwhile keeps the newer login.
+function joined(slot, was, now) {
+  if (slot === 'dcHook') return now;
+  const a = JSON.parse(was), b = JSON.parse(now), list = (x,y) => [...new Set([...(x || []),...(y || [])])];
+  const chars = b.chars.concat(a.chars.filter(c => !b.chars.some(x => x.id === c.id)));
+  return JSON.stringify({...a,...b,cur:b.cur || a.cur,chars,...(a.extra || b.extra ? {extra:list(b.extra,a.extra)} : {})});
+}
+ipcRenderer.on('private:late', (_e, state) => {
+  updateStatus(state);
+  for (const [key,slot] of slots) {
+    const was = state.values[slot], now = records.get(key);
+    if (!was || removed.has(key)) continue;
+    if (now) change(key,joined(slot,was,now));
+    else records.set(key,was);
+  }
+  lateSubs.forEach(f => { try { f(); } catch { /* the page's own */ } });
+});
 const credentials = {
   getItem: key => records.get(key) || null,
   setItem: (key,value) => change(key,String(value)),
   removeItem: key => change(key,null),
   status: () => ({mode:cleanupError ? 'error' : mode,locked:locked.slice()}),
-  flushed: () => lastWrite.then(() => credentials.status())
+  flushed: () => lastWrite.then(() => credentials.status()),
+  onLate: cb => { lateSubs.push(cb); }
 };
 
 contextBridge.exposeInMainWorld('wcDesktop', {

@@ -157,7 +157,11 @@ function fromPage(e) {
   return !!(win && e.sender === win.webContents && f && !f.parent && inWeb(f.url));
 }
 const credentials = require('./credentials').createStore({
-  dir: path.join(app.getPath('userData'), 'private-v1'), safeStorage
+  dir: path.join(app.getPath('userData'), 'private-v1'), safeStorage,
+  // a page that is still loading gets them with its own private:open
+  onLate: state => {
+    if (win && !win.isDestroyed() && fromMap({ sender: win.webContents, senderFrame: win.webContents.mainFrame })) win.webContents.send('private:late', state);
+  }
 });
 function fromMap(e) {
   if (!fromPage(e)) return false;

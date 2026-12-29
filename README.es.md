@@ -7,16 +7,11 @@
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.21.2 · Corregido: datos que dejaban de actualizarse o volvían atrás](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.21.2)**
+**[5.21.3 · Corrección urgente: la aplicación de escritorio pedía iniciar sesión en cada arranque](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.21.3)**
 
-- Corregido: si al actualizar el sitio no se podían leer algunos precios, el índice de minerales y los precios clave podían volver a valores de hace semanas. Ahora se conservan los últimos valores correctos. Lo mismo vale para la actividad por sector, la clasificación de PL y los banners.
-- Corregido: la clasificación de PL solo leía los artículos y costes de las tiendas de PL tras los parches del juego. Ahora los lee cada día. Las órdenes de PNJ que usa la tasación se leen cada semana.
-- Panorama del mercado, «Lo que valió cada oferta» y la actividad por sector ahora se actualizan aunque los dejes abiertos. Al cambiar el día, una oferta terminada desaparece de «Ahora».
-- Corregido: si no se podían leer los precios tras cambiar de centro en «Beneficio de PI», se seguía calculando con los del centro anterior. Los volúmenes también se vuelven a leer.
-- Corregido: en una cadena de agujeros de gusano que dejabas abierta, las bajas y los saltos de la última hora dejaban de actualizarse. Si el servidor de EVE sigue enviando cifras antiguas, el mapa las indica como sin actualizar en vez de mostrar EN VIVO.
-- Corregido: si la respuesta del servidor de inicio de sesión se cortaba a medias, la ubicación y la nave de tu personaje podían dejar de actualizarse.
-- «Mis órdenes» muestra «Comparación desactualizada» mientras no se puedan revisar las demás órdenes. Si EVE no envía precios medios, tus activos ya no se registran con valor 0 ese día.
-- Aplicación de escritorio: los sistemas de insurgencia con burbujas que evitan las rutas se actualizan aunque FW esté oculto. La búsqueda del mercado encuentra los cuatro SKIN añadidos el 17 de diciembre.
+- Corrección urgente: si la aplicación de escritorio no podía abrir una vez la sesión guardada, tampoco guardaba las nuevas y había que iniciar sesión en cada arranque. Ocurría sobre todo en Mac tras actualizar la aplicación.
+- Si tu Mac pide la contraseña del llavero después de actualizar, elige «Permitir siempre». La sesión guardada vuelve aunque respondas tarde.
+- Esta actualización requiere descargar la aplicación completa.
 <!-- release:end -->
 
 Mapa y planificador de rutas gratuito para EVE Online, en el navegador o como app de escritorio. Al trazar una ruta ves los gatecamps y gangs en roaming que hay en ella. Los saltos de capitales paran donde puedes atracar, Thera y Turnur ofrecen el camino corto cuando lo hay, y antes de transportar comparas los cinco hubs comerciales lado a lado.

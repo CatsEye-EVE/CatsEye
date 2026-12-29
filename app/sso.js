@@ -163,6 +163,8 @@
     catch (e) { if (v.chars.length) throw new Error('storage'); }
   }
   function emit() { subs.forEach(function (f) { try { f(); } catch (e) { /* listener */ } }); }
+  // the logins of earlier starts came late: the system had asked for its key first (desktop-map/credentials.js)
+  if (desktop && device.onLate) device.onLate(emit);
   function charOf(id) { return read().chars.filter(function (c) { return c.id === id; })[0] || null; }
 
   function b64url(bytes) {
