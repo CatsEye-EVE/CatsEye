@@ -24,7 +24,7 @@ function setup(t) {
     },
     decryptStringAsync:async bytes=>({result:entries.get(bytes.toString())})
   };
-  const start=()=>createStore({safeStorage,dir,platform:'linux',timeout:60});
+  const start=onLate=>createStore({safeStorage,dir,platform:'linux',timeout:60,onLate});
   const file=slot=>path.join(dir,slot+'.bin');
   return {dir,start,safeStorage,file};
 }
@@ -34,7 +34,7 @@ function bridge(store,legacy) {
     removeItem:k=>legacy.delete(k)
   },require:()=>({
     contextBridge:{exposeInMainWorld:(key,value)=>{ctx[key]=value;}},
-    ipcRenderer:{invoke:async(channel,...args)=>{
+    ipcRenderer:{on:(channel,f)=>{if(channel==='private:late') ctx.late=state=>f({},state);},invoke:async(channel,...args)=>{
       if(channel==='live:get') return null;
       if(channel==='private:open') return store.open(...args);
       if(channel==='private:save') return store.save(...args);
@@ -42,8 +42,27 @@ function bridge(store,legacy) {
     }}
   })};
   vm.runInNewContext(read('desktop-map/preload.js'),ctx);
+  ctx.wcDesktop.late=state=>ctx.late(state);
   return ctx.wcDesktop;
 }
+// The system asks the player before it hands the key over, as macOS does after every full update.
+function question(safeStorage) {
+  let answer, key='asked';
+  const open=new Promise(r=>{answer=r;}), {encryptStringAsync,decryptStringAsync}=safeStorage;
+  const need=async()=>{await open;if(key!=='given') throw Error('safeStorage is temporarily unavailable. Please try again.');};
+  safeStorage.isAsyncEncryptionAvailable=()=>open.then(()=>true);   // Electron says true after a refusal too
+  safeStorage.encryptStringAsync=async raw=>{await need();return encryptStringAsync(raw);};
+  safeStorage.decryptStringAsync=async bytes=>{await need();return decryptStringAsync(bytes);};
+  return {allow(){key='given';answer();},refuse(){key='refused';answer();},
+    gone(){Object.assign(safeStorage,{encryptStringAsync,decryptStringAsync,isAsyncEncryptionAvailable:async()=>true});}};
+}
+function session(start,legacy=new Map()) {
+  const late={}, done=new Promise(r=>{late.done=r;});
+  const store=start(state=>{desktop.late(state);late.done(state);}), desktop=bridge(store,legacy);
+  return {store,desktop,vault:desktop.credentials,late:done};
+}
+const other=JSON.stringify({cur:77,chars:[{id:77,rt:'other-refresh',name:'Other'}],extra:['b']});
+const names=vault=>(JSON.parse(vault.getItem('wcmap:sso') || '{"chars":[]}')).chars.map(c=>c.name);
 
 test('desktop migration clears plaintext and restores all three records after restart',async t=>{
   const {start,dir,file}=setup(t);
@@ -271,4 +290,127 @@ test('a failed restart takes the profile lock back and allows credential writes'
   update.spawnFailed();
   assert.deepEqual(events.slice(-3),['idle','release','lock']);
   assert.equal(ctx.restarting(),false);
+});
+
+test('a late answer to the key question brings the saved login back without a restart',async t=>{
+  const {start,safeStorage,file}=setup(t);
+  await start().open({sso:pilot,ssoRoom:pilot,dcHook:hook});
+  const before=fs.readFileSync(file('sso')), q=question(safeStorage);
+  const {store,desktop,vault,late}=session(start);
+  await desktop.getLive();
+  assert.equal(vault.status().mode,'locked');
+  assert.deepEqual(names(vault),[]);
+  assert.equal(store.busy(),false,'an open question does not keep the app from closing');
+  let told=0;
+  vault.onLate(()=>{told++;});
+  q.allow();
+  await late;
+  assert.equal(told,1);
+  assert.deepEqual({...vault.status(),locked:[...vault.status().locked]},{mode:'protected',locked:[]});
+  assert.deepEqual([vault.getItem('wcmap:sso'),vault.getItem('wcmap:ssoRoom'),vault.getItem('wcmap:dcHook')],[pilot,pilot,hook]);
+  assert.deepEqual(fs.readFileSync(file('sso')),before);
+});
+
+test('a login made while the question is open joins the saved ones and survives the restart',async t=>{
+  const {start,safeStorage}=setup(t);
+  await start().open({sso:JSON.stringify({cur:51,chars:[{id:51,rt:'old',name:'Test'},{id:77,rt:'stale',name:'Other'}],extra:['a']})});
+  const q=question(safeStorage), {desktop,vault,late}=session(start);
+  await desktop.getLive();
+  vault.setItem('wcmap:sso',other);
+  assert.equal((await vault.flushed()).mode,'locked');
+  q.allow();
+  await late;
+  assert.equal((await vault.flushed()).mode,'protected');
+  const want={cur:77,chars:[{id:77,rt:'other-refresh',name:'Other'},{id:51,rt:'old',name:'Test'}],extra:['b','a']};
+  assert.deepEqual(JSON.parse(vault.getItem('wcmap:sso')),want);
+  assert.deepEqual(JSON.parse((await start().open()).values.sso),want);
+});
+
+test('a first login made while the question is open is saved when the key comes',async t=>{
+  const {start,safeStorage}=setup(t), q=question(safeStorage), {desktop,vault,late}=session(start);
+  await desktop.getLive();
+  vault.setItem('wcmap:sso',other);
+  assert.equal((await vault.flushed()).mode,'memory');
+  q.allow();
+  await late;
+  assert.equal((await start().open()).values.sso,other);
+});
+
+test('signing everybody out while the question is open stays final',async t=>{
+  const {start,safeStorage,dir}=setup(t);
+  await start().open({sso:pilot});
+  const q=question(safeStorage), {desktop,vault,late}=session(start);
+  await desktop.getLive();
+  vault.removeItem('wcmap:sso');
+  await vault.flushed();
+  q.allow();
+  await late;
+  assert.deepEqual(names(vault),[]);
+  assert.deepEqual(fs.readdirSync(dir),[]);
+  // and one that crosses the answer on its way
+  desktop.late({mode:'protected',locked:[],values:{sso:pilot}});
+  assert.deepEqual(names(vault),[]);
+});
+
+test('a refused question keeps the saved login for the next start',async t=>{
+  const {start,safeStorage,file,dir}=setup(t);
+  await start().open({sso:pilot});
+  const before=fs.readFileSync(file('sso')), q=question(safeStorage), {desktop,vault,late}=session(start);
+  await desktop.getLive();
+  vault.setItem('wcmap:sso',other);
+  q.refuse();
+  await late;
+  assert.equal(vault.status().mode,'locked');
+  assert.deepEqual(names(vault),['Other']);
+  vault.setItem('wcmap:sso',other);
+  await vault.flushed();
+  assert.deepEqual(fs.readdirSync(dir),['sso.bin']);
+  assert.deepEqual(fs.readFileSync(file('sso')),before);
+  q.gone();
+  assert.equal((await start().open()).values.sso,pilot);
+});
+
+test('a record that never opens again no longer keeps a new login from being saved',async t=>{
+  for(const how of ['another key','damaged file']) {
+    const {start,safeStorage,file,dir}=setup(t), decrypt=safeStorage.decryptStringAsync;
+    await start().open({sso:pilot,dcHook:hook});
+    const before=how==='damaged file' ? Buffer.from('nonsense') : fs.readFileSync(file('sso'));
+    fs.writeFileSync(file('sso'),before);
+    safeStorage.decryptStringAsync=async bytes=>{
+      if(bytes.equals(before)) throw Error('Error while decrypting the ciphertext provided to safeStorage.decryptStringAsync.');
+      return decrypt(bytes);
+    };
+    const first=session(start);
+    await first.desktop.getLive();
+    assert.deepEqual([...first.vault.status().locked],['sso']);
+    assert.equal(first.vault.getItem('wcmap:dcHook'),hook);
+    assert.deepEqual(fs.readFileSync(file('sso')),before,'nothing is touched before a new login');
+    first.vault.setItem('wcmap:sso',other);
+    assert.equal((await first.vault.flushed()).mode,'protected');
+    const next=session(start);
+    await next.desktop.getLive();
+    assert.deepEqual(names(next.vault),['Other']);
+    assert.equal(next.vault.status().mode,'protected');
+    assert.deepEqual(fs.readFileSync(path.join(dir,'sso.unread')),before,'the old record is kept');
+    next.vault.removeItem('wcmap:sso');
+    await next.vault.flushed();
+    assert.deepEqual(fs.readdirSync(dir),['dcHook.bin']);
+  }
+});
+
+test('the login code tells the page when saved logins come late',async t=>{
+  const {start,safeStorage}=setup(t);
+  await start().open({sso:pilot});
+  const q=question(safeStorage), {desktop,late}=session(start);
+  await desktop.getLive();
+  const ctx={wcDesktop:desktop,addEventListener(){},fetch:async()=>{throw Error('offline');},
+    localStorage:{getItem:()=>null,setItem(){},removeItem(){}},URLSearchParams,setTimeout,clearTimeout,AbortController};
+  ctx.window=ctx;
+  vm.runInNewContext(read('app/sso.js'),ctx);
+  const seen=[];
+  ctx.WCSSO.on(()=>seen.push(ctx.WCSSO.current().name));
+  assert.equal(ctx.WCSSO.current(),null);
+  q.allow();
+  await late;
+  assert.deepEqual(seen,['Test']);
 });

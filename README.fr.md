@@ -7,16 +7,11 @@
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.21.2 · Corrigé : des données figées ou revenues en arrière](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.21.2)**
+**[5.21.3 · Correctif urgent : l’application de bureau demandait une connexion à chaque démarrage](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.21.3)**
 
-- Corrigé : si certains prix ne pouvaient pas être lus pendant la mise à jour du site, l’indice des minéraux et les prix clés pouvaient revenir à des valeurs vieilles de plusieurs semaines. Les dernières bonnes valeurs restent désormais. Il en va de même pour l’activité des secteurs, le classement des PL et les bannières.
-- Corrigé : le classement des PL ne lisait les articles et les coûts des magasins de PL qu’après les patchs du jeu. Il les lit maintenant chaque jour. Les ordres de PNJ utilisés par l’estimation sont lus chaque semaine.
-- L’aperçu du marché, « Ce que valait chaque promo » et l’activité des secteurs se mettent à jour même si tu les laisses ouverts. Au changement de jour, une promo terminée disparaît de « En ce moment ».
-- Corrigé : si les prix ne pouvaient pas être lus après un changement de hub dans « Bénéfice PI », le calcul continuait avec ceux du hub précédent. Les volumes échangés sont aussi relus.
-- Corrigé : dans une chaîne de trous de ver laissée ouverte, les kills et les sauts de la dernière heure n’étaient plus mis à jour. Si le serveur d’EVE continue d’envoyer d’anciens chiffres, la carte les signale comme non actualisés au lieu d’afficher EN DIRECT.
-- Corrigé : si une réponse du serveur de connexion s’interrompait en route, la position et le vaisseau de ton personnage pouvaient ne plus être mis à jour.
-- « Mes ordres » affiche « Comparaison périmée » tant que les autres ordres ne peuvent pas être vérifiés. Si EVE n’envoie pas de prix moyens, tes biens ne sont plus enregistrés à 0 ce jour-là.
-- Application de bureau : les systèmes d’insurrection à bulles que les itinéraires évitent sont mis à jour même si FW est masqué. La recherche du marché trouve les quatre SKIN ajoutés le 17 décembre.
+- Correctif urgent : si l’application de bureau n’arrivait pas une fois à ouvrir la connexion enregistrée, elle n’enregistrait plus les nouvelles et il fallait se connecter à chaque démarrage. Cela arrivait surtout sur Mac après une mise à jour de l’application.
+- Si ton Mac demande le mot de passe du trousseau après une mise à jour, choisis « Toujours autoriser ». La connexion enregistrée revient même si tu réponds tard.
+- Cette mise à jour demande de télécharger l’application complète.
 <!-- release:end -->
 
 Carte et planificateur d’itinéraires gratuits pour EVE Online, dans le navigateur ou en app de bureau. Un itinéraire montre tout de suite les gatecamps et les gangs en roaming sur son chemin. Les sauts de capitaux s’arrêtent là où l’on peut docker, Thera et Turnur proposent le chemin court quand il existe, et les cinq hubs commerciaux se comparent côte à côte avant un transport.
