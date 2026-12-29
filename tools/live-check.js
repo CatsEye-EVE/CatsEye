@@ -198,7 +198,7 @@ const checks = [
     const r = await get(SITE + 'data/et-hours.json'), d = r.body, now = Date.now() / 3600000;
     need(r.status === 200 && d && d.v === 1 && d.days === 28, 'missing ET history (HTTP ' + r.status + ')');
     need(d.n.length === 24 && d.n.every(n => Number.isInteger(n) && n > 0 && n <= d.days), 'missing hour');
-    need(d.latest.length === 24 && d.latest.every((h, i) => h % 24 === i && now >= h && now - h < 72), 'stale ET hour');
+    need(d.latest.length === 24 && d.latest.every((h, i) => h % 24 === i && now >= h && now - h < 7 * 24), 'stale ET hour');
     need(now - Math.max(...d.latest) < 8, 'ET data has stopped refreshing');
     need(d.kmDays >= 7 && Date.now() - Date.parse(d.kmEnd + 'T00:00:00Z') < 5 * DAY, 'old killmail days');
     const systems = Object.values(d.s);

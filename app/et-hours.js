@@ -21,7 +21,8 @@
       }));
   }
   function usable(d, h, now) {
-    return !!(d && d.n[h] && now - d.latest[h] * HOUR < 72 * HOUR && now - Date.parse(d.kmEnd) < 120 * HOUR);
+    return !!(d && d.n[h] && now - Math.max.apply(null, d.latest) * HOUR < 72 * HOUR &&
+      now - d.latest[h] * HOUR < 7 * 24 * HOUR && now - Date.parse(d.kmEnd) < 120 * HOUR);
   }
   // Minutes in [hour, hour + 1) that overlap the current hub window, even
   // when that window spans midnight. No window means no inferred bonus.

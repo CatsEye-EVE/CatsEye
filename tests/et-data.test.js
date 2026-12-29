@@ -85,6 +85,22 @@ except ValueError:
 assert out.read_bytes() == before
 `));
 
+test('cold start fills sparse ET slots before spending the backfill budget on repeats',()=>run(`
+et.MAX_PAIRS = 24
+def archive(day, kind):
+    midnight = int(dt.datetime.combine(day, dt.time(), et.UTC).timestamp()//3600)
+    return {midnight+h:kind for h in range(24) if h != 6 or (now.date() - day).days >= 5}
+et.index = archive
+et.get = lambda kind: kills if kind == 'kills' else jumps
+missing = list(range(end-et.HOURS+1,end+1))
+et.backfill(cache, missing, now)
+got = {int(p.stem) for p in cache.glob('*.gz')}
+assert len(got)==24 and {h%24 for h in got}==set(range(24))
+assert end in got and end-17 not in got
+et.backfill(cache, set(missing)-got, now)
+assert len(list(cache.glob('*.gz')))==48
+`));
+
 test('ET snapshots reject malformed counts, repeated systems and empty lists',()=>run(`
 for rows in [[], kills*2, [dict(system_id=1)], [dict(system_id=1,ship_kills=2,npc_kills=-1)], [dict(system_id=1,ship_kills=False,npc_kills=2)]]:
     try:

@@ -55,6 +55,11 @@ test('only measured activity earns points and the projection never proposes dest
 test('stale and malformed observations never count as measured zeros',()=>{
   const d=fixture();
   assert.equal(et.project(d,[a],1,now+72*H),null);
+  const gap=fixture();
+  gap.latest[6]-=4*24;
+  assert.ok(et.usable(gap,6,now));
+  gap.latest[6]-=3*24;
+  assert.equal(et.usable(gap,6,now),false);
   for(const bad of [{v:2},{n:[28]},{latest:[1]},{s:{1:[1]}},{kmEnd:'later'},{kmDays:0},{kmDays:29}]){
     assert.equal(et.valid({...d,...bad},now),false);
   }

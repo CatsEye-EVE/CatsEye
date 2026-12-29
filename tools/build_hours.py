@@ -24,7 +24,7 @@ VERSION = 1
 FILE = 'et-hours.json'
 FIELDS = {'kills': ('ship_kills', 'pod_kills', 'npc_kills'), 'jumps': ('ship_jumps',)}
 HOST = 'https://data.everef.net'
-MAX_PAIRS = 72  # fill up to three days per run, newest first
+MAX_PAIRS = 72  # fill up to 72 slots per run
 MIN_ROWS = 100  # reject empty and implausibly short New Eden responses
 
 
@@ -95,17 +95,21 @@ def store(path, rows):
 
 
 def backfill(cache, missing, now):
-    """Two transfers at a time. Retry old holes daily and recent ones next run."""
+    """Two transfers at a time. Prefer a first sample in every slot to repeats."""
     until = time.monotonic() + 75
     todo = set(missing)
     if not todo:
         return
     days = sorted({dt.datetime.fromtimestamp((h + d) * 3600, UTC).date()
                    for h in todo for d in (0, 1)}, reverse=True)
-    attempts = errors = 0
+    coverage = [DAYS] * 24
+    for h in todo:
+        coverage[h % 24] -= 1
+    candidates, by_day = {}, {}
+    errors = 0
     with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
         for day in days:
-            if attempts >= MAX_PAIRS or errors >= 3 or time.monotonic() >= until:
+            if errors >= 3 or time.monotonic() >= until - 45:
                 break
             checked = cache / f'{day}.checked'
             if checked.exists() and checked.read_text() == str(now.date()):
@@ -116,20 +120,38 @@ def backfill(cache, missing, now):
             try:
                 a, b = [pool.submit(index, day, k) for k in FIELDS]
                 ka, ja = a.result(), b.result()
-                for h in sorted(todo.intersection(ka, ja), reverse=True):
-                    if attempts >= MAX_PAIRS or time.monotonic() >= until:
-                        return
-                    attempts += 1
-                    x, y = pool.submit(get, ka[h]), pool.submit(get, ja[h])
-                    store(cache / f'{h}.gz', pair(x.result(), y.result()))
-                    todo.remove(h)
-                if (now.date() - day).days >= 2:
-                    checked.write_text(str(now.date()))
+                matched = todo.intersection(ka, ja)
+                by_day[checked] = matched
+                for h in matched:
+                    if h not in candidates:
+                        candidates[h] = (ka[h], ja[h], coverage[h % 24])
+                        coverage[h % 24] += 1
+                if len(candidates) >= MAX_PAIRS and min(coverage) >= 2:
+                    break
             except Exception as e:
-                print('ET archive', day, str(e)[:160])
+                print('ET index', day, str(e)[:160])
                 errors += 1
                 if isinstance(e, urllib.error.HTTPError) and e.code in (420, 429):
                     return
+        # Newest first within each coverage level. An archive gap at one
+        # recurring hour should not leave that hour blank on the first build.
+        order = sorted(candidates, key=lambda h: (candidates[h][2], -h))
+        for h in order[:MAX_PAIRS]:
+            if errors >= 3 or time.monotonic() >= until:
+                break
+            try:
+                k, j, _ = candidates[h]
+                x, y = pool.submit(get, k), pool.submit(get, j)
+                store(cache / f'{h}.gz', pair(x.result(), y.result()))
+                todo.remove(h)
+            except Exception as e:
+                print('ET archive', h, str(e)[:160])
+                errors += 1
+                if isinstance(e, urllib.error.HTTPError) and e.code in (420, 429):
+                    return
+        for checked, slots in by_day.items():
+            if not todo.intersection(slots) and (now.date() - dt.date.fromisoformat(checked.stem)).days >= 2:
+                checked.write_text(str(now.date()))
 
 
 def aggregate(cache, km, ids, end, today, crab_type):
@@ -233,3 +255,5 @@ def build(root, km, ids, kills, jumps, crab_type, now, site):
     tmp.replace(cache / FILE)
     out.write_text(body)
     print('ET hours:', sum(report['n']), 'of', HOURS, 'snapshots,', report['kmDays'], 'killmail days')
+    print('ET observations per slot:', report['n'], 'ages (h):',
+          [end - h if h else None for h in report['latest']])
