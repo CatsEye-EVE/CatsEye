@@ -43,7 +43,7 @@
   // until this has run.
   var listAt = 0, shown = null, pageTitle = '';   // where the list of topics was left, what is on the page, and its title
   // the name search results show: it says which game the guide is for
-  function docTitle(G, lang, name) { return (name || G.page) + (lang === 'ko' ? ' | 이브 온라인 (EVE Online)' : ' | EVE Online'); }
+  function docTitle(G, lang, name) { return (name || G.page || G.title) + (lang === 'ko' ? ' | 이브 온라인 (EVE Online)' : ' | EVE Online'); }
   function hashId() { try { return decodeURIComponent(location.hash.slice(1)); } catch (e) { return ''; } }
   function view(redrawing) {
     var wrap = document.querySelector('.g-wrap'), id = hashId(), sec = id && document.getElementById(id), was = shown;
