@@ -8,11 +8,10 @@ English · [한국어](README.ko.md) · [日本語](README.ja.md) · [Русск
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.22.0 · See which systems are busy when you play](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.22.0)**
+**[5.23.0 · See only the systems with an NPC station](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.23.0)**
 
-- Choose Activity by hour on the map and pick an hour in EVE Time (UTC). Deeper colours show systems that were busier at that hour over the past 28 days.
-- Select a system to see its 24-hour activity chart and the figures behind the score. Tap a bar to change the hour.
-- Scores use days with PvP, ship and pod losses, NPC kills, jumps, sovereignty vulnerability windows and CRAB losses. Beacon losses only suggest use.
+- New map layer: NPC stations. Turn it on and systems without an NPC station go dark.
+- It works in every map mode. In Sovereignty, NPC nullsec such as Stain, Curse and Syndicate stands out at once.
 <!-- release:end -->
 
 Cat's Eye is a free EVE Online map and route planner, in your browser or as a desktop app. Plot a route and the gate camps and roaming gangs on it show up with it. Capital jumps stop where you can dock, Thera and Turnur offer the shorter way when there is one, and the five trade hubs sit side by side before you haul. Built by a capsuleer, for capsuleers.

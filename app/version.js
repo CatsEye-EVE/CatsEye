@@ -2,4 +2,4 @@
 (function (v) {
   if (typeof module === 'object' && module.exports) module.exports = v;
   else window.WC_VERSION = v;
-})('5.22.0');
+})('5.23.0');

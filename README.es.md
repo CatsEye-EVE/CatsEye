@@ -7,11 +7,10 @@
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.22.0 · Actividad de los sistemas a tu hora de juego](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.22.0)**
+**[5.23.0 · Ver en el mapa solo los sistemas con estación NPC](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.23.0)**
 
-- Elige «Actividad por hora» y una hora de EVE (UTC). Los colores intensos indican más actividad a esa hora durante los últimos 28 días.
-- Selecciona un sistema para ver su gráfica de 24 horas y las cifras de actividad. Pulsa una barra para cambiar de hora.
-- Se cuentan días con PvP, pérdidas de naves y cápsulas, NPC destruidos, saltos, ventanas de vulnerabilidad y pérdidas de CRAB. Estas solo indican un posible uso.
+- Nueva capa del mapa: Estaciones NPC. Al activarla, los sistemas sin estación NPC se oscurecen.
+- Funciona en todos los modos del mapa. En el de soberanía, el nullsec NPC, como Stain, Curse y Syndicate, se ve enseguida.
 <!-- release:end -->
 
 Mapa y planificador de rutas gratuito para EVE Online, en el navegador o como app de escritorio. Al trazar una ruta ves los gatecamps y gangs en roaming que hay en ella. Los saltos de capitales paran donde puedes atracar, Thera y Turnur ofrecen el camino corto cuando lo hay, y antes de transportar comparas los cinco hubs comerciales lado a lado.

@@ -7,11 +7,10 @@
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.22.0 · Aktive Systeme zu deiner Spielzeit](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.22.0)**
+**[5.23.0 · Nur Systeme mit NPC-Station auf der Karte](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.23.0)**
 
-- Wähle auf der Karte „Aktivität nach Stunde“ und eine EVE-Stunde (UTC). Kräftigere Farben zeigen höhere Aktivität zu dieser Stunde in den letzten 28 Tagen.
-- Wähle ein System für sein 24-Stunden-Diagramm und die Messwerte. Ein Klick auf einen Balken wechselt die Stunde.
-- Es zählen PvP-Tage, Schiffs- und Kapselverluste, NPC-Abschüsse, Sprünge, Verwundbarkeitsfenster und CRAB-Verluste. Letztere deuten nur auf die Nutzung hin.
+- Neue Kartenebene: NPC-Stationen. Eingeschaltet werden Systeme ohne NPC-Station dunkel.
+- Sie funktioniert in jedem Kartenmodus. Im Souveränitätsmodus fällt NPC-Nullsec wie Stain, Curse und Syndicate sofort auf.
 <!-- release:end -->
 
 Kostenlose Karte und Routenplaner für EVE Online, im Browser oder als Desktop-App. Eine Route zeigt gleich die Gatecamps und Roaming-Gangs auf ihr. Sprungwege für Capitals halten dort, wo man andocken kann, Thera und Turnur bieten den kürzeren Weg, wenn es einen gibt, und vor dem Transport stehen die fünf Handelshubs nebeneinander.

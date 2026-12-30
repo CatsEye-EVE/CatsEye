@@ -2,6 +2,29 @@
  "v": 1,
  "patches": [
   {
+   "v": "5.23.0",
+   "date": "2026-12-30",
+   "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.23.0",
+   "title": {
+    "ko": "지도에서 NPC 정거장 있는 성계만 보기",
+    "en": "See only the systems with an NPC station",
+    "ru": "Только системы со станциями NPC на карте",
+    "ja": "NPCステーションのある星系だけをマップに表示",
+    "de": "Nur Systeme mit NPC-Station auf der Karte",
+    "es": "Ver en el mapa solo los sistemas con estación NPC",
+    "fr": "N’afficher que les systèmes avec une station NPC"
+   },
+   "text": {
+    "ko": "· 지도 레이어에 ‘NPC 정거장’ 버튼이 생겼습니다. 켜면 NPC 정거장이 없는 성계는 어두워집니다.\n· 어느 지도 모드에서나 쓸 수 있습니다. 소버린티 모드에서는 스테인, 커스, 신디케이트 같은 NPC 널섹이 바로 눈에 띕니다.",
+    "en": "· New map layer: NPC stations. Turn it on and systems without an NPC station go dark.\n· It works in every map mode. In Sovereignty, NPC nullsec such as Stain, Curse and Syndicate stands out at once.",
+    "ru": "· Новый слой карты: «Станции NPC». Включите его, и системы без станций NPC потемнеют.\n· Работает в любом режиме карты. В режиме «Владения» сразу видны NPC-нули: Stain, Curse, Syndicate.",
+    "ja": "· マップのレイヤーに「NPCステーション」を追加しました。オンにすると、NPCステーションのない星系が暗くなります。\n· どのマップモードでも使えます。領有権モードでは、Stain、Curse、SyndicateなどのNPCヌルセクがすぐに見つかります。",
+    "de": "· Neue Kartenebene: NPC-Stationen. Eingeschaltet werden Systeme ohne NPC-Station dunkel.\n· Sie funktioniert in jedem Kartenmodus. Im Souveränitätsmodus fällt NPC-Nullsec wie Stain, Curse und Syndicate sofort auf.",
+    "es": "· Nueva capa del mapa: Estaciones NPC. Al activarla, los sistemas sin estación NPC se oscurecen.\n· Funciona en todos los modos del mapa. En el de soberanía, el nullsec NPC, como Stain, Curse y Syndicate, se ve enseguida.",
+    "fr": "· Nouveau calque de la carte : Stations NPC. Une fois activé, les systèmes sans station NPC s’assombrissent.\n· Il fonctionne dans tous les modes de la carte. En mode Souveraineté, le nullsec NPC comme Stain, Curse et Syndicate ressort aussitôt."
+   }
+  },
+  {
    "v": "5.22.0",
    "date": "2026-12-30",
    "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.22.0",
