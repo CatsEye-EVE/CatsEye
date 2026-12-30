@@ -80,22 +80,50 @@ function fixture() {
           hour.value='23';
           hour.dispatchEvent(new Event('change',{bubbles:true}));
           await new Promise(resolve=>setTimeout(resolve,30));
-          if (mobile) {
-            const originalWidth = frameElement.width;
-            for (const width of [320, 360, 480, 768, 860, originalWidth]) {
-              frameElement.width = String(width);
-              frameElement.getBoundingClientRect();
-              const box = pick.getBoundingClientRect(), time = hour.getBoundingClientRect();
-              check(pick.value === 'et' && box.height >= 44 && time.height >= 44, 'filter touch targets ' + width);
-              check(box.left >= 0 && time.right <= innerWidth + 1 && (box.right <= time.left || box.bottom <= time.top), 'filter bounds ' + width);
-              check(time.bottom <= q('.layers').getBoundingClientRect().top, 'separate overlays ' + width);
-              if (+width >= 390) check(box.top === time.top, 'compact time row ' + width);
-            }
-          }
           check(requests===1 && q('#mapLegend .ramp') && q('#mapLegend').textContent.includes('23:00–00:00 ET'),'ET scale');
           check(!q('#legend .top-list') && localStorage.getItem('wcmap:et')==='23','ET observations only');
           if (mobile) {
-            selectMode('h');
+            const originalWidth = frameElement.width, language = q('#lang'), metric = q('#hourSel');
+            const ctx = document.createElement('canvas').getContext('2d');
+            const checkRow = other => {
+              const box = pick.getBoundingClientRect(), time = other.getBoundingClientRect();
+              const label = language.value + ' ' + innerWidth + ' ' + other.id;
+              check(box.height >= 44 && time.height >= 44, 'filter touch targets ' + label);
+              check(box.left >= 0 && time.right <= innerWidth + 1 && box.right <= time.left && box.top === time.top, 'single filter row ' + label);
+              check(time.bottom <= q('.layers').getBoundingClientRect().top, 'separate overlays ' + label);
+              for (const el of [pick, other]) {
+                const style = getComputedStyle(el);
+                ctx.font = style.fontWeight + ' ' + style.fontSize + ' ' + style.fontFamily;
+                const text = el.selectedOptions[0].text;
+                const needed = Math.ceil(ctx.measureText(text).width) + 20;
+                check(needed <= el.clientWidth, 'room for text and arrow ' + label + ' ' + text + ' ' + needed + '/' + el.clientWidth);
+              }
+            };
+            const changeLanguage = async code => {
+              language.value = code;
+              language.dispatchEvent(new Event('change', {bubbles:true}));
+              await Promise.resolve();
+              check(document.documentElement.lang === code, 'changed language ' + code);
+            };
+            const savedMetric = metric.value;
+            for (const key of ['et','h']) {
+              if (key === 'h') selectMode('h');
+              for (const code of ['ru','de','fr','es','ja','ko','en']) {
+                await changeLanguage(code);
+                check(pick.value === key, 'mode preserved in ' + code);
+                if (key === 'h') check(pick.selectedOptions[0].text === WCText['phone.hour'][language.selectedIndex], 'short hour in ' + code);
+                for (const width of [320, 360, 390, 480, 768, 860]) {
+                  frameElement.width = String(width);
+                  frameElement.getBoundingClientRect();
+                  if (key === 'et') checkRow(hour);
+                  else for (const option of metric.options) { metric.value = option.value; checkRow(metric); }
+                }
+              }
+            }
+            frameElement.width = originalWidth;
+            frameElement.getBoundingClientRect();
+            metric.value = savedMetric;
+            await changeLanguage(lang);
             check(!q('#hourSel').hidden && hour.hidden, 'mobile last hour selector');
             selectMode(prior.dataset.mode);
             check(pick.offsetWidth >= innerWidth - 50 && q('#hourSel').hidden, 'full-width current mode');

@@ -1005,6 +1005,122 @@
     if (!$('asQ')) return;
     paintAssets();
   }
+  // PLEX Vault is shared across an account. ESI gives no account ID or vault balance.
+  // Attribute the quantity to one pilot the owner picks, separately from hangar items and wallet ISK.
+  var vaultQuote = null, vaultLoading = false, vaultFailed = false, vaultNext = 0, vaultDialog = null;
+  function vaultQty(id) {
+    var n = api.load('plexVault:' + id, 0);
+    return Number.isSafeInteger(n) && n > 0 && n <= 999999999 ? n : 0;
+  }
+  function vaultValue(n) { return n ? (vaultQuote ? n * vaultQuote.price : null) : 0; }
+  function vaultTotal(chars) {
+    var count = chars.reduce(function (n, c) { return n + (c.state === 'ok' ? vaultQty(c.id) : 0); }, 0);
+    return { count: count, value: vaultValue(count) };
+  }
+  function vaultAmount(raw, unit, price) {
+    raw = raw.trim();
+    if (!/^(?:\d+|\d{1,3}([, .\u00a0\u202f])\d{3}(?:\1\d{3})*)$/.test(raw)) return null;
+    var amount = Number(raw.replace(/\D/g, ''));
+    if (!Number.isSafeInteger(amount)) return null;
+    if (unit === 'isk' && !(price > 0)) return null;
+    var count = unit === 'isk' ? Math.floor(amount / price) : amount;
+    if (count > 999999999 || (amount && !count)) return null;
+    return { count: count, remainder: unit === 'isk' ? amount - count * price : 0 };
+  }
+  function vaultRate() {
+    if (!vaultQuote) return t(vaultFailed ? 'vault.unpriced' : 'mkt.loading');
+    return (vaultFailed ? t('vault.last') + ' · ' : '') + t('vault.bid', nf(vaultQuote.price, 0), asWhen(vaultQuote.at));
+  }
+  function vaultActive() { return shown && st.page && st.page.board === 'assets' && asSum; }
+  function vaultTick(force) {
+    if (!vaultActive() || document.hidden || vaultLoading || (!force && Date.now() < vaultNext)) return;
+    if (!vaultDialog && !vaultTotal(asSum.chars).count) return;
+    vaultLoading = true;
+    // hubBook routes 44992 to the global order book and honours the ESI cache.
+    Mkt.hubBook(hub(), 44992).then(function (book) {
+      var price = book.st.buy;
+      if (!Number.isFinite(price) || price <= 0) throw Error('No PLEX bid');
+      vaultQuote = { price: price, at: book.at || Date.now() };
+      api.save('plexBid', vaultQuote);
+      vaultFailed = false;
+    }).catch(function () { vaultFailed = true; }).then(function () {
+      vaultLoading = false;
+      vaultNext = Date.now() + (vaultFailed ? 60000 : 300000);
+      if (vaultDialog) vaultDialog.preview();
+      if (vaultActive()) { asRecord(); asRepaint(); }
+    });
+  }
+  function vaultHtml(v) {
+    return '<button type="button" class="as-vault" data-act="asVault" aria-haspopup="dialog">' +
+      '<img width="32" height="32" alt="" src="' + ICON + '44992/icon?size=64">' +
+      '<span><span>' + esc(t('vault.title')) + '</span><b>' + nf(v.count, 0) + ' PLEX</b></span>' +
+      '<span class="vault-worth"><b title="' + esc(fullIsk(v.value)) + '">' + isk(v.value) + ' ISK</b>' +
+      '<small>' + esc(t('vault.manage')) + ' ›</small></span></button>' +
+      (v.count ? '<span class="vault-rate">' + esc(vaultRate()) + '</span>' : '');
+  }
+  // The editor lives outside the repainting asset list so refreshes cannot interrupt a draft.
+  function vaultOpen() {
+    if (!asSum || vaultDialog) return;
+    var chars = asSum.chars.filter(function (c) { return c.state === 'ok'; });
+    if (!chars.length) return;
+    var dlg = document.createElement('dialog');
+    dlg.id = 'vaultDialog'; dlg.setAttribute('aria-labelledby', 'vaultTitle');
+    dlg.innerHTML = '<form><h2 id="vaultTitle">' + esc(t('vault.title')) + '</h2><p>' + esc(t('vault.help')) + '</p>' +
+      '<label>' + esc(t('as.who')) + '<select id="vaultPilot">' + chars.map(function (c) {
+        return '<option value="' + (+c.id) + '">' + esc(c.name) + ' · ' + nf(vaultQty(c.id), 0) + ' PLEX</option>';
+      }).join('') + '</select></label>' +
+      '<div class="vault-field"><input id="vaultInput" inputmode="numeric" maxlength="22" autocomplete="off" aria-label="' + esc(t('as.qty')) + '">' +
+      '<select id="vaultUnit" aria-label="' + esc(t('vault.unit')) + '"><option value="plex">PLEX</option><option value="isk">ISK</option></select></div>' +
+      '<div class="vault-preview"><output id="vaultPreview" aria-live="polite"></output><small id="vaultRate"></small></div>' +
+      '<p id="vaultError" role="alert" hidden></p><div class="vault-actions"><button type="button" class="mbtn" id="vaultRetry">' + esc(t('as.refresh')) +
+      '</button><button type="button" class="mbtn" id="vaultCancel">' + esc(t('opt.cancel')) +
+      '</button><button type="submit" class="mbtn on" id="vaultSave">' + esc(t('vault.save')) + '</button></div></form>';
+    vaultDialog = dlg;
+    document.body.appendChild(dlg);
+    var pilot = $('vaultPilot'), input = $('vaultInput'), unit = $('vaultUnit'), error = $('vaultError'), original;
+    pilot.value = String(asCharOf(asSum) || chars[0].id);
+    function preview() {
+      var price = vaultQuote && !vaultFailed && vaultQuote.price;
+      var result = vaultAmount(input.value, unit.value, price);
+      $('vaultRate').textContent = vaultRate();
+      $('vaultRetry').disabled = vaultLoading;
+      $('vaultSave').disabled = !result || (unit.value === 'isk' && vaultLoading);
+      $('vaultPreview').textContent = result ? nf(result.count, 0) + ' PLEX ≈ ' + fullIsk(vaultValue(result.count)) + ' ISK' +
+        (result.remainder ? ' · ' + t('vault.left', fullIsk(result.remainder)) : '') :
+        unit.value === 'isk' && !price ? t('vault.needPrice') : t('vault.invalid');
+      return result;
+    }
+    function reset() {
+      original = vaultQty(pilot.value);
+      input.value = String(original); unit.value = 'plex'; error.hidden = true; preview();
+    }
+    dlg.preview = preview;
+    pilot.onchange = reset;
+    unit.onchange = function () {
+      var old = vaultAmount(input.value, unit.value === 'isk' ? 'plex' : 'isk', vaultQuote && vaultQuote.price);
+      input.value = old && (unit.value === 'plex' || vaultQuote) ? String(unit.value === 'plex' ? old.count : Math.round(vaultValue(old.count))) : '';
+      preview(); input.focus(); input.select();
+    };
+    input.oninput = preview;
+    input.onfocus = function () { input.select(); };
+    $('vaultRetry').onclick = function () { vaultTick(true); preview(); };
+    $('vaultCancel').onclick = function () { dlg.close(); };
+    dlg.onclose = function () {
+      vaultDialog = null; dlg.remove();
+      var trigger = document.querySelector('[data-act="asVault"]');
+      if (trigger) trigger.focus({ preventScroll: true });
+    };
+    dlg.querySelector('form').onsubmit = function (e) {
+      e.preventDefault();
+      var result = preview(), id = +pilot.value;
+      if (!result || $('vaultSave').disabled || !vaultActive() || !asSum.chars.some(function (c) { return c.id === id && c.state === 'ok'; })) return;
+      if (vaultQty(id) !== original) { error.hidden = false; error.textContent = t('vault.changed'); return; }
+      if (api.save('plexVault:' + id, result.count) === false) { error.hidden = false; error.textContent = t('vault.error'); return; }
+      dlg.close(); asRecord(); asRepaint();
+    };
+    vaultTick(vaultFailed); reset(); dlg.showModal();
+  }
+
   function renderAssets(force) {
     var main = $('mmain'), tok = st.token;
     if (!asOk() || !asChars().length) { main.innerHTML = asHead(t('as.title'), t('as.noLogin')) + qTip(t('as.note')); return; }
@@ -1017,7 +1133,7 @@
       if (tok !== st.token || (asSum && !asSum.part)) return;
       asSum = part;
       if (!$('asQ')) paintAssets(); else if (document.activeElement !== $('asQ')) asRepaint();
-    }).then(function (sum) { if (tok !== st.token) return; asBusy = false; asSum = sum; asRecord(); if ($('asQ')) asRepaint(); else paintAssets(); },
+    }).then(function (sum) { if (tok !== st.token) return; asBusy = false; asSum = sum; vaultTick(force); asRecord(); if ($('asQ')) asRepaint(); else paintAssets(); },
       function (e) { if (tok !== st.token) return; asBusy = false; main.innerHTML = asHead(t('as.title')) + '<p class="mnote mfail">' + esc(t('as.fail', e && e.message || e)) + '</p>'; });
     // wallet balances join the total once they are in
     wlLoad(force).then(function (w) { if (tok !== st.token) return; wlSum = w; asRecord(); asRepaint(); },
@@ -1061,13 +1177,18 @@
   function asRecord() {
     var sum = asSum, w = asWal();
     if (!sum || !sum.priced || sum.part) return;   // a list still being read is no day's total
-    var d = asDay(sum.at);
+    var d = asDay(sum.at), assets = {};
+    sum.chars.forEach(function (c) {
+      if (c.state !== 'ok' || c.missed || c.ordersMissing) return;
+      var n = vaultQty(c.id), v = vaultValue(n);
+      // A failed price read must not create a fictitious loss in the history.
+      if (n && (v == null || vaultFailed || d !== asDay(Date.now()))) return;
+      assets[c.id] = Math.round(c.value + (c.escrow || 0) + v);
+    });
     // Apply just this read to the latest day, including balances another tab may have read.
     function record(h) {
       var e = h.filter(function (x) { return x.d === d; })[0] || { d: d, c: {} };
-      sum.chars.forEach(function (c) {
-        if (c.state === 'ok' && !c.missed && !c.ordersMissing) e.c[c.id] = [Math.round(c.value + (c.escrow || 0)), (e.c[c.id] || [])[1] || 0];
-      });
+      Object.keys(assets).forEach(function (id) { e.c[id] = [assets[id], (e.c[id] || [])[1] || 0]; });
       if (w) w.chars.forEach(function (c) { if (c.state === 'ok' && e.c[c.id]) e.c[c.id][1] = Math.round(+c.balance || 0); });
       if (Object.keys(e.c).length && h.indexOf(e) < 0) { h.push(e); h.sort(function (a, b) { return a.d - b.d; }); }
       return h;
@@ -1076,7 +1197,7 @@
     if (!nwOk) save(record(asHist()));
     if (Led) Led.putNw(record).then(save);
     seenPut(function (cur) {
-      cur.v = {}; sum.chars.forEach(function (c) { if (c.state === 'ok' && !c.missed && !c.ordersMissing) cur.v[c.id] = Math.round(c.value + (c.escrow || 0)); });
+      cur.v = assets;
       if (w) { cur.b = {}; w.chars.forEach(function (c) { if (c.state === 'ok') cur.b[c.id] = Math.round(+c.balance || 0); }); }
     });
   }
@@ -1154,7 +1275,9 @@
       var d = 0, from = 0, n = 0;
       ok.forEach(function (c) {
         if (c.missed || c.ordersMissing || base.v[c.id] == null) return;
-        var v = c.value + (c.escrow || 0); d += v - base.v[c.id]; from += base.v[c.id]; n++;
+        var amount = vaultValue(vaultQty(c.id));
+        if (amount == null) return;
+        var v = c.value + (c.escrow || 0) + amount; d += v - base.v[c.id]; from += base.v[c.id]; n++;
         if (base.b && base.b[c.id] != null && bal[c.id] != null) { d += bal[c.id] - base.b[c.id]; from += base.b[c.id]; }
       });
       if (n) rows.push('<li><span>' + esc(t('as.total')) + '</span><b class="' + wlTone(d).trim() + '">' + esc(wlSigned(d) + (from > 0 ? ' (' + asPctChg(d, from) + ')' : '')) + '</b></li>');
@@ -1362,9 +1485,9 @@
   function asPlaceLabel(p) { return asPlaceName(p) + (p.kind === 'sys' && p.sys ? ' · ' + api.sysName(p.sys) : ''); }
   // slices of the whole: market group, location or character; at most eight (the validated hues), the rest folded into
   // Other, whose parts come along (.parts, largest first) for the list under the legend
-  function asAlloc(sum, bal, by) {
+  function asAlloc(sum, bal, by, plex) {
     var m = {}, add = function (k, name, v) { if (v > 0) { var s = m[k] || (m[k] = { name: name, v: 0 }); s.v += v; } };
-    if (by === 'char') sum.chars.forEach(function (c) { if (c.state === 'ok') add('c' + c.id, c.name, c.value + (c.escrow || 0) + (bal[c.id] || 0)); });
+    if (by === 'char') sum.chars.forEach(function (c) { if (c.state === 'ok') add('c' + c.id, c.name, c.value + (c.escrow || 0) + (bal[c.id] || 0) + (vaultValue(vaultQty(c.id)) || 0)); });
     else {
       var top = asTops();
       sum.places.forEach(function (p) {
@@ -1376,6 +1499,7 @@
       });
       add('isk', t('as.isk'), Object.keys(bal).reduce(function (a, id) { return a + bal[id]; }, 0));
       add('esc', t('as.escrow'), sum.escrow || 0);
+      add('plex', t('vault.title'), plex);
     }
     var other = m.x ? m.x.v : 0, parts = m.x ? [{ name: t('as.noGroup'), v: m.x.v }] : [];
     var list = Object.keys(m).filter(function (k) { return k !== 'x'; }).map(function (k) { return m[k]; }).sort(function (a, b) { return b.v - a.v; });
@@ -1594,11 +1718,12 @@
     if (cur) { base = window.WCAssets.only(full, cur); sum = valued ? window.WCAssets.only(whole, cur) : base; far = asFarHere(far, base); }
     var isOk = function (c) { return c.state === 'ok'; }, ok = sum.chars.filter(isOk), w = asWal(), balAll = w || asWalErr ? asBal(w) : asBalLast(whole.chars.filter(isOk)), bal = balAll;
     if (cur) { bal = {}; if (balAll[cur] != null) bal[cur] = balAll[cur]; }
-    var wv = Object.keys(bal).reduce(function (a, id) { return a + bal[id]; }, 0), net = sum.total + (sum.escrow || 0) + wv, netAvg = base.total + (base.escrow || 0) + wv;
+    var vault = vaultTotal(ok), plex = vault.value || 0;
+    var wv = Object.keys(bal).reduce(function (a, id) { return a + bal[id]; }, 0), net = sum.total + (sum.escrow || 0) + wv + plex, netAvg = base.total + (base.escrow || 0) + wv + plex;
     var top = '';
     if (ok.length) {
       var ids = ok.map(function (c) { return c.id; }), today = asDay(sum.at), prev = null;
-      if (!base.part && !ok.some(function (c) { return c.missed || c.ordersMissing; })) asSeries(ids, 0).forEach(function (p) { if (p.d < today) prev = p; });
+      if (vault.value != null && !base.part && !ok.some(function (c) { return c.missed || c.ordersMissing; })) asSeries(ids, 0).forEach(function (p) { if (p.d < today) prev = p; });
       var chg = prev ? netAvg - prev.v : 0, tr = asTrend(ids, asF.days), pts = tr.pts;
       var hero = '<div class="as-hero"><span class="as-hero-l">' + esc(t('as.total')) + '</span>' +
         '<span class="as-hero-v" title="' + esc(fullIsk(net) + ' ISK') + '">' + esc(isk(net)) + ' <small>ISK</small></span>' +
@@ -1607,6 +1732,7 @@
           ' <span>' + esc(t('as.chg', asDate(prev.d))) + '</span></span>' : '') +
         '<span class="as-hero-split"><span>' + esc(t('as.items')) + ' <b>' + esc(isk(sum.total)) + '</b></span><span>' + esc(t('wl.bal')) + ' <b>' +
         esc(w && !(cur && bal[cur] == null) ? isk(wv) : asWalErr || w ? '–' : wv > 0 ? isk(wv) + ' …' : '…') + '</b></span>' + (sum.escrow > 0 ? '<span>' + esc(t('as.escrow')) + ' <b>' + esc(isk(sum.escrow)) + '</b></span>' : '') + '</span>' +
+        vaultHtml(vault) +
         '<div class="as-val"><span>' + esc(t('as.val')) + '</span>' + asSeg('asVal', asF.val, [['avg', t('as.valAvg')], ['buy', t('as.valBuy')], ['sell', t('as.valSell')]]) + '</div>' +
         asFarLine(far, valued, sum) + '<p class="as-src">' + esc(asSrcLine(full)) + '</p></div>';
       var rng = pts.length >= 2 ? pts[pts.length - 1].v - pts[0].v : 0;
@@ -1616,7 +1742,7 @@
         (pts.length >= 2 ? asChart(pts, asF.pt) + (tr.left.length ? '<p class="note">' + esc(t('as.trendLeft', ok.filter(function (c) { return tr.left.indexOf(c.id) >= 0; }).map(function (c) { return c.name; }).join(', '))) + '</p>' : '') + asDayTable(pts) : '<p class="as-histnote">' + esc(t('as.histNote')) + '</p>') + '</figure>';
       var by = cur && asF.by === 'char' ? 'cat' : asF.by;
       var alloc = '<section class="as-card"><div class="as-cardh"><span>' + esc(t('as.alloc')) + '</span>' +
-        asSeg('asBy', by, [['cat', t('as.byCat')], ['place', t('mine.place')]].concat(cur ? [] : [['char', t('as.who')]])) + '</div>' + asAllocHtml(asAlloc(sum, bal, by)) + '</section>';
+        asSeg('asBy', by, [['cat', t('as.byCat')], ['place', t('mine.place')]].concat(cur ? [] : [['char', t('as.who')]])) + '</div>' + asAllocHtml(asAlloc(sum, bal, by, plex)) + '</section>';
       top = '<div class="as-top"><section class="as-card">' + hero + trend + '</section>' + alloc + '</div>';
     }
     var tab = asF.tab === 'place' ? 'place' : 'hold';
@@ -1636,7 +1762,7 @@
     }
     // a refresh inside the hour gets the same list back from ESI: say when the next one comes
     var same = !asBusy && asPressed && Date.now() - asPressed < 20000 && sum.next > Date.now();
-    var chn = function (c) { return c.value + (c.escrow || 0) + (balAll[c.id] || 0); }, chv = function (c) { return isk(chn(c)); };
+    var chn = function (c) { return c.value + (c.escrow || 0) + (balAll[c.id] || 0) + (vaultValue(vaultQty(c.id)) || 0); }, chv = function (c) { return isk(chn(c)); };
     main.innerHTML = asHead(t('as.title'), ok.length ? t('as.sub', ok.length, asWhen(sum.at)) : '', acts) +
       asBusyHtml() + (same ? '<p class="mnote" role="status">' + esc(t('as.cached', asTime(sum.next))) + '</p>' : '') +
       (full.chars.length > 1 ? asTabsHtml(whole, chv, chn) : '') + asGrantHtml(sum.chars) +
@@ -2195,6 +2321,7 @@
     if (a === 'ctOpen') { var ck = +el.dataset.k; ctOpen[ck] = !ctOpen[ck]; paintContracts(); return true; }
     if (a === 'asGrant') { window.WCAssets.grant(+el.dataset.id).then(function () { asSum = wlSum = null; renderPage(); }, function () { /* the login page said no */ }); return true; }
     if (a === 'asMap' && api.openAssetMap) { api.openAssetMap(asF.sys); return true; }
+    if (a === 'asVault') { vaultOpen(); return true; }
     if (a === 'asRefresh') { asPressed = Date.now(); renderAssets(true); return true; }
     if (a === 'wlRefresh') { renderWallet(true); return true; }
     if (a === 'wlPick' || a === 'wlClear') {
@@ -2269,6 +2396,7 @@
     } else { st.page = p; st.back = null; st.sort = null; persist(); markNav(); renderPage(); }
   }
   function renderPage() {
+    if (vaultDialog) vaultDialog.close();
     st.token++;
     var main = $('mmain');
     if (!I) { main.innerHTML = '<p class="mnote">' + esc(t('mkt.loading')) + '</p>'; return; }
@@ -3327,6 +3455,15 @@
     st.saved = saved.page || null;
     feeCfg = loadFees();
     loadHaul();
+    var quote = api.load('plexBid', null);
+    if (quote && Number.isFinite(quote.price) && quote.price > 0 && Number.isFinite(quote.at) && quote.at > 0 && quote.at <= Date.now()) {
+      vaultQuote = quote; vaultFailed = true;
+    }
+    setInterval(function () { vaultTick(false); }, 60000);
+    document.addEventListener('visibilitychange', function () { vaultTick(false); });
+    if (window.addEventListener) window.addEventListener('storage', function (e) {
+      if (vaultActive() && e.key && e.key.indexOf('wcmap:plexVault:') === 0) { vaultTick(false); asRepaint(); }
+    });
     var av = api.load('asVal', 'avg');
     asF.val = av === 'buy' || av === 'sell' ? av : 'avg';
     // net worth days move from wcmap:asHist (120 days) to the ledger, which keeps them for years
@@ -3344,6 +3481,7 @@
       // characters and the scopes they granted: logging in again with the asset scopes counts as a change
       var ids = asKey();
       if (ids === asIds) return;   // a token refresh in another tab
+      if (vaultDialog) vaultDialog.close();
       asIds = ids; asSum = wlSum = wlView = ctSum = ledFor = ledGot = null;
       asJita = asJitaRun = asViewGot = asFarGot = null;
       seenX = {}; ctItems = {}; ctOpen = {}; wlF.type = wlF.day = 0;
@@ -3398,7 +3536,7 @@
       '<button type="button" class="mbtn">' + esc(t('room.retry')) + '</button>';
     main.querySelector('button').addEventListener('click', show);
   }
-  function hide() { shown = false; }
+  function hide() { shown = false; if (vaultDialog) vaultDialog.close(); }
   function applyText() {
     var q = $('mq');
     if (!q) return;

@@ -7,9 +7,9 @@
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.23.1 · Menú de filtros del mapa móvil y acceso directo a la tasación](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.23.1)**
+**[5.24.0 · Cámara de PLEX en Mis activos y filtros móviles en una fila](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.24.0)**
 
-- En el móvil, toca el filtro actual del mapa para elegir otro de la lista. La calculadora de LP resalta en celeste los artículos que se estima que se venderán por completo en un día. Pulsa ↗ junto a la tasación en el mercado para abrir una página que puedes guardar en favoritos. Los colores de la guía coinciden con los menús principales.
+- En Mercado → Mis activos, elige un piloto por cuenta e introduce el saldo en PLEX o ISK. El dispositivo guarda PLEX enteros y los suma al patrimonio según la mejor oferta de compra global. En el móvil, el filtro del mapa y la hora caben en una fila en los siete idiomas.
 <!-- release:end -->
 
 Mapa y planificador de rutas gratuito para EVE Online, en el navegador o como app de escritorio. Al trazar una ruta ves los gatecamps y gangs en roaming que hay en ella. Los saltos de capitales paran donde puedes atracar, Thera y Turnur ofrecen el camino corto cuando lo hay, y antes de transportar comparas los cinco hubs comerciales lado a lado.

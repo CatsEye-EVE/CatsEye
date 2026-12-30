@@ -57,6 +57,34 @@ function exercise() {
         press('Cyn'); check(!q('.as-hero') && all('[data-act="asGrant"]').length === 1 && /Cyn/.test(q('[data-act="asGrant"]').innerText), 'asks for access'); narrow('Cyn');
         press('Fay'); check(/403/.test(tab('Fay').innerText) && !q('.as-hero') && !q('[data-act="asGrant"]'), 'says what failed'); narrow('Fay');
         press('All characters'); check(total() === A + B + 180e6 + 5 && q('[data-act="asBy"][data-v="char"]'), 'all: ' + total());
+        // Inject a public global book only. Quantity must stay on the device.
+        const realBook = WCMkt.hubBook;
+        let bid = 5e6;
+        WCMkt.hubBook = (h, type, opt) => type === 44992 ? Promise.resolve({st:{buy:bid, sell:bid+1000}, at:Date.now()}) : realBook(h,type,opt);
+        const edit = () => q('[data-act="asVault"]').click();
+        const enter = value => { const el = q('#vaultInput'); el.value = value; el.dispatchEvent(new Event('input')); };
+        const savePlex = async () => { q('#vaultSave').click(); await until(() => !q('#vaultDialog'), 'vault save'); };
+        edit();
+        await until(() => q('#vaultRate').innerText.includes('5,000,000'), 'global bid');
+        check(q('#vaultPilot').value === '101' && q('#vaultDialog').scrollWidth <= q('#vaultDialog').clientWidth + 1, 'vault picker fits');
+        enter('-2'); check(q('#vaultSave').disabled, 'negative rejected');
+        enter('10'); await savePlex();
+        check(total() === A+B+180e6+5+50e6 && q('.as-vault').innerText.includes('10 PLEX'), 'vault included once');
+        press('Bo'); check(total() === B, 'separate vault');
+        edit(); q('#vaultUnit').value = 'isk'; q('#vaultUnit').dispatchEvent(new Event('change'));
+        enter('12,000,000');
+        check(q('#vaultPreview').innerText.includes('2 PLEX') && q('#vaultPreview').innerText.includes('2,000,000 ISK left'), 'whole PLEX and remainder');
+        await savePlex();
+        check(total() === B+10e6 && localStorage.getItem('wcmap:plexVault:102') === '2', 'save whole PLEX');
+        press('All characters');
+        check(total() === A+B+180e6+5+60e6 && q('.as-vault').innerText.includes('12 PLEX'), 'two vaults');
+        edit(); enter('19'); bid = 6e6; q('#vaultRetry').click();
+        await until(() => q('#vaultRate').innerText.includes('6,000,000'), 'price update');
+        check(q('#vaultInput').value === '19' && total() === A+B+180e6+5+72e6, 'draft survives price refresh');
+        q('#vaultCancel').click(); await until(() => !q('#vaultDialog'), 'cancel');
+        for (const name of ['Aria','Bo']) { press(name); edit(); enter('0'); await savePlex(); }
+        press('All characters'); check(total() === A+B+180e6+5, 'cleared');
+        WCMkt.hubBook = realBook;
         await until(() => { q('[data-act="asVal"][data-v="buy"]').click(); return total() !== A + B + 180e6 + 5; }, 'Jita prices');
         check(total() === Math.round((A + B - 3e9 + 180e6) * 0.8 + 3e9 + 5), 'all at Jita buy ' + total());
         press('Aria'); check(total() === (1200 * 5 + 500e6) * 0.8 + 1e9, 'Aria at Jita buy ' + total());

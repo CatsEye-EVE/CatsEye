@@ -7,9 +7,9 @@
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.23.1 · Filtermenü für die mobile Karte und Direktlink zur Bewertung](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.23.1)**
+**[5.24.0 · PLEX-Tresor im Vermögen und einzeilige Kartenfilter auf dem Handy](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.24.0)**
 
-- Tippen Sie auf dem Handy auf den aktuellen Kartenfilter, um einen anderen aus der Liste zu wählen. Der LP-Rechner markiert Artikel hellblau, die sich voraussichtlich binnen eines Tages vollständig verkaufen lassen. Mit ↗ neben der Bewertung im Markt öffnet sich eine Seite für Ihre Lesezeichen. Die Farben im Leitfaden entsprechen den Hauptmenüs.
+- Unter Markt → Meine Assets pro Konto einen Piloten wählen und den Tresorstand in PLEX oder ISK eingeben. Die ganze PLEX-Menge wird auf diesem Gerät gespeichert und zum globalen Höchstgebot ins Vermögen eingerechnet. Kartenfilter und Zeitauswahl passen auf dem Handy in allen sieben Sprachen in eine Zeile.
 <!-- release:end -->
 
 Kostenlose Karte und Routenplaner für EVE Online, im Browser oder als Desktop-App. Eine Route zeigt gleich die Gatecamps und Roaming-Gangs auf ihr. Sprungwege für Capitals halten dort, wo man andocken kann, Thera und Turnur bieten den kürzeren Weg, wenn es einen gibt, und vor dem Transport stehen die fünf Handelshubs nebeneinander.

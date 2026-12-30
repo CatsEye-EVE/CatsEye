@@ -246,6 +246,7 @@ test('asset search keeps the input through composition and shares 200 rows acros
     AS_ROWS: 200, asLimit: 200, asLimitFor: '', asOpen: {}, asShut: { f: '' }, asPlaceName: p => p.key,
     asView: id, asCharOf: blank, asFarOf: blank, asWal: blank, asWalErr: false, asBalLast: () => ({}),
     asDay: blank, asTrend: () => ({ pts: [] }), asSeg: blank, asFarLine: blank, asSrcLine: blank,
+    vaultTotal: () => ({ value: 0 }), vaultHtml: blank, vaultQty: () => 0, vaultValue: () => 0,
     asAlloc: blank, asAllocHtml: blank, api: {}, asBusy: false, asPressed: 0, asHead: blank, asWhen: blank, asBusyHtml: blank,
     asGrantHtml: blank, asChips: blank, asSafeHtml: blank, recHtml: blank, qTip: blank, recBind: blank,
     asOwnTag: blank, asRegion: blank, asSysCell: blank, asNames: blank, asTag: blank, typeCell: id,
@@ -316,4 +317,34 @@ test('the daily comparison is hidden until the selected assets and orders are co
   assert.doesNotMatch(b.main.innerHTML, /as.chg/);
   b.run('asSum.chars[0].ordersMissing = false; asSum.chars[0].missed = 1; paintAssets()');
   assert.doesNotMatch(b.main.innerHTML, /as.chg/);
+});
+
+test('PLEX vault stores whole units, rejecting ambiguous entries and unpriced ISK', () => {
+  const b = privatePage();
+  const convert = (n, unit = 'plex', p = 5e6) => plain(b.run('vaultAmount(' + JSON.stringify(n) + ', "' + unit + '", ' + p + ')'));
+  assert.deepEqual(convert('1,200'), { count: 1200, remainder: 0 });
+  assert.deepEqual(convert('15 500 000', 'isk'), { count: 3, remainder: 500000 });
+  assert.deepEqual(convert('0'), { count: 0, remainder: 0 });
+  for (const bad of ['', '-1', '1.2', '55,55', '1e4', '1 000,000', '1000000000']) assert.equal(convert(bad), null);
+  assert.equal(convert('4999999', 'isk'), null);
+  assert.equal(convert('5000000', 'isk', null), null);
+});
+
+test('vault revaluation changes the chosen pilots and history once, never their ISK wallets', () => {
+  const b = privatePage();
+  b.data['plexVault:7'] = 12;
+  b.data['plexVault:8'] = 30;
+  b.data['plexVault:9'] = 80;
+  b.run(`asSum = { priced:true, at: Date.now(), chars: [
+    { id:7, state:'ok', value:30, escrow:2 }, { id:8, state:'ok', value:20 }, { id:9, state:'err' }
+  ] }; wlSum = { chars: [{id:7, state:'ok', balance:100}] }; vaultQuote = {price:5}; asRecord();`);
+  assert.deepEqual(plain(b.run('vaultTotal(asSum.chars)')), { count:42, value:210 });
+  assert.deepEqual(plain(b.data.asHist[0].c), { 7:[92,100], 8:[170,0] });
+  b.run('vaultQuote = null; asRecord()');
+  assert.deepEqual(plain(b.data.asHist[0].c), { 7:[92,100], 8:[170,0] });
+  b.run('vaultQuote = {price:6}; asRecord(); asRecord()');
+  assert.deepEqual(plain(b.data.asHist[0].c), { 7:[104,100], 8:[200,0] });
+  b.data['plexVault:7'] = 0;
+  b.run('asRecord()');
+  assert.deepEqual(plain(b.data.asHist[0].c), { 7:[32,100], 8:[200,0] });
 });

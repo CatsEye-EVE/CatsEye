@@ -8,9 +8,9 @@ English · [한국어](README.ko.md) · [日本語](README.ja.md) · [Русск
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.23.1 · Mobile map filter dropdown and appraisal shortcut](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.23.1)**
+**[5.24.0 · PLEX Vault in My assets and single-row mobile map filters](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.24.0)**
 
-- On mobile, tap the current map filter to choose another from a dropdown. The LP calculator highlights items expected to sell within a day in sky blue. Use ↗ next to Appraisal in Market to open a page you can bookmark. Guide colours now match the main menus.
+- In Market → My assets, choose one pilot per account and enter the vault balance in PLEX or ISK. Whole PLEX are saved on this device and valued at the global best bid in your net worth. Mobile map filters and their time selector stay on one line in all seven languages.
 <!-- release:end -->
 
 Cat's Eye is a free EVE Online map and route planner, in your browser or as a desktop app. Plot a route and the gate camps and roaming gangs on it show up with it. Capital jumps stop where you can dock, Thera and Turnur offer the shorter way when there is one, and the five trade hubs sit side by side before you haul. Built by a capsuleer, for capsuleers.
