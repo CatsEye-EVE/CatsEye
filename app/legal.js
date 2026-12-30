@@ -58,7 +58,7 @@
         '웹에서는 탭을 닫으면 로그인이 끝나요. 5.0.0 전에 한 웹 로그인은 로그아웃할 때까지 남아요. 데스크톱 앱은 운영체제의 보호 기능으로 암호화해 보관해요.',
         '일반 로그인 권한은 EVE에서만 써요. 파일럿 제보와 잠금 방에는 캐릭터만 확인하는 로그인 정보를 보내요. {sso.syncLogin}']],
       send: ['밖으로 나가는 것', ['받는 곳', '내용', '언제'], [
-        ['EVE 서버(ESI), zKillboard, EVE-Scout, Fuzzwork, EVE Ref', '지도, 시세, 킬메일 같은 공개 자료 요청', '열 때와 새로고침할 때'],
+        ['EVE 서버(ESI), zKillboard, EVE-Scout, Fuzzwork, EVE Ref', '지도, 시세, 킬메일 같은 공개 자료 요청', '열 때와 새로고침할 때. 서버 열림 알림을 켜면 DT 때 서버 상태도'],
         ['EVE 서버(ESI), zKillboard', '조회하는 파일럿·콥·얼라의 이름이나 ID, 로컬 명단에 있는 이름과 ID', '로컬 명단을 붙여 넣거나 분석, 추적을 할 때'],
         ['EVE 서버(로그인, ESI)', '로그인, 그리고 내가 허락한 캐릭터 정보 요청', '로그인했을 때만'],
         ['공개 중계 서버(EMQX, HiveMQ)', '접속자 수를 세는 임시 번호를 30초마다, 3분마다 화면 언어와 버전, 웹·앱 구분도 함께. 캐릭터 정보는 없어요.', '열려 있는 동안. 위쪽 접속자 수를 눌러 끌 수 있어요.'],
@@ -109,7 +109,7 @@
         'On the web a login ends when you close the tab. A web login from before 5.0.0 stays until you sign out. The desktop app keeps logins encrypted by the operating system.',
         'Regular login permissions are used only with EVE. Pilot reports and locked rooms get a login that only identifies your character. {sso.syncLogin}']],
       send: ['What leaves your device', ['Goes to', 'What', 'When'], [
-        ['EVE servers (ESI), zKillboard, EVE-Scout, Fuzzwork, EVE Ref', 'Requests for public data such as map, prices and killmails', 'On open and on refresh'],
+        ['EVE servers (ESI), zKillboard, EVE-Scout, Fuzzwork, EVE Ref', 'Requests for public data such as map, prices and killmails', 'On open and on refresh; the server status around downtime if you turned that alert on'],
         ['EVE servers (ESI), zKillboard', 'Names or IDs of the pilots, corporations and alliances you look up, and those in a local list', 'When you paste a local list, run an analysis or track somebody'],
         ['EVE servers (login, ESI)', 'Your login, and requests for the character data you allowed', 'Only when you are logged in'],
         ['Public relays (EMQX, HiveMQ)', 'A temporary number for the online counter every 30 seconds, and every 3 minutes the page language, the version and web or app with it. Nothing about your characters.', 'While the page is open. Click the counter at the top to switch it off.'],
@@ -160,7 +160,7 @@
         'В браузере вход заканчивается с закрытием вкладки. Вход, сделанный в браузере до версии 5.0.0, остаётся до выхода. Приложение для ПК хранит вход зашифрованным средствами операционной системы.',
         'Права обычного входа используются только в EVE. Для сообщений о пилотах и закрытых комнат вход лишь подтверждает персонажа. {sso.syncLogin}']],
       send: ['Что покидает устройство', ['Куда', 'Что', 'Когда'], [
-        ['Серверы EVE (ESI), zKillboard, EVE-Scout, Fuzzwork, EVE Ref', 'Запросы открытых данных: карта, цены, киллмейлы', 'При открытии и обновлении'],
+        ['Серверы EVE (ESI), zKillboard, EVE-Scout, Fuzzwork, EVE Ref', 'Запросы открытых данных: карта, цены, киллмейлы', 'При открытии и обновлении; если включено оповещение об открытии сервера, то и его статус в даунтайм'],
         ['Серверы EVE (ESI), zKillboard', 'Имена или ID пилотов, корпораций и альянсов, которых вы ищете, и тех, кто в списке локала', 'Когда вы вставляете локал, запускаете анализ или слежение'],
         ['Серверы EVE (вход, ESI)', 'Вход и запросы разрешённых вами данных персонажа', 'Только после входа'],
         ['Открытые серверы-посредники (EMQX, HiveMQ)', 'Временный номер для счётчика каждые 30 секунд, а каждые 3 минуты с ним язык страницы, версия и веб или приложение. О персонажах ничего.', 'Пока страница открыта. Отключается нажатием на счётчик вверху.'],
@@ -211,7 +211,7 @@
         'ウェブではタブを閉じるとログインが終わります。5.0.0 より前のウェブのログインは、ログアウトするまで残ります。デスクトップアプリは OS の保護機能で暗号化して保管します。',
         '通常のログイン権限は EVE でのみ使います。パイロットの報告とロックルームにはキャラクターだけを確認するログイン情報を送ります。 {sso.syncLogin}']],
       send: ['外に送るもの', ['送り先', '内容', 'いつ'], [
-        ['EVE のサーバー(ESI)、zKillboard、EVE-Scout、Fuzzwork、EVE Ref', 'マップ、価格、キルメールなど公開データの要求', '開いたときと更新したとき'],
+        ['EVE のサーバー(ESI)、zKillboard、EVE-Scout、Fuzzwork、EVE Ref', 'マップ、価格、キルメールなど公開データの要求', '開いたときと更新したとき。サーバーオープンの通知をオンにした場合はDTの前後にサーバーの状態も'],
         ['EVE のサーバー(ESI)、zKillboard', '調べるパイロット・コープ・アライアンスの名前や ID、ローカルの一覧にある名前と ID', 'ローカルを貼り付けたとき、分析や追跡をするとき'],
         ['EVE のサーバー(ログイン、ESI)', 'ログインと、許可したキャラクター情報の要求', 'ログインしているときだけ'],
         ['公開中継サーバー(EMQX、HiveMQ)', '接続数を数える一時的な番号を30秒ごとに、3分ごとに表示言語、バージョン、ウェブかアプリかも一緒に送ります。キャラクターの情報は含みません。', '開いている間。上の接続数を押すとオフにできます。'],
@@ -262,7 +262,7 @@
         'Im Web endet ein Login, wenn du den Tab schließt. Ein Web-Login von vor 5.0.0 bleibt, bis du dich abmeldest. Die Desktop-App bewahrt Logins auf, verschlüsselt durch das Betriebssystem.',
         'Die Rechte der normalen Anmeldung gelten nur für EVE. Für Pilotenmeldungen und geschlossene Räume bestätigt die Anmeldung nur deinen Charakter. {sso.syncLogin}']],
       send: ['Was dein Gerät verlässt', ['Geht an', 'Was', 'Wann'], [
-        ['EVE-Server (ESI), zKillboard, EVE-Scout, Fuzzwork, EVE Ref', 'Abfragen öffentlicher Daten wie Karte, Preise und Killmails', 'Beim Öffnen und Aktualisieren'],
+        ['EVE-Server (ESI), zKillboard, EVE-Scout, Fuzzwork, EVE Ref', 'Abfragen öffentlicher Daten wie Karte, Preise und Killmails', 'Beim Öffnen und Aktualisieren; mit eingeschalteter Server-Meldung auch der Serverstatus rund um die Downtime'],
         ['EVE-Server (ESI), zKillboard', 'Namen oder IDs der Piloten, Corporations und Allianzen, die du suchst, und derer in einer Local-Liste', 'Wenn du Local einfügst, eine Analyse startest oder jemanden verfolgst'],
         ['EVE-Server (Login, ESI)', 'Dein Login und Abfragen der Charakterdaten, die du erlaubt hast', 'Nur wenn du angemeldet bist'],
         ['Öffentliche Relays (EMQX, HiveMQ)', 'Eine vorübergehende Nummer für den Online-Zähler alle 30 Sekunden, alle 3 Minuten dazu Seitensprache, Version und Web oder App. Nichts über deine Charaktere.', 'Solange die Seite offen ist. Ein Klick auf den Zähler oben schaltet es ab.'],
@@ -313,7 +313,7 @@
         'En la web, la sesión termina al cerrar la pestaña. Una sesión web anterior a la 5.0.0 sigue hasta que la cierres. La aplicación de escritorio guarda las sesiones cifradas por el sistema operativo.',
         'Los permisos del acceso habitual solo se usan en EVE. Para los informes de pilotos y las salas cerradas, el acceso solo identifica a tu personaje. {sso.syncLogin}']],
       send: ['Qué sale de tu dispositivo', ['Adónde va', 'Qué', 'Cuándo'], [
-        ['Servidores de EVE (ESI), zKillboard, EVE-Scout, Fuzzwork, EVE Ref', 'Peticiones de datos públicos como mapa, precios y killmails', 'Al abrir y al actualizar'],
+        ['Servidores de EVE (ESI), zKillboard, EVE-Scout, Fuzzwork, EVE Ref', 'Peticiones de datos públicos como mapa, precios y killmails', 'Al abrir y al actualizar; con el aviso del servidor activado, también su estado en torno al downtime'],
         ['Servidores de EVE (ESI), zKillboard', 'Nombres o ID de los pilotos, corporaciones y alianzas que buscas, y de los que están en una lista de local', 'Al pegar una lista de local, analizar o seguir a alguien'],
         ['Servidores de EVE (sesión, ESI)', 'Tu inicio de sesión y las peticiones de los datos del personaje que has permitido', 'Solo con la sesión iniciada'],
         ['Servidores de retransmisión públicos (EMQX, HiveMQ)', 'Un número temporal para el contador cada 30 segundos y, cada 3 minutos, con él el idioma de la página, la versión y si es web o aplicación. Nada sobre tus personajes.', 'Mientras la página está abierta. Se desactiva pulsando el contador de arriba.'],
@@ -364,7 +364,7 @@
         'Sur le web, la connexion prend fin quand vous fermez l’onglet. Une connexion web d’avant la 5.0.0 reste jusqu’à la déconnexion. L’application de bureau garde les connexions, chiffrées par le système d’exploitation.',
         'Les droits de la connexion habituelle ne sont utilisés qu’avec EVE. Pour les signalements de pilotes et les salons fermés, la connexion identifie seulement votre personnage. {sso.syncLogin}']],
       send: ['Ce qui sort de votre appareil', ['Destination', 'Quoi', 'Quand'], [
-        ['Serveurs d’EVE (ESI), zKillboard, EVE-Scout, Fuzzwork, EVE Ref', 'Demandes de données publiques : carte, prix, killmails', 'À l’ouverture et à l’actualisation'],
+        ['Serveurs d’EVE (ESI), zKillboard, EVE-Scout, Fuzzwork, EVE Ref', 'Demandes de données publiques : carte, prix, killmails', 'À l’ouverture et à l’actualisation ; avec l’alerte du serveur activée, aussi son état autour du downtime'],
         ['Serveurs d’EVE (ESI), zKillboard', 'Noms ou ID des pilotes, corporations et alliances que vous cherchez, et de ceux d’une liste de local', 'Quand vous collez une liste de local, lancez une analyse ou un suivi'],
         ['Serveurs d’EVE (connexion, ESI)', 'Votre connexion et les demandes des données du personnage que vous avez autorisées', 'Seulement si vous êtes connecté'],
         ['Relais publics (EMQX, HiveMQ)', 'Un numéro temporaire pour le compteur toutes les 30 secondes et, toutes les 3 minutes, avec lui la langue de la page, la version et web ou application. Rien sur vos personnages.', 'Tant que la page est ouverte. Un clic sur le compteur en haut le désactive.'],

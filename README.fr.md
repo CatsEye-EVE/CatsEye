@@ -124,7 +124,7 @@ Une copie depuis « Aperçu du partage » rend le résumé public pendant 365 jo
 
 | Va vers | Quoi | Quand |
 |---|---|---|
-| ESI, EVE-Scout, EVE Ref, zKillboard, Fuzzwork, ce dépôt | Requêtes de données de jeu publiques | À l’ouverture et au rafraîchissement |
+| ESI, EVE-Scout, EVE Ref, zKillboard, Fuzzwork, ce dépôt | Requêtes de données de jeu publiques | À l’ouverture et au rafraîchissement ; avec l’alerte du serveur activée, aussi son état autour du downtime |
 | ESI (Fenris) | Les noms de personnages collés dans D-scan et intel du local | Au collage d’une liste du local (vérification automatique désactivée : seulement en appuyant sur Vérifier le local) |
 | zKillboard | Identifiants de 8 groupes et 20 pilotes au plus d’une liste de local collée | À la recherche d’une liste de local, pour montrer ce qu’ils font et pilotent le plus ; les autres pilotes seulement par le bouton ou par la vérification des lanciers et des transports de fret hyperspatiaux (jusqu’à 60) |
 | ESI (Fenris), zKillboard | Le nom saisi dans Analyse de pilote et corpo · les identifiants du pilote et de ceux qui volent avec lui ou sont nommés dans une bio, ceux des pilotes d’une liste du local | En lançant Analyse de pilote et corpo ou l’Analyse des menaces du local (connexion requise). Si une liste du local et un d-scan sont collés, jusqu’à 15 pilotes pour les rapprocher des vaisseaux |
