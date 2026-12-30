@@ -542,6 +542,7 @@
       steps: [
         'Log in, open the <b>Market</b> tab and press <b>My assets</b> on the left. The first time, a <b>Log in with asset and wallet access</b> button appears: press it once per character and approve.',
         'The top shows your estimated net worth: item value plus wallet balances, with the change since the last record. Market escrow held by your buy orders is added too, and items listed on sell orders count with a <b>sell order</b> tag.',
+        "Open <b>PLEX Vault</b> below the wallet balance. ESI does not report the balance, so enter it once per account on a single pilot. ISK input converts to whole PLEX at the global best bid. Leftover ISK is not added to the wallet. Net worth follows the price. Quantities stay on this device only. Save 0 to clear one.",
         "The <b>Net worth over time</b> chart below gains one point on each day this page is opened and shows 7, 30 or 90 days, a year or everything. Point at or tap a day for its total and the change from the day before; the <b>Change per day</b> bars under it show each day's rise or fall, and the <b>Daily table</b> lists every day.",
         'The <b>Allocation</b> bar beside it splits the total by market group, location or character.',
         "With two or more characters there is a tab for each at the top. A tab leaves only that character's total, trend, items and places; <b>All characters</b> goes back to the sum. Past eight characters the largest get tabs and the list beside them holds everyone.",

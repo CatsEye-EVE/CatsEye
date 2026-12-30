@@ -1045,8 +1045,8 @@
       vaultFailed = false;
     }).catch(function () { vaultFailed = true; }).then(function () {
       vaultLoading = false;
-      vaultNext = Date.now() + (vaultFailed ? 60000 : 300000);
-      if (vaultDialog) vaultDialog.preview();
+      vaultNext = vaultFailed ? Date.now() + 60000 : Math.max(Date.now() + 60000, vaultQuote.at + 300000);
+      if (vaultDialog && vaultDialog.open) vaultDialog.preview();
       if (vaultActive()) { asRecord(); asRepaint(); }
     });
   }
@@ -1063,11 +1063,15 @@
     if (!asSum || vaultDialog) return;
     var chars = asSum.chars.filter(function (c) { return c.state === 'ok'; });
     if (!chars.length) return;
+    // Keep existing vaults at the top, independent of a pilot's market valuation.
+    var counts = {};
+    chars.forEach(function (c) { counts[c.id] = vaultQty(c.id); });
+    chars.sort(function (a, b) { return Number(!!counts[b.id]) - Number(!!counts[a.id]) || a.name.localeCompare(b.name, locale()); });
     var dlg = document.createElement('dialog');
     dlg.id = 'vaultDialog'; dlg.setAttribute('aria-labelledby', 'vaultTitle');
     dlg.innerHTML = '<form><h2 id="vaultTitle">' + esc(t('vault.title')) + '</h2><p>' + esc(t('vault.help')) + '</p>' +
       '<label>' + esc(t('as.who')) + '<select id="vaultPilot">' + chars.map(function (c) {
-        return '<option value="' + (+c.id) + '">' + esc(c.name) + ' · ' + nf(vaultQty(c.id), 0) + ' PLEX</option>';
+        return '<option value="' + (+c.id) + '">' + esc(c.name) + ' · ' + nf(counts[c.id], 0) + ' PLEX</option>';
       }).join('') + '</select></label>' +
       '<div class="vault-field"><input id="vaultInput" inputmode="numeric" maxlength="22" autocomplete="off" aria-label="' + esc(t('as.qty')) + '">' +
       '<select id="vaultUnit" aria-label="' + esc(t('vault.unit')) + '"><option value="plex">PLEX</option><option value="isk">ISK</option></select></div>' +
@@ -1098,7 +1102,8 @@
     pilot.onchange = reset;
     unit.onchange = function () {
       var old = vaultAmount(input.value, unit.value === 'isk' ? 'plex' : 'isk', vaultQuote && vaultQuote.price);
-      input.value = old && (unit.value === 'plex' || vaultQuote) ? String(unit.value === 'plex' ? old.count : Math.round(vaultValue(old.count))) : '';
+      if (old && (unit.value === 'plex' || vaultQuote)) input.value = String(unit.value === 'plex' ? old.count : Math.round(vaultValue(old.count)));
+      else input.value = '';
       preview(); input.focus(); input.select();
     };
     input.oninput = preview;
