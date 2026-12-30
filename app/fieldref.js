@@ -41,7 +41,7 @@
   topics.push(["courier","industry","courier collateral contract hauling volume hauling 보증금 운송계약 담보 컨트랙 부피"]);
   sources.planetary = [["CCP · Planetary industry",S+"203269871-Planetary-Interaction"], ["펀즈위키 · 행성 개발(PI)",F+"%ED%96%89%EC%84%B1_%EA%B0%9C%EB%B0%9C"], ["UniWiki · Planetary industry",W+"Planetary_Industry"]];
   topics.push(["planetary","industry","planetary interaction industry poco p0 p1 p2 customs pi 행성개발 행성산업 포코 세율 제조"]);
-  var related = {security:['gank'], crimewatch:['gank'], scanning:['dscan','wh:list'], travel:['dscan','wh:jump'], assets:['wh:st'], overview:['dscan'], planetary:['pi']};
+  var related = {abyss:['abyss'], security:['gank'], crimewatch:['gank'], scanning:['dscan','wh:list'], travel:['dscan','wh:jump'], assets:['wh:st'], overview:['dscan'], planetary:['pi']};
   // Six high-sec rows. Values are highest no-suspect tier and permitted maximum.
   var abyssTiers = [['1.0',0,0],['0.9',0,0],['0.8',3,6],['0.7',4,6],['0.6',5,6],['0.5',6,6]];
   var labels = {
@@ -323,6 +323,91 @@
     });
     return table;
   }
+  // The full reference and the short FAQ share the same high-sec limits.
+  // Type IDs in each weather row follow the tier selector from T0 to T6.
+  var abyssNames = ['Tranquil','Calm','Agitated','Fierce','Raging','Chaotic','Cataclysmic'];
+  var abyssKo = ['고요한','안정된','불안정한','난폭한','격렬한','혼돈의','파멸의'];
+  var weather = [
+    ['Dark','암흑','speed','range',[56132,47762,47892,47893,47894,47895,56140]],
+    ['Electrical','전기폭풍','cap','em',[56131,47765,47904,47905,47906,47907,56139]],
+    ['Exotic','엑조틱','scan','kin',[56133,47761,47888,47889,47890,47891,56141]],
+    ['Firestorm','화염폭풍','armor','thermal',[56134,47763,47896,47897,47898,47899,56142]],
+    ['Gamma','감마','shield','exp',[56136,47764,47900,47901,47902,47903,56143]]
+  ];
+  var abyssBox, abyssApi, abyssLang, chosen = {tier:0, sec:2, hull:0};
+  function mountAbyss(box, ctx) { abyssBox=box; abyssApi=ctx; }
+  function showAbyss() {
+    if (!abyssBox || abyssLang===abyssApi.lang()) return;
+    var lang=abyssApi.lang(), t=abyssApi.t, L=labels[lang] || labels.en;
+    var card=node('div','util-own ab-ref'), controls=node('div','ab-choices');
+    card.append(node('h2','util-h',t('util.abyss')),node('p','ab-limit',t('ab.limit')),controls);
+    function picker(key, options) {
+      var label=node('label','',t('ab.'+key)), sel=node('select');
+      sel.id='ab-'+key;
+      options.forEach(function (v,i) {
+        var opt=node('option','',v); opt.value=String(i); sel.appendChild(opt);
+      });
+      sel.value=String(chosen[key]);
+      sel.addEventListener('change',function () { chosen[key]=Number(sel.value); update(); });
+      label.appendChild(sel); controls.appendChild(label);
+    }
+    picker('tier',abyssNames.map(function (n,i) { return 'T'+i+' · '+(lang==='ko' ? abyssKo[i]+' '+n : n); }));
+    picker('sec',abyssTiers.map(function (r) { return r[0]; }));
+    picker('hull',['cruiser','destroyer','frigate'].map(function (h) { return t('rp.hc.'+h); }));
+    var status=node('div','ab-status'), flag=node('strong'), count=node('b'), help=node('p');
+    status.setAttribute('role','status'); status.append(flag,count,help);
+    var roll=node('p','ab-roll'), rows=node('div','ab-rows');
+    card.append(status,node('p','note',t('ab.trace')),node('h3','',t('ab.weather')),roll,rows);
+    var head=node('div','ab-row ab-head');
+    head.append(node('span','',t('ab.weather')),node('span','',t('ab.effect')),node('span','',t('view.mkt')));
+    rows.appendChild(head);
+    var buttons=weather.map(function (w) {
+      var row=node('div','ab-row'), title=node('b','',w[0]), fx=node('div'), b=node('button','mbtn');
+      if (lang==='ko') title.appendChild(node('small','',w[1]));
+      fx.append(node('span','ab-bonus',t('ab.'+w[2])+(w[2]==='cap'?' −50%':' +50%')),node('span','ab-penalty',t('ab.'+w[3])));
+      b.type='button'; b.addEventListener('click',function () { abyssApi.openItem(w[4][chosen.tier]); });
+      row.append(title,fx,b); rows.appendChild(row);
+      return b;
+    });
+    function update() {
+      var tier=chosen.tier, sec=abyssTiers[chosen.sec], n=chosen.hull+1;
+      var state=tier>sec[2] ? 'blocked' : tier>sec[1] ? 'suspect' : 'clear';
+      status.dataset.state=state;
+      flag.textContent=sec[0]+' · T'+tier+' · '+(state==='blocked' ? t('ab.block') : state==='suspect' ? L.suspectOnExit : L.noSuspect);
+      count.textContent=t('ab.count',n);
+      help.textContent=n===1 ? t('ab.solo') : t('ab.fleet',n);
+      roll.textContent=t('ab.roll',tier,tier<4?30:50,tier<4?50:70);
+      buttons.forEach(function (b,i) {
+        b.textContent='T'+tier+' ↗';
+        b.title=abyssNames[tier]+' '+weather[i][0]+' Filament';
+        b.setAttribute('aria-label',t('view.mkt')+' · T'+tier+' '+b.title);
+      });
+    }
+    function group(title) {
+      var panel=node('details','field-entry');
+      panel.appendChild(node('summary','field-title',title)); card.appendChild(panel);
+      return panel;
+    }
+    function notes(key, items) {
+      var list=node('dl','ab-list');
+      items.forEach(function (pair) { list.append(node('dt','',pair[0]),node('dd','',t('ab.'+pair[1]))); });
+      group(t('ab.'+key)).appendChild(list);
+    }
+    notes('hazards',[['Filament','orange'],['Bioluminescence','blue'],['Tachyon','white'],
+      ['Deviant Automata Suppressor','suppress'],['Multibody Tracking Pylon','pylon']]);
+    notes('enemies',[['Starving','neut'],['Tangling','web'],['Anchoring','scram'],['Renewing','repair'],['Ghosting','disrupt'],['Blinding','damp']]);
+    var steps=node('ol');
+    ['start','room','loot'].forEach(function (key) { steps.appendChild(node('li','',t('ab.'+key))); });
+    group(t('ab.route')).appendChild(steps);
+    group(t('ab.sec')).appendChild(tierTable(L));
+    var links=node('div','field-links');
+    links.appendChild(node('strong','',L.sources));
+    sources.abyss.forEach(function (s) {
+      var a=node('a','',s[0]); a.href=s[1]; a.target='_blank'; a.rel='noopener noreferrer'; links.appendChild(a);
+    });
+    card.append(links,node('small','note',L.checked+' · 2026-12-30'));
+    update(); abyssBox.replaceChildren(card); abyssLang=lang;
+  }
   function render() {
     if (!host) return;
     var lang = api.lang(), L = labels[lang] || labels.en, data = articles[lang] || articles.en, count = 0;
@@ -358,7 +443,7 @@
     });
     topics.forEach(function (t,i) {
       var id=t[0], row=data[id], title=question(id,row,lang,titles[i]);
-      var words=[title,t[2],titles[i],localTitles.ko[i],localTitles.en[i],id==='courier'?api.t('util.transport'):''];
+      var words=[title,id==='abyss'?api.t('util.abyss')+' '+api.t('util.home.abyss')+' Starving Tangling Anchoring Renewing Ghosting Blinding Tachyon Bioluminescence 구름 뉴트 웹 스크램':'',t[2],titles[i],localTitles.ko[i],localTitles.en[i],id==='courier'?api.t('util.transport'):''];
       if (questions[id]) words.push.apply(words,questions[id]);
       if (!match(t[1],words.concat(articles.en[id],articles.ko[id]).flat().join(' '))) return;
       count++;
@@ -422,6 +507,7 @@
     result.querySelector('.field-fw-hint').hidden=!btn.disabled;
   }
   function setLang() {
+    showAbyss();
     if (!host) return;
     var l=api.lang(), L=labels[l] || labels.en;
     query.setAttribute('aria-label',api.t('util.wikiSearch'));
@@ -442,5 +528,5 @@
     setLang();
   }
   function clearSearch() { query.value=''; render(); }
-  root.WCFieldRef = {hasTopic:hasTopic,syncFw:syncFw,clearSearch:clearSearch,mount:mount,setLang:setLang,tables:tables,select:select,current:current};
+  root.WCFieldRef = {mountAbyss:mountAbyss,showAbyss:showAbyss,hasTopic:hasTopic,syncFw:syncFw,clearSearch:clearSearch,mount:mount,setLang:setLang,tables:tables,select:select,current:current};
 })(typeof window === 'undefined' ? module.exports : window);

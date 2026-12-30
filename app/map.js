@@ -1141,7 +1141,7 @@
     // #mkt=<type id>: an item's market page, as pi.html links it
     var it = /^#mkt=(\d{1,9})$/.exec(hash);
     if (it && market) { setView('mkt', { page: 'i:' + it[1] }); return true; }
-    var utility = /^#utab-(dscan|opi|ap|gank|haul|pi|pvp|act|field|wh|re|ore|lp|sale|priv|lic)(?:-(st|list|sites|fx|jump))?$/.exec(hash);
+    var utility = /^#utab-(dscan|opi|ap|gank|haul|pi|pvp|act|field|abyss|wh|re|ore|lp|sale|priv|lic)(?:-(st|list|sites|fx|jump))?$/.exec(hash);
     if (utilOn && utility && (!utility[2] || utility[1] === 'wh')) {
       if (utility[1] !== 'ap') setView('util');   // the appraisal is a page of the market
       window.WCUtil.go(utility[1], utility[2]);
