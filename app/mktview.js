@@ -541,8 +541,13 @@
     var nb = function (key, label, ct) {
       return '<button type="button" class="mnav-btn' + (cur === key ? ' on' : '') + '" data-board="' + key + '">' + esc(label) + (ct != null ? ' <span class="ct">' + ct + '</span>' : '') + '</button>';
     };
+    var ap = api.appraisal ? nb('ap', '≡ ' + t('util.ap')) : '';
+    if (ap && api.appraisalPage) {
+      ap = '<div class="unav-row mnav-ap">' + ap + '<a class="unav-ext" href="' + esc(api.appraisalPage) +
+        '" target="_blank" rel="noopener noreferrer" title="' + esc(t('dp.ownTip')) + '" aria-label="' + esc(t('util.ap') + ' · ' + t('dp.own')) + '">↗</a></div>';
+    }
     // market pages first, then what belongs to the logged-in characters
-    var h = '<div class="mnav-chips"><div class="mnav-list mnav-top">' + nb('heat', '▦ ' + t('mkt.ov')) + nb('watch', '★ ' + t('mkt.watch'), watch().length) + (api.appraisal ? nb('ap', '≡ ' + t('util.ap')) : '') + '</div>' +
+    var h = '<div class="mnav-chips"><div class="mnav-list mnav-top">' + nb('heat', '▦ ' + t('mkt.ov')) + nb('watch', '★ ' + t('mkt.watch'), watch().length) + ap + '</div>' +
       '<div class="mnav-h">' + esc(t('mkt.my')) + '</div><div class="mnav-list">' + nb('mine', '◆ ' + t('mine.title'), mineCount()) +
       (asOk() ? nb('assets', '◈ ' + t('as.title')) + nb('contracts', '▤ ' + t('ct.title')) + nb('wallet', '⇄ ' + t('wl.title')) : '') + '</div></div>' +
       // open from the start on wide screens; phones have the groups as buttons on the first page

@@ -7,10 +7,9 @@
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.23.0 · N’afficher que les systèmes avec une station NPC](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.23.0)**
+**[5.23.1 · Une ligne pour les filtres de carte et un raccourci vers l’estimation](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.23.1)**
 
-- Nouveau calque de la carte : Stations NPC. Une fois activé, les systèmes sans station NPC s’assombrissent.
-- Il fonctionne dans tous les modes de la carte. En mode Souveraineté, le nullsec NPC comme Stain, Curse et Syndicate ressort aussitôt.
+- Sur mobile, touchez la grille de la ligne des filtres pour tous les afficher. Le calculateur de LP indique en bleu ciel les articles dont la vente complète est estimée à un jour au plus. Dans le marché, ↗ près de l’estimation ouvre une page à ajouter aux favoris. Le guide reprend les couleurs des menus principaux.
 <!-- release:end -->
 
 Carte et planificateur d’itinéraires gratuits pour EVE Online, dans le navigateur ou en app de bureau. Un itinéraire montre tout de suite les gatecamps et les gangs en roaming sur son chemin. Les sauts de capitaux s’arrêtent là où l’on peut docker, Thera et Turnur proposent le chemin court quand il existe, et les cinq hubs commerciaux se comparent côte à côte avant un transport.

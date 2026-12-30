@@ -2656,9 +2656,16 @@
   }
   // the FW mode has two buttons, occupancy (fw) and insurgencies (ins); both are state.mode 'fw' with state.fwView
   function modeKey() { return state.mode === 'fw' && state.fwView === 'ins' ? 'ins' : state.mode; }
+  function showModeGrid(open) {
+    var row = $('mapModes');
+    row.classList.toggle('mode-grid', open);
+    $('modeGrid').setAttribute('aria-expanded', String(open));
+    if (!open) { row.removeAttribute('data-xs'); xsQueue(); }
+  }
   function syncModes() {
     var k = modeKey();
     document.querySelectorAll('.mode').forEach(function (b) { b.setAttribute('aria-checked', String(b.dataset.mode === k)); });
+    showModeGrid(false);
   }
   function setFwView(v) { state.fwView = v === 'ins' ? 'ins' : 'occ'; save('fwView', state.fwView); setCfTab(state.fwView); }
   // Conflicts card (the old Faction warfare and Sovereignty fights cards): occupancy, insurgencies, incursions, sovereignty fights.
@@ -5450,12 +5457,14 @@
       tail.forEach(function (el) { $('lpRest').appendChild(el); });
     } else {
       moved.forEach(function (el) { ctl.appendChild(el); });
+      ctl.insertBefore(moved[0], $('modeGrid'));
       tail.forEach(function (el) { side.appendChild(el); });
       document.querySelectorAll('#side details.card').forEach(function (d) { d.classList.remove('tab-off'); });
       $('app').classList.remove('side-off', 'lp-off');
     }
     $('app').classList.toggle('lay-b', wide);
     $('lpanel').hidden = !wide; ctl.hidden = wide;
+    showModeGrid(false);
     applyTool();
     pageMode();
   }
@@ -7063,7 +7072,8 @@
       regionName: function (id) { var r = regions.filter(function (x) { return x.id === id; })[0]; return r ? nm(r) : String(id); },
       sysRegion: function (id) { var i = byId[id]; return i != null ? nm(regions[S[i].r]) : ''; },
       toPage: utilOn ? toPage : null, links: function () { return window.WC_LP ? Promise.resolve(window.WC_LP) : loadScript('data/lpstore.js').then(function () { return window.WC_LP; }); },
-      restored: bmRestored, heatSrc: heatSrc(), nav: navLater, onPage: syncTabs, askLogin: asAskLogin, appraisal: utilOn && (window.WCAppraisal || $('apSource')) ? window.WCUtil.appraisal : null, notify: notify, sso: sso, stations: stations,
+      restored: bmRestored, heatSrc: heatSrc(), nav: navLater, onPage: syncTabs, askLogin: asAskLogin,
+      appraisalPage: toolPage('ap'), appraisal: utilOn && (window.WCAppraisal || $('apSource')) ? window.WCUtil.appraisal : null, notify: notify, sso: sso, stations: stations,
       goSys: function (id) { var i = byId[id]; if (i == null) return; setView('map'); centerOn(i, 6); select(i); }
     };
     if (window.WCSSO) window.WCSSO.on(watchOrders);
@@ -7404,6 +7414,7 @@
   // Folding is only a presentation choice. Never change the active layers or presets.
   function phoneMenu(folded) {
     $('app').classList.toggle('menu-folded', folded);
+    showModeGrid(false);
     $('mapMenu').setAttribute('aria-expanded', String(!folded));
   }
   function setDense(on) {
@@ -9199,6 +9210,14 @@
     picker($('jGoalIn'), function () { return endName('goal'); }, function (i) { pickEnd('goal', i); });
     picker($('stopIn'), function () { return ''; }, function (i) { if (i >= 0 && !hasStop(i)) toggleStop(i); }, true);
     picker($('cynoIn'), function () { return endName('cyno'); }, pickCyno);
+    $('modeGrid').addEventListener('click', function () {
+      showModeGrid(this.getAttribute('aria-expanded') !== 'true');
+    });
+    $('mapTools').addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && $('mapModes').classList.contains('mode-grid')) {
+        showModeGrid(false); $('modeGrid').focus();
+      }
+    });
     $('mapMenu').addEventListener('click', function () {
       var fold = !$('app').classList.contains('menu-folded');
       phoneMenu(fold); save('menuFold', fold);

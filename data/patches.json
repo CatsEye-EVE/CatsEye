@@ -2,6 +2,29 @@
  "v": 1,
  "patches": [
   {
+   "v": "5.23.1",
+   "date": "2026-12-30",
+   "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.23.1",
+   "title": {
+    "ko": "모바일 지도 필터를 한 줄로, 감정은 별도 창으로",
+    "en": "A full row for mobile map filters and a shortcut to appraisal",
+    "ru": "Отдельная строка фильтров карты и быстрый доступ к оценке",
+    "ja": "モバイル地図のフィルターを独立した行に配置",
+    "de": "Eigene Zeile für mobile Kartenfilter und Direktlink zur Bewertung",
+    "es": "Filtros del mapa en su propia fila y acceso directo a la tasación",
+    "fr": "Une ligne pour les filtres de carte et un raccourci vers l’estimation"
+   },
+   "text": {
+    "ko": "모바일 지도에서 필터가 한 줄을 모두 씁니다. 오른쪽 격자 버튼을 누르면 모든 필터가 펼쳐집니다. LP 환산기에서 하루 안에 전량 판매가 예상되는 품목을 하늘색으로 표시합니다. 마켓의 감정 옆 ↗ 버튼으로 북마크할 수 있는 별도 창을 엽니다. 가이드의 주제별 색상도 본 메뉴에 맞췄습니다.",
+    "en": "On phones, map filters have their own row. Tap the grid to see all filters. The LP calculator highlights items expected to sell within a day in sky blue. Use ↗ next to Appraisal in Market to open a page you can bookmark. Guide colours now match the main menus.",
+    "ru": "На телефоне фильтры карты занимают отдельную строку. Нажмите на сетку, чтобы увидеть все фильтры. Калькулятор LP выделяет голубым товары, которые по оценке можно продать за сутки. В меню рынка нажмите ↗ рядом с оценкой, чтобы открыть страницу для закладок. Цвета руководства совпадают с основным меню.",
+    "ja": "スマホでは地図フィルターが専用の行に並び、右の格子ボタンで一覧を開けます。LP換算では1日以内に全量売れる見込みの品目を水色で表示します。マーケットの査定の横にある↗でブックマーク用の別ページを開けます。ガイドの配色もメインメニューに合わせました。",
+    "de": "Auf dem Handy haben Kartenfilter eine eigene Zeile. Das Rastersymbol zeigt alle Filter. Der LP-Rechner markiert Artikel hellblau, die sich voraussichtlich binnen eines Tages vollständig verkaufen lassen. Mit ↗ neben der Bewertung im Markt öffnet sich eine Seite für Ihre Lesezeichen. Die Farben im Leitfaden entsprechen den Hauptmenüs.",
+    "es": "En el móvil, toca la cuadrícula de la fila de filtros para verlos todos. La calculadora de LP resalta en celeste los artículos que se estima que se venderán por completo en un día. Pulsa ↗ junto a la tasación en el mercado para abrir una página que puedes guardar en favoritos. Los colores de la guía coinciden con los menús principales.",
+    "fr": "Sur mobile, touchez la grille de la ligne des filtres pour tous les afficher. Le calculateur de LP indique en bleu ciel les articles dont la vente complète est estimée à un jour au plus. Dans le marché, ↗ près de l’estimation ouvre une page à ajouter aux favoris. Le guide reprend les couleurs des menus principaux."
+   }
+  },
+  {
    "v": "5.23.0",
    "date": "2026-12-30",
    "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.23.0",

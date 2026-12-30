@@ -28,6 +28,10 @@
   var LI = { ko: 0, en: 1, ru: 2, ja: 3, de: 4, es: 5, fr: 6 };
 
   // ---------- arithmetic ----------
+  // Use the same daily share in the exchange list and in multi-offer plans.
+  var SHARE = 0.2;
+  function pace(h, n) { var d = h ? h[0] * SHARE : 0; return { day: d, days: d > 0 ? n / d : 0 }; }
+  function withinDay(d) { return d > 0 && d <= 1; }
   function finite(v) { return typeof v === 'number' && isFinite(v); }
   // what an offer gives: a blueprint's product, runs times the units of a run
   function gives(o, bp) { var b = bp && bp[o.type_id]; return b ? { type: b[0], n: o.quantity * b[1], bp: true } : { type: o.type_id, n: o.quantity, bp: false }; }
@@ -408,8 +412,12 @@
   }
   function tableRow(r) {
     var o = !!open[r.id], cell = function (l, html, cls) { return '<td class="cnum' + (cls || '') + '" data-l="' + esc(l) + '">' + html + '</td>'; }, lp = have() > 0;
-    return '<tr><td class="cname"><div class="rf-n"><button type="button" class="pi-more" data-lpmore="' + r.id + '" aria-expanded="' + o + '" aria-label="' + esc(t('lps.more')) + '" title="' + esc(t('lps.more')) + '">' + (o ? '−' : '+') + '</button><div><div class="rf-i">' + item(r.type, r.bp) +
-      (r.n > 1 ? '<span class="rf-x">×' + A().nf(r.n, 0) + '</span>' : '') + '</div>' + warn(r) + '</div></div></td>' +
+    var lots = lp ? r.times : 1, units = r.n * lots;
+    var fast = r.sure && !r.unchecked && !r.miss.length && lots > 0 && r.supply >= lots &&
+      (cfg.side !== 'buy' || r.room >= units) && withinDay(pace([r.vol], units).days);
+    return '<tr><td class="cname' + (fast ? ' lp-fast' : '') + '"><div class="rf-n"><button type="button" class="pi-more" data-lpmore="' + r.id + '" aria-expanded="' + o + '" aria-label="' + esc(t('lps.more')) + '" title="' + esc(t('lps.more')) + '">' + (o ? '−' : '+') + '</button><div><div class="rf-i">' + item(r.type, r.bp) +
+      (r.n > 1 ? '<span class="rf-x">×' + A().nf(r.n, 0) + '</span>' : '') + '</div>' +
+      (fast ? '<small class="lp-day">' + esc(t('lpr.quick')) + '</small>' : '') + warn(r) + '</div></div></td>' +
       cell(t('lps.per'), '<b>' + per(r.per) + '</b><small title="' + esc(t(cfg.side === 'buy' ? 'pi.sellS' : 'pi.sellB')) + '">' + esc(t(cfg.side === 'buy' ? 'lps.asSell' : 'lps.asBuy', per(r.other))) + '</small>', r.per > 0 ? ' lps-per' : ' lps-per down') +
       (lp ? cell(t('lps.mine'), r.times ? whole(r.profit * r.can) + '<small>' + esc(t('lps.times', few(r.can))) + '</small>' : '–<small>' + esc(t('lps.short')) + '</small>') : '') +
       cell(t('lps.profit'), whole(r.profit)) + cell(t('lps.lp'), whole(r.lp) + (r.cost ? '<small>+ ' + whole(r.cost) + ' ISK</small>' : '')) +
@@ -580,7 +588,7 @@
   // the sync wrote the settings
   function reload() { if (el) { cfg = readCfg(api.load('lpCfg', null), A().HUBS); if (ready) { texts(); if (cfg.view === 'store') load(); else { offers = null; state = ''; ranking(); } } } }
 
-  var pub = { gives: gives, needs: needs, counts: counts, value: value, times: times, order: order, thin: thin, sure: sure, fair: fair, dear: dear, record: record, historyNote: historyNote, TRUST: TRUST, RANK: RANK, points: points, stores: stores, SCOPE: SCOPE, index: index, sellers: sellers, readCfg: readCfg, FIRST: FIRST,
+  var pub = { SHARE: SHARE, pace: pace, withinDay: withinDay, gives: gives, needs: needs, counts: counts, value: value, times: times, order: order, thin: thin, sure: sure, fair: fair, dear: dear, record: record, historyNote: historyNote, TRUST: TRUST, RANK: RANK, points: points, stores: stores, SCOPE: SCOPE, index: index, sellers: sellers, readCfg: readCfg, FIRST: FIRST,
     init: init, show: show, to: to, setLang: setLang, reload: reload };
   if (typeof module !== 'undefined' && module.exports) module.exports = pub;
   root.WCLpStore = pub;

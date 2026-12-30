@@ -316,3 +316,11 @@ test('a change after the book budget is used cannot leave a new unchecked winner
   assert.match(html, /lpr.partial/);
   assert.doesNotMatch(html, /lpr.bestB|lpr.sum 4000000/);
 });
+
+test('one-day highlights follow the selected LP amount without rounding down', async () => {
+  const p = page([offer({})], { 1: [100, 10, 28, 1e6] }, {}, 20000, { 1: bid }, () => full);
+  const html = await p.show();
+  assert.match(html, /class="lp-day">lpr.quick/);
+  assert.match(html, /class="lpr-top lp-fast"/);
+  assert.doesNotMatch(p.setPoints(21000), /lp-day|lp-fast|lpr.quick/);
+});

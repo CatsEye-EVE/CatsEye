@@ -272,3 +272,14 @@ test('an item first checked as a material gets its history when it becomes a pro
   assert.deepEqual(books.sort(), [34, 901]);
   assert.deepEqual(histories, [901, 34]);
 });
+
+test('one-day highlight needs enough volume and orders for the full exchange', () => {
+  const book = { buy: 1000, buys: [{ p: 1000, q: 500 }], sells: [] };
+  const html = (n, lp = 1000, b = book) => quoteRow(offer({ quantity: n }), lp, b).html;
+  assert.match(html(100, 2000), /class="lp-day">lpr.quick/);
+  assert.doesNotMatch(html(201), /lp-day/);
+  assert.doesNotMatch(html(1, 500), /lp-day/);
+  assert.doesNotMatch(html(1, 1000, null), /lp-day/);
+  assert.doesNotMatch(html(100, 2000, { ...book, buys: [{ p: 1000, q: 100 }] }), /lp-day/);
+  assert.doesNotMatch(quoteRow(offer({}), 1000, book, {}, 'buy', { vol30: 100, days30: 1, trades30: 10, mid30: 1000 }).html, /lp-day/);
+});

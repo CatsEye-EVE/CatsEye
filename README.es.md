@@ -7,10 +7,9 @@
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.23.0 · Ver en el mapa solo los sistemas con estación NPC](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.23.0)**
+**[5.23.1 · Filtros del mapa en su propia fila y acceso directo a la tasación](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.23.1)**
 
-- Nueva capa del mapa: Estaciones NPC. Al activarla, los sistemas sin estación NPC se oscurecen.
-- Funciona en todos los modos del mapa. En el de soberanía, el nullsec NPC, como Stain, Curse y Syndicate, se ve enseguida.
+- En el móvil, toca la cuadrícula de la fila de filtros para verlos todos. La calculadora de LP resalta en celeste los artículos que se estima que se venderán por completo en un día. Pulsa ↗ junto a la tasación en el mercado para abrir una página que puedes guardar en favoritos. Los colores de la guía coinciden con los menús principales.
 <!-- release:end -->
 
 Mapa y planificador de rutas gratuito para EVE Online, en el navegador o como app de escritorio. Al trazar una ruta ves los gatecamps y gangs en roaming que hay en ella. Los saltos de capitales paran donde puedes atracar, Thera y Turnur ofrecen el camino corto cuando lo hay, y antes de transportar comparas los cinco hubs comerciales lado a lado.

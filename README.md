@@ -8,10 +8,9 @@ English · [한국어](README.ko.md) · [日本語](README.ja.md) · [Русск
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.23.0 · See only the systems with an NPC station](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.23.0)**
+**[5.23.1 · A full row for mobile map filters and a shortcut to appraisal](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.23.1)**
 
-- New map layer: NPC stations. Turn it on and systems without an NPC station go dark.
-- It works in every map mode. In Sovereignty, NPC nullsec such as Stain, Curse and Syndicate stands out at once.
+- On phones, map filters have their own row. Tap the grid to see all filters. The LP calculator highlights items expected to sell within a day in sky blue. Use ↗ next to Appraisal in Market to open a page you can bookmark. Guide colours now match the main menus.
 <!-- release:end -->
 
 Cat's Eye is a free EVE Online map and route planner, in your browser or as a desktop app. Plot a route and the gate camps and roaming gangs on it show up with it. Capital jumps stop where you can dock, Thera and Turnur offer the shorter way when there is one, and the five trade hubs sit side by side before you haul. Built by a capsuleer, for capsuleers.

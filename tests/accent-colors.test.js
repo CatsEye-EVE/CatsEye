@@ -57,3 +57,15 @@ test('what goes into the planet page stands in a box of its own, apart from the 
   assert.match(pi.slice(to, to + 80), /<\/p><\/div><\/div>/);
   assert.match(pi, /r\.perDay > 0 \? ' pi-pos' : cls\(r\.perDay\)/);
 });
+
+test('guide topic colours follow the menu in all themes', () => {
+  const guide = read('guide.html');
+  for (const [kind, name] of Object.entries(COLOUR)) {
+    const token = kind === 'who' ? 'intel' : kind;
+    const values = [...guide.matchAll(new RegExp('--c-' + token + ': (#[0-9a-f]{6})', 'g'))].map(m => m[1]);
+    assert.deepEqual(values, Object.keys(THEMES).map(t => value(t, name)), token);
+  }
+  assert.ok(guide.includes('.g-c-scout { --g: var(--c-intel); }'));
+  assert.ok(guide.includes('.g-sec:is(#pi, #refine) { --g: var(--c-make); }'));
+  assert.ok(guide.includes('.g-sec#whref { --g: var(--c-know); }'));
+});
