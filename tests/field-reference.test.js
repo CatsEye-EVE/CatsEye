@@ -205,7 +205,7 @@ test('Abyss room guide uses Abyss type IDs, distinguishes alternatives and updat
     assert.equal(names.size,options().length,'distinct T'+i+' choices');
   }
   assert.equal(count,109);
-  choose(tier,5);filter('트리글');
+  choose(tier,5);filter('트리글방');
   assert.equal(options().length,4);
   filter('Starving Vedmak');
   assert.equal(options().length,1);

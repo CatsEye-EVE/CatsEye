@@ -343,7 +343,7 @@
     ['UniWiki · NPC', W+'Abyssal_Deadspace'],
     ['T2 · Retribution', 'https://www.youtube.com/watch?v=fHumJ_eJtQY&t=395s'],
     ['T5 · Gila', 'https://www.youtube.com/watch?v=Mhg9J-tuhdo'],
-    ['T6 · Minmatar Fleet', 'https://my.minmatar.org/learning/guides/abyss-duo-jackdaws-t6-dark/']
+    ['T6 · Minmatar Fleet — Duo Jackdaws T6 Dark Abyss Fit']
   ];
   var roomLabels = {
     "marshal": ["마샬방", "Marshal", "마셜 마샬방 마샬룸 CONCORD Disparu Troop EDENCOM"],
@@ -574,7 +574,7 @@
       ["tessera",[2,48263],[1,48265],[3,48262],[4,47860],[2,47851]],
       ["tessella",["4-5",47857],["1-2",47859],[2,47854],["3-4",47853]],
       ["scylla",[4,47958,47959,47960],[3,48236],[2,48248],[2,48234],[3,48249]],
-      ["karen",[1,47957],[3,48238],[1,47958,47959,47960],[3,48235],[2,48237]],
+      ["karen",[1,47957],[3,48238],[3,47958,47959,47960],[3,48235],[2,48237]],
       ["deep",[3,48252],["0-1",48241]],
       ["vedmak",[1,48091],[2,48087],[3,48090],[1,48088]],
       ["leshak",[1,48124],[1,48126],[4,48123],[3,47860],[4,47854]],
@@ -674,7 +674,7 @@
       header.append(node('span','',t(manual?'ar.manual':variable?'ar.range':'ar.note')),reset);
       var totals=node('div','ab-totals'), values=[], order=node('p','ab-order'), tip=node('p','ab-tip');
       totals.setAttribute('role','status');
-      [t('ar.count'),'DPS',t('ar.neut')+' · GJ/s'].forEach(function (label) {
+      [t('ar.count'),t('ar.raw'),t('ar.neut')+' · GJ/s'].forEach(function (label) {
         var tile=node('div'), value=node('strong'); values.push(value);
         tile.append(node('small','',label),value); totals.appendChild(tile);
       });
@@ -690,7 +690,8 @@
       if (id==='overmind' && chosen.tier===2) advice+=' '+t('ar.twilit');
       if (id==='vedmak' && chosen.tier===5) advice=t('ar.cap');
       tip.textContent=advice;
-      guide.append(totals,order,tip,node('small','ab-unit',t('ar.unit')+' · DPS / '+t('ar.neut')+' (GJ/s)'),list);
+      var caution=node('p','ab-range',t('ar.partial'));
+      guide.append(totals,caution,order,tip,node('small','ab-unit',t('ar.unit')+' · DPS / '+t('ar.neut')+' (GJ/s)'),list);
       function updateTotals() {
         var count=0, first=0, max=0, drain=0, targets=[];
         ids.forEach(function (i) {
@@ -700,6 +701,9 @@
         });
         values[0].textContent=String(count); values[1].textContent=count?dps(first,max):'—';
         values[2].textContent=count?num(drain):'—';
+        caution.hidden=!groups.some(function (g) {
+          return g.length>2 && g.slice(1).reduce(function (sum,i) {return sum+counts[i];},0)<parseInt(g[0],10);
+        });
         order.hidden=!targets.length;
         order.textContent=t('ar.order')+' · '+targets.slice(0,3).join(' → ')+(targets.length>3?' …':'');
       }
@@ -741,12 +745,13 @@
       sources.append(node('summary','',t('ar.detail')),node('p','',t('ar.calc')),node('p','',t('ar.note')));
       links.appendChild(node('b','',L.sources));
       roomSources.forEach(function (s) {
+        if (!s[1]) { links.appendChild(node('span','',s[0])); return; }
         var a=node('a','',s[0]); a.href=s[1]; a.target='_blank'; a.rel='noopener noreferrer'; links.appendChild(a);
       });
       sources.appendChild(links); guide.append(add,sources);
     }
     function draw() {
-      var tier=chosen.tier, words=norm(view.query.trim()).split(/\s+/).filter(Boolean), keys=[];
+      var tier=chosen.tier, words=norm(view.query.trim().replace(/트리글방/g,'트리글').replace(/트리글라비안방/g,'트리글라비안')).split(/\s+/).filter(Boolean), keys=[];
       last=tier;
       if (view.tier!==tier) { view.tier=tier; view.key=''; view.counts=null; }
       picker.replaceChildren();
@@ -759,8 +764,12 @@
             var title=roomLabels[id], hay=norm([f[0],f[1],title.join(' '),names.join(' ')].join(' '));
             if (!words.every(function (w) {return hay.includes(w);})) return;
             var label=lang==='ko'?title[0]:title[1];
-            var lead=names[0].split(' / ')[0], key=String(j);
-            var o=node('option','',label+' · '+lead+(sample[1][0]?' ×'+sample[1][0]:''));
+            var main=sample.slice(1).findIndex(function (g) {
+              return g.slice(1).some(function (i) { return name(i).includes(title[1]); });
+            });
+            if (main<0) main=0;
+            var lead=names[main].split(' / ')[0], key=String(j);
+            var o=node('option','',label+' · '+lead+(sample[main+1][0]?' ×'+sample[main+1][0]:''));
             o.value=key; group.appendChild(o); keys.push(key);
           });
         });
