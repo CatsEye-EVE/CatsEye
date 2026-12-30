@@ -86,12 +86,13 @@ function parentPage() {
     out.textContent = 'STATION_RESULT PASS';
   })().catch((e) => { out.textContent = 'STATION_RESULT FAIL ' + e.message; });
 }
-// keeps the alpha of every filled shape, -1 for each new picture
+// keeps the alpha of every shape filled on the map (counted, not painted), -1 for each new picture
 function record() {
   window.fills = []; window.failed = [];
+  window.requestAnimationFrame = (f) => setTimeout(() => f(performance.now()), 50);   // a page only dumped gets no frames of its own
   addEventListener('error', (e) => window.failed.push(e.message));
   const p = CanvasRenderingContext2D.prototype, fill = p.fill, clear = p.clearRect;
-  p.fill = function () { window.fills.push(this.globalAlpha); return fill.apply(this, arguments); };
+  p.fill = function () { if (this.canvas.id !== 'map') return fill.apply(this, arguments); window.fills.push(this.globalAlpha); };
   p.clearRect = function () { if (this.canvas.id === 'map') window.fills.push(-1); return clear.apply(this, arguments); };
 }
 
