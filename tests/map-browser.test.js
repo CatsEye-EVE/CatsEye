@@ -50,7 +50,7 @@ function fixture() {
       check(document.documentElement.lang === lang,'language');
       check(q('#map').width > 0,'canvas');
       if (!params.has('return')) {
-        const original = WCNet.fetch, prior = q('.mode[aria-checked="true"]');
+        const original = WCNet.fetch, prior = q('#mapModes [aria-checked="true"]');
         const last = Math.floor(Date.now()/3600000), row = Array(120).fill(0);
         let requests = 0;
         row[23*5+1] = 8000;
@@ -69,7 +69,7 @@ function fixture() {
           if (mobile) {
             if (q('#app').classList.contains('menu-folded')) click('#mapMenu');
             check(pick.value === prior.dataset.mode && !prior.offsetWidth, 'native filter instead of swipe');
-            check(pick.options.length === q('.modes').children.length && pick.selectedOptions[0].text === prior.textContent, 'translated options');
+            check(pick.options.length === q('#mapModes').children.length && pick.selectedOptions[0].text === prior.textContent, 'translated options');
             selectMode('et');
           } else {
             check(!pick.offsetWidth, 'desktop filter buttons');
@@ -223,7 +223,7 @@ function fixture() {
       check(q('[data-map-fps="15"]').getAttribute('aria-pressed') === 'true','fps after reload');
       check(q('[data-ui-preset="haul"]').getAttribute('aria-pressed') === 'true','preset after reload');
       check(q('.mode[data-mode="sec"]').getAttribute('aria-checked')==='true','hidden mode restored');
-      check(q('#modeSel').value === 'sec' && q('#modeSel').options.length === document.querySelectorAll('.modes .mode:not(.ui-off)').length, 'restored preset filters');
+      check(q('#modeSel').value === 'sec' && q('#modeSel').options.length === document.querySelectorAll('#mapModes [data-mode]:not(.ui-off)').length, 'restored preset filters');
       for(const key of ['camp','assets']) check(q('.layer[data-layer="'+key+'"]').getAttribute('aria-pressed')==='false','layer '+key);
       const pop = q('#lookPop').getBoundingClientRect();
       check(pop.width > 0 && pop.right <= innerWidth+1 && pop.left >= -1,'settings overflow ' + pop.left + '/' + pop.right);

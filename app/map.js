@@ -2663,11 +2663,13 @@
   }
   // the FW mode has two buttons, occupancy (fw) and insurgencies (ins); both are state.mode 'fw' with state.fwView
   function modeKey() { return state.mode === 'fw' && state.fwView === 'ins' ? 'ins' : state.mode; }
-  // Derive the phone choices from the same translated controls and visibility settings as the desktop.
+  // The group moves between the header and the sidebar. Market controls share its CSS classes.
+  function mapModeButtons() { return $('mapModes').querySelectorAll('button[data-mode]'); }
   function modeOptions() {
     var sel = $('modeSel');
     sel.options.length = 0;
-    document.querySelectorAll('.modes .mode:not(.ui-off)').forEach(function (b) {
+    mapModeButtons().forEach(function (b) {
+      if (b.classList.contains('ui-off')) return;
       var key = b.dataset.mode;
       sel.add(new Option(key === 'h' ? t('phone.hour') : b.textContent, key));
     });
@@ -2676,7 +2678,7 @@
   function syncModes() {
     var k = modeKey();
     $('modeSel').value = k;
-    document.querySelectorAll('.mode').forEach(function (b) { b.setAttribute('aria-checked', String(b.dataset.mode === k)); });
+    mapModeButtons().forEach(function (b) { b.setAttribute('aria-checked', String(b.dataset.mode === k)); });
   }
   function setFwView(v) { state.fwView = v === 'ins' ? 'ins' : 'occ'; save('fwView', state.fwView); setCfTab(state.fwView); }
   // Conflicts card (the old Faction warfare and Sovereignty fights cards): occupancy, insurgencies, incursions, sovereignty fights.
@@ -5507,7 +5509,7 @@
   function toolOk(k) { var d = k && k !== 'legend' && cardOf(k); return !!d && !d.hidden && !d.classList.contains('ui-off') && !!d.closest('#side'); }
   function placeUi() {
     var wide = tabMode(), ctl = document.querySelector('.bar .controls'), side = $('side');
-    var moved = [document.querySelector('.modes'), $('hourSel'), document.querySelector('.layers'), $('etSel')], sect = document.querySelector('.sectors');
+    var moved = [$('mapModes'), $('hourSel'), document.querySelector('.layers'), $('etSel')], sect = document.querySelector('.sectors');
     var tail = [$('legendCard'), cardOf('source'), document.querySelector('.credit')];
     if (wide) {
       $('lpModes').appendChild(moved[0]); $('lpModes').appendChild(moved[1]);
@@ -7497,7 +7499,7 @@
   function firstMode() { return mapSettings.firstMode(uiOff); }
   function applyUi() {
     if (window.WCFieldRef) window.WCFieldRef.syncFw();
-    document.querySelectorAll('.mode').forEach(function (b) { b.classList.toggle('ui-off', uiOff.has('mode:' + (b.dataset.mode === 'ins' ? 'fw' : b.dataset.mode))); });
+    mapModeButtons().forEach(function (b) { b.classList.toggle('ui-off', uiOff.has('mode:' + (b.dataset.mode === 'ins' ? 'fw' : b.dataset.mode))); });
     document.querySelectorAll('.layer').forEach(function (b) { b.classList.toggle('ui-off', uiOff.has('layer:' + b.dataset.layer)); });
     modeOptions();
     $('agLayer').classList.toggle('ui-off', uiOff.has('card:agents'));
@@ -9023,7 +9025,7 @@
       if (MODE_CARD[key]) showCard(MODE_CARD[key]);
     }
     $('modeSel').addEventListener('change', function () { chooseMode(this.value); });
-    document.querySelectorAll('.mode').forEach(function (b) {
+    mapModeButtons().forEach(function (b) {
       b.addEventListener('click', function () { chooseMode(b.dataset.mode); });
     });
     document.querySelectorAll('.layer').forEach(function (b) {

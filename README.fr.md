@@ -7,9 +7,9 @@
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.26.2 · Réouverture de la carte avec les données locales](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.26.2)**
+**[5.26.3 · Correction des filtres de la carte sur mobile](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.26.3)**
 
-- À la réouverture, la carte web peut afficher une copie locale récente et télécharger les changements en arrière-plan. Les données publiques de la carte ESI, l’activité par heure ET, la carte thermique du marché et les statistiques LP sont réutilisées jusqu’à expiration. Rechargez pour vérifier la version web.
+- Après ouverture du marché et modification de la langue ou de l’affichage, la liste ne propose que les filtres de la carte. Changer de filtre conserve le centre commercial sélectionné.
 <!-- release:end -->
 
 Carte et planificateur d’itinéraires gratuits pour EVE Online, dans le navigateur ou en app de bureau. Un itinéraire montre tout de suite les gatecamps et les gangs en roaming sur son chemin. Les sauts de capitaux s’arrêtent là où l’on peut docker, Thera et Turnur proposent le chemin court quand il existe, et les cinq hubs commerciaux se comparent côte à côte avant un transport.

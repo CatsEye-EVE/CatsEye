@@ -2,6 +2,29 @@
  "v": 1,
  "patches": [
   {
+   "v": "5.26.3",
+   "date": "2026-12-31",
+   "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.26.3",
+   "title": {
+    "ko": "모바일 지도 필터에 무역 허브가 표시되던 오류 수정",
+    "en": "Keep trade hubs out of the mobile map filters",
+    "ru": "Торговые центры убраны из фильтров мобильной карты",
+    "ja": "モバイル版のマップフィルターに商都が表示される不具合を修正",
+    "de": "Handelszentren aus den mobilen Kartenfiltern entfernt",
+    "es": "Corrección de los filtros del mapa en móviles",
+    "fr": "Correction des filtres de la carte sur mobile"
+   },
+   "text": {
+    "ko": "마켓을 열고 언어나 화면 설정을 바꿔도 지도 필터에는 지도 항목만 표시됩니다. 지도 필터를 바꿀 때 마켓에서 선택한 허브도 그대로 유지됩니다.",
+    "en": "The mobile map picker now lists only map filters, even after opening Market and changing language or display settings. Switching map filters also preserves the selected trade hub.",
+    "ru": "В списке фильтров карты больше не появляются кнопки рынка при смене языка или настроек экрана. Выбранный торговый центр сохраняется при смене фильтра карты.",
+    "ja": "マーケットを開いて言語や表示設定を変更しても、マップには地図用のフィルターだけが表示されます。フィルターを切り替えても選択した商都は変わりません。",
+    "de": "Die Kartenfilter zeigen auch nach dem Öffnen des Markts und dem Ändern der Sprache oder Anzeige nur Kartenoptionen. Das gewählte Handelszentrum bleibt beim Filterwechsel erhalten.",
+    "es": "El menú del mapa solo muestra filtros del mapa, incluso tras abrir el mercado y cambiar el idioma o la configuración de pantalla. Cambiar de filtro conserva el centro de comercio elegido.",
+    "fr": "Après ouverture du marché et modification de la langue ou de l’affichage, la liste ne propose que les filtres de la carte. Changer de filtre conserve le centre commercial sélectionné."
+   }
+  },
+  {
    "v": "5.26.2",
    "date": "2026-12-30",
    "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.26.2",

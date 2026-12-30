@@ -7,9 +7,9 @@
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.26.2 · Karte mit lokal gespeicherten Daten erneut öffnen](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.26.2)**
+**[5.26.3 · Handelszentren aus den mobilen Kartenfiltern entfernt](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.26.3)**
 
-- Beim erneuten Öffnen lädt die Webkarte eine aktuelle lokale Kopie und holt geänderte Dateien im Hintergrund. Öffentliche ESI-Kartendaten, ET-Aktivität, Markt-Heatmap und LP-Handelsstatistiken werden bis zum Ablauf wiederverwendet. Neu laden prüft die Webversion.
+- Die Kartenfilter zeigen auch nach dem Öffnen des Markts und dem Ändern der Sprache oder Anzeige nur Kartenoptionen. Das gewählte Handelszentrum bleibt beim Filterwechsel erhalten.
 <!-- release:end -->
 
 Kostenlose Karte und Routenplaner für EVE Online, im Browser oder als Desktop-App. Eine Route zeigt gleich die Gatecamps und Roaming-Gangs auf ihr. Sprungwege für Capitals halten dort, wo man andocken kann, Thera und Turnur bieten den kürzeren Weg, wenn es einen gibt, und vor dem Transport stehen die fünf Handelshubs nebeneinander.

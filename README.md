@@ -8,9 +8,9 @@ English · [한국어](README.ko.md) · [日本語](README.ja.md) · [Русск
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.26.2 · Reopen the map with locally saved data](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.26.2)**
+**[5.26.3 · Keep trade hubs out of the mobile map filters](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.26.3)**
 
-- On return visits, the web map can open from a recent local copy while changed files download in the background. Public ESI map data, ET activity, the market heatmap and LP trade statistics are reused until they expire. Reload to check the latest web build.
+- The mobile map picker now lists only map filters, even after opening Market and changing language or display settings. Switching map filters also preserves the selected trade hub.
 <!-- release:end -->
 
 Cat's Eye is a free EVE Online map and route planner, in your browser or as a desktop app. Plot a route and the gate camps and roaming gangs on it show up with it. Capital jumps stop where you can dock, Thera and Turnur offer the shorter way when there is one, and the five trade hubs sit side by side before you haul. Built by a capsuleer, for capsuleers.

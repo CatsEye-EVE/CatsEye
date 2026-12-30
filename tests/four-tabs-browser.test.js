@@ -54,6 +54,25 @@ function parentPage() {
 
     // the market: its menu, the groups open from the start in the order of their ids, the appraisal and my assets
     await go('mkt'); await until(() => page() === 'b:heat' && q('#mtree .tbtn'), 'the overview');
+    // Rebuild the translated picker with the real market controls still mounted.
+    await until(() => all('#mhubs [data-hub]').length >= 5, 'trade hubs');
+    for (const code of ['ru', 'ko']) {
+      q('#lang').value = code;
+      q('#lang').dispatchEvent(new w.Event('change', { bubbles: true }));
+      await until(() => d.documentElement.lang === code, 'translated market ' + code);
+      const modes = all('#mapModes [data-mode]:not(.ui-off)').map(b => b.dataset.mode);
+      check(modes.includes('bm') && all('#modeSel option').map(o => o.value).join() === modes.join(), 'only map filters ' + code);
+    }
+    const hub = q('#mhubs [aria-checked="true"]').dataset.hub;
+    await go('map');
+    const picker = q('#modeSel'), before = picker.value;
+    for (const key of ['bm', before]) {
+      picker.value = key;
+      picker.dispatchEvent(new w.Event('change', { bubbles: true }));
+      check(q('#mapModes [aria-checked="true"]').dataset.mode === key, 'map selection ' + key);
+      check(q('#mhubs [aria-checked="true"]').dataset.hub === hub, 'market selection preserved');
+    }
+    await go('mkt'); await until(() => page() === 'b:heat' && q('#mtree .tbtn'), 'return to market');
     const ids = all('#mtree .tbtn').filter((b) => b.parentNode.parentNode.id === 'mtree').map((b) => b.querySelector('.tname').textContent.trim());
     check(ids.length === 19, ids.length + ' groups');
     check(phone ? all('.mcats [data-cat]').length === 19 && shown('.mcats [data-cat]') : shown('#mtree .tbtn') && !shown('.mcats'), 'the groups are on screen');
