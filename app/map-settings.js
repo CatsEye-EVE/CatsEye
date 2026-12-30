@@ -5,6 +5,7 @@
   var MODES = ['sec', 'sov', 'coal', 'k7', 'k90', 'h', 'et', 'fw', 'bm'];
   var UI_LAYERS = ['gatecamp', 'kills', 'thera', 'turnur', 'chain', 'camp', 'inc', 'station', 'poch'], UI_CARDS = ['measure', 'jump', 'live', 'follow', 'bm', 'intel', 'agents', 'wh', 'fw', 'pvp', 'legend'];
   var LAYER_DEFAULT = { turnur: true, thera: true, chain: true, poch: false, camp: false, inc: false, gatecamp: true, kills: true, station: false, agents: false, assets: false };
+  var SECTORS = ['high', 'low', 'null', 'pochven'];   // security filter of the map; the ones turned off are kept in wcmap:secOff
   var SIMPLE_ON = ['mode:sec', 'mode:sov', 'card:measure', 'card:legend'];   // the "Simple" preset keeps only these
   var NET_UI = { 'layer:gatecamp': 1, 'layer:kills': 1, 'card:intel': 1, 'card:live': 1, 'card:follow': 1 };   // need ESI and zKillboard
   function uiKeys() { return MODES.map(function (m) { return 'mode:' + m; }).concat(UI_LAYERS.map(function (l) { return 'layer:' + l; }), UI_CARDS.map(function (c) { return 'card:' + c; })); }
@@ -45,6 +46,19 @@
     if (on) off.delete(key); else off.add(key);
     return true;
   }
+  // switch one kind of space on or off; the last one stays on, so the map never goes dark as a whole
+  function sector(off, key) {
+    if (SECTORS.indexOf(key) < 0) return false;
+    if (off.has(key)) { off.delete(key); return true; }
+    if (off.size >= SECTORS.length - 1) return false;
+    off.add(key);
+    return true;
+  }
+  function sectors(raw) {
+    var off = new Set();
+    (Array.isArray(raw) ? raw : []).forEach(function (k) { if (!off.has(k)) sector(off, k); });
+    return off;
+  }
   function flags(defaults, raw) {
     var result = Object.assign({}, defaults);
     if (raw && typeof raw === 'object' && !Array.isArray(raw)) Object.keys(defaults).forEach(function (k) {
@@ -74,6 +88,7 @@
         jdc: pick('jdc', [0, 1, 2, 3, 4, 5], 5),
         whSize: pick('whSize', [0, 1, 2, 3, 4], 0),
         whRoute: pick('whRoute', [true, false], true),
+        secOff: sectors(load('secOff', [])),
         layers: layers, show: flags({ short: true, safe: true }, load('show', {})),
         dock: new Set((Array.isArray(dock) ? dock : []).filter(function (id) { return Number.isSafeInteger(id) && id > 0; })),
         dockCoal: typeof coal === 'string' ? coal : ''
@@ -81,7 +96,7 @@
     };
   }
   var api = { modes: MODES, layers: UI_LAYERS, cards: UI_CARDS, defaults: LAYER_DEFAULT, net: NET_UI,
-    roles: Object.keys(ROLES), restore: restore, toggle: toggle, firstMode: firstMode, skip: liveSkip,
+    roles: Object.keys(ROLES), restore: restore, toggle: toggle, firstMode: firstMode, sectors: SECTORS, sector: sector, skip: liveSkip,
     preset: presetHidden, identify: uiPreset };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.WCMapSettings = api;

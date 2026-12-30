@@ -7,9 +7,9 @@
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.24.0 · PLEX-Tresor im Vermögen und einzeilige Kartenfilter auf dem Handy](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.24.0)**
+**[5.25.0 · Kartenfilter nach Sicherheit und Nachschlagewerk zum Abyssal Deadspace](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.25.0)**
 
-- Unter Markt → Meine Assets pro Konto einen Piloten wählen und den Tresorstand in PLEX oder ISK eingeben. Die ganze PLEX-Menge wird auf diesem Gerät gespeichert und zum globalen Höchstgebot ins Vermögen eingerechnet. Kartenfilter und Zeitauswahl passen auf dem Handy in allen sieben Sprachen in eine Zeile.
+- Highsec, Lowsec, Nullsec und Pochven lassen sich links auf der Karte oder auf dem Handy oben rechts einzeln ein- und ausblenden. Unter „Nachschlagen“ findest du Eintrittsregeln, Verdächtigenstatus, Wetter und Gegner im Abyss sowie Marktlinks zu den Filamenten. Die russischen Beschriftungen sind auf schmalen Bildschirmen besser ausgerichtet.
 <!-- release:end -->
 
 Kostenlose Karte und Routenplaner für EVE Online, im Browser oder als Desktop-App. Eine Route zeigt gleich die Gatecamps und Roaming-Gangs auf ihr. Sprungwege für Capitals halten dort, wo man andocken kann, Thera und Turnur bieten den kürzeren Weg, wenn es einen gibt, und vor dem Transport stehen die fünf Handelshubs nebeneinander.

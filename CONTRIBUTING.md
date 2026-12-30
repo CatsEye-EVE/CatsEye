@@ -56,10 +56,9 @@ do not require an application release.
 
 ### Release cadence
 
-From 4.5.0, application releases go out once a week. Collect the week's changes on the
-working branch and ship them together as one patch or minor version. Ship outside the weekly
-release only for an urgent fix: a crash, data loss, a broken login or data source, or a
-security problem. Say in that release's notes that it is an urgent fix.
+There is no fixed weekly release schedule. When the owner requests a release, run the checks
+above and ship the requested changes together as soon as they pass. Major version changes
+still require explicit approval for that version.
 
 ## Desktop shell and web packs
 

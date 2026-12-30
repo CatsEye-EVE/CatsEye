@@ -83,8 +83,8 @@ function parentPage() {
     await go('mkt'); await until(() => at('mkt', '', 'b:heat'), 'the market itself, not the list of Industry'); check(shown('#mnav') || phone, 'its menu');
 
     // tools: the first page, then every entry
-    await go('util'); check(at('util', '', '') && all('#utilHome [data-home]').filter((b) => b.getClientRects().length).length === 10, 'the first page');
-    for (const k of ['opi', 'dscan', 'pvp', 'act', 'lp', 'sale', 'gank', 'haul', 'field', 'priv', 'lic']) {
+    await go('util'); check(at('util', '', '') && all('#utilHome [data-home]').filter((b) => b.getClientRects().length).length === 11, 'the first page');
+    for (const k of ['opi', 'dscan', 'pvp', 'act', 'lp', 'sale', 'gank', 'haul', 'field', 'abyss', 'priv', 'lic']) {
       step = 'tools ' + k; check(!q('#utab-' + k).disabled, 'disabled'); q('#utab-' + k).click();
       await until(() => at('util', '', k) && shown('#upage-' + k) && q('#upage-' + k).textContent.trim().length > 5, 'the page'); check(on() === 'utab-' + k, 'the menu says ' + on());
     }
@@ -102,8 +102,34 @@ function parentPage() {
     // old links
     for (const [hash, t, s, p] of [['#util', 'util', '', ''], ['#chain', 'map', 'chain'], ['#mkt', 'mkt', '', 'b:heat'], ['#mkt=34', 'mkt', '', 'i:34'], ['#utab-ap', 'mkt', '', 'b:ap'], ['#utab-pi', 'ind', '', 'pi'],
       ['#utab-haul', 'util', '', 'haul'], ['#utab-gank', 'util', '', 'gank'], ['#utab-priv', 'util', '', 'priv'], ['#utab-lic', 'util', '', 'lic'], ['#utab-dscan', 'util', '', 'dscan'], ['#utab-opi', 'util', '', 'opi'], ['#utab-pvp', 'util', '', 'pvp'], ['#utab-act', 'util', '', 'act'],
-      ['#utab-field', 'util', '', 'field'], ['#utab-field-abyss', 'util', '', 'field'], ['#utab-wh', 'map', 'wh', 'wh'], ['#utab-wh-fx', 'map', 'wh', 'wh'], ['#tool-jump', 'map', 'map'], ['#sys=30000142', 'map', 'map']]) {
+      ['#utab-abyss', 'util', '', 'abyss'], ['#utab-field', 'util', '', 'field'], ['#utab-field-abyss', 'util', '', 'field'], ['#utab-wh', 'map', 'wh', 'wh'], ['#utab-wh-fx', 'map', 'wh', 'wh'], ['#tool-jump', 'map', 'map'], ['#sys=30000142', 'map', 'map']]) {
       await load(hash); await wait(t, s, p);
+      if (hash === '#utab-abyss') {
+        await until(() => shown('#ab-tier'), 'the Abyss reference without first opening the FAQ');
+        const pick = (id, value) => { q(id).value = value; q(id).dispatchEvent(new w.Event('change', { bubbles:true })); };
+        pick('#ab-tier','5'); pick('#ab-hull','1');
+        const original = frame.width;
+        for (const code of ['ru','ja','de','fr','es','en','ko']) {
+          pick('#lang',code);
+          await until(() => d.documentElement.lang === code, code);
+          check(q('#ab-tier').value === '5' && q('#ab-hull').value === '1' && q('.ab-status').dataset.state === 'suspect', code+' selections');
+          all('.ab-ref details').forEach((el) => { el.open = true; });
+          for (const width of phone ? [320,390] : [768,1280]) {
+            frame.width = width;
+            await until(() => w.innerWidth === width, code+' viewport '+width);
+            if (code === 'ru') {
+              const sec = q('#ab-sec').getBoundingClientRect(), hull = q('#ab-hull').getBoundingClientRect();
+              check(sec.top === hull.top && sec.right <= hull.left, 'Russian selectors aligned at '+width);
+              if (width <= 390) check(q('.ab-status strong').getBoundingClientRect().left === q('.ab-status b').getBoundingClientRect().left, 'Russian result aligned at '+width);
+            }
+            const overflow = all('.ab-ref, .ab-ref *').filter(e => e.clientWidth && e.scrollWidth > e.clientWidth + 1);
+            check(!overflow.length, code+' '+width+' overflow: '+overflow.map(e => e.className || e.tagName).join());
+          }
+        }
+        frame.width = original;
+        all('.ab-row button')[2].click();
+        await wait('mkt','','i:47891');
+      }
       if (hash === '#utab-wh-fx') check(on() === 'utab-wh-fx', 'the table of effects');
       if (hash === '#utab-field-abyss') await until(() => q('#utab-field-abyss') && q('#utab-field-abyss').open, 'the question');
       check(!w.location.hash, 'the link has done its job');

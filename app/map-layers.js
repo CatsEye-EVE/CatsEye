@@ -2,7 +2,7 @@
 (function (root) {
   'use strict';
   function create(options) {
-    var { ctx, S, byId, HUB, sx, sy, alpha, colorHidden, iskTier, rainbowHue, rainbowFill,
+    var { ctx, S, byId, HUB, sx, sy, alpha, colorHidden, sectorOff, iskTier, rainbowHue, rainbowFill,
       rainbowCol, goldFill, sparkle, shineLater,
       PIRATES, FW_ORDER, FWC, FW_FOE, INS_CORR, INS_SUPP, fightOf, hugeFight, warRows, gangsShown,
       gangLabel, followTrail, FLASH_MS, TRAIL_MAX, FOLLOWC, draw } = options;
@@ -14,7 +14,7 @@
         ctx.save();
         for (var q = 0; q < visible.length; q++) {
           var cs = visible[q];
-          if (!cs.sov || !cs.sov.a || colorHidden(cs) || (state.layers.station && !(cs.st > 0))) continue;
+          if (!cs.sov || !cs.sov.a || colorHidden(cs) || (state.layers.station && !(cs.st > 0)) || sectorOff(cs)) continue;
           ctx.globalAlpha = cs.sov.a.coal ? P.land[0] : P.land[1];
           ctx.fillStyle = cs.sov.a.coal ? cs.sov.a.coal.color : P.neutral;
           ctx.beginPath(); ctx.arc(sx(cs), sy(cs), gr, 0, Math.PI * 2); ctx.fill();
@@ -28,7 +28,7 @@
       ctx.save();
       if (state.layers.poch) {
         visible.forEach(function (s) {
-          if (!s.pochChance || s.poch) return;
+          if (!s.pochChance || s.poch || sectorOff(s)) return;
           var q = s.pochChance / pochMax;
           ctx.strokeStyle = alpha(P.poch, 0.3 + 0.7 * q); ctx.lineWidth = 1 + 2 * q;
           ctx.beginPath(); ctx.arc(sx(s), sy(s), rad + 3 + 4 * q, 0, Math.PI * 2); ctx.stroke();
@@ -48,7 +48,7 @@
       if (state.layers.camp) {
         ctx.save(); ctx.strokeStyle = P.camp; ctx.lineWidth = 2;
         camps.forEach(function (c) {
-          var s = S[c.i]; if (!vis(s)) return;
+          var s = S[c.i]; if (!vis(s) || sectorOff(s)) return;
           var x = sx(s), y = sy(s), r = rad + 6;
           ctx.beginPath(); ctx.moveTo(x, y - r); ctx.lineTo(x + r, y); ctx.lineTo(x, y + r); ctx.lineTo(x - r, y); ctx.closePath(); ctx.stroke();
         });
@@ -60,12 +60,12 @@
         ctx.save(); ctx.strokeStyle = P.inc;
         incs.forEach(function (c) {
           c.sys.forEach(function (i) {
-            var s = S[i]; if (!vis(s)) return;
+            var s = S[i]; if (!vis(s) || sectorOff(s)) return;
             var st = i === c.i;
             ctx.lineWidth = st ? 2.2 : 1.3; ctx.setLineDash(st ? [] : [3, 2]);
             ctx.beginPath(); ctx.arc(sx(s), sy(s), rad + (st ? 6 : 4), 0, Math.PI * 2); ctx.stroke();
           });
-          if (c.sys.indexOf(c.i) < 0 && vis(S[c.i])) { ctx.lineWidth = 2.2; ctx.setLineDash([]); ctx.beginPath(); ctx.arc(sx(S[c.i]), sy(S[c.i]), rad + 6, 0, Math.PI * 2); ctx.stroke(); }
+          if (c.sys.indexOf(c.i) < 0 && vis(S[c.i]) && !sectorOff(S[c.i])) { ctx.lineWidth = 2.2; ctx.setLineDash([]); ctx.beginPath(); ctx.arc(sx(S[c.i]), sy(S[c.i]), rad + 6, 0, Math.PI * 2); ctx.stroke(); }
         });
         ctx.restore();
       }
@@ -196,6 +196,7 @@
     function fwOverlay(P, rad, visible, state, fwFight) {
       var insV = state.fwView === 'ins', side = insV ? PIRATES : FW_ORDER;
       visible.forEach(function (s) {
+        if (sectorOff(s)) return;
         var x = sx(s), y = sy(s), r0 = insV ? (s.ins ? rad * (1 + 0.2 * s.ins.cs) : rad * 0.75) : s.fwx ? rad * (1 + Math.min(1, s.fwx[3] / 100)) : rad * 0.75;
         if (insV && s.ins) {
           if (s.ins.ss > 0) {
@@ -250,7 +251,7 @@
       if (state.layers.kills) {
         Object.keys(war.bySys).forEach(function (key) {
           var i = +key, s = S[i], b = war.bySys[key];
-          if (!vis(s)) return;
+          if (!vis(s) || sectorOff(s)) return;
           var age = Math.min(1, (now - b.last) / 3600000), r = Math.max(2, rad * 0.7) + Math.min(8, Math.log(1 + b.isk / 1e7) * 1.1);
           ctx.globalAlpha = 0.2 + 0.55 * (1 - age);
           ctx.fillStyle = age < 0.17 ? P.bad : P.amber;
@@ -259,7 +260,7 @@
         ctx.globalAlpha = 1;
         war.fights.forEach(function (b) {
           var i = byId[b.sys], s = S[i];
-          if (!vis(s)) return;
+          if (!vis(s) || sectorOff(s)) return;
           var r = 9 + Math.min(12, Math.log(1 + b.ships) * 3);
           ctx.strokeStyle = b.active ? P.alarm : alpha(P.bad, 0.55); ctx.lineWidth = b.active ? 2.2 : 1.2;
           ctx.setLineDash(b.active ? [] : [3, 3]);
@@ -268,11 +269,15 @@
           if (b.active) tags.push([s, warRows(b, i), P.bad, -r - 4]);
         });
         ctx.setLineDash([]);
-        gangsShown().forEach(function (x) { trail(P, x.g.path.map(function (p) { return byId[p.sys]; }), x.color, x.g.id === gangSel, now - x.g.last > 15 * 60000, vis, tags, gangLabel(x.g.pilots)); });
+        gangsShown().forEach(function (x) {
+          var head = S[byId[x.g.path[x.g.path.length - 1].sys]];
+          if (head && x.g.id !== gangSel && sectorOff(head)) return;
+          trail(P, x.g.path.map(function (p) { return byId[p.sys]; }), x.color, x.g.id === gangSel, now - x.g.last > 15 * 60000, vis, tags, gangLabel(x.g.pilots));
+        });
         Object.keys(flash).forEach(function (key) {
           var age = tnow - flash[key], s = S[+key];
           if (age > FLASH_MS) { delete flash[key]; return; }
-          if (!vis(s)) return;
+          if (!vis(s) || sectorOff(s)) return;
           anim = true;
           var q = age / FLASH_MS;
           ctx.globalAlpha = 1 - q; ctx.strokeStyle = P.alarm; ctx.lineWidth = 2;

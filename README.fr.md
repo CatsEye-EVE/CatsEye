@@ -7,9 +7,9 @@
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.24.0 · Coffre de PLEX dans Mes biens et filtres mobiles sur une ligne](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.24.0)**
+**[5.25.0 · Filtres de sécurité sur la carte et guide de l’Abîme](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.25.0)**
 
-- Dans Marché → Mes biens, choisissez un pilote par compte et saisissez le solde en PLEX ou en ISK. La quantité entière de PLEX est enregistrée sur cet appareil et intégrée au patrimoine au meilleur prix d’achat mondial. Sur mobile, le filtre de carte et l’heure tiennent sur une ligne dans les sept langues.
+- Affichez ou masquez le Highsec, le Lowsec, le Nullsec et Pochven dans le panneau de gauche ou en haut à droite de la carte sur mobile. Sous Outils → Référence, consultez les conditions d’entrée dans l’Abîme, le statut suspect, la météo et les capacités ennemies, puis ouvrez le filament sur le marché. Les libellés russes sont mieux alignés sur les petits écrans.
 <!-- release:end -->
 
 Carte et planificateur d’itinéraires gratuits pour EVE Online, dans le navigateur ou en app de bureau. Un itinéraire montre tout de suite les gatecamps et les gangs en roaming sur son chemin. Les sauts de capitaux s’arrêtent là où l’on peut docker, Thera et Turnur proposent le chemin court quand il existe, et les cinq hubs commerciaux se comparent côte à côte avant un transport.

@@ -115,6 +115,13 @@ function fixture() {
                 for (const width of [320, 360, 390, 480, 768, 860]) {
                   frameElement.width = String(width);
                   frameElement.getBoundingClientRect();
+                  if (code === 'ru') {
+                    const sectors = [...document.querySelectorAll('.stage > .sectors .sector')];
+                    const rects = sectors.map(b => b.getBoundingClientRect());
+                    check(rects.length === 4 && rects.every((box,i) => box.top === rects[0].top && box.height >= 36 &&
+                      box.left >= 0 && box.right <= innerWidth && sectors[i].scrollWidth <= sectors[i].clientWidth + 1),
+                      'Russian security switches on one line at ' + width);
+                  }
                   if (key === 'et') checkRow(hour);
                   else for (const option of metric.options) { metric.value = option.value; checkRow(metric); }
                 }

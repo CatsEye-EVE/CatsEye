@@ -7,9 +7,9 @@
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.24.0 · Cámara de PLEX en Mis activos y filtros móviles en una fila](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.24.0)**
+**[5.25.0 · Filtros de seguridad del mapa y guía del espacio abisal](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.25.0)**
 
-- En Mercado → Mis activos, elige un piloto por cuenta e introduce el saldo en PLEX o ISK. El dispositivo guarda PLEX enteros y los suma al patrimonio según la mejor oferta de compra global. En el móvil, el filtro del mapa y la hora caben en una fila en los siete idiomas.
+- Activa o desactiva Highsec, Lowsec, Nullsec y Pochven en el panel izquierdo o arriba a la derecha del mapa en el móvil. En Herramientas → Consulta puedes revisar el acceso al espacio abisal, el estado de sospechoso, el clima y las habilidades enemigas, y abrir el filamento en el mercado. Se ha mejorado la alineación de los controles en ruso.
 <!-- release:end -->
 
 Mapa y planificador de rutas gratuito para EVE Online, en el navegador o como app de escritorio. Al trazar una ruta ves los gatecamps y gangs en roaming que hay en ella. Los saltos de capitales paran donde puedes atracar, Thera y Turnur ofrecen el camino corto cuando lo hay, y antes de transportar comparas los cinco hubs comerciales lado a lado.

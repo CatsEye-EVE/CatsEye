@@ -135,3 +135,43 @@ test('clear from global search restores the original FAQ article, not a second c
   assert.equal(f.ref.current(),'rescue');
   assert.equal(f.entries().length,24);
 });
+
+test('Abyss opens from the FAQ and checks high-sec cutoffs, ships and every filament against SDE',()=>{
+  const {WC_ITEMS:I}=new Function('window',read('data/items.js')+'; return window;')({});
+  const byId=new Map(I.t.map((r,i)=>[r[0],I.n[i]]));
+  for(const lang of languages) {
+    const f=fixture(lang), box=new Element('section'), opened=[];
+    f.search('Starving');
+    const entry=f.entries().find(e=>e.dataset.article==='abyss');
+    entry.querySelector('button').events.click();
+    assert.deepEqual(f.opened,[['abyss',undefined]]);
+    const t=(k,...a)=>translations[k][languages.indexOf(lang)].replace(/\{(\d)\}/g,(_,i)=>a[i]);
+    f.ref.mountAbyss(box,{lang:()=>lang,t,openItem:id=>opened.push(id)});
+    f.ref.showAbyss();
+    const [title,,controls,status,,heading,roll,rows]=box.firstElementChild.children;
+    assert.equal(title.textContent,t('util.abyss'));
+    assert.equal(heading.textContent,t('ab.weather'));
+    function set(i,v) {
+      const sel=controls.children[i].querySelector('select');
+      sel.value=String(v); sel.events.change();
+    }
+    for(let tier=0;tier<7;tier++) {
+      set(0,tier);
+      assert.match(roll.textContent,tier<4?/30%.*50%/:/50%.*70%/);
+      for(let sec=0;sec<6;sec++) {
+        set(1,sec);
+        assert.equal(status.dataset.state,sec<2 && tier>0?'blocked':tier>[0,0,3,4,5,6][sec]?'suspect':'clear');
+      }
+      const tierName=['Tranquil','Calm','Agitated','Fierce','Raging','Chaotic','Cataclysmic'][tier];
+      for(const row of rows.children.slice(1)) {
+        row.querySelector('button').events.click();
+        assert.equal(byId.get(opened.at(-1)),tierName+' '+row.querySelector('b').textContent+' Filament');
+      }
+    }
+    assert.equal(new Set(opened).size,35);
+    for(let hull=0;hull<3;hull++) {
+      set(2,hull);
+      assert.equal(status.querySelector('b').textContent,t('ab.count',hull+1));
+    }
+  }
+});

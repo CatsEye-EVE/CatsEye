@@ -227,7 +227,7 @@ test('bookmarks from a damaged or edited backup are cleaned', () => {
 test('every setting the app saves is either in the backup or named here as left out', () => {
   // how the screen looks, what was open last, short-lived or shared state, and anything that signs in or posts
   // A current vault quantity belongs only to this device. Historical valuations remain in the daily totals.
-  const LEFT_OUT = ('plexBid plexVault: regHist actLine adOn admin adminBox agentFind asHist asVal cam capVia cfTab chain chainAuto chainLook chainTab chainUndo chainZoom colorHide compact compactKey cyno daily daysKey dense ' +
+  const LEFT_OUT = ('plexBid plexVault: regHist actLine adOn admin adminBox agentFind asHist asVal cam capVia cfTab chain chainAuto chainLook chainTab chainUndo chainZoom colorHide secOff compact compactKey cyno daily daysKey dense ' +
     'draw drawBroker drawColor drawLockMake drawName drawOpen dsView ends2 et fatigueEnd fwPer fwSnap fwView gankBoost gankConcord gankMode hideUi highlightConstellation hour infoFold intelAuto intelMe lang ' +
     'lastRoom layers legendFold liveTab lpOff mapFps mapSub meFollow menuFold mineOpen mkt mktHeat mode nameLang names noCount noLancer noticeClosed noticeOpen open opiCorp opiLast opiUsed oplLast oplUsed promoOff promoPass reportLog roomLocks seen ' +
     'sheetFold show snap stOnly stops sync syncDoc syncUndo tool view whRoute whSize whrefPick whrefTab zHour zoomInv').split(' ');

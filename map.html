@@ -218,6 +218,12 @@
       <button type="button" role="menuitem" data-ctx="refresh" id="ctxRefresh" data-t="ctx.refresh">Refresh now</button>
       </div>
     </div>
+    <div class="sectors" role="group" data-ta="sect.title" aria-label="Show by security">
+      <button type="button" class="sector" data-sector="high" aria-pressed="true"><span class="dot"></span><span>Highsec</span></button>
+      <button type="button" class="sector" data-sector="low" aria-pressed="true"><span class="dot"></span><span>Lowsec</span></button>
+      <button type="button" class="sector" data-sector="null" aria-pressed="true"><span class="dot"></span><span>Nullsec</span></button>
+      <button type="button" class="sector" data-sector="pochven" aria-pressed="true"><span class="dot"></span><span>Pochven</span></button>
+    </div>
     <div class="map-legend" id="mapLegend" role="button" tabindex="0" hidden></div>
     <section class="notice" id="notice" hidden></section>
     <p class="hint" data-t="hint">Drag to pan · wheel to zoom · click for info · right-click for menu</p>
@@ -226,6 +232,7 @@
   <aside class="lpanel" id="lpanel" hidden>
     <div class="lpan-head"><span class="lpan-title" data-t="lp.title">Map</span><button type="button" class="lpan-close" id="lpClose" data-ta="lp.hide" aria-label="Hide map panel"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M10 4 6 8l4 4"/></svg></button></div>
     <section class="lpan-sec" id="lpModes"><h3 data-t="ui.modes">Map modes</h3><div id="etKey" class="et-key" role="status" hidden></div></section>
+    <section class="lpan-sec" id="lpSectors"><h3 data-t="sect.title">Show by security</h3></section>
     <section class="lpan-sec" id="lpLayers"><h3 data-t="ui.layers">Layers</h3></section>
     <div class="lpan-rest" id="lpRest"></div>
   </aside>

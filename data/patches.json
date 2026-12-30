@@ -2,6 +2,29 @@
  "v": 1,
  "patches": [
   {
+   "v": "5.25.0",
+   "date": "2026-12-30",
+   "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.25.0",
+   "title": {
+    "ko": "시큐리티별 지도 필터와 어비셜 데드스페이스 참고표",
+    "en": "Map security filters and an Abyssal Deadspace reference",
+    "ru": "Фильтры карты по уровню безопасности и справочник по Бездне",
+    "ja": "セキュリティ別のマップ表示とアビサルデッドスペースの早見表",
+    "de": "Kartenfilter nach Sicherheit und Nachschlagewerk zum Abyssal Deadspace",
+    "es": "Filtros de seguridad del mapa y guía del espacio abisal",
+    "fr": "Filtres de sécurité sur la carte et guide de l’Abîme"
+   },
+   "text": {
+    "ko": "지도에서 하이섹·로섹·널섹·포치벤을 각각 켜고 끌 수 있습니다. PC는 왼쪽 패널, 모바일은 지도 오른쪽 위에서 선택하세요. 도구 → 참고 → 어비셜 데드스페이스에서 진입 조건, 서스펙트 여부, 날씨와 적의 능력을 확인하고 해당 필라멘트 시세로 이동할 수 있습니다. 러시아어 화면에서 필터와 참고표의 줄맞춤도 개선했습니다.",
+    "en": "Toggle highsec, lowsec, nullsec and Pochven in the left map panel or at the top right of the map on phones. Under Tools → Reference → Abyssal Deadspace, check entry rules, suspect flags, weather and enemy abilities, then open the selected filament on the market. Russian map controls and Abyss labels now line up on narrow screens.",
+    "ru": "Включайте и отключайте хайсек, лоусек, нули и Почвень на левой панели карты или справа вверху на телефоне. В разделе «Инструменты → Справка → Бездна» можно проверить условия входа, флаг подозреваемого, погоду и способности врагов, а затем открыть нужную нить на рынке. На узких экранах выровнены кнопки карты и подписи в справочнике.",
+    "ja": "マップの左パネル（スマホではマップ右上）でハイセク、ローセク、ヌルセク、ポクヴェンを個別に切り替えられます。ツールの「参考」からアビサルの進入条件、容疑者フラグ、天候、敵の能力を確認し、該当するフィラメントの相場を開けます。ロシア語のボタンとラベルの配置も調整しました。",
+    "de": "Highsec, Lowsec, Nullsec und Pochven lassen sich links auf der Karte oder auf dem Handy oben rechts einzeln ein- und ausblenden. Unter „Nachschlagen“ findest du Eintrittsregeln, Verdächtigenstatus, Wetter und Gegner im Abyss sowie Marktlinks zu den Filamenten. Die russischen Beschriftungen sind auf schmalen Bildschirmen besser ausgerichtet.",
+    "es": "Activa o desactiva Highsec, Lowsec, Nullsec y Pochven en el panel izquierdo o arriba a la derecha del mapa en el móvil. En Herramientas → Consulta puedes revisar el acceso al espacio abisal, el estado de sospechoso, el clima y las habilidades enemigas, y abrir el filamento en el mercado. Se ha mejorado la alineación de los controles en ruso.",
+    "fr": "Affichez ou masquez le Highsec, le Lowsec, le Nullsec et Pochven dans le panneau de gauche ou en haut à droite de la carte sur mobile. Sous Outils → Référence, consultez les conditions d’entrée dans l’Abîme, le statut suspect, la météo et les capacités ennemies, puis ouvrez le filament sur le marché. Les libellés russes sont mieux alignés sur les petits écrans."
+   }
+  },
+  {
    "v": "5.24.0",
    "date": "2026-12-30",
    "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.24.0",
