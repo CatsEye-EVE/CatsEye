@@ -7,8 +7,9 @@
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.26.0 · Guide des salles de l’Abîme et calcul des DPS et de la neutralisation](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.26.0)**
+**[5.26.0 · Alerte d’ouverture du serveur et guide des salles de l’Abîme](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.26.0)**
 
+- Activez la nouvelle alerte dans ⚙ pour savoir quand le serveur rouvre après le downtime, tant que la page ou l’application est ouverte.
 - Dans le guide de l’Abîme, choisissez un niveau de T0 à T6 et cherchez une salle ou un PNJ. Consultez les compositions observées, les effets de guerre électronique et les cibles prioritaires. Ajustez les effectifs pour voir les DPS bruts initiaux et maximaux et la neutralisation moyenne en GJ/s.
 <!-- release:end -->
 
@@ -124,7 +125,7 @@ Une copie depuis « Aperçu du partage » rend le résumé public pendant 365 jo
 
 | Va vers | Quoi | Quand |
 |---|---|---|
-| ESI, EVE-Scout, EVE Ref, zKillboard, Fuzzwork, ce dépôt | Requêtes de données de jeu publiques | À l’ouverture et au rafraîchissement |
+| ESI, EVE-Scout, EVE Ref, zKillboard, Fuzzwork, ce dépôt | Requêtes de données de jeu publiques | À l’ouverture et au rafraîchissement ; avec l’alerte du serveur activée, aussi son état autour du downtime |
 | ESI (Fenris) | Les noms de personnages collés dans D-scan et intel du local | Au collage d’une liste du local (vérification automatique désactivée : seulement en appuyant sur Vérifier le local) |
 | zKillboard | Identifiants de 8 groupes et 20 pilotes au plus d’une liste de local collée | À la recherche d’une liste de local, pour montrer ce qu’ils font et pilotent le plus ; les autres pilotes seulement par le bouton ou par la vérification des lanciers et des transports de fret hyperspatiaux (jusqu’à 60) |
 | ESI (Fenris), zKillboard | Le nom saisi dans Analyse de pilote et corpo · les identifiants du pilote et de ceux qui volent avec lui ou sont nommés dans une bio, ceux des pilotes d’une liste du local | En lançant Analyse de pilote et corpo ou l’Analyse des menaces du local (connexion requise). Si une liste du local et un d-scan sont collés, jusqu’à 15 pilotes pour les rapprocher des vaisseaux |

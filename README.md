@@ -8,8 +8,9 @@ English · [한국어](README.ko.md) · [日本語](README.ja.md) · [Русск
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.26.0 · Abyss room guides with DPS and neut totals](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.26.0)**
+**[5.26.0 · Server-up alert and Abyss room guides](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.26.0)**
 
+- Switch on the new alert under ⚙ and hear when the server is back up after downtime, as long as the page or the app is open.
 - In Tools → Reference → Abyssal Deadspace, pick a tier from T0 to T6 and search by room or NPC. Check example spawns, electronic warfare and suggested target priorities. Adjust counts to match your room and see raw DPS from initial to full spool and average capacitor drain in GJ/s.
 <!-- release:end -->
 
@@ -125,7 +126,7 @@ Copying from “Share preview” makes the summary public for 365 days and can�
 
 | Goes to | What | When |
 |---|---|---|
-| ESI, EVE-Scout, EVE Ref, zKillboard, Fuzzwork, this repository | Requests for public game data | On open and on refresh |
+| ESI, EVE-Scout, EVE Ref, zKillboard, Fuzzwork, this repository | Requests for public game data | On open and on refresh; the server status around downtime if that alert is on |
 | ESI (Fenris) | Character names pasted into D-scan & local intel | When a local list is pasted (with auto-check off, only when you press Check local) |
 | zKillboard | IDs of up to 8 groups and 20 pilots of a pasted local list | When a local list is looked up, to show what they mostly do and fly; more pilots only when you press Check more or the Lancer and jump freighter check (up to 60) |
 | ESI (Fenris), zKillboard | The name typed into Pilot & corp analysis · IDs of the analyzed pilot and the characters flying along or named in a bio, IDs of the pilots in a local list | When you run Pilot & corp analysis or the local threat check (login needed). With both a local list and a d-scan pasted, up to 15 pilots to match them with ships |

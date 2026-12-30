@@ -60,7 +60,7 @@ test('a click on the alert, or on the system notification, goes to that fight', 
     centerOn: (i, zoom) => actions.push(['center', i, zoom]), liveAt: () => ({fight: true}),
     select: i => actions.push(['select', i]), showLiveAt: i => actions.push(['fight', i])
   };
-  require('node:vm').runInNewContext(js.slice(js.indexOf('  var delivery;'), js.indexOf('  function askNotify()')), ctx);
+  require('node:vm').runInNewContext(js.slice(js.indexOf('  var delivery;'), js.indexOf('  function askNotify(')), ctx);
   ctx.notify({key:'fight:36', title:'Fight', i:36, fight:1});
   await new Promise(resolve => setImmediate(resolve));
   assert.ok(notification);

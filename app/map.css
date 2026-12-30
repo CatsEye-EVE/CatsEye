@@ -1445,6 +1445,7 @@ button.btn-do:hover:not(:disabled), #opiGo:hover:not(:disabled) { border-color: 
 .alert-go:focus-visible, .alert-x:focus-visible { outline: 1px solid var(--accent); outline-offset: -1px; }
 @media (max-width: 860px) { .alert-box { top: auto; bottom: calc(12px + max(var(--ad-h, 0px), env(safe-area-inset-bottom, 0px))); left: 16px; right: 16px; width: auto; } }
 .alert-item.quiet .alert-go b::before { background: var(--amber); }
+.alert-item.good .alert-go b::before { background: var(--good); }
 /* live kills, fights, roaming gangs, tracking */
 .layer .dot.kills { border-radius: 50%; color: var(--bad); }
 .war-list, .fo-list, .gang-pilots { list-style: none; margin: 6px 0 8px; padding: 0; display: flex; flex-direction: column; }

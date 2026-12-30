@@ -55,6 +55,7 @@ on:
       - 'app/live-intel.js'
       - 'app/intel-alerts.js'
       - 'app/alert-delivery.js'
+      - 'app/server-up.js'
       - 'app/refresh-schedule.js'
       - 'app/map-settings.js'
       - 'app/et-hours.js'

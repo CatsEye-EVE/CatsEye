@@ -7,8 +7,9 @@
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.26.0 · Abyss-Raumführer mit DPS- und Neut-Berechnung](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.26.0)**
+**[5.26.0 · Meldung bei offenem Server und Abyss-Raumführer](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.26.0)**
 
+- Schalte unter ⚙ die neue Meldung ein, und du erfährst, wann der Server nach der Downtime wieder offen ist, solange die Seite oder die App offen ist.
 - Wähle im Nachschlagewerk zum Abyssal Deadspace eine Stufe von T0 bis T6 und suche nach Raum oder NPC. Prüfe Beispielgruppen, elektronische Kriegsführung und Zielprioritäten. Passe die Anzahl an, um die Roh-DPS von Beginn bis zum vollen Hochlauf und den mittleren Energieentzug in GJ/s zu sehen.
 <!-- release:end -->
 
@@ -124,7 +125,7 @@ Beim Kopieren unter „Teilen …“ wird die Zusammenfassung für 365 Tage öff
 
 | Geht an | Was | Wann |
 |---|---|---|
-| ESI, EVE-Scout, EVE Ref, zKillboard, Fuzzwork, dieses Repository | Abfragen öffentlicher Spieldaten | Beim Öffnen und beim Aktualisieren |
+| ESI, EVE-Scout, EVE Ref, zKillboard, Fuzzwork, dieses Repository | Abfragen öffentlicher Spieldaten | Beim Öffnen und beim Aktualisieren; mit eingeschalteter Server-Meldung auch der Serverstatus rund um die Downtime |
 | ESI (Fenris) | In D-Scan & Local-Intel eingefügte Charakternamen | Beim Einfügen einer Local-Liste (bei ausgeschalteter Automatik nur beim Klick auf Lokal prüfen) |
 | zKillboard | IDs von bis zu 8 Gruppen und 20 Piloten einer eingefügten Local-Liste | Beim Abfragen einer Local-Liste, um zu zeigen, was sie meist tun und fliegen; weitere Piloten nur per Knopf oder bei der Lancer- und Sprung-Frachter-Prüfung (bis zu 60) |
 | ESI (Fenris), zKillboard | Der in die Piloten- & Corp-Analyse eingegebene Name · IDs des Piloten, seiner Mitflieger und der in Bios genannten Charaktere, IDs der Piloten in einer Local-Liste | Beim Start der Piloten- & Corp-Analyse oder des Local-Bedrohungschecks (Anmeldung nötig). Sind Local-Liste und D-Scan eingefügt, bis zu 15 Piloten für die Zuordnung zu Schiffen |

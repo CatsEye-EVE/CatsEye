@@ -3096,7 +3096,7 @@
     box.style.top = bar && window.innerWidth > 860 ? Math.round(bar.getBoundingClientRect().bottom + 8) + 'px' : '';
     box.hidden = !alertLog.length;
     box.innerHTML = alertLog.map(function (a) {
-      return '<div class="alert-item' + (a.quiet ? ' quiet' : '') + '"><button type="button" class="alert-go" data-al-go data-al-key="' + esc(a.key) + '"><span class="al-head"><b>' + esc(a.title) + '</b>' + (a.tag ? '<em class="al-tag">' + esc(a.tag) + '</em>' : '') + '</span>' +
+      return '<div class="alert-item' + (a.good ? ' good' : a.quiet ? ' quiet' : '') + '"><button type="button" class="alert-go" data-al-go data-al-key="' + esc(a.key) + '"><span class="al-head"><b>' + esc(a.title) + '</b>' + (a.tag ? '<em class="al-tag">' + esc(a.tag) + '</em>' : '') + '</span>' +
         '<span class="al-body">' + esc(a.body) + '</span></button>' +
         '<button type="button" class="alert-x" data-al-x="' + esc(a.key) + '" aria-label="' + esc(t('close')) + '">×</button></div>';
     }).join('');
@@ -3855,7 +3855,7 @@
     delivery.send(a);
   }
   // which kinds of alert leave the page, and how: {kind: {os: false, dc: false}}; anything not switched off is sent
-  var ALERT_KINDS = ['bm', 'near', 'fo', 'fight', 'ord'];
+  var ALERT_KINDS = ['bm', 'near', 'fo', 'fight', 'ord', 'srv'];
   function alertWays() { var w = load('alertWays', {}); return w && typeof w === 'object' && !Array.isArray(w) ? w : {}; }
   function alertAllowed(a, way) {
     var kind = String(a.key).split(':')[0], w = alertWays();
@@ -3888,10 +3888,40 @@
       if (a.fight && liveAt(i).fight) { select(i); showLiveAt(i); } else select(i);
     }, 0);
   }
-  function askNotify() {
+  function askNotify(then) {
+    var done = then || renderBm;
     if ('Notification' in window && Notification.permission === 'default') {
-      try { Notification.requestPermission().then(renderBm, renderBm); } catch (e) { /* older API */ }
+      try { Notification.requestPermission().then(done, done); } catch (e) { /* older API */ }
     }
+  }
+
+  // ---- the server is up again after downtime (app/server-up.js): one switch in the settings, off at first ----
+  var serverUp = null;
+  function srvOn() { return load('srvAlert', false) === true; }
+  function srvHtml() {
+    if (!serverUp) return '';
+    var on = srvOn(), perm = 'Notification' in window ? Notification.permission : 'denied';
+    return '<label class="check"><input type="checkbox" id="srvAlert"' + (on ? ' checked' : '') + ' aria-describedby="srvNote"> ' + esc(t('srv.toggle')) + '</label>' +
+      '<p class="note" id="srvNote">' + esc(t('srv.note') + (on && perm !== 'granted' ? ' ' + t('al.inPage') : '')) + '</p>';
+  }
+  function setSrv(on) {
+    save('srvAlert', !!on);
+    if (on) askNotify(renderLookPop);
+    else { alertLog = alertLog.filter(function (a) { return a.key.indexOf('srv:') !== 0; }); renderAlerts(); }
+    serverUp.look();
+    renderLookPop();
+  }
+  function srvStart() {
+    if (!window.WCServerUp) return;
+    serverUp = window.WCServerUp.start({
+      on: srvOn, get: window.WCNet.publicJson,
+      told: function () { return load('srvTold', 0); },
+      tell: function (up, again) {   // again: another window of this device has sent it already
+        notify({ key: 'srv:' + up.start, eventId: 'up', quiet: again, good: true, ttl: 60 * 60000, title: t('srv.title'),
+          body: t('srv.at', hhmmLocal(up.start), t('tz')) + (up.players == null ? '' : ' · ' + t('srv.on', num(up.players))) });
+        save('srvTold', up.start);
+      }
+    });
   }
 
   // ---- Discord webhook: the alerts above, posted from this device while the page is open ----
@@ -8197,6 +8227,7 @@
     if (window.WCAppraisal && keys.apCfg) window.WCAppraisal.reload();
     if (window.WCRefine && keys.refine) window.WCRefine.reload();
     if (window.WCLpStore && any('lpCfg', 'mktFees')) window.WCLpStore.reload();
+    if (keys.srvAlert && serverUp) { serverUp.look(); renderLookPop(); }
     if (keys.homes) renderSso();
   }
 
@@ -8383,6 +8414,7 @@
         $('privacyResult').textContent = saved ? '' : t('sso.storeError');
         return;
       }
+      if (e.target.id === 'srvAlert') { setSrv(e.target.checked); return; }
       if (e.target.dataset.aw) { setAlertWay(e.target.dataset.aw, e.target.checked); return; }
       if (e.target.id === 'privacyCounter' && setCounterOff) setCounterOff(e.target.checked);
       if (e.target.id === 'lookCvd') window.WCTheme.set({ cvd: e.target.checked });
@@ -8424,7 +8456,7 @@
     }).join('');
     var keepPrivacy = $('privacySettings') && $('privacySettings').open;
     var keepWays = $('alertWays') && $('alertWays').open;
-    pop.innerHTML = privacyHtml() + alertWaysHtml() + uiHtml() + promoHtml() + '<h3 class="look-sep">' + esc(t('look.title')) + '</h3><div class="look-seg">' + seg + '</div>' +
+    pop.innerHTML = privacyHtml() + alertWaysHtml() + srvHtml() + uiHtml() + promoHtml() + '<h3 class="look-sep">' + esc(t('look.title')) + '</h3><div class="look-seg">' + seg + '</div>' +
       '<h3>' + esc(t('look.fs')) + '</h3><div class="look-seg">' + fs + '</div>' +
       '<h3>' + esc(t('look.accent')) + '</h3><div class="look-acc">' + acc + '</div>' +
       '<label class="check"><input type="checkbox" id="lookCvd"' + (c.cvd ? ' checked' : '') + '> ' + esc(t('look.cvd')) + '</label>' +
@@ -9420,6 +9452,7 @@
       var hc = load('zHour', {});
       hourData = hc && typeof hc === 'object' ? hc : {};
       alertOn = load('bmAlert', false) === true;
+      srvStart();
       if (!utilOn) {
         $('intelRun').addEventListener('click', function () { intelTake($('intelIn').value); });
         $('intelClear').addEventListener('click', function () { $('intelIn').value = ''; $('intelLinkMsg').textContent = ''; clearIntel(); });

@@ -7,8 +7,9 @@
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.26.0 · Guía de salas del Abismo con cálculo de DPS y neutralización](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.26.0)**
+**[5.26.0 · Aviso de servidor abierto y guía de salas del Abismo](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.26.0)**
 
+- Activa el nuevo aviso en ⚙ y sabrás cuándo abre el servidor tras el downtime, mientras la página o la app estén abiertas.
 - En la guía del espacio abisal, elige un nivel de T0 a T6 y busca por sala o NPC. Consulta ejemplos de grupos, guerra electrónica y prioridades de ataque. Ajusta las cantidades para ver los DPS iniciales y máximos antes de resistencias y la neutralización media en GJ/s.
 <!-- release:end -->
 
@@ -124,7 +125,7 @@ Al copiar desde «Vista previa del enlace», el resumen se hace público durante
 
 | Va a | Qué | Cuándo |
 |---|---|---|
-| ESI, EVE-Scout, EVE Ref, zKillboard, Fuzzwork, este repositorio | Peticiones de datos públicos del juego | Al abrir y al actualizar |
+| ESI, EVE-Scout, EVE Ref, zKillboard, Fuzzwork, este repositorio | Peticiones de datos públicos del juego | Al abrir y al actualizar; con el aviso del servidor activado, también su estado en torno al downtime |
 | ESI (Fenris) | Nombres de personajes pegados en D-scan e intel de local | Al pegar una lista de local (con la consulta automática desactivada, solo al pulsar Consultar local) |
 | zKillboard | ID de hasta 8 grupos y 20 pilotos de una lista de local pegada | Al consultar una lista de local, para mostrar a qué se dedican y qué naves vuelan; más pilotos solo al pulsar el botón o la comprobación de lancers y cargueros de salto (hasta 60) |
 | ESI (Fenris), zKillboard | El nombre escrito en Análisis de piloto y corp · los ID del piloto y de quienes vuelan con él o figuran en una biografía, los ID de los pilotos de una lista de local | Al usar Análisis de piloto y corp o el Análisis de amenazas del local (requiere iniciar sesión). Si has pegado una lista de local y un d-scan, hasta 15 pilotos para relacionarlos con las naves |
