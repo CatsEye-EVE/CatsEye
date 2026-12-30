@@ -69,8 +69,11 @@
   .g-grp + .g-grp { margin-top: 8px; padding-top: 6px; border-top: 1px solid var(--line); }
   .g-grp > span { display: block; padding: 2px 14px 3px; font-size: 11.5px; font-weight: 700; letter-spacing: calc(0.12em * var(--track)); text-transform: var(--caps); color: color-mix(in srgb, var(--g) 78%, var(--ink)); box-shadow: inset 3px 0 0 var(--g); }
   /* Match menu groups in app/map.css, including mixed-topic sections. */
-  .g-c-basics, .g-c-routes, .g-c-holes { --g: var(--c-move); }
-  .g-c-intel, .g-c-scout { --g: var(--c-intel); }
+  .g-c-basics { --g: var(--c-move); }
+  .g-c-routes { --g: var(--c-move); }
+  .g-c-holes { --g: var(--c-move); }
+  .g-c-intel { --g: var(--c-intel); }
+  .g-c-scout { --g: var(--c-intel); }
   .g-c-market { --g: var(--c-trade); }
   .g-c-more { --g: var(--c-know); }
   :is(.g-toc, .g-cards) a:is([href="#pi"], [href="#refine"]), .g-sec:is(#pi, #refine) { --g: var(--c-make); }
