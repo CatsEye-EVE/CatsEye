@@ -95,7 +95,8 @@ function fixture() {
                 const style = getComputedStyle(el);
                 ctx.font = style.fontWeight + ' ' + style.fontSize + ' ' + style.fontFamily;
                 const text = el.selectedOptions[0].text;
-                check(ctx.measureText(text).width + 20 <= el.clientWidth, 'room for text and arrow ' + label + ' ' + text);
+                const needed = Math.ceil(ctx.measureText(text).width) + 20;
+                check(needed <= el.clientWidth, 'room for text and arrow ' + label + ' ' + text + ' ' + needed + '/' + el.clientWidth);
               }
             };
             const changeLanguage = async code => {
@@ -110,6 +111,7 @@ function fixture() {
               for (const code of ['ru','de','fr','es','ja','ko','en']) {
                 await changeLanguage(code);
                 check(pick.value === key, 'mode preserved in ' + code);
+                if (key === 'h') check(pick.selectedOptions[0].text === WCText['phone.hour'][language.selectedIndex], 'short hour in ' + code);
                 for (const width of [320, 360, 390, 480, 768, 860]) {
                   frameElement.width = String(width);
                   frameElement.getBoundingClientRect();

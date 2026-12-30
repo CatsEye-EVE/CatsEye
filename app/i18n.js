@@ -96,6 +96,7 @@
     'mode.k7': ['7일 킬', '7d kills', 'Киллы 7д', '7日キル', '7-Tage-Kills', 'Muertes 7 d', 'Kills 7 j'],
     'mode.k90': ['90일 킬', '90d kills', 'Киллы 90д', '90日キル', '90-Tage-Kills', 'Muertes 90 d', 'Kills 90 j'],
     'mode.h': ['1시간', 'Last hour', 'За час', '直近1時間', 'Letzte Stunde', 'Última hora', 'Dernière heure'],
+    'phone.hour': ['1시간', '1 hour', '1 час', '1時間', '1 Stunde', '1 hora', '1 heure'],
     'mode.et': ['시간대별 활동', 'Activity by hour', 'Активность по часам', '時間帯別の活動', 'Aktivität nach Stunde', 'Actividad por hora', 'Activité par heure'],
     'et.choose': ['활동 시간 선택 · EVE 시간(UTC)', 'Choose an EVE hour (UTC)', 'Время EVE (UTC)', 'EVE時間を選択（UTC）', 'EVE-Stunde wählen (UTC)', 'Elegir hora de EVE (UTC)', 'Choisir une heure EVE (UTC)'],
     'et.loading': ['시간별 기록 불러오는 중…', 'Loading hourly history…', 'Загрузка по часам…', '時間別データを読み込み中…', 'Stundendaten werden geladen…', 'Cargando datos por hora…', 'Chargement des relevés horaires…'],

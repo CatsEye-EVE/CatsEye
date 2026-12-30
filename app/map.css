@@ -943,7 +943,7 @@ details.coal > summary:hover .coal-name { color: var(--accent); }
   .bar .controls select { flex: 1 1 0; min-width: 0; width: 0; min-height: 44px; padding-inline: 4px; font-size: clamp(12px, 3.6vw, 13px); }
   #modeSel { display: block; color: var(--ink); border-left: 3px solid var(--sel); }
   .bar #etSel { flex: 0 1 10.5em; }
-  .bar #hourSel { flex-grow: 1.55; }
+  .bar #hourSel { flex-grow: 1.95; }
   .bar .layers { order: 4; flex: 1 1 100%; min-width: 0; overflow-x: auto; scrollbar-width: none; }
   .modes::-webkit-scrollbar, .layers::-webkit-scrollbar { display: none; }
   .mode, .layer { flex: none; }

@@ -2661,7 +2661,8 @@
     var sel = $('modeSel');
     sel.options.length = 0;
     document.querySelectorAll('.modes .mode:not(.ui-off)').forEach(function (b) {
-      sel.add(new Option(b.textContent, b.dataset.mode));
+      var key = b.dataset.mode;
+      sel.add(new Option(key === 'h' ? t('phone.hour') : b.textContent, key));
     });
     sel.value = modeKey();
   }
