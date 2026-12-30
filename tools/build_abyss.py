@@ -4,11 +4,12 @@ import re
 
 
 def catalogue(zf, jl):
-    types = {r['_key']: r.get('name', {}).get('en', '') for r in jl(zf, 'types.jsonl')}
+    entries = {r['_key']: r for r in jl(zf, 'types.jsonl') if 47000 <= r['_key'] < 57000}
+    types = {i: r.get('name', {}).get('en', '') for i, r in entries.items()}
     attrs = {r['_key']: r['name'] for r in jl(zf, 'dogmaAttributes.jsonl')}
-    selected = {i for i, n in types.items() if re.search(
-        r' (?:Tessella|Tessera|Abyssal Overmind|Disparu Troop)$|^(?:Lucifer|Devoted|Lucid|Ephialtes|Vila Swarmer)\b|(?:Scylla|Karybdis) Tyrannos$|'
-        r'^(?:Anchoring|Tangling|Renewing|Starving|Ghosting|Blinding|Harrowing|Shining|Striking|Warding|Vila) (?:Vila )?(?:Damavik|Vedmak|Drekavac|Kikimora|Rodiva|Leshak)$', n)}
+    groups = {entries[i]['groupID'] for i in (48087, 56150, 56295, 48234, 47880)}
+    print('Abyss groups', json.dumps({i:n for i,n in types.items() if entries[i]['groupID'] in groups}))
+    selected = {i for i, n in types.items() if re.search('Tyrannos|Scylla|Karybdis|Lucifer|Entanglement|Nullcharge|Nullwarp|Drifter', n)}
     used = set()
     for _ in range(2):
         missiles = set()
