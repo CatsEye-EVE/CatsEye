@@ -2,6 +2,29 @@
  "v": 1,
  "patches": [
   {
+   "v": "5.26.2",
+   "date": "2026-12-30",
+   "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.26.2",
+   "title": {
+    "ko": "지도 재접속 시 기기에 저장한 데이터 활용",
+    "en": "Reopen the map with locally saved data",
+    "ru": "Повторное открытие карты с локальными данными",
+    "ja": "保存済みデータでマップを再表示",
+    "de": "Karte mit lokal gespeicherten Daten erneut öffnen",
+    "es": "Volver a abrir el mapa con datos locales",
+    "fr": "Réouverture de la carte avec les données locales"
+   },
+   "text": {
+    "ko": "웹 지도를 다시 열면 기기에 저장한 최근 지도를 먼저 표시하고 변경된 파일은 뒤에서 받습니다. 공개 ESI 지도 데이터와 ET 활동표, 마켓 히트맵, LP 거래 통계는 유효시간 안에 다시 사용할 수 있습니다. 새로고침하면 웹 지도의 최신 버전을 확인합니다.",
+    "en": "On return visits, the web map can open from a recent local copy while changed files download in the background. Public ESI map data, ET activity, the market heatmap and LP trade statistics are reused until they expire. Reload to check the latest web build.",
+    "ru": "При повторном открытии веб-карты используется недавняя локальная копия, а изменённые файлы загружаются в фоне. Открытые данные ESI для карты, активность по ET, тепловая карта рынка и статистика торговли за LP хранятся до истечения срока актуальности. Обновите страницу для проверки версии.",
+    "ja": "ウェブマップを再度開くと、最近保存した地図を表示し、変更されたファイルをバックグラウンドで取得します。公開ESIマップデータ、ET別の活動、市場ヒートマップ、LP取引統計は有効期限まで再利用します。再読み込みで最新版を確認できます。",
+    "de": "Beim erneuten Öffnen lädt die Webkarte eine aktuelle lokale Kopie und holt geänderte Dateien im Hintergrund. Öffentliche ESI-Kartendaten, ET-Aktivität, Markt-Heatmap und LP-Handelsstatistiken werden bis zum Ablauf wiederverwendet. Neu laden prüft die Webversion.",
+    "es": "Al volver, el mapa web puede abrir una copia local reciente mientras descarga los cambios en segundo plano. Los datos públicos del mapa de ESI, la actividad por hora ET, el mapa de calor del mercado y las estadísticas de LP se reutilizan hasta que caduquen. Recarga para comprobar la versión web.",
+    "fr": "À la réouverture, la carte web peut afficher une copie locale récente et télécharger les changements en arrière-plan. Les données publiques de la carte ESI, l’activité par heure ET, la carte thermique du marché et les statistiques LP sont réutilisées jusqu’à expiration. Rechargez pour vérifier la version web."
+   }
+  },
+  {
    "v": "5.26.1",
    "date": "2026-12-30",
    "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.26.1",

@@ -68,10 +68,11 @@
     function refresh(now) {
       if (pending || now < next) return pending;
       var ctl = new AbortController(), timer = setTimeout(function () { ctl.abort(); }, 25000);
-      pending = Promise.resolve().then(function () { return read(ctl.signal); }).then(function (d) {
+      pending = Promise.resolve().then(function () { return read(ctl.signal); }).then(function (result) {
+        var d = result && result.body || result;
         if (!valid(d, now) || (data && (Math.max.apply(null, d.latest) < Math.max.apply(null, data.latest) ||
             d.kmEnd < data.kmEnd))) throw new Error('Invalid or older ET data');
-        data = d; failed = false; next = now + HOUR;
+        data = d; failed = false; next = result.body ? Math.min(result.until, now + HOUR) : now + HOUR;
       }).catch(function () { failed = true; next = now + 5 * 60000; }).finally(function () {
         clearTimeout(timer); pending = null;
       });

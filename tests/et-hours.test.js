@@ -106,7 +106,7 @@ test('rendering from the actual page uses 24 buttons, changes ET hour and distin
   for(const el of Object.values(els))el.addEventListener=(e,f)=>{el[e]=f;};
   let reads=0;
   const env={state,S,lang:'ko',TX:T,LI:{ko:0},$:k=>els[k],window:{WCEtHours:et,addEventListener(){},
-    WCNet:{fetch:async()=>{reads++;return {ok:true,json:async()=>d};}}},siteData:()=>'',curView:'map',
+    WCNet:{report:async(key,url,check)=>{reads++;assert.equal(key,"et-hours");assert.ok(check(d));return {body:d,until:now+H};}}},siteData:()=>'',curView:'map',
     num:String,save(){},renderLegend(){},renderInfo(){},draw(){},document:{addEventListener(){}},setInterval(){},
     Option:function(text,value){return {text,value};},Date:class extends Date {static now(){return now;}}};
   vm.runInNewContext(part('  function esc(s)','  // nothing of the map')+part('  function t(key)','  function tr(row)')+

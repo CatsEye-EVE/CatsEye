@@ -1,13 +1,19 @@
 /* Cat's Eye web build, served as /sw.js. Keeps every file whose address carries a content tag (?v=<10 hex>,
    added by pages.yml) and answers later requests for that address from the cache: a tagged address never
-   changes content, so the cached copy is always right. The pages and untagged files of this site go to the
-   network first, so a new build still shows up on the next visit; the last copy answers when the network
+   changes content, so the cached copy is always right. A normal return can use a recent complete map while a new build
+   is staged in the background. Reloads and other pages still go to the network first; the last copy answers when the network
    does not, or does not answer within NET_WAIT (the map then opens with the data of its last visit and the
    late answer still updates the copy). Keep the previous map until its replacement is complete. */
 'use strict';
 var CACHE = 'catseye-files-v1';
 var TAGGED = /[?&]v=[0-9a-f]{10}$/;
 var NET_WAIT = 4000;   // ms
+var RECENT = 30 * 60000;  // do not keep returning an old build on a fast connection
+function recentMap(hit) {
+  if (!hit || !hit.headers || /no-store|no-cache|private/i.test(hit.headers.get('cache-control') || '')) return false;
+  var age = Date.now() - Date.parse(hit.headers.get('date') || '');
+  return age >= 0 && age < RECENT;
+}
 
 function own(req) { return req.method === 'GET' && new URL(req.url).origin === self.location.origin; }
 // untagged copies are kept under the path alone; index.html and map.html are the same page
@@ -78,10 +84,13 @@ function stage(cache, key, page, warming) {
     var n = names(await page.clone().text(), key);
     if (!n.start.some(function (u) { return pathOf(u) === new URL('app/map.js', key).pathname; })) return;   // not the map (a hotspot's login page)
     // the texts of a language are named only in WC_HASH, and nothing starts without them: those of the languages in use
-    var have = new Set((await cache.keys()).filter(tagged).map(function (k) { return pathOf(k.url); }));
+    var keys = (await cache.keys()).filter(tagged);
+    var present = new Set(keys.map(function (k) { return k.url; }));
+    var have = new Set(keys.map(function (k) { return pathOf(k.url); }));
     if (warming) warming.forEach(function (p) { have.add(p); });
     var need = new Set(n.start.concat(n.later.filter(function (u) { return /\/app\/i18n-[a-z]{2}\.js$/.test(pathOf(u)) && have.has(pathOf(u)); })));
     for (var u of need) {
+      if (present.has(u)) continue;
       var item = await file(cache, new Request(u));
       if (!(await item.saved)) return;
     }
@@ -100,6 +109,9 @@ self.addEventListener('activate', function (e) {
 });
 self.addEventListener('fetch', function (e) {
   if (!own(e.request) || /\/sw\.js$/.test(new URL(e.request.url).pathname)) return;
+  // The report reader owns validation and expiry for these three datasets on web and desktop.
+  // Do not put a second copy here or let an offline response acquire a fresh timestamp.
+  if (/\/data\/(?:et-hours|heat|lprank)\.json$/.test(new URL(e.request.url).pathname)) return;
   if (e.request.cache === 'no-store') {
     var offlineKey = tagged(e.request) ? e.request : plainKey(e.request);
     // A build probe must fail offline. A navigation can still start the stored map.
@@ -116,6 +128,9 @@ self.addEventListener('fetch', function (e) {
   if (!tagged(e.request)) {
     var key = plainKey(e.request);
     var stored = caches.open(CACHE).then(function (c) { return c.match(key); }).catch(function () { return null; });
+    // Only stage() publishes the root page, after all startup files are on disk.
+    // A reload, a build probe, or a stale header must not pin a visitor to an old release.
+    var quick = mapPage(key) && e.request.mode === 'navigate' && e.request.cache === 'default';
     var net = fetch(e.request);
     e.waitUntil(net.then(function (res) {
       if (!res.ok || res.type !== 'basic') return null;
@@ -129,10 +144,15 @@ self.addEventListener('fetch', function (e) {
       var done = false;
       var timer = setTimeout(function () {
         stored.then(function (hit) { if (hit && !done) { done = true; resolve(hit); } });
-      }, NET_WAIT);
+      }, quick ? 350 : NET_WAIT);
+      if (quick) stored.then(function (hit) {
+        if (!done && recentMap(hit)) { clearTimeout(timer); done = true; resolve(hit); }
+      });
       net.then(function (res) {
         clearTimeout(timer);
-        if (!done) { done = true; resolve(res); }
+        if (!done && quick && res.status >= 500) {
+          stored.then(function (hit) { if (!done) { done = true; resolve(hit || res); } });
+        } else if (!done) { done = true; resolve(res); }
       }, function (err) {
         clearTimeout(timer);
         stored.then(function (hit) { if (done) return; done = true; if (hit) resolve(hit); else reject(err); });
@@ -160,13 +180,15 @@ self.addEventListener('message', function (e) {
   var page = e.data && typeof e.data.page === 'string' ? e.data.page : '';
   var warming = new Set();
   urls = Array.from(new Set(urls));
-  e.waitUntil(caches.open(CACHE).then(function (cache) {
+  e.waitUntil(caches.open(CACHE).then(async function (cache) {
+    var present = new Set((await cache.keys()).filter(tagged).map(function (k) { return k.url; }));
     // the files first, the page after them
     return Promise.all(urls.map(function (u) {
       var req;
       try { req = new Request(u); } catch (err) { return null; }
       if (!tagged(req)) return null;
       warming.add(pathOf(req.url));
+      if (present.has(req.url)) return true;
       return file(cache, req).then(function (item) { return item.saved; }).catch(function () { return null; });
     })).then(function () {
       var preq;

@@ -2434,8 +2434,8 @@
   var HEAT_TTL = 60 * 60000, heatAt = 0;
   function loadHeat() {
     if (heat && Date.now() - heatAt < HEAT_TTL) return Promise.resolve(heat);
-    if (!heatP) heatP = window.WCNet.fetch(api.heatSrc).then(function (r) { if (!r.ok) throw new Error('heat.json ' + r.status); return r.json(); })
-      .then(function (d) { if (!d || !Array.isArray(d.t)) throw new Error('heat.json'); heat = d; heatAt = Date.now(); return d; })
+    if (!heatP) heatP = window.WCNet.report('heat', api.heatSrc, function (d) { return d && Array.isArray(d.t); })
+      .then(function (row) { heat = row.body; heatAt = row.got; return heat; })
       .catch(function (e) { if (heat) return heat; throw e; })
       .finally(function () { heatP = null; });
     return heatP;

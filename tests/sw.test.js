@@ -38,7 +38,7 @@ function worker(seed = true, latest = next.html) {
       if (state.offline) throw Error('offline');
       const path = req.url.slice(base.length);
       calls.push(path);
-      return path.includes('?v=') ? state.asset(path, response) : response(latest);
+      return path.includes('?v=') ? state.asset(path, response) : state.page ? state.page(response) : response(latest);
     }
   });
   state.visit = async (path = '', options = {}) => {
@@ -178,4 +178,32 @@ test('a compatible pack cannot move snapshot time backwards after a local merge'
   assert.equal(ctx.WC_LIVE, snapshot);
   ctx.time = '2026-12-28T13:00Z';
   assert.equal((await ctx.newPack()).hash, 'bbbbbbbbbb');
+});
+
+test('a normal return opens the local map before the server answers and stages only changed files', async () => {
+  const w = worker(), pending = Promise.withResolvers();
+  w.entries.get(base).headers = new Headers({date:new Date().toUTCString()});
+  w.page = response => pending.promise.then(() => response(next.html));
+  const visit = await w.visit('map.html', {cache:'default'});
+  assert.equal(visit.body, old.html);
+  assert.deepEqual(w.calls, ['map.html']);
+  pending.resolve();
+  await visit.done;
+  assert.equal(await w.entries.get(base).text(), next.html);
+  assert.deepEqual(w.calls, ['map.html', ...next.files.slice(1)]);
+});
+test('explicit reloads and expired pages still use the network, a 503 keeps the complete map', async () => {
+  for (const cache of ['reload','no-cache','default']) {
+    const w = worker();
+    w.entries.get(base).headers = new Headers({date:new Date(Date.now() - (cache === 'default' ? 3600000 : 0)).toUTCString()});
+    const visit = await w.visit('', {cache});
+    assert.equal(visit.body,next.html);
+    await visit.done;
+  }
+  const w = worker();
+  w.page = response => Object.assign(response('unavailable',false), {status:503});
+  const visit = await w.visit('index.html',{cache:'default'});
+  assert.equal(visit.body,old.html);
+  await visit.done;
+  await w.start(old);
 });

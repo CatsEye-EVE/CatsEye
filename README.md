@@ -8,9 +8,9 @@ English · [한국어](README.ko.md) · [日本語](README.ja.md) · [Русск
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.26.1 · Abyss NPC stats and source timestamps in LIVE](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.26.1)**
+**[5.26.2 · Reopen the map with locally saved data](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.26.2)**
 
-- Pick an Abyss room by name. Sample counts are filled in, with variable counts and manual entries marked. Compare speed, signature radius, HP and resistances for 108 NPCs. LIVE shows timestamps by source. The map also skips redundant startup work.
+- On return visits, the web map can open from a recent local copy while changed files download in the background. Public ESI map data, ET activity, the market heatmap and LP trade statistics are reused until they expire. Reload to check the latest web build.
 <!-- release:end -->
 
 Cat's Eye is a free EVE Online map and route planner, in your browser or as a desktop app. Plot a route and the gate camps and roaming gangs on it show up with it. Capital jumps stop where you can dock, Thera and Turnur offer the shorter way when there is one, and the five trade hubs sit side by side before you haul. Built by a capsuleer, for capsuleers.

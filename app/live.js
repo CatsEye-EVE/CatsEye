@@ -9,8 +9,8 @@
     if (typeof process === 'object' && process.type === 'browser') {
       try { require('./winstate.js').start(); } catch (e) { console.error('window state: ' + e.message); }
     }
-  } else root.WCLive = factory();
-})(typeof self !== 'undefined' ? self : this, function () {
+  } else root.WCLive = factory(root.WCNet);
+})(typeof self !== 'undefined' ? self : this, function (net) {
   'use strict';
 
   var ESI = 'https://esi.evetech.net';
@@ -222,7 +222,21 @@
     // A successful empty list clears the layer. A missing or malformed one does not.
     var errors = {};
     function core(key, path, id, valid) {
-      return get(ESI + path + Q, { withTime: true }).then(function (r) {
+      var url = ESI + path + Q;
+      var disk = net && net.recent && !opts.fetch && !Object.keys(hdr).length;
+      var slot = JSON.stringify([url, hdr]);
+      async function load() {
+        if (disk && !memo[slot] && !retryAt.has(slot)) {
+          var saved = await net.recent(key, MAX_FRESH);
+          var before = prev[{sov:'sovAt', camp:'campAt', fw:'fwAt', kills:'hAt', jumps:'jumpAt'}[key]];
+          if (saved && saved.source === url && (!before || Date.parse(saved.at) >= Date.parse(before))) {
+            // Never displace a request completed while IndexedDB was reading.
+            if (!memo[slot]) memo[slot] = Object.assign({}, saved, {saved:true, h:{}});
+          }
+        }
+        return get(url, { withTime: true });
+      }
+      return load().then(function (r) {
         var rows = key === 'sov' ? r.body && r.body.solar_systems : r.body;
         if (!Array.isArray(rows) || !rows.every(function (x) {
           return x && Number.isSafeInteger(x[id]) && x[id] > 0 && (!valid || valid(x));
@@ -231,6 +245,13 @@
           errors[key] = true;   // keep the counts, but do not call a frozen hour live
           var before = key === 'kills' || prev.jumpAt == null ? prev.hAt : prev.jumpAt;
           if (Date.parse(before) > Date.parse(r.at)) return null;
+        }
+        // Persist only validated public responses within the provider's original expiry.
+        var entry = disk && memo[slot];
+        if (!errors[key] && entry && entry.body === r.body && entry.until > Date.now() &&
+            !entry.saved && !/private/i.test(entry.h['cache-control'] || '')) {
+          entry.saved = true;
+          net.saveReport(key, {body:r.body, got:r.got, until:entry.until, at:r.at, source:url});
         }
         return { body: rows, at: r.at };
       }).catch(function (e) { errors[key] = e; return null; });

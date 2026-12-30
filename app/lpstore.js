@@ -218,8 +218,8 @@
   // the file of the ranking, read once; the page works without it, with ESI's history alone
   function readTrades() {
     if (trades && Date.now() - tradesAt < DAY / 4) return Promise.resolve(trades);
-    if (!tradesP) tradesP = root.WCNet.fetch(api.lpRankSrc).then(function (r) { if (!r.ok) throw new Error('lprank.json ' + r.status); return r.json(); })
-      .then(function (d) { if (!d || !d.h || !Array.isArray(d.o) || !Array.isArray(d.s)) throw new Error('lprank.json'); trades = d; tradesAt = Date.now(); return d; })
+    if (!tradesP) tradesP = root.WCNet.report('lprank', api.lpRankSrc, function (d) { return d && d.h && Array.isArray(d.o) && Array.isArray(d.s); })
+      .then(function (row) { trades = row.body; tradesAt = row.got; return trades; })
       .catch(function (e) { if (trades) return trades; throw e; })
       .finally(function () { tradesP = null; });
     return tradesP;

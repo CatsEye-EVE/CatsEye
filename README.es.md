@@ -7,9 +7,9 @@
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.26.1 · Estadísticas de NPC del Abismo y horas de actualización en LIVE](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.26.1)**
+**[5.26.2 · Volver a abrir el mapa con datos locales](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.26.2)**
 
-- Elige la sala por nombre. Se cargan los ejemplos y se marcan las cantidades variables y manuales. Compara velocidad, radio de firma, HP y resistencias de 108 NPC. LIVE muestra la hora de cada fuente. Se redujeron los redibujados al iniciar el mapa.
+- Al volver, el mapa web puede abrir una copia local reciente mientras descarga los cambios en segundo plano. Los datos públicos del mapa de ESI, la actividad por hora ET, el mapa de calor del mercado y las estadísticas de LP se reutilizan hasta que caduquen. Recarga para comprobar la versión web.
 <!-- release:end -->
 
 Mapa y planificador de rutas gratuito para EVE Online, en el navegador o como app de escritorio. Al trazar una ruta ves los gatecamps y gangs en roaming que hay en ella. Los saltos de capitales paran donde puedes atracar, Thera y Turnur ofrecen el camino corto cuando lo hay, y antes de transportar comparas los cinco hubs comerciales lado a lado.

@@ -58,6 +58,63 @@
     if (!/^[A-Za-z]+$/.test(table) || !(Number(id) > 0)) return Promise.reject(new Error('unexpected record'));
     return publicJson(SDE + '/tranquility/latest/' + table + '/' + Number(id) + '.json');
   }
-  root.WCNet = { fetch: timedFetch, publicJson: publicJson, sde: sde, TIMEOUT_MS: TIMEOUT_MS };
+  // Only these public, bounded reports can cross a page restart. No accounts, order books,
+  // auth headers or per-player URL keys. A blocked or slow database must never prevent a read.
+  var slots = /^(?:sov|fw|camp|kills|jumps|et-hours|heat|lprank)$/;
+  var opening;
+  function database() {
+    if (!opening) opening = new Promise(function (resolve, reject) {
+      var req = root.indexedDB.open('catseye-public-v1', 1);
+      req.onupgradeneeded = function () { req.result.createObjectStore('reports'); };
+      req.onerror = function () { reject(req.error); };
+      req.onsuccess = function () {
+        var db = req.result;
+        db.onversionchange = function () { db.close(); opening = null; };
+        db.onclose = function () { opening = null; };
+        resolve(db);
+      };
+    }).catch(function () { return null; });
+    return opening;
+  }
+  function record(key, value) {
+    if (!slots.test(key)) return Promise.resolve(null);
+    return new Promise(function (resolve) {
+      var timer = setTimeout(function () { done(null); }, 250);
+      function done(x) { clearTimeout(timer); resolve(x); }
+      database().then(function (db) {
+        if (!db) return done(null);
+        var tx = db.transaction('reports', value ? 'readwrite' : 'readonly');
+        var store = tx.objectStore('reports'), req = store.get(key);
+        tx.onabort = function () { done(null); };
+        req.onsuccess = function () {
+          var old = req.result;
+          if (!value) return done(old);
+          if (!old || !(old.got > value.got && old.got <= Date.now())) store.put(value, key);
+        };
+        if (value) tx.oncomplete = function () { done(null); };
+      }).catch(function () { done(null); });
+    });
+  }
+  async function recent(key, maxAge) {
+    var row = await record(key), now = Date.now();
+    return row && Number.isFinite(row.got) && Number.isFinite(row.until) && row.got <= now &&
+      now < row.until && row.until - row.got <= maxAge ? row : null;
+  }
+  // Use the existing feature refresh periods, measured from the original download, never the read.
+  async function report(key, url, valid, signal) {
+    var age = key === 'lprank' ? 21600000 : 3600000;
+    var allowed = /^(et-hours|heat|lprank)$/.test(key) &&
+      (url === 'data/' + key + '.json' || url === 'https://catseye-eve.github.io/CatsEye/data/' + key + '.json');
+    var old = allowed && await recent(key, age);
+    if (old && valid(old.body)) return old;
+    var got = Date.now(), r = await root.WCNet.fetch(url, signal ? {signal:signal, cache:'no-store'} : {});
+    if (!r.ok) throw new Error(key + '.json ' + r.status);
+    var body = await r.json();
+    if (!valid(body)) throw new Error(key + '.json');
+    var row = {body:body, got:got, until:got + age};
+    if (allowed && !r.redirected && r.headers && !/private|no-store|no-cache/i.test(r.headers.get('cache-control') || '')) record(key, row);
+    return row;
+  }
+  root.WCNet = { report: report, recent: recent, saveReport: record, fetch: timedFetch, publicJson: publicJson, sde: sde, TIMEOUT_MS: TIMEOUT_MS };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.WCNet;
 })(typeof window !== 'undefined' ? window : globalThis);

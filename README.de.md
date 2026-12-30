@@ -7,9 +7,9 @@
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.26.1 · Abyss-NPC-Werte und Datenstand in LIVE](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.26.1)**
+**[5.26.2 · Karte mit lokal gespeicherten Daten erneut öffnen](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.26.2)**
 
-- Wähle einen Abyss-Raum nach Namen. Beispiele sind vorausgefüllt, variable und manuelle Angaben markiert. Vergleiche Geschwindigkeit, Signaturradius, HP und Resistenzen von 108 NPCs. LIVE zeigt den Stand je Quelle. Beim Kartenstart entfallen doppelte Aktualisierungen.
+- Beim erneuten Öffnen lädt die Webkarte eine aktuelle lokale Kopie und holt geänderte Dateien im Hintergrund. Öffentliche ESI-Kartendaten, ET-Aktivität, Markt-Heatmap und LP-Handelsstatistiken werden bis zum Ablauf wiederverwendet. Neu laden prüft die Webversion.
 <!-- release:end -->
 
 Kostenlose Karte und Routenplaner für EVE Online, im Browser oder als Desktop-App. Eine Route zeigt gleich die Gatecamps und Roaming-Gangs auf ihr. Sprungwege für Capitals halten dort, wo man andocken kann, Thera und Turnur bieten den kürzeren Weg, wenn es einen gibt, und vor dem Transport stehen die fünf Handelshubs nebeneinander.

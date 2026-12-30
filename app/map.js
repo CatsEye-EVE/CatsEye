@@ -1735,8 +1735,9 @@
   // ---------- ET activity (a lazy 28-day report shared by desktop and web) ----------
   var et = window.WCEtHours, etMap = null, etPending = null;
   var etSource = et.create(function (signal) {
-    return window.WCNet.fetch(siteData('et-hours'), { signal: signal, cache: 'no-store' })
-      .then(function (r) { if (!r.ok) throw new Error('ET ' + r.status); return r.json(); });
+    return window.WCNet.report('et-hours', siteData('et-hours'), function (d) {
+      return et.valid(d, Date.now());
+    }, signal);
   });
   var ET_COLORS = ['#b7c9d3', '#f0cc89', '#ff8842', '#e53b2d', '#aa0929'];
   function etColor(q) {

@@ -7,9 +7,9 @@
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.26.1 · Caractéristiques des PNJ de l’Abîme et horodatage dans LIVE](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.26.1)**
+**[5.26.2 · Réouverture de la carte avec les données locales](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.26.2)**
 
-- Choisissez une salle par son nom. Les exemples sont préremplis et les quantités variables ou à saisir sont signalées. Comparez vitesse, rayon de signature, PV et résistances de 108 PNJ. LIVE affiche les dates par source. La carte évite des rendus redondants au démarrage.
+- À la réouverture, la carte web peut afficher une copie locale récente et télécharger les changements en arrière-plan. Les données publiques de la carte ESI, l’activité par heure ET, la carte thermique du marché et les statistiques LP sont réutilisées jusqu’à expiration. Rechargez pour vérifier la version web.
 <!-- release:end -->
 
 Carte et planificateur d’itinéraires gratuits pour EVE Online, dans le navigateur ou en app de bureau. Un itinéraire montre tout de suite les gatecamps et les gangs en roaming sur son chemin. Les sauts de capitaux s’arrêtent là où l’on peut docker, Thera et Turnur proposent le chemin court quand il existe, et les cinq hubs commerciaux se comparent côte à côte avant un transport.
