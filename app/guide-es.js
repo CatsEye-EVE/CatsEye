@@ -202,7 +202,7 @@
       steps: [
         'En el buscador de agentes, elige una división (seguridad, distribución, minería), un nivel, una facción o corporación y highsec, lowsec o nullsec.',
         'Las estaciones NPC que encajan salen de la más cercana a la más lejana desde el sistema seleccionado y se marcan en el mapa con rombos violetas. El botón <b>Agentes</b> de «Capas» los muestra u oculta. Junto a cada rombo aparece el número de agentes que coinciden en ese sistema, como L4 ×3.',
-        'La etiqueta LP indica que la tienda de PL de la corporación del agente está en la misma estación; púlsala para abrirla en la <b>calculadora de PL</b>. La división <b>Tiendas de PL</b> busca solo sitios donde gastar PL. Con <b>Estaciones NPC</b> se buscan estaciones NPC sin importar sus agentes. Con Facción en Cualquiera, primero sale la estación más cercana de cada facción, una línea por facción.'],
+        'La etiqueta LP indica que la tienda de PL de la corporación del agente está en la misma estación; púlsala para abrirla en la <b>calculadora de PL</b>. La división <b>Tiendas de PL</b> busca solo sitios donde gastar PL. Con <b>Estaciones NPC</b> se buscan estaciones NPC sin importar sus agentes. Para verlas todas en el mapa, activa <b>Estaciones NPC</b> en «Capas»: los sistemas sin estación NPC se oscurecen. Con Facción en Cualquiera, primero sale la estación más cercana de cada facción, una línea por facción.'],
       ex: 'Agentes de seguridad de nivel 4 del Estado Caldari en highsec: 104 estaciones.',
       img: ['agents'],
       see: ['lp', 'route'] },

@@ -264,6 +264,7 @@ html[data-theme="light"] .brand-mark { background: #0e141b; border-radius: 5px; 
 .as-safe p + p { margin-top: 4px; }
 .as-safe b { color: var(--amber); }
 .as-safe .mbtn { margin-left: 6px; }
+.layer .dot.station { color: var(--accent); }
 .layer .dot.agents { color: #b48cff; transform: rotate(45deg) scale(0.85); }
 /* the edge of a layer that is on has the colour of its mark on the map */
 .layer { --lc: var(--accent); }

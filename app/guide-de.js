@@ -202,7 +202,7 @@
       steps: [
         'In der Agentensuche Abteilung (Sicherheit, Vertrieb, Bergbau), Stufe, Fraktion oder Corporation sowie Highsec, Lowsec oder Nullsec wählen.',
         'Passende NPC-Stationen stehen nach Nähe zum gewählten System sortiert in der Liste und als violette Rauten auf der Karte. Der Knopf <b>Agenten</b> unter „Ebenen“ schaltet die Rauten ein und aus. Neben jeder Raute steht die Zahl der passenden Agenten im System, etwa L4 ×3.',
-        'Ein LP-Etikett heißt, dass der LP-Shop der Corporation des Agenten in derselben Station ist; ein Klick öffnet ihn im <b>LP-Rechner</b>. Die Abteilung <b>LP-Shops</b> sucht nur Orte zum Ausgeben von LP. Mit <b>NPC-Stationen</b> findet man NPC-Stationen unabhängig von Agenten. Steht Fraktion auf Alle, kommt zuerst die nächste Station jeder Fraktion, eine Zeile pro Fraktion.'],
+        'Ein LP-Etikett heißt, dass der LP-Shop der Corporation des Agenten in derselben Station ist; ein Klick öffnet ihn im <b>LP-Rechner</b>. Die Abteilung <b>LP-Shops</b> sucht nur Orte zum Ausgeben von LP. Mit <b>NPC-Stationen</b> findet man NPC-Stationen unabhängig von Agenten. Alle auf einmal zeigt die Karte mit <b>NPC-Stationen</b> unter „Ebenen“: Systeme ohne NPC-Station werden dunkel. Steht Fraktion auf Alle, kommt zuerst die nächste Station jeder Fraktion, eine Zeile pro Fraktion.'],
       ex: 'Sicherheitsagenten der Stufe 4 des Caldari State im Highsec: 104 Stationen.',
       img: ['agents'],
       see: ['lp', 'route'] },

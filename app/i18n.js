@@ -134,6 +134,8 @@
     'crab.owner': ['주로 돈 곳:', 'Mostly run by:', 'Чаще всего:', '主に:', 'Meist von:', 'Sobre todo:', 'Surtout :'],
     'layer.turnur': ['터너', 'Turnur', 'Turnur', 'ターナー', 'Turnur', 'Turnur', 'Turnur'],
     'layer.thera': ['테라', 'Thera', 'Thera', 'テーラ', 'Thera', 'Thera', 'Thera'],
+    'layer.station': ['NPC 정거장', 'NPC stations', 'Станции NPC', 'NPCステーション', 'NPC-Stationen', 'Estaciones NPC', 'Stations NPC'],
+    'layer.stationTip': ['NPC 정거장이 없는 항성계를 어둡게 표시합니다', 'Dims the systems without an NPC station', 'Затемняет системы без станций NPC', 'NPCステーションのないシステムを暗く表示します', 'Dunkelt Systeme ohne NPC-Station ab', 'Atenúa los sistemas sin estación NPC', 'Assombrit les systèmes sans station NPC'],
     'layer.agents': ['에이전트', 'Agents', 'Агенты', 'エージェント', 'Agenten', 'Agentes', 'Agents'],
     'layer.poch': ['포치벤 출구', 'Pochven exits', 'Выходы Почвени', 'ポクヴェン出口', 'Pochven-Ausgänge', 'Salidas de Pochven', 'Sorties de Pochven'],
     'layer.camp': ['소버린티 전투', 'Sov fights', 'Бои за владения', '領有権戦', 'Souveränitätskämpfe', 'Combates de soberanía', 'Combats de souveraineté'],

@@ -202,7 +202,7 @@
       steps: [
         'Dans la recherche d’agent, choisissez une division (sécurité, distribution, extraction minière), un niveau, une faction ou une corporation, et highsec, lowsec ou nullsec.',
         'Les stations PNJ qui conviennent sont listées de la plus proche à la plus lointaine depuis le système sélectionné, et marquées sur la carte par des losanges violets. Le bouton <b>Agents</b> dans « Calques » les affiche ou les masque. À côté de chaque losange figure le nombre d’agents correspondants dans ce système, par exemple L4 ×3.',
-        'Une étiquette LP signifie que le magasin PL de la corporation de l’agent est dans la même station ; appuyez dessus pour l’ouvrir dans le <b>calculateur de PL</b>. La division <b>Magasins PL</b> ne cherche que les endroits où dépenser des PL. Avec <b>Stations NPC</b>, on cherche les stations NPC quels que soient leurs agents. Avec Faction sur Tous, la station la plus proche de chaque faction vient en premier, une ligne par faction.'],
+        'Une étiquette LP signifie que le magasin PL de la corporation de l’agent est dans la même station ; appuyez dessus pour l’ouvrir dans le <b>calculateur de PL</b>. La division <b>Magasins PL</b> ne cherche que les endroits où dépenser des PL. Avec <b>Stations NPC</b>, on cherche les stations NPC quels que soient leurs agents. Pour les voir toutes sur la carte, activez <b>Stations NPC</b> dans « Calques » : les systèmes sans station NPC s’assombrissent. Avec Faction sur Tous, la station la plus proche de chaque faction vient en premier, une ligne par faction.'],
       ex: 'Agents de sécurité de niveau 4 de l’État caldari en highsec : 104 stations.',
       img: ['agents'],
       see: ['lp', 'route'] },

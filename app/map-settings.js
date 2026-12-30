@@ -3,18 +3,18 @@
 (function (root) {
   'use strict';
   var MODES = ['sec', 'sov', 'coal', 'k7', 'k90', 'h', 'et', 'fw', 'bm'];
-  var UI_LAYERS = ['gatecamp', 'kills', 'thera', 'turnur', 'chain', 'camp', 'inc', 'poch'], UI_CARDS = ['measure', 'jump', 'live', 'follow', 'bm', 'intel', 'agents', 'wh', 'fw', 'pvp', 'legend'];
-  var LAYER_DEFAULT = { turnur: true, thera: true, chain: true, poch: false, camp: false, inc: false, gatecamp: true, kills: true, agents: false, assets: false };
+  var UI_LAYERS = ['gatecamp', 'kills', 'thera', 'turnur', 'chain', 'camp', 'inc', 'station', 'poch'], UI_CARDS = ['measure', 'jump', 'live', 'follow', 'bm', 'intel', 'agents', 'wh', 'fw', 'pvp', 'legend'];
+  var LAYER_DEFAULT = { turnur: true, thera: true, chain: true, poch: false, camp: false, inc: false, gatecamp: true, kills: true, station: false, agents: false, assets: false };
   var SIMPLE_ON = ['mode:sec', 'mode:sov', 'card:measure', 'card:legend'];   // the "Simple" preset keeps only these
   var NET_UI = { 'layer:gatecamp': 1, 'layer:kills': 1, 'card:intel': 1, 'card:live': 1, 'card:follow': 1 };   // need ESI and zKillboard
   function uiKeys() { return MODES.map(function (m) { return 'mode:' + m; }).concat(UI_LAYERS.map(function (l) { return 'layer:' + l; }), UI_CARDS.map(function (c) { return 'card:' + c; })); }
   var ROLES = {
-    haul: 'mode:sec mode:h mode:fw layer:gatecamp layer:kills layer:thera layer:turnur layer:chain card:follow card:wh',
-    pvp: 'mode:sec mode:sov mode:coal mode:h mode:et mode:k7 mode:k90 mode:fw layer:gatecamp layer:kills layer:camp layer:inc card:live card:follow card:intel card:fw card:pvp',
-    capital: 'mode:sec mode:sov mode:coal mode:k7 mode:fw layer:gatecamp layer:kills layer:camp card:jump card:follow card:intel',
+    haul: 'mode:sec mode:h mode:fw layer:gatecamp layer:kills layer:thera layer:turnur layer:chain layer:station card:follow card:wh',
+    pvp: 'mode:sec mode:sov mode:coal mode:h mode:et mode:k7 mode:k90 mode:fw layer:gatecamp layer:kills layer:camp layer:inc layer:station card:live card:follow card:intel card:fw card:pvp',
+    capital: 'mode:sec mode:sov mode:coal mode:k7 mode:fw layer:gatecamp layer:kills layer:camp layer:station card:jump card:follow card:intel',
     wormhole: 'mode:sec mode:k7 mode:h layer:gatecamp layer:kills layer:chain layer:thera layer:turnur layer:poch card:wh card:intel card:live',
-    industry: 'mode:sec mode:sov mode:k90 mode:et layer:gatecamp layer:inc card:agents card:jump',
-    trade: 'mode:sec mode:h layer:gatecamp layer:kills layer:thera layer:turnur card:follow'
+    industry: 'mode:sec mode:sov mode:k90 mode:et layer:gatecamp layer:inc layer:station card:agents card:jump',
+    trade: 'mode:sec mode:h layer:gatecamp layer:kills layer:thera layer:turnur layer:station card:follow'
   };
   function presetHidden(p) {
     if (p === 'all') return [];

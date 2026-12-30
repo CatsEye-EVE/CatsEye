@@ -14,7 +14,7 @@
         ctx.save();
         for (var q = 0; q < visible.length; q++) {
           var cs = visible[q];
-          if (!cs.sov || !cs.sov.a || colorHidden(cs)) continue;
+          if (!cs.sov || !cs.sov.a || colorHidden(cs) || (state.layers.station && !(cs.st > 0))) continue;
           ctx.globalAlpha = cs.sov.a.coal ? P.land[0] : P.land[1];
           ctx.fillStyle = cs.sov.a.coal ? cs.sov.a.coal.color : P.neutral;
           ctx.beginPath(); ctx.arc(sx(cs), sy(cs), gr, 0, Math.PI * 2); ctx.fill();

@@ -46,7 +46,7 @@
   var state = {
     mode: 'sov', hour: 'ship', ship: 'cap', jdc: 5, sel: -1, menu: -1, start: -1, goal: -1,
     rangeOn: false, gateN: 0, inRange: null, routes: { short: null, safe: null }, show: { short: true, safe: true }, hops: null,
-    layers: { turnur: true, thera: true, poch: false, camp: false, inc: false, gatecamp: true, kills: true, agents: false, assets: false }, whRoute: true, whSize: 0, avoid: new Set(), avoidLink: new Set(), avoidArea: [], hide: new Set(), cp: null,
+    layers: { turnur: true, thera: true, poch: false, camp: false, inc: false, gatecamp: true, kills: true, station: false, agents: false, assets: false }, whRoute: true, whSize: 0, avoid: new Set(), avoidLink: new Set(), avoidArea: [], hide: new Set(), cp: null,
     stOnly: false, noLancer: false, toThera: false, fromThera: false, hole: { start: 0, goal: 0 }, capVia: [], capLaunch: 0, stops: [], altOpen: -1, dock: new Set(), dockCoal: '',
     fwView: 'occ', cfTab: 'occ', fwPer: 'y', cyno: -1
   };
@@ -1879,6 +1879,11 @@
     return ramp(actT(v, act.max));
   }
 
+  // the NPC stations layer: systems without one go dark, except what the pilot picked: the open system, the ends and
+  // stops of the route, and bookmarks in their own mode. The systems that stay get a colour that stands out from the dark ones
+  function noStation(s) { return !(s.st > 0) && s.i !== state.sel && !routeEnd(s.i) && !(state.mode === 'bm' && bm.items[s.id]); }
+  function litColor(c) { return !state.layers.station ? c : c === NPC ? P.ink : c === EMPIRE || c === OFF ? NEUTRAL : c; }
+
   // ---------- drawing ----------
   var highlightConstellation = load('highlightConstellation', false) === true;
   function drawConstellation(sel, vis, rad) {
@@ -1942,16 +1947,21 @@
     mapLayers.jumps(state, P);
 
     // systems
-    var dimmed = state.inRange && (state.rangeOn || state.gateN > 0);
+    var dimmed = state.inRange && (state.rangeOn || state.gateN > 0), stOn = state.layers.station;
     var outline = state.mode === 'sov' && rad >= 2.6;
     var bmMode = state.mode === 'bm', fwMode = state.mode === 'fw', insView = fwMode && state.fwView === 'ins';
     var act = actInfo(), busy = [];
     for (var vi = 0; vi < visible.length; vi++) {
       var s = visible[vi], i = s.i;
+      if (stOn && noStation(s)) {
+        ctx.globalAlpha = 0.5; ctx.fillStyle = OFF;
+        ctx.beginPath(); ctx.arc(sx(s), sy(s), rad * 0.75, 0, Math.PI * 2); ctx.fill();
+        continue;
+      }
       if (act) { var av = act.v(s); if (av > 0) { busy.push([av, i]); continue; } }
       var mark = bmMode && bm.items[s.id];
       ctx.globalAlpha = dimmed && !state.inRange.has(i) && i !== state.sel ? 0.16 : 1;
-      ctx.fillStyle = nodeColor(s);
+      ctx.fillStyle = colorHidden(s) ? OFF : litColor(nodeColor(s));
       var fwr = !fwMode ? 0 : insView ? (s.ins ? rad * (1 + 0.2 * s.ins.cs) : rad * 0.75) : s.fwx ? rad * (1 + Math.min(1, s.fwx[3] / 100)) : rad * 0.75;
       ctx.beginPath(); ctx.arc(sx(s), sy(s), mark ? rad + 2.5 : fwr || (act ? rad * 0.8 : rad), 0, Math.PI * 2); ctx.fill();
       if (fwMode && !insView && s.fwx && s.fwx[2] >= 2) { ctx.strokeStyle = alpha(P.ink, 0.9); ctx.lineWidth = 1.3; ctx.stroke(); }
@@ -2076,7 +2086,7 @@
       ctx.font = lf(500, 11);
       for (var vj = 0; vj < visible.length; vj++) {
         var x2 = visible[vj], j = x2.i;
-        if (named[j] || (dimmed && !state.inRange.has(j) && j !== state.sel)) continue;
+        if (named[j] || (dimmed && !state.inRange.has(j) && j !== state.sel) || (stOn && noStation(x2))) continue;
         label(nm(x2), sx(x2), sy(x2) + offRing(j, rad + 8 * fk, fk), x2.ds >= 0.5 ? P.sysHi : P.sysLo, 13 * fk);
       }
     }
@@ -2121,9 +2131,10 @@
   }
   // how far from its dot a system's name stands: clear of the ring around the selected system or an end of the route
   function offRing(i, d, fk) {
-    var r = i === state.sel ? 12 : i === state.start || i === state.goal || state.stops.indexOf(i) >= 0 ? 9 : 0;
+    var r = i === state.sel ? 12 : routeEnd(i) ? 9 : 0;
     return r ? Math.max(d, r + 1 + 7 * fk) : d;
   }
+  function routeEnd(i) { return i === state.start || i === state.goal || state.stops.indexOf(i) >= 0; }
   var placed;
   function label(text, x, y, color, h) {   // h: line height; '\n' starts another line, the block centred on y
     var lines = String(text).split('\n'), w = 0, top = y - h * lines.length / 2;
@@ -2659,6 +2670,7 @@
   function setLayer(layer, on) {
     state.layers[layer] = on; save('layers', state.layers);
     document.querySelectorAll('.layer').forEach(function (b) { b.setAttribute('aria-pressed', String(!!state.layers[b.dataset.layer])); });
+    if (layer === 'station') { renderLegend(); draw(); return; }
     if (layer === 'agents') { if (on && !afHits.length) afEnsure(); draw(); return; }
     if (layer === 'assets') { if (on) asAskLogin(); asLoad(); draw(); renderInfo(); return; }
     buildWhAdj(); renderWh(); recompute(); renderInfo(); renderLegend(); gcCount();
@@ -6615,8 +6627,8 @@
   }
   function otherFills() {
     return '<div class="legend-rows">' + tgRow('x:poch', '<span class="sw" style="background:' + POCH_FILL + '"></span>', esc(t('pochFill'))) +
-      tgRow('x:npc', '<span class="sw" style="background:' + NPC + '"></span>', esc(t('npcNull'))) +
-      tgRow('x:emp', '<span class="sw" style="background:' + EMPIRE + '"></span>', esc(t('empire'))) + '</div>';
+      tgRow('x:npc', '<span class="sw" style="background:' + litColor(NPC) + '"></span>', esc(t('npcNull'))) +
+      tgRow('x:emp', '<span class="sw" style="background:' + litColor(EMPIRE) + '"></span>', esc(t('empire'))) + '</div>';
   }
   function coalRow(c) {
     var k = coal.list.indexOf(c), k7 = 0, k90 = 0;

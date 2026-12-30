@@ -202,7 +202,7 @@
       steps: [
         'In the Agent Finder window, pick a division (security, distribution, mining), a level, a faction or corporation, and highsec, lowsec or nullsec.',
         'Matching NPC stations are listed nearest first from the selected system and marked on the map with violet diamonds. The <b>Agents</b> button under Layers turns the diamonds on and off. Beside each diamond is the count of matching agents in that system, such as L4 ×3.',
-        "An LP tag means the agent's corporation has its LP store in the same station; press it to open that store in the <b>LP calculator</b>. Switch the division to <b>LP stores</b> to look only for places to spend LP. Switch it to <b>NPC stations</b> to find NPC stations whatever their agents. With Faction on Any, the nearest station of each faction is listed first, one line per faction."],
+        "An LP tag means the agent's corporation has its LP store in the same station; press it to open that store in the <b>LP calculator</b>. Switch the division to <b>LP stores</b> to look only for places to spend LP. Switch it to <b>NPC stations</b> to find NPC stations whatever their agents. To see them all on the map, turn on <b>NPC stations</b> under Layers: systems without one go dark. With Faction on Any, the nearest station of each faction is listed first, one line per faction."],
       ex: 'Level 4 security agents of the Caldari State in highsec: 104 stations.',
       img: ['agents'],
       see: ['lp', 'route'] },
