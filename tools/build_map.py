@@ -827,6 +827,8 @@ def main():
                     help='write the matched list to data/coalitions.json for the apps (site build only)')
     args = ap.parse_args()
     with zipfile.ZipFile(args.sde) as zf:
+        from build_abyss import catalogue
+        catalogue(zf, jl)
         static, systems, faction_ko = build_static(zf)
         items, item_names = build_items(zf)
         ships = build_ships(zf)
