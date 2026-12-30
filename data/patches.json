@@ -2,6 +2,29 @@
  "v": 1,
  "patches": [
   {
+   "v": "5.26.1",
+   "date": "2026-12-30",
+   "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.26.1",
+   "title": {
+    "ko": "어비셜 랫 능력치와 LIVE 데이터 갱신 시각",
+    "en": "Abyss NPC stats and source timestamps in LIVE",
+    "ru": "Характеристики NPC Бездны и время обновления данных в LIVE",
+    "ja": "アビサルNPCの性能とLIVEのデータ更新時刻",
+    "de": "Abyss-NPC-Werte und Datenstand in LIVE",
+    "es": "Estadísticas de NPC del Abismo y horas de actualización en LIVE",
+    "fr": "Caractéristiques des PNJ de l’Abîme et horodatage dans LIVE"
+   },
+   "text": {
+    "ko": "어비셜에서 방 이름을 고르면 관측 편성을 미리 채우고 변동 수량과 직접 입력할 항목을 표시합니다. 랫 108종의 속도, 시그니처 반경, HP와 저항을 비교할 수 있습니다. LIVE에서 데이터별 기준 시각을 확인하세요. 지도 시작 시 중복 화면 갱신도 줄였습니다.",
+    "en": "Pick an Abyss room by name. Sample counts are filled in, with variable counts and manual entries marked. Compare speed, signature radius, HP and resistances for 108 NPCs. LIVE shows timestamps by source. The map also skips redundant startup work.",
+    "ru": "Выберите комнату Бездны по названию. Пример состава заполнен, переменные значения и поля для ручного ввода отмечены. Сравните скорость, радиус сигнатуры, HP и сопротивления 108 NPC. В LIVE указано время по источникам. При запуске карты убраны лишние перерисовки.",
+    "ja": "部屋名を選ぶと出現例が入力され、変動数や手入力の項目が分かります。NPC108種の速度、シグネチャ半径、HP、耐性を比較できます。LIVEにデータ別の更新時刻を追加し、マップ起動時の重複描画を減らしました。",
+    "de": "Wähle einen Abyss-Raum nach Namen. Beispiele sind vorausgefüllt, variable und manuelle Angaben markiert. Vergleiche Geschwindigkeit, Signaturradius, HP und Resistenzen von 108 NPCs. LIVE zeigt den Stand je Quelle. Beim Kartenstart entfallen doppelte Aktualisierungen.",
+    "es": "Elige la sala por nombre. Se cargan los ejemplos y se marcan las cantidades variables y manuales. Compara velocidad, radio de firma, HP y resistencias de 108 NPC. LIVE muestra la hora de cada fuente. Se redujeron los redibujados al iniciar el mapa.",
+    "fr": "Choisissez une salle par son nom. Les exemples sont préremplis et les quantités variables ou à saisir sont signalées. Comparez vitesse, rayon de signature, PV et résistances de 108 PNJ. LIVE affiche les dates par source. La carte évite des rendus redondants au démarrage."
+   }
+  },
+  {
    "v": "5.26.0",
    "date": "2026-12-30",
    "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.26.0",

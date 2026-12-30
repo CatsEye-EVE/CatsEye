@@ -363,116 +363,116 @@
     "sleeper": ["슬리퍼 혼성방", "Lucid / Ephialtes", "시커 슬리퍼 sleeper seeker"],
     "scylla": ["스킬라방", "Scylla Tyrannos", "드리프터 실라 Drifter cruiser"],
     "light": ["에덴컴·콩코드 소형방", "Skybreaker / Pacifier", "스카이브레이커 퍼시파이어 EDENCOM CONCORD Disparu"]};
-  // CCP SDE 3857798. Name, raw DPS, spooled DPS, [GJ, seconds, optimal km, falloff km], abilities, web km.
+  // CCP SDE 3857798. Name, raw DPS, spooled DPS, [GJ, seconds, optimal km, falloff km], abilities, web km, physical profile (see tools/build_abyss.py).
   var abyssStats = {
-    "47847": ["Sparkneedle Tessella",25,25,[],[],0],
-    "47848": ["Emberneedle Tessella",25,25,[],[],0],
-    "47849": ["Strikeneedle Tessella",25,25,[],[],0],
-    "47850": ["Fieldweaver Tessella",0,0,[],["rr"],0],
-    "47851": ["Snarecaster Tessella",10,10,[],["webTag"],10],
-    "47852": ["Fogcaster Tessella",10,10,[],["td"],0],
-    "47853": ["Gazedimmer Tessella",10,10,[],["damp"],0],
-    "47854": ["Spotlighter Tessella",10,10,[],["tp"],0],
-    "47855": ["Blastneedle Tessella",25,25,[],[],0],
-    "47856": ["Sparklance Tessella",50,50,[],[],0],
-    "47857": ["Emberlance Tessella",50,50,[],[],0],
-    "47858": ["Strikelance Tessella",50,50,[],[],0],
-    "47859": ["Blastlance Tessella",50,50,[],[],0],
-    "47860": ["Plateforger Tessella",0,0,[],["rr"],0],
-    "47876": ["Photic Abyssal Overmind",108.64197531,108.64197531,[],[],0],
-    "47877": ["Twilit Abyssal Overmind",274.28571429,274.28571429,[],[],0],
-    "47878": ["Bathyic Abyssal Overmind",386.91588785,386.91588785,[],[],0],
-    "47879": ["Hadal Abyssal Overmind",472.21238938,472.21238938,[],[],0],
-    "47880": ["Benthic Abyssal Overmind",594.86146096,594.86146096,[],["webTag"],15],
-    "47953": ["Drifter Foothold Battleship",100,100,[],[],0],
-    "47954": ["Drifter Rearguard Battleship",200,200,[],[],0],
-    "47955": ["Drifter Frontline Battleship",300,300,[],[],0],
-    "47956": ["Drifter Vanguard Battleship",400,400,[],[],0],
-    "47957": ["Drifter Assault Battleship",500,500,[],[],0],
-    "47958": ["Drifter Entanglement Cruiser",40,40,[],["webTag"],10],
-    "47959": ["Drifter Nullwarp Cruiser",40,40,[],["scram"],0],
-    "47960": ["Drifter Nullcharge Cruiser",40,40,[150,10,10,0],[],0],
-    "48086": ["Ghosting Damavik",24,60,[],["rr","td"],0],
-    "48087": ["Starving Vedmak",158.4,396,[360,20,10,5],[],0],
-    "48088": ["Tangling Damavik",24,60,[],["rr","webTag"],10],
-    "48089": ["Anchoring Damavik",24,60,[],["rr","scram"],0],
-    "48090": ["Starving Damavik",24,60,[100,8,4,9],[],0],
-    "48091": ["Harrowing Vedmak",158.4,396,[],["rr"],0],
-    "48092": ["Striking Damavik",24,60,[],["rr"],0],
-    "48122": ["Striking Leshak",98.56,246.4,[],["rr"],0],
-    "48123": ["Renewing Leshak",98.56,246.4,[],["rr"],0],
-    "48124": ["Tangling Leshak",98.56,246.4,[],["rr","webTag"],15],
-    "48125": ["Starving Leshak",98.56,246.4,[600,24,30,20],["rr"],0],
-    "48126": ["Warding Leshak",98.56,246.4,[],["rr"],0],
-    "48127": ["Blinding Leshak",98.56,246.4,[],["damp","rr"],0],
-    "48234": ["Ephialtes Lancer",36.64,36.64,[],[],0],
-    "48235": ["Ephialtes Entangler",24.98,24.98,[],["webTag"],10],
-    "48236": ["Ephialtes Spearfisher",24.98,24.98,[],["scram"],0],
-    "48237": ["Ephialtes Illuminator",24.98,24.98,[],["tp"],0],
-    "48238": ["Ephialtes Dissipator",24.98,24.98,[100,10,8,4],[],0],
-    "48239": ["Ephialtes Obfuscator",24.98,24.98,[],["damp"],0],
-    "48240": ["Ephialtes Confuser",24.98,24.98,[],["td"],0],
-    "48241": ["Lucid Escort",28.16666667,28.16666667,[],["rr"],0],
-    "48245": ["Lucid Aegis",42.25,42.25,[],["rr"],0],
-    "48246": ["Lucid Warden",23.75,23.75,[],["rr","webTag"],10],
-    "48247": ["Lucid Firewatcher",33.75,33.75,[40,5,5,5],["rr"],0],
-    "48248": ["Lucid Watchman",59.85714286,59.85714286,[],["rr"],0],
-    "48249": ["Lucid Upholder",50.375,50.375,[],["rr","webTag"],10],
-    "48250": ["Lucid Sentinel",50.375,50.375,[150,10,12,6],["rr"],0],
-    "48251": ["Lucid Preserver",0,0,[],["rr"],0],
-    "48252": ["Lucid Deepwatcher",348,348,[],["rr","tp"],0],
-    "48253": ["Vila Swarmer",8,8,[],[],0],
-    "48255": ["Harrowing Vila Vedmak",79.2,198,[],[],0],
-    "48256": ["Striking Vila Damavik",6,15,[],[],0],
-    "48257": ["Tangling Vila Damavik",6,15,[],["webTag"],10],
-    "48258": ["Anchoring Vila Damavik",6,15,[],["scram"],0],
-    "48259": ["Shining Vila Damavik",6,15,[],["tp"],0],
-    "48260": ["Blinding Vila Damavik",6,15,[],["damp"],0],
-    "48261": ["Ghosting Vila Damavik",6,15,[],["td"],0],
-    "48262": ["Sparkgrip Tessera",200,200,[],[],0],
-    "48263": ["Embergrip Tessera",200,200,[],[],0],
-    "48264": ["Strikegrip Tessera",200,200,[],[],0],
-    "48265": ["Blastgrip Tessera",200,200,[],[],0],
-    "56138": ["Devoted Hunter",48.88888889,48.88888889,[],[],0],
-    "56148": ["Devoted Knight",148.57142857,148.57142857,[160,10,10,3],["webTag"],10],
-    "56150": ["Striking Kikimora",83.33333333,208.33333333,[],["rr"],0],
-    "56151": ["Ghosting Kikimora",83.33333333,208.33333333,[],["rr","td"],0],
-    "56152": ["Tangling Kikimora",83.33333333,208.33333333,[],["rr","webTag"],10],
-    "56159": ["Renewing Rodiva",65.1,162.75,[],["rr"],0],
-    "56160": ["Striking Drekavac",115.5,288.75,[],["rr"],0],
-    "56161": ["Shining Drekavac",94.5,236.25,[],["rr","tp"],0],
-    "56162": ["Devoted Fisher",27.588,27.588,[],["webTag"],10],
-    "56163": ["Devoted Priest",27.588,27.588,[],["rr"],0],
-    "56164": ["Devoted Trapper",27.588,27.588,[],["scram"],0],
-    "56165": ["Devoted Smith",27.588,27.588,[120,10,8,5],[],0],
-    "56166": ["Devoted Lookout",27.588,27.588,[],["damp"],0],
-    "56167": ["Devoted Herald",27.588,27.588,[],["td"],0],
-    "56168": ["Devoted Torchbearer",27.588,27.588,[],["tp"],0],
-    "56170": ["Attacker Pacifier Disparu Troop",39.6,39.6,[],[],0],
-    "56171": ["Arrester Pacifier Disparu Troop",39.6,39.6,[],["webTag"],10],
-    "56172": ["Marker Pacifier Disparu Troop",39.6,39.6,[],["tp"],0],
-    "56173": ["Drainer Pacifier Disparu Troop",39.6,39.6,[100,8,9,9],[],0],
-    "56174": ["Assault Enforcer Disparu Troop",130.76923077,130.76923077,[],[],0],
-    "56175": ["Drainer Enforcer Disparu Troop",123.07692308,123.07692308,[360,20,10,5],[],0],
-    "56176": ["Attacker Marshal Disparu Troop",427.5,427.5,[],[],0],
-    "56177": ["Arrester Marshal Disparu Troop",427.5,427.5,[],["webTag"],15],
-    "56178": ["Drainer Marshal Disparu Troop",427.5,427.5,[400,24,30,20],[],0],
-    "56188": ["Skybreaker Disparu Troop",74,74,[],[],0],
-    "56189": ["Stormbringer Disparu Troop",74,74,[],[],0],
-    "56200": ["Thunderchild Disparu Troop",164.66666667,164.66666667,[],[],0],
-    "56213": ["Endobenthic Abyssal Overmind",725.44080605,725.44080605,[],["webTag"],15],
-    "56214": ["Drifter Command Battleship",600,600,[],[],0],
-    "56216": ["Marker Enforcer Disparu Troop",130.76923077,130.76923077,[],["tp"],0],
-    "56295": ["Lucifer Cynabal",70.71428571,70.71428571,[70,10,9,10],["webTag"],13],
-    "56315": ["Elite Lucifer Cynabal",110,110,[100,10,10,14],["webTag"],15],
-    "56316": ["Lucifer Ixion",47.2,47.2,[],["td","tp"],0],
-    "56346": ["Lucifer Dramiel",21.6,21.6,[],[],0],
-    "56347": ["Elite Lucifer Dramiel",31.53333333,31.53333333,[],["webTag"],12],
-    "56348": ["Lucifer Fury",11.66666667,11.66666667,[25,5,8,6],[],0],
-    "56349": ["Lucifer Echo",11.66666667,11.66666667,[],["scram","webTag"],12],
-    "56350": ["Lucifer Medusa",20,20,[],["damp"],0],
-    "56351": ["Lucifer Burst",0,0,[],["rr"],0],
-    "56352": ["Lucifer Swordspine",11.66666667,11.66666667,[],["tp"],0]
+    "47847": ["Sparkneedle Tessella",25,25,[],[],0,[1500,1000,50,[200,0,20.0,40,50],[500,60,35,25,10.0],[450,0,0,0,0]]],
+    "47848": ["Emberneedle Tessella",25,25,[],[],0,[1500,1000,50,[200,0,20.0,40,50],[500,50,35,35,10.0],[450,0,0,0,0]]],
+    "47849": ["Strikeneedle Tessella",25,25,[],[],0,[1500,1000,50,[550,0,20.0,40,50],[200,50,45.0,25,10.0],[400,0,0,0,0]]],
+    "47850": ["Fieldweaver Tessella",0,0,[],["rr"],0,[900,null,75,[500,0,0,0,0],[300,0,0,0,0],[500,0,0,0,0]]],
+    "47851": ["Snarecaster Tessella",10,10,[],["webTag"],10,[1500,null,50,[300,0,20.0,40,50],[300,60,35,25,10.0],[400,0,0,0,0]]],
+    "47852": ["Fogcaster Tessella",10,10,[],["td"],0,[1000,null,50,[350,0,20.0,40,50],[350,60,35,25,10.0],[300,0,0,0,0]]],
+    "47853": ["Gazedimmer Tessella",10,10,[],["damp"],0,[1000,null,50,[350,0,20.0,40,50],[350,60,35,25,10.0],[300,0,0,0,0]]],
+    "47854": ["Spotlighter Tessella",10,10,[],["tp"],0,[1000,null,50,[350,0,20.0,40,50],[350,60,35,25,10.0],[300,0,0,0,0]]],
+    "47855": ["Blastneedle Tessella",25,25,[],[],0,[1500,1000,50,[550,0,20.0,40,50],[200,50,35,25,20.0],[400,0,0,0,0]]],
+    "47856": ["Sparklance Tessella",50,50,[],[],0,[1500,1000,50,[200,0,20.0,40,50],[1000,60,35,25,10.0],[450,0,0,0,0]]],
+    "47857": ["Emberlance Tessella",50,50,[],[],0,[1500,1000,50,[200,0,20.0,40,50],[1000,50,35,35,10.0],[450,0,0,0,0]]],
+    "47858": ["Strikelance Tessella",50,50,[],[],0,[1500,1000,50,[1100,0,20.0,40,50],[200,50,45.0,25,10.0],[400,0,0,0,0]]],
+    "47859": ["Blastlance Tessella",50,50,[],[],0,[1500,1000,50,[1100,0,20.0,40,50],[200,50,35,25,20.0],[400,0,0,0,0]]],
+    "47860": ["Plateforger Tessella",0,0,[],["rr"],0,[900,null,75,[300,0,0,0,0],[500,0,0,0,0],[500,0,0,0,0]]],
+    "47876": ["Photic Abyssal Overmind",108.64197531,108.64197531,[],[],0,[200,null,465,[9000,0,20.0,40,50],[10000,62.5,51.25,51.25,32.5],[10625,33.0,33.0,33.0,33.0]]],
+    "47877": ["Twilit Abyssal Overmind",274.28571429,274.28571429,[],[],0,[250,null,465,[9000,12.5,30.0,47.5,56.25],[10000,68,59.0,77,68],[10625,60,60,60,60]]],
+    "47878": ["Bathyic Abyssal Overmind",386.91588785,386.91588785,[],[],0,[300,null,465,[9000,12.5,30.0,47.5,56.25],[20000,68,59.0,59.0,68],[10625,60,60,60,60]]],
+    "47879": ["Hadal Abyssal Overmind",472.21238938,472.21238938,[],[],0,[350,null,455,[11875,12.5,30.0,47.5,56.25],[22500,77,70,70,68],[13750,60,60,60,60]]],
+    "47880": ["Benthic Abyssal Overmind",594.86146096,594.86146096,[],["webTag"],15,[400,null,455,[11875,21.0,37,53,61],[25750,76,68,68,70],[13750,68,68,68,68]]],
+    "47953": ["Drifter Foothold Battleship",100,100,[],[],0,[300,null,400,[40000,50,50,50,50],[10000,50,50,50,50],[20000,null,null,null,null]]],
+    "47954": ["Drifter Rearguard Battleship",200,200,[],[],0,[300,null,400,[40000,50,50,50,50],[10000,50,50,50,50],[20000,null,null,null,null]]],
+    "47955": ["Drifter Frontline Battleship",300,300,[],[],0,[300,null,400,[40000,50,50,50,50],[10000,50,50,50,50],[20000,null,null,null,null]]],
+    "47956": ["Drifter Vanguard Battleship",400,400,[],[],0,[300,null,400,[40000,50,50,50,50],[10000,50,50,50,50],[20000,null,null,null,null]]],
+    "47957": ["Drifter Assault Battleship",500,500,[],[],0,[300,null,400,[40000,50,50,50,50],[10000,50,50,50,50],[20000,null,null,null,null]]],
+    "47958": ["Drifter Entanglement Cruiser",40,40,[],["webTag"],10,[1000,800,400,[10000,50,50,50,50],[5000,50,50,50,50],[7500,null,null,null,null]]],
+    "47959": ["Drifter Nullwarp Cruiser",40,40,[],["scram"],0,[1000,800,400,[10000,50,50,50,50],[5000,50,50,50,50],[7500,null,null,null,null]]],
+    "47960": ["Drifter Nullcharge Cruiser",40,40,[150,10,10,0],[],0,[1000,800,400,[10000,50,50,50,50],[5000,50,50,50,50],[7500,null,null,null,null]]],
+    "48086": ["Ghosting Damavik",24,60,[],["rr","td"],0,[2800,1400,192,[500,0,20.0,40,50],[2200,60,48,53,36],[650,33.0,33.0,33.0,33.0]]],
+    "48087": ["Starving Vedmak",158.4,396,[360,20,10,5],[],0,[1800,900,660,[2000,0,20.0,40,50],[7000,60,48,53,36],[3000,33.0,33.0,33.0,33.0]]],
+    "48088": ["Tangling Damavik",24,60,[],["rr","webTag"],10,[3000,1500,192,[500,0,20.0,40,50],[2200,60,48,53,36],[650,33.0,33.0,33.0,33.0]]],
+    "48089": ["Anchoring Damavik",24,60,[],["rr","scram"],0,[3000,1500,192,[500,0,20.0,40,50],[2200,60,48,53,36],[650,33.0,33.0,33.0,33.0]]],
+    "48090": ["Starving Damavik",24,60,[100,8,4,9],[],0,[2700,1350,192,[500,0,20.0,40,50],[2200,60,48,53,36],[650,33.0,33.0,33.0,33.0]]],
+    "48091": ["Harrowing Vedmak",158.4,396,[],["rr"],0,[2000,1000,660,[2000,0,20.0,40,50],[7000,60,48,53,36],[3000,33.0,33.0,33.0,33.0]]],
+    "48092": ["Striking Damavik",24,60,[],["rr"],0,[2900,1450,192,[500,0,20.0,40,50],[2200,60,48,53,36],[650,33.0,33.0,33.0,33.0]]],
+    "48122": ["Striking Leshak",98.56,246.4,[],["rr"],0,[400,null,370,[5000,0,20.0,40,50],[13000,60,48,53,36],[10000,33.0,33.0,33.0,33.0]]],
+    "48123": ["Renewing Leshak",98.56,246.4,[],["rr"],0,[400,null,370,[5000,0,20.0,40,50],[13000,60,48,53,36],[10000,33.0,33.0,33.0,33.0]]],
+    "48124": ["Tangling Leshak",98.56,246.4,[],["rr","webTag"],15,[400,null,370,[5000,0,20.0,40,50],[13000,60,48,53,36],[10000,33.0,33.0,33.0,33.0]]],
+    "48125": ["Starving Leshak",98.56,246.4,[600,24,30,20],["rr"],0,[400,null,370,[5000,0,20.0,40,50],[13000,60,48,53,36],[10000,33.0,33.0,33.0,33.0]]],
+    "48126": ["Warding Leshak",98.56,246.4,[],["rr"],0,[400,null,370,[5000,0,20.0,40,50],[13000,60,48,53,36],[10000,33.0,33.0,33.0,33.0]]],
+    "48127": ["Blinding Leshak",98.56,246.4,[],["damp","rr"],0,[400,null,370,[5000,0,20.0,40,50],[13000,60,48,53,36],[10000,33.0,33.0,33.0,33.0]]],
+    "48234": ["Ephialtes Lancer",36.64,36.64,[],[],0,[1400,1000,150,[2500,10.0,10.0,10.0,10.0],[1500,10.0,10.0,10.0,10.0],[1000,null,null,null,null]]],
+    "48235": ["Ephialtes Entangler",24.98,24.98,[],["webTag"],10,[1400,1000,150,[2500,10.0,10.0,10.0,10.0],[1500,10.0,10.0,10.0,10.0],[1000,null,null,null,null]]],
+    "48236": ["Ephialtes Spearfisher",24.98,24.98,[],["scram"],0,[1400,1000,150,[2500,10.0,10.0,10.0,10.0],[1500,10.0,10.0,10.0,10.0],[1000,null,null,null,null]]],
+    "48237": ["Ephialtes Illuminator",24.98,24.98,[],["tp"],0,[1400,1000,150,[2500,10.0,10.0,10.0,10.0],[1500,10.0,10.0,10.0,10.0],[1000,null,null,null,null]]],
+    "48238": ["Ephialtes Dissipator",24.98,24.98,[100,10,8,4],[],0,[1400,1000,150,[2500,10.0,10.0,10.0,10.0],[1500,10.0,10.0,10.0,10.0],[1000,null,null,null,null]]],
+    "48239": ["Ephialtes Obfuscator",24.98,24.98,[],["damp"],0,[1400,1000,150,[2500,10.0,10.0,10.0,10.0],[1500,10.0,10.0,10.0,10.0],[1000,null,null,null,null]]],
+    "48240": ["Ephialtes Confuser",24.98,24.98,[],["td"],0,[1400,1000,150,[2500,10.0,10.0,10.0,10.0],[1500,10.0,10.0,10.0,10.0],[1000,null,null,null,null]]],
+    "48241": ["Lucid Escort",28.16666667,28.16666667,[],["rr"],0,[1750,1400,70,[null,null,null,null,null],[800,50,50,50,50],[900,null,null,null,null]]],
+    "48245": ["Lucid Aegis",42.25,42.25,[],["rr"],0,[1000,800,70,[null,null,null,null,null],[1000,50,50,50,50],[1250,null,null,null,null]]],
+    "48246": ["Lucid Warden",23.75,23.75,[],["rr","webTag"],10,[1750,1400,70,[null,null,null,null,null],[800,50,50,50,50],[900,null,null,null,null]]],
+    "48247": ["Lucid Firewatcher",33.75,33.75,[40,5,5,5],["rr"],0,[1000,800,70,[null,null,null,null,null],[1000,50,50,50,50],[1250,null,null,null,null]]],
+    "48248": ["Lucid Watchman",59.85714286,59.85714286,[],["rr"],0,[700,525,150,[null,null,null,null,null],[3500,60,60,60,60],[3250,null,null,null,null]]],
+    "48249": ["Lucid Upholder",50.375,50.375,[],["rr","webTag"],10,[800,600,150,[null,null,null,null,null],[3500,60,60,60,60],[3250,null,null,null,null]]],
+    "48250": ["Lucid Sentinel",50.375,50.375,[150,10,12,6],["rr"],0,[600,450,150,[null,null,null,null,null],[3500,60,60,60,60],[3250,null,null,null,null]]],
+    "48251": ["Lucid Preserver",0,0,[],["rr"],0,[1100,null,100,[null,null,null,null,null],[1200,20.0,20.0,20.0,20.0],[1100,null,null,null,null]]],
+    "48252": ["Lucid Deepwatcher",348,348,[],["rr","tp"],0,[100,null,400,[null,null,null,null,null],[22000,70,70,70,70],[25000,null,null,null,null]]],
+    "48253": ["Vila Swarmer",8,8,[],[],0,[3500,null,25,[50,0,20.0,40,50],[200,50,35,25,20.0],[100,0,0,0,0]]],
+    "48255": ["Harrowing Vila Vedmak",79.2,198,[],[],0,[2000,1000,660,[2000,0,20.0,40,50],[7000,60,48,53,36],[3000,33.0,33.0,33.0,33.0]]],
+    "48256": ["Striking Vila Damavik",6,15,[],[],0,[2900,1450,192,[500,0,20.0,40,50],[2200,60,48,53,36],[650,33.0,33.0,33.0,33.0]]],
+    "48257": ["Tangling Vila Damavik",6,15,[],["webTag"],10,[3000,1500,192,[500,0,20.0,40,50],[2200,60,48,53,36],[650,33.0,33.0,33.0,33.0]]],
+    "48258": ["Anchoring Vila Damavik",6,15,[],["scram"],0,[3000,1500,192,[500,0,20.0,40,50],[2200,60,48,53,36],[650,33.0,33.0,33.0,33.0]]],
+    "48259": ["Shining Vila Damavik",6,15,[],["tp"],0,[2800,1400,192,[500,0,20.0,40,50],[2200,60,48,53,36],[650,33.0,33.0,33.0,33.0]]],
+    "48260": ["Blinding Vila Damavik",6,15,[],["damp"],0,[2700,1350,192,[500,0,20.0,40,50],[2200,60,48,53,36],[650,33.0,33.0,33.0,33.0]]],
+    "48261": ["Ghosting Vila Damavik",6,15,[],["td"],0,[2700,1350,192,[500,0,20.0,40,50],[2200,60,48,53,36],[650,33.0,33.0,33.0,33.0]]],
+    "48262": ["Sparkgrip Tessera",200,200,[],[],0,[775,null,300,[3000,60,70,70,60],[2300,60,70,70,60],[2500,0,0,0,0]]],
+    "48263": ["Embergrip Tessera",200,200,[],[],0,[525,null,300,[3000,60,70,70,60],[2300,60,70,70,60],[2500,0,0,0,0]]],
+    "48264": ["Strikegrip Tessera",200,200,[],[],0,[650,null,300,[3000,60,70,70,60],[2300,60,70,70,60],[2500,0,0,0,0]]],
+    "48265": ["Blastgrip Tessera",200,200,[],[],0,[900,null,300,[3000,60,70,70,60],[2300,60,70,70,60],[2500,0,0,0,0]]],
+    "56138": ["Devoted Hunter",48.88888889,48.88888889,[],[],0,[740,400,49,[2500,5.0,19.0,29.0,40],[700,5.0,19.0,29.0,40],[675,null,null,null,null]]],
+    "56148": ["Devoted Knight",148.57142857,148.57142857,[160,10,10,3],["webTag"],10,[580,270,660,[6500,25,62,56.0,40],[1500,50,20.0,25,35],[2000,null,null,null,null]]],
+    "56150": ["Striking Kikimora",83.33333333,208.33333333,[],["rr"],0,[1400,450,192,[1100,0,20.0,40,50],[2900,60,48,53,36],[1300,33.0,33.0,33.0,33.0]]],
+    "56151": ["Ghosting Kikimora",83.33333333,208.33333333,[],["rr","td"],0,[1400,450,192,[1100,0,20.0,40,50],[2900,60,48,53,36],[1300,33.0,33.0,33.0,33.0]]],
+    "56152": ["Tangling Kikimora",83.33333333,208.33333333,[],["rr","webTag"],10,[1400,450,192,[1100,0,20.0,40,50],[2900,60,48,53,36],[1300,33.0,33.0,33.0,33.0]]],
+    "56159": ["Renewing Rodiva",65.1,162.75,[],["rr"],0,[1900,380,150,[1200,0,20.0,40,50],[4700,60,48,53,36],[2400,33.0,33.0,33.0,33.0]]],
+    "56160": ["Striking Drekavac",115.5,288.75,[],["rr"],0,[450,null,300,[2700,0,20.0,40,50],[9500,60,48,53,36],[6800,33.0,33.0,33.0,33.0]]],
+    "56161": ["Shining Drekavac",94.5,236.25,[],["rr","tp"],0,[450,null,300,[2700,0,20.0,40,50],[9500,60,48,53,36],[6800,33.0,33.0,33.0,33.0]]],
+    "56162": ["Devoted Fisher",27.588,27.588,[],["webTag"],10,[740,320,49,[1500,5.0,15.0,25,35],[500,5.0,20.0,30.0,40],[525,null,null,null,null]]],
+    "56163": ["Devoted Priest",27.588,27.588,[],["rr"],0,[740,400,49,[1500,5.0,15.0,25,35],[500,5.0,20.0,30.0,40],[525,null,null,null,null]]],
+    "56164": ["Devoted Trapper",27.588,27.588,[],["scram"],0,[740,400,49,[1500,5.0,15.0,25,35],[500,5.0,20.0,30.0,40],[525,null,null,null,null]]],
+    "56165": ["Devoted Smith",27.588,27.588,[120,10,8,5],[],0,[740,400,49,[1500,5.0,15.0,25,35],[500,5.0,20.0,30.0,40],[525,null,null,null,null]]],
+    "56166": ["Devoted Lookout",27.588,27.588,[],["damp"],0,[740,400,49,[1500,5.0,15.0,25,35],[500,5.0,20.0,30.0,40],[525,null,null,null,null]]],
+    "56167": ["Devoted Herald",27.588,27.588,[],["td"],0,[740,400,49,[1500,5.0,15.0,25,35],[500,5.0,20.0,30.0,40],[525,null,null,null,null]]],
+    "56168": ["Devoted Torchbearer",27.588,27.588,[],["tp"],0,[740,400,49,[1500,5.0,15.0,25,35],[500,5.0,20.0,30.0,40],[525,null,null,null,null]]],
+    "56170": ["Attacker Pacifier Disparu Troop",39.6,39.6,[],[],0,[2400,1000,150,[1450,30.0,30.0,30.0,30.0],[1450,30.0,30.0,30.0,30.0],[290,30.0,30.0,30.0,30.0]]],
+    "56171": ["Arrester Pacifier Disparu Troop",39.6,39.6,[],["webTag"],10,[2400,1000,150,[1450,30.0,30.0,30.0,30.0],[1450,30.0,30.0,30.0,30.0],[290,30.0,30.0,30.0,30.0]]],
+    "56172": ["Marker Pacifier Disparu Troop",39.6,39.6,[],["tp"],0,[2400,1000,150,[1450,30.0,30.0,30.0,30.0],[1450,30.0,30.0,30.0,30.0],[290,30.0,30.0,30.0,30.0]]],
+    "56173": ["Drainer Pacifier Disparu Troop",39.6,39.6,[100,8,9,9],[],0,[2400,1000,150,[1450,30.0,30.0,30.0,30.0],[1450,30.0,30.0,30.0,30.0],[290,30.0,30.0,30.0,30.0]]],
+    "56174": ["Assault Enforcer Disparu Troop",130.76923077,130.76923077,[],[],0,[1300,1000,660,[5200,30.0,30.0,30.0,30.0],[5200,30.0,30.0,30.0,30.0],[1050,30.0,30.0,30.0,30.0]]],
+    "56175": ["Drainer Enforcer Disparu Troop",123.07692308,123.07692308,[360,20,10,5],[],0,[1300,900,660,[5200,30.0,30.0,30.0,30.0],[5200,30.0,30.0,30.0,30.0],[1050,30.0,30.0,30.0,30.0]]],
+    "56176": ["Attacker Marshal Disparu Troop",427.5,427.5,[],[],0,[340,100,370,[7500,30.0,30.0,30.0,30.0],[7500,30.0,30.0,30.0,30.0],[5200,30.0,30.0,30.0,30.0]]],
+    "56177": ["Arrester Marshal Disparu Troop",427.5,427.5,[],["webTag"],15,[340,100,370,[7500,30.0,30.0,30.0,30.0],[7500,30.0,30.0,30.0,30.0],[5200,30.0,30.0,30.0,30.0]]],
+    "56178": ["Drainer Marshal Disparu Troop",427.5,427.5,[400,24,30,20],[],0,[340,100,370,[7500,30.0,30.0,30.0,30.0],[7500,30.0,30.0,30.0,30.0],[5200,30.0,30.0,30.0,30.0]]],
+    "56188": ["Skybreaker Disparu Troop",74,74,[],[],0,[2000,500,192,[1600,44.0,44.0,65,65],[400,50,10.0,25,45.0],[450,33.0,33.0,33.0,33.0]]],
+    "56189": ["Stormbringer Disparu Troop",74,74,[],[],0,[1000,300,660,[7500,44.0,44.0,65,65],[800,50,10.0,25,45.0],[1300,33.0,33.0,33.0,33.0]]],
+    "56200": ["Thunderchild Disparu Troop",164.66666667,164.66666667,[],[],0,[400,null,370,[11500,44.0,44.0,65,65],[5100,50,10.0,25,45.0],[7400,33.0,33.0,33.0,33.0]]],
+    "56213": ["Endobenthic Abyssal Overmind",725.44080605,725.44080605,[],["webTag"],15,[400,null,455,[14850,21.0,37,53,61],[32180,76,68,68,70],[17000,68,68,68,68]]],
+    "56214": ["Drifter Command Battleship",600,600,[],[],0,[300,null,400,[40000,50,50,50,50],[10000,50,50,50,50],[20000,null,null,null,null]]],
+    "56216": ["Marker Enforcer Disparu Troop",130.76923077,130.76923077,[],["tp"],0,[1300,1000,660,[5200,30.0,30.0,30.0,30.0],[5200,30.0,30.0,30.0,30.0],[1050,30.0,30.0,30.0,30.0]]],
+    "56295": ["Lucifer Cynabal",70.71428571,70.71428571,[70,10,9,10],["webTag"],13,[2070,328,146,[2912,60,58.0,53,50],[1460,60,35,25,10.0],[1460,33.0,33.0,33.0,33.0]]],
+    "56315": ["Elite Lucifer Cynabal",110,110,[100,10,10,14],["webTag"],15,[2658,410,146,[4368,70,68,63,60],[2190,65,40,30.0,15.0],[2190,54,54,54,54]]],
+    "56316": ["Lucifer Ixion",47.2,47.2,[],["td","tp"],0,[1489,200,125,[2480,60,58.0,53,50],[1120,60,35,25,10.0],[1120,33.0,33.0,33.0,33.0]]],
+    "56346": ["Lucifer Dramiel",21.6,21.6,[],[],0,[3219,575,70,[737,55.0,53,48,45.0],[737,60,35,25,10.0],[650,33.0,33.0,33.0,33.0]]],
+    "56347": ["Elite Lucifer Dramiel",31.53333333,31.53333333,[],["webTag"],12,[3709,620,70,[1100,60,58.0,53,50],[1100,65,40,30.0,15.0],[975,54,54,54,54]]],
+    "56348": ["Lucifer Fury",11.66666667,11.66666667,[25,5,8,6],[],0,[3000,500,80,[700,55.0,53,48,45.0],[700,60,35,25,10.0],[600,33.0,33.0,33.0,33.0]]],
+    "56349": ["Lucifer Echo",11.66666667,11.66666667,[],["scram","webTag"],12,[4125,550,80,[650,55.0,53,48,45.0],[650,60,35,25,10.0],[650,33.0,33.0,33.0,33.0]]],
+    "56350": ["Lucifer Medusa",20,20,[],["damp"],0,[2800,350,90,[700,55.0,53,48,45.0],[600,60,35,25,10.0],[600,33.0,33.0,33.0,33.0]]],
+    "56351": ["Lucifer Burst",0,0,[],["rr"],0,[2430,270,100,[700,50,48,43.0,40],[700,60,35,25,10.0],[500,33.0,33.0,33.0,33.0]]],
+    "56352": ["Lucifer Swordspine",11.66666667,11.66666667,[],["tp"],0,[3188,425,90,[700,55.0,53,48,45.0],[600,60,35,25,10.0],[600,33.0,33.0,33.0,33.0]]]
   };
   // Observed counts from UniWiki, rev. 233413. [count or range, one or more alternative IDs].
   // Zero-only groups are manual checklists. Never sum the maxima of independent ranges.
@@ -639,11 +639,13 @@
     ];
     panel.id='ab-rooms'; panel.open=view.open;
     panel.addEventListener('toggle',function () { if (panel.isConnected) view.open=panel.open; });
-    search.type='search'; search.placeholder=t('ar.search'); search.autocomplete='off';
+    search.type='search'; search.placeholder=t('ar.role'); search.autocomplete='off';
     search.setAttribute('aria-label',search.placeholder); search.value=view.query;
     picker.id='ab-room'; picker.setAttribute('aria-label',t('ar.rooms'));
+    var matches={}, variants=node('select','ab-variants');
+    variants.setAttribute('aria-label',t('ar.sample'));
     var controls=node('div','ab-tools');
-    controls.append(search,picker); body.append(controls,none,guide); panel.appendChild(body);
+    controls.append(picker,search);
     function name(i) {
       var s=abyssStats[i][0].replace(' Disparu Troop','');
       return s.replace('Drifter ','').replace(' Battleship',' · Karybdis').replace(' Cruiser',' · Scylla');
@@ -653,9 +655,100 @@
     function button(label,action) {
       var b=node('button','mbtn',label); b.type='button'; b.addEventListener('click',action); return b;
     }
+    // Both room entries and the full index use the same unmodified dogma stats.
+    var layers=['shield','armor','hull'].map(function (k) {return t('pvp.layer.'+k);});
+    var fields=['NPC',t('ws.speed'),t('ar.orbit'),t('ar.sig'),'HP','DPS',t('ar.neut')];
+    body.append(indexPanel(),controls,variants,none,guide); panel.appendChild(body);
+    function fmt(value) {return value==null?'—':String(value);}
+    function metrics(i) {
+      var s=abyssStats[i], p=s[6], n=s[3];
+      return [name(i),p[0],p[1],p[2],p[3][0]+p[4][0]+p[5][0],s[2],n.length?n[0]/n[1]:0];
+    }
+    function profile(i) {
+      var p=abyssStats[i][6], grid=node('div','ab-profile'), item=metrics(i);
+      grid.appendChild(node('small','ab-motion',fields[1]+' '+fmt(p[0])+' m/s · '+fields[2]+' '+fmt(p[1])+
+        (p[1]==null?'':' m/s')+' · '+fields[3]+' '+p[2]+' m · '+item[4]+' HP'));
+      var table=node('div','ab-defense');
+      ['','HP','EM','TH','KI','EX'].forEach(function (h) {table.appendChild(node('b','',h));});
+      layers.forEach(function (label,j) {
+        var layer=p[j+3], available=layer.slice(1).filter(function (v) {return v!=null;});
+        var low=Math.min.apply(null,available), high=Math.max.apply(null,available);
+        table.appendChild(node('b','',label));
+        layer.forEach(function (v,k) {
+          table.appendChild(node('span',k && v===low && low<high?'ab-weak':'',fmt(v)+(k && v!=null?'%':'')));
+        });
+      });
+      grid.append(table,node('small','',abyssStats[i][0]+' · ID '+i+' · '+t('ar.base')));
+      return grid;
+    }
+    function indexPanel() {
+      var book=node('details','ab-book'), title=node('summary','field-title'), bar=node('div','ab-tools');
+      var find=node('input'), sort=node('select'), list=node('div','ab-index');
+      find.type='search'; find.placeholder=t('ar.filter'); find.setAttribute('aria-label',find.placeholder);
+      sort.setAttribute('aria-label',t('ar.sort'));
+      fields.forEach(function (key,k) {
+        var opt=node('option','',key+(k?' ↓':' A–Z')); opt.value=String(k); sort.appendChild(opt);
+      });
+      sort.value='0';
+      bar.append(find,sort); book.append(title,bar,list); title.textContent=t('ar.book')+' · '+Object.keys(abyssStats).length;
+      function renderIndex() {
+        var term=norm(find.value.trim()), k=Number(sort.value);
+        var ids=Object.keys(abyssStats).filter(function (i) {
+          return norm(i+' '+name(i)+' '+abyssStats[i][0]).includes(term);
+        });
+        ids.sort(function (a,b) {
+          var x=metrics(a), y=metrics(b);
+          return (k?((y[k]??-1)-(x[k]??-1)):0) || x[0].localeCompare(y[0]);
+        });
+        title.textContent=t('ar.book')+' · '+ids.length;
+        list.replaceChildren();
+        var head=node('div','ab-columns ab-index-head');
+        fields.forEach(function (label,j) {
+          head.appendChild(node('b','',label+(['',' m/s',' m/s',' m','','',' GJ/s'][j])));
+        });
+        list.appendChild(head);
+        ids.forEach(function (i) {
+          var row=node('details','ab-index-row'), line=node('summary','ab-columns'), s=abyssStats[i];
+          row.dataset.type=i;
+          metrics(i).forEach(function (v,j) {
+            var value=j===5?dps(s[1],s[2]):j===6?num(v):fmt(v);
+            var cell=node('span','',value);
+            cell.dataset.label=fields[j]+(['',' m/s',' m/s',' m','','',' GJ/s'][j]);
+            line.appendChild(cell);
+          });
+          row.appendChild(line);
+          row.addEventListener('toggle',function () {
+            if (row.open && !row.dataset.ready) {row.dataset.ready='1'; row.appendChild(profile(i));}
+          });
+          list.appendChild(row);
+        });
+      }
+      book.addEventListener('toggle',function () {if (book.open && !list.firstElementChild) renderIndex();});
+      find.addEventListener('input',renderIndex); sort.addEventListener('change',renderIndex);
+      return book;
+    }
+    function switchSample(key) {
+      if (view.key===key) return;
+      view.key=key; view.counts=null; view.modified=false;
+    }
+    function chooseRoom() {
+      var keys=matches[picker.value];
+      if (!keys.includes(view.key)) switchSample(keys[0]);
+      variants.replaceChildren();
+      variants.hidden=keys.length===1;
+      keys.forEach(function (key,j) {
+        var sample=abyssSamples[chosen.tier][Number(key)];
+        var names=sample.slice(1,3).map(function (g) {
+          return g.slice(1,3).map(name).join('/')+(g.length>3?'…':'')+(g[0]?' ×'+g[0]:'');
+        });
+        var o=node('option','',t('ar.sample')+' '+(j+1)+' · '+names.join(' + '));
+        o.value=key; variants.appendChild(o);
+      });
+      variants.value=view.key; show();
+    }
     function show() {
       var sample=abyssSamples[chosen.tier][Number(view.key)], id=sample[0], groups=sample.slice(1);
-      var variable=groups.some(function (g) { return g.length>2 || typeof g[0]==='string'; });
+      var variable=groups.some(function (g) { return g[0]===0 || g.length>2 || typeof g[0]==='string'; });
       var manual=groups.every(function (g) { return g[0]===0; });
       if (!view.counts) {
         view.counts={};
@@ -670,8 +763,10 @@
       var counts=view.counts, ids=Object.keys(counts).map(Number).sort(function (a,b) {
         return priority(id,a)-priority(id,b) || abyssStats[b][1]-abyssStats[a][1];
       });
-      var header=node('div','ab-scenario'), reset=button(t('ar.reset'),function () {view.counts=null; show();});
-      header.append(node('span','',t(manual?'ar.manual':variable?'ar.range':'ar.note')),reset);
+      var header=node('div','ab-scenario'), reset=button(t('ar.reset'),function () {view.counts=null; view.modified=false; show();});
+      var hint=node('span','',t(manual?'ar.manual':variable?'ar.var':'ar.auto'));
+      var edited=node('small','ab-edited',t('ar.edited')); edited.hidden=!view.modified;
+      header.append(hint,edited,reset);
       var totals=node('div','ab-totals'), values=[], order=node('p','ab-order'), tip=node('p','ab-tip');
       totals.setAttribute('role','status');
       [t('ar.count'),t('ar.raw'),t('ar.neut')+' · GJ/s'].forEach(function (label) {
@@ -679,12 +774,11 @@
         tile.append(node('small','',label),value); totals.appendChild(tile);
       });
       guide.replaceChildren(header);
-      if (variable) {
-        var ranges=groups.filter(function (g) { return g.length>2 || typeof g[0]==='string'; }).map(function (g) {
-          return g.slice(1).map(name).join(' / ')+' × '+g[0];
-        });
-        guide.appendChild(node('p','ab-range',ranges.join(' · ')));
-      }
+      var shared=groups.filter(function (g) {return g.length>2;}).map(function (g) {
+        var summary=node('p','ab-range');
+        guide.appendChild(summary);
+        return {ids:g.slice(1),amount:g[0],summary:summary};
+      });
       var list=node('div','ab-roster'), advice=t('ar.'+id);
       if (id==='overmind' && chosen.tier>=5) advice+=' '+t('ar.web');
       if (id==='overmind' && chosen.tier===2) advice+=' '+t('ar.twilit');
@@ -701,6 +795,10 @@
         });
         values[0].textContent=String(count); values[1].textContent=count?dps(first,max):'—';
         values[2].textContent=count?num(drain):'—';
+        shared.forEach(function (entry) {
+          var n=entry.ids.reduce(function (sum,i) {return sum+counts[i];},0);
+          entry.summary.textContent=t('ar.group')+' '+n+' / '+entry.amount+' · '+entry.ids.map(name).join(' / ');
+        });
         caution.hidden=!groups.some(function (g) {
           return g.length>2 && g.slice(1).reduce(function (sum,i) {return sum+counts[i];},0)<parseInt(g[0],10);
         });
@@ -710,7 +808,11 @@
       ids.forEach(function (i) {
         var row=node('div','ab-rat'), info=node('div','ab-info'), stats=abyssStats[i], e=stats[3];
         row.dataset.type=String(i);
-        info.appendChild(node('b','',name(i)));
+        var group=groups.find(function (g) {return g.slice(1).includes(i);});
+        var label=!group || group[0]===0?'manualTag':group.length>2?'group':
+          typeof group[0]==='string'?'adjust':id==='deep' && i===48252?'core':'example';
+        var badge=node('span','ab-kind ab-'+label,t('ar.'+label)+(group && group[0]?' ×'+group[0]:''));
+        info.append(node('b','',name(i)),badge);
         if (e.length) info.appendChild(node('span','ab-tag ab-drain',t('ar.neut')+' '+num(e[0]/e[1])+' GJ/s'));
         stats[4].forEach(function (tag) {
           info.appendChild(node('span','ab-tag ab-'+tag,t('ar.'+tag)+(tag==='webTag'?' '+stats[5]+' km':'')));
@@ -721,6 +823,7 @@
         input.type='number'; input.inputMode='numeric'; input.min='0'; input.max='99'; input.step='1';
         input.value=String(counts[i]); input.setAttribute('aria-label',name(i)+' · '+t('ar.count'));
         function set(n) {
+          view.modified=true; edited.hidden=false;
           counts[i]=Math.max(0,Math.min(99,Math.trunc(Number(n)||0)));
           input.value=String(counts[i]); row.dataset.zero=String(!counts[i]); updateTotals();
         }
@@ -729,7 +832,9 @@
         input.addEventListener('input',function () {var blank=input.value===''; set(input.value); if (blank) input.value='';});
         input.addEventListener('change',function () {set(input.value);});
         row.dataset.zero=String(!counts[i]);
-        step.append(minus,input,plus); row.append(info,step); list.appendChild(row);
+        var more=node('details','ab-more');
+        more.append(node('summary','',t('ar.info')+' · '+metrics(i)[4]+' HP'),profile(i));
+        step.append(minus,input,plus); row.append(info,step,more); list.appendChild(row);
       });
       updateTotals();
       var add=node('select','ab-add'), opt=node('option','','+ '+t('ar.add')); opt.value=''; add.appendChild(opt);
@@ -739,7 +844,7 @@
       }).forEach(function (i) {var o=node('option','',name(i)); o.value=i; add.appendChild(o);});
       add.addEventListener('change',function () {
         if (!add.value) return;
-        counts[add.value]=1; show();
+        counts[add.value]=1; view.modified=true; show();
       });
       var sources=node('details','ab-method'), links=node('div','field-links');
       sources.append(node('summary','',t('ar.detail')),node('p','',t('ar.calc')),node('p','',t('ar.note')));
@@ -753,8 +858,8 @@
     function draw() {
       var tier=chosen.tier, words=norm(view.query.trim().replace(/트리글방/g,'트리글').replace(/트리글라비안방/g,'트리글라비안')).split(/\s+/).filter(Boolean), keys=[];
       last=tier;
-      if (view.tier!==tier) { view.tier=tier; view.key=''; view.counts=null; }
-      picker.replaceChildren();
+      if (view.tier!==tier) { view.tier=tier; switchSample(''); }
+      picker.replaceChildren(); matches={};
       factions.forEach(function (f) {
         var group=node('optgroup'); group.label=lang==='ko'?f[0]:f[1];
         f[2].split(' ').forEach(function (id) {
@@ -763,25 +868,24 @@
             var names=sample.slice(1).map(function (g) {return g.slice(1).map(name).join(' / ');});
             var title=roomLabels[id], hay=norm([f[0],f[1],title.join(' '),names.join(' ')].join(' '));
             if (!words.every(function (w) {return hay.includes(w);})) return;
-            var label=lang==='ko'?title[0]:title[1];
-            var main=sample.slice(1).findIndex(function (g) {
-              return g.slice(1).some(function (i) { return name(i).includes(title[1]); });
-            });
-            if (main<0) main=0;
-            var lead=names[main].split(' / ')[0], key=String(j);
-            var o=node('option','',label+' · '+lead+(sample[main+1][0]?' ×'+sample[main+1][0]:''));
-            o.value=key; group.appendChild(o); keys.push(key);
+            if (!matches[id]) {
+              matches[id]=[];
+              var o=node('option','',lang==='ko'?title[0]:title[1]);
+              o.value=id; group.appendChild(o); keys.push(id);
+            }
+            matches[id].push(String(j));
           });
         });
         if (group.firstElementChild) picker.appendChild(group);
       });
       panel.firstElementChild.textContent='T'+tier+' · '+t('ar.rooms')+' ('+keys.length+')';
       none.hidden=!!keys.length; picker.hidden=guide.hidden=!keys.length;
-      if (!keys.length) return;
-      if (keys.indexOf(view.key)===-1) { view.key=keys[0]; view.counts=null; }
-      picker.value=view.key; show();
+      if (!keys.length) {variants.hidden=true; return;}
+      picker.value=keys.find(function (id) {return matches[id].includes(view.key);}) || keys[0];
+      chooseRoom();
     }
-    picker.addEventListener('change',function () {view.key=picker.value; view.counts=null; show();});
+    picker.addEventListener('change',chooseRoom);
+    variants.addEventListener('change',function () {switchSample(variants.value); show();});
     search.addEventListener('input',function () {view.query=search.value; draw();});
     return function () { if (last!==chosen.tier) draw(); };
   }

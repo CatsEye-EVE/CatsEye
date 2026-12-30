@@ -386,6 +386,8 @@
       co: co,
       cl: cl,
       f: prev.f || {},
+      sovAt: res[0] ? res[0].at || '' : prev.sovAt || '',
+      campAt: res[2] ? res[2].at || '' : prev.campAt || '',
       sov: sov,
       dev: dev,
       partial: ['sov', 'fw', 'camp', 'kills', 'jumps', 'names'].filter(function (k) { return !!errors[k]; }),

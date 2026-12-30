@@ -110,6 +110,12 @@ function parentPage() {
         pick('#ab-tier','5'); pick('#ab-hull','1');
         const total = () => all('.ab-totals strong').map(e => e.textContent).join('/');
         check(total() === '7/571.2 → 1428/73.5', 'T5 Vedmak example');
+        check(q('#ab-room').value === 'vedmak' && !all('#ab-room option').some(o=>o.textContent.includes('×')), 'room names only');
+        q('.ab-book').open=true; await until(()=>all('.ab-index-row').length===108, 'NPC index');
+        const lookup=q('.ab-book input');lookup.value='48087';lookup.dispatchEvent(new w.Event('input'));
+        check(all('.ab-index-row').length===1, 'NPC filter');
+        q('.ab-index-row').open=true;await until(()=>q('.ab-index-row .ab-defense'), 'resistances');
+        check(q('.ab-index-row').textContent.includes('660') && q('.ab-index-row').textContent.includes('53%'), 'signature and kinetic resistance');
         q('.ab-rat[data-type="48087"] button').click();
         check(total() === '6/412.8 → 1032/55.5', 'reduced incoming damage and neut');
         q('.ab-scenario button').click();

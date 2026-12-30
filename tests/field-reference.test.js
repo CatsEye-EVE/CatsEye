@@ -183,7 +183,7 @@ test('Abyss room guide uses Abyss type IDs, distinguishes alternatives and updat
   f.ref.showAbyss();
   const card=box.firstElementChild, tier=card.children[2].querySelector('select');
   const panel=card.children.find(e=>e.id==='ab-rooms');
-  const [tools,none,guide]=panel.children[1].children, [search,pick]=tools.children;
+  const [book,tools,variants,none,guide]=panel.children[1].children, [pick,search]=tools.children;
   const part=cls=>guide.children.find(e=>e.className===cls);
   const totals=()=>part('ab-totals').children.map(e=>e.children[1].textContent);
   const options=()=>pick.children.flatMap(g=>g.children);
@@ -198,14 +198,23 @@ test('Abyss room guide uses Abyss type IDs, distinguishes alternatives and updat
     for(const option of options()) {
       choose(pick,option.value);
       names.add(option.textContent);
-      assert.ok(rows().length);
-      assert.ok(totals().every(v=>v==='—'||!isNaN(Number(v.split(' → ')[0]))));
-      count++;
+      assert.doesNotMatch(option.textContent,/×| · /);
+      for(const v of variants.children) {
+        choose(variants,v.value);
+        assert.ok(rows().length);
+        assert.ok(totals().every(v=>v==='—'||!isNaN(Number(v.split(' → ')[0]))));
+        count++;
+      }
     }
     assert.equal(names.size,options().length,'distinct T'+i+' choices');
   }
   assert.equal(count,109);
-  choose(tier,5);filter('트리글방');
+  choose(tier,5); choose(pick,'deep');
+  assert.equal(rat(48252).querySelector('input').value,'3');
+  assert.equal(rat(48241).querySelector('input').value,'0');
+  assert.match(rat(48252).children[0].children[1].textContent,/본대/);
+  assert.match(rat(48241).children[0].children[1].textContent,/0-1/);
+  filter('트리글방');
   assert.equal(options().length,4);
   filter('Starving Vedmak');
   assert.equal(options().length,1);
@@ -226,4 +235,19 @@ test('Abyss room guide uses Abyss type IDs, distinguishes alternatives and updat
   filter('Angel');assert.deepEqual(totals(),['0','—','—']);
   rat(56295).children[1].children[2].events.click();
   assert.deepEqual(totals(),['1','70.7','7']);
+  book.open=true; book.events.toggle();
+  const [,bar,index]=book.children;
+  assert.equal(index.children.length,109);
+  const [query,sort]=bar.children;
+  choose(sort,1);
+  const speeds=index.children.slice(1).map(r=>+r.firstElementChild.children[1].textContent);
+  assert.ok(speeds.every((v,i)=>!i||v<=speeds[i-1]));
+  query.value='48087';query.events.input();
+  assert.equal(index.children.length,2);
+  const r=index.children[1];
+  assert.deepEqual(r.firstElementChild.children.slice(1,5).map(e=>e.textContent),['1800','900','660','12000']);
+  r.open=true; r.events.toggle();
+  assert.deepEqual(r.children[1].children[1].children.slice(12,18).map(e=>e.textContent),['장갑','7000','60%','48%','53%','36%']);
+  assert.deepEqual(totals(),['1','70.7','7']);
+
 });

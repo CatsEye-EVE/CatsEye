@@ -8,10 +8,9 @@ English · [한국어](README.ko.md) · [日本語](README.ja.md) · [Русск
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.26.0 · Server-up alert and Abyss room guides](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.26.0)**
+**[5.26.1 · Abyss NPC stats and source timestamps in LIVE](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.26.1)**
 
-- Switch on the new alert under ⚙ and hear when the server is back up after downtime, as long as the page or the app is open.
-- In Tools → Reference → Abyssal Deadspace, pick a tier from T0 to T6 and search by room or NPC. Check example spawns, electronic warfare and suggested target priorities. Adjust counts to match your room and see raw DPS from initial to full spool and average capacitor drain in GJ/s.
+- Pick an Abyss room by name. Sample counts are filled in, with variable counts and manual entries marked. Compare speed, signature radius, HP and resistances for 108 NPCs. LIVE shows timestamps by source. The map also skips redundant startup work.
 <!-- release:end -->
 
 Cat's Eye is a free EVE Online map and route planner, in your browser or as a desktop app. Plot a route and the gate camps and roaming gangs on it show up with it. Capital jumps stop where you can dock, Thera and Turnur offer the shorter way when there is one, and the five trade hubs sit side by side before you haul. Built by a capsuleer, for capsuleers.

@@ -123,3 +123,14 @@ test('hidden FW still reads Frontlines for saved or shared bubble avoidance',asy
   vm.runInNewContext(src.slice(src.indexOf('  async function fetchRefresh'),src.indexOf('  function refreshSchedule')),ctx);
   assert.equal((await ctx.fetchRefresh(true,{fw:true,ins:false})).fw,false);
 });
+test('freshness panel keeps sovereignty and campaign clocks independent on partial refresh',async()=>{
+  const a=await refresh({},previous,{'sovereignty/systems':oldTime,'sovereignty/campaigns':newTime});
+  assert.equal(a.sovAt,oldTime);
+  assert.equal(a.campAt,newTime);
+  const b=await refresh({'sovereignty/systems':null},a,{'sovereignty/campaigns':oldTime});
+  assert.equal(b.sovAt,oldTime);
+  assert.equal(b.campAt,oldTime);
+  const c=await refresh({'sovereignty/campaigns':null},b);
+  assert.equal(c.sovAt,newTime);
+  assert.equal(c.campAt,oldTime);
+});

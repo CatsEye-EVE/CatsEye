@@ -7,10 +7,9 @@
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.26.0 · Meldung bei offenem Server und Abyss-Raumführer](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.26.0)**
+**[5.26.1 · Abyss-NPC-Werte und Datenstand in LIVE](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.26.1)**
 
-- Schalte unter ⚙ die neue Meldung ein, und du erfährst, wann der Server nach der Downtime wieder offen ist, solange die Seite oder die App offen ist.
-- Wähle im Nachschlagewerk zum Abyssal Deadspace eine Stufe von T0 bis T6 und suche nach Raum oder NPC. Prüfe Beispielgruppen, elektronische Kriegsführung und Zielprioritäten. Passe die Anzahl an, um die Roh-DPS von Beginn bis zum vollen Hochlauf und den mittleren Energieentzug in GJ/s zu sehen.
+- Wähle einen Abyss-Raum nach Namen. Beispiele sind vorausgefüllt, variable und manuelle Angaben markiert. Vergleiche Geschwindigkeit, Signaturradius, HP und Resistenzen von 108 NPCs. LIVE zeigt den Stand je Quelle. Beim Kartenstart entfallen doppelte Aktualisierungen.
 <!-- release:end -->
 
 Kostenlose Karte und Routenplaner für EVE Online, im Browser oder als Desktop-App. Eine Route zeigt gleich die Gatecamps und Roaming-Gangs auf ihr. Sprungwege für Capitals halten dort, wo man andocken kann, Thera und Turnur bieten den kürzeren Weg, wenn es einen gibt, und vor dem Transport stehen die fünf Handelshubs nebeneinander.

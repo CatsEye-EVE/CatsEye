@@ -317,9 +317,10 @@ def build_live(static, systems, faction_ko, killer_cache, verite=True):
     now = dt.datetime.now(dt.timezone.utc)
     # claim per system: {alliance: {alliance_id, claimed_since, sovereignty_hub: {id, vulnerability_window},
     # is_capital_system, development: {activity_defense_multiplier, military_level, ...}}} | {faction: {faction_id}}
-    claims = get_json(f'{ESI}/sovereignty/systems{ESI_Q}')['solar_systems']
+    claims_response, sov_at = get_json(f'{ESI}/sovereignty/systems{ESI_Q}', with_time=True)
+    claims = claims_response['solar_systems']
     fw, fw_at = get_json(f'{ESI}/fw/systems{ESI_Q}', with_time=True)
-    campaigns = get_json(f'{ESI}/sovereignty/campaigns{ESI_Q}')
+    campaigns, camp_at = get_json(f'{ESI}/sovereignty/campaigns{ESI_Q}', with_time=True)
     try:   # the map works without incursions
         incursions, inc_at = get_json(f'{ESI}/incursions{ESI_Q}', with_time=True)
     except Exception as e:
@@ -461,7 +462,7 @@ def build_live(static, systems, faction_ko, killer_cache, verite=True):
         'co': co,
         'cl': cl,
         'f': {fid: faction_ko.get(fid) for fid in sorted(used_factions)},
-        'sov': sov,
+        'sov': sov, 'sovAt': sov_at, 'campAt': camp_at,
         'dev': dev,
         'fw': {o['solar_system_id']: o['occupier_faction_id'] for o in fw if o['solar_system_id'] in kept},
         'fwx': {o['solar_system_id']: [o['occupier_faction_id'], o['owner_faction_id'],

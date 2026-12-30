@@ -7,10 +7,9 @@
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.26.0 · Alerte d’ouverture du serveur et guide des salles de l’Abîme](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.26.0)**
+**[5.26.1 · Caractéristiques des PNJ de l’Abîme et horodatage dans LIVE](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.26.1)**
 
-- Activez la nouvelle alerte dans ⚙ pour savoir quand le serveur rouvre après le downtime, tant que la page ou l’application est ouverte.
-- Dans le guide de l’Abîme, choisissez un niveau de T0 à T6 et cherchez une salle ou un PNJ. Consultez les compositions observées, les effets de guerre électronique et les cibles prioritaires. Ajustez les effectifs pour voir les DPS bruts initiaux et maximaux et la neutralisation moyenne en GJ/s.
+- Choisissez une salle par son nom. Les exemples sont préremplis et les quantités variables ou à saisir sont signalées. Comparez vitesse, rayon de signature, PV et résistances de 108 PNJ. LIVE affiche les dates par source. La carte évite des rendus redondants au démarrage.
 <!-- release:end -->
 
 Carte et planificateur d’itinéraires gratuits pour EVE Online, dans le navigateur ou en app de bureau. Un itinéraire montre tout de suite les gatecamps et les gangs en roaming sur son chemin. Les sauts de capitaux s’arrêtent là où l’on peut docker, Thera et Turnur proposent le chemin court quand il existe, et les cinq hubs commerciaux se comparent côte à côte avant un transport.

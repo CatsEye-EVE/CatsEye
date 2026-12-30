@@ -21,6 +21,20 @@ def volley(row):
     return sum(row.get(k + 'Damage', 0) for k in ('em', 'thermal', 'kinetic', 'explosive'))
 
 
+def profile(row):
+    """Base stats, without weather, initial damage or NPC movement effects.
+    Unknown values stay null. Resistances are percentages in EM/TH/KI/EX order.
+    """
+    result = [row['maxVelocity'], row.get('entityCruiseSpeed'), row['signatureRadius']]
+    for hp, prefix in [('shieldCapacity', 'shield'), ('armorHP', 'armor'), ('hp', '')]:
+        layer = [row.get(hp)]
+        for damage in ('Em', 'Thermal', 'Kinetic', 'Explosive'):
+            key = (prefix + damage if prefix else damage.lower()) + 'DamageResonance'
+            layer.append((1 - row[key]) * 100 if key in row and row.get(hp) else None)
+        result.append(layer)
+    return result
+
+
 def stats(npc, data):
     name, row = data[npc]
     gun = missiles = 0
@@ -38,7 +52,7 @@ def stats(npc, data):
         neut = [row['energyNeutralizerAmount'], row['behaviorEnergyNeutralizerDuration'] / 1000,
                 row['behaviorEnergyNeutralizerRange'] / 1000, row.get('behaviorEnergyNeutralizerFalloff', 0) / 1000]
     return [name, gun + missiles, gun * (1 + row.get('damageMultiplierBonusMax', 0)) + missiles,
-            neut, tags, row.get('behaviorWebifierRange', 0) / 1000]
+            neut, tags, row.get('behaviorWebifierRange', 0) / 1000, profile(row)]
 
 
 def render(data, ids):

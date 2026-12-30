@@ -355,6 +355,7 @@ function fixture() {
       check(q('#fresh').textContent===(lang==='ko'?'일부 갱신':'Partial'),'missing partial badge');
       q('#fresh').click();
       check(q('#freshPop').textContent.includes(lang==='ko'?'점프 (교통량)':'Jumps (traffic)'),'missing stale layer');
+      check(q('#freshPop .fr-section') && !/Invalid Date|NaN|undefined/.test(q('#freshPop').textContent),'valid source timestamps');
       q('#fresh').click();
       offline=false;
       await reload();

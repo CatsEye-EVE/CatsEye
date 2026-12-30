@@ -589,6 +589,7 @@
   function reload() { if (el) { cfg = readCfg(api.load('lpCfg', null), A().HUBS); if (ready) { texts(); if (cfg.view === 'store') load(); else { offers = null; state = ''; ranking(); } } } }
 
   var pub = { SHARE: SHARE, pace: pace, withinDay: withinDay, gives: gives, needs: needs, counts: counts, value: value, times: times, order: order, thin: thin, sure: sure, fair: fair, dear: dear, record: record, historyNote: historyNote, TRUST: TRUST, RANK: RANK, points: points, stores: stores, SCOPE: SCOPE, index: index, sellers: sellers, readCfg: readCfg, FIRST: FIRST,
+    dates: function () { return offers && { offers: at, prices: pricedAt }; },
     init: init, show: show, to: to, setLang: setLang, reload: reload };
   if (typeof module !== 'undefined' && module.exports) module.exports = pub;
   root.WCLpStore = pub;

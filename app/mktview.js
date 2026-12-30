@@ -3561,5 +3561,5 @@
     applyTheme();
     if (inited && shown) show();
   }
-  window.WCMktView = { init: init, show: show, hide: hide, setLang: setLang, setTheme: setTheme, pageKey: pageKey, goPage: goPage, openAssets: openAssets, reload: reload };
+  window.WCMktView = { vaultAt: function () { return vaultQuote && vaultQuote.at; }, init: init, show: show, hide: hide, setLang: setLang, setTheme: setTheme, pageKey: pageKey, goPage: goPage, openAssets: openAssets, reload: reload };
 })();

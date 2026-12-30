@@ -311,6 +311,7 @@
   function redraw() { seen.forEach(function (p) { if (p.el.isConnected && p.el.innerHTML) p.draw(p.el); }); }
 
   root.WCActivity = {
+    dates: function () { return now && { day: now.d, hubs: now.hub && now.hub.d }; },
     init: function (a) { api = a; },
     line: function (el) { return put(el, drawLine); }, board: function (el, renew) { return put(el, drawBoard, false, renew); }, page: function (el, renew) { return put(el, drawPage, true, renew); },
     redraw: redraw, pick: function (k) { pick = k; },

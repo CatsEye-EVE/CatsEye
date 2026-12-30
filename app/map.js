@@ -2649,7 +2649,7 @@
     if (state.sel < 0 || (!state.rangeOn && !state.gateN)) { state.inRange = null; return; }
     state.inRange = state.gateN > 0 ? new Set(gateBall(state.sel, state.gateN).keys()) : new Set(within(state.sel, range()));
   }
-  function setMode(m) {
+  function setMode(m, starting) {
     if (MODES.indexOf(m) < 0) m = 'sov';
     var wasEt = state.mode === 'et';
     state.mode = m; save('mode', m);
@@ -2658,7 +2658,7 @@
     $('etSel').hidden = $('etKey').hidden = m !== 'et';
     if (m === 'et') { etProject(); etRefresh(); }
     if ((wasEt || m === 'et') && state.sel >= 0) renderInfo();
-    renderLegend(); renderFw(); draw(); gcRun();
+    if (!starting) { renderLegend(); renderFw(); draw(); gcRun(); }
   }
   // the FW mode has two buttons, occupancy (fw) and insurgencies (ins); both are state.mode 'fw' with state.fwView
   function modeKey() { return state.mode === 'fw' && state.fwView === 'ins' ? 'ins' : state.mode; }
@@ -8652,7 +8652,7 @@
     $('updNoteX').addEventListener('click', updates.dismiss);
   }
   function renderAll() {
-    renderSource(); renderWh(); renderBm(); renderIntel(); renderPvp(); renderLive(); renderFollow(); renderPerks(); renderCamp(); renderFw(); renderLegend(); renderInfo(); recompute(); showRefreshState();
+    renderSource(); renderWh(); renderBm(); renderIntel(); renderPvp(); renderLive(); renderFollow(); renderPerks(); renderFw(); renderLegend(); renderInfo(); recompute(); showRefreshState();
     renderSso(); renderMeUi();
   }
 
@@ -8725,7 +8725,7 @@
   }
   // what each part of the map is from, next to the server clock
   function renderFreshPop() {
-    var pop = $('freshPop'), f = feedState(), hAt = Date.parse((L && L.hAt) || ''), whAt = Date.parse((L && L.wh && L.wh.at) || '');
+    var pop = $('freshPop'), f = feedState();
     var row = function (k, v, how) { return '<dt>' + esc(t(k)) + '</dt><dd>' + esc(v) + '</dd>' + (how ? '<dd class="fr-how">' + esc(t(how)) + '</dd>' : ''); };
     var lc = localClock(), now = Date.now();
     var h = '<p class="fr-now"><span>' + esc(t('fr.server')) + '</span><b>' + eveClock(true) + '</b></p>';
@@ -8737,18 +8737,50 @@
         '<p class="note">' + esc(t('fr.local', t('tz'))) + '</p>';
     }
     h += '<dl>';
-    var net = canRefresh();
-    var missing = partialSources(), jumpAt = L && L.jumpAt != null ? L.jumpAt : L && L.hAt;
-    if (missing) h += row('fr.partial', t('rf.partial', missing));
-    if (missing || (L && jumpAt !== L.hAt)) {
-      h += row('fr.kills', when(L.hAt) || '—') + row('hour.jump', when(jumpAt) || '—', net && 'fr.hourHow');
-    } else if (!isNaN(hAt)) h += row('fr.hour', t('fr.hourVal', hm(hAt), hm(hAt + 3600000)), net && 'fr.hourHow');
-    if (!isNaN(whAt)) h += row('fr.wh', t('fr.whVal', hm(whAt)), net && 'fr.whHow');
-    if (net) h += row('fr.feed', feedSummary(f), 'fr.feedHow');
-    if (L && L.kills) h += row('fr.km', t('fr.kmVal', L.kills[1]), net && (isDesktop ? 'fr.kmHowApp' : 'fr.kmHowWeb'));
-    if (coal.cl && coal.cl.updated) h += row('fr.coal', t('fr.coalVal', coal.cl.updated), net && 'fr.coalHow');
-    if (L && L.generated) h += row('fr.last', hm(Date.parse(L.generated)));
-    pop.innerHTML = h + '</dl>';
+    var net=canRefresh(), missing=partialSources();
+    function heading(key) {return '<dt class="fr-section">'+esc(t(key))+'</dt>';}
+    function stamp(key,iso) {
+      var label=when(iso || '');
+      return row(key,label || t('fr.na'));
+    }
+    function millis(key,ms) {
+      return Number.isFinite(ms) && ms>0 && ms<864e13 ? stamp(key,new Date(ms).toISOString()) : '';
+    }
+    if (missing) h+=row('fr.partial',t('rf.partial',missing));
+    h+=stamp('fr.checked',L.generated);
+    h+=heading('fr.sources');
+    h+=stamp('fr.kills',L.hAt)+stamp('hour.jump',L.jumpAt);
+    h+=stamp('mode.sov',L.sovAt)+stamp('layer.camp',L.campAt);
+    h+=stamp('mode.fw',L.fwAt);
+    if (L.fws) h+=stamp('fw.board',L.fws.at);
+    if (L.fwlb) h+=stamp('fr.lb',L.fwlb.at);
+    if (L.ins) h+=stamp('mode.ins',L.ins.at);
+    if (L.inc) h+=stamp('layer.inc',L.inc.at);
+    if (L.wh) h+=stamp('fr.wh',L.wh.at);
+    if (net) h+=row('fr.feed',feedSummary(f));
+    if (L.kills && L.kills[1]) {
+      h+=row('fr.km',t('fr.kmVal',L.kills[1]));
+      if (L.cb && L.kills[2]) h+=row('hour.crab',L.kills[2]+' – '+L.kills[1]);
+    }
+    if (coal.cl && coal.cl.updated) h+=row('fr.coal',t('fr.coalVal',coal.cl.updated));
+    // Use the active snapshots only. Never start a feature or request a price from the clock.
+    var extra='', hours=etSource.data(), activity=window.WCActivity && window.WCActivity.dates && window.WCActivity.dates();
+    if (hours && hours.latest) extra+=millis('mode.et',Math.max.apply(null,hours.latest)*3600000);
+    if (activity) {
+      if (activity.day) extra+=row('act.title',activity.day);
+      if (activity.hubs) extra+=row('act.hubs',activity.hubs);
+    }
+    var mkt=$('mAt'), lp=window.WCLpStore && window.WCLpStore.dates && window.WCLpStore.dates();
+    if (mkt && !mkt.hidden && mkt.textContent) extra+=row('view.mkt',mkt.textContent);
+    if (window.WCMktView && window.WCMktView.vaultAt) extra+=millis('fr.vault',window.WCMktView.vaultAt());
+    if (lp) extra+=millis('fr.offers',lp.offers)+millis('fr.prices',lp.prices);
+    if (window.WC_LP && window.WC_LP.at) extra+=millis('util.lp',window.WC_LP.at*1000);
+    var sde=window.WC_ITEMS || window.WC_SHIPS || window.WC_WH;
+    if (sde && sde.sde) extra+='<dt>CCP SDE</dt><dd>'+esc(sde.sde)+'</dd>';
+    if (extra) h+=heading('fr.localData')+extra+'<dd class="fr-how">'+esc(t('fr.loaded'))+'</dd>';
+    var scroll=pop.scrollTop;
+    pop.innerHTML=h+'</dl>';
+    pop.scrollTop=scroll;
   }
   // one header window at a time: whichever way one opens, the others close
   var POPS = [['ssoPop', 'ssoBtn'], ['lookPop', 'look'], ['onlinePop', ''], ['freshPop', ''], ['dlMenu', 'dlWin'], ['helpMenu', 'help'], ['drawRoom', '']];
@@ -9407,7 +9439,7 @@
     state.capVia = via && ends && via.a === ends[0] && via.b === ends[1] && Array.isArray(via.via) ? via.via : [];
     state.capLaunch = via && state.capVia === via.via && byId[via.launch] != null ? via.launch : 0;
     applyUi();
-    setMode(uiOff.has('mode:' + state.mode) ? firstMode() : state.mode);
+    setMode(uiOff.has('mode:' + state.mode) ? firstMode() : state.mode, true);  // renderAll follows
     if (window.matchMedia && window.matchMedia('(max-width: 860px)').matches) setSheet(load('sheetFold', null) !== false);
     renderAll();
     resize();
@@ -9416,7 +9448,9 @@
     document.querySelectorAll('.brand-mark, .brand-name').forEach(function (el) { el.addEventListener('click', function () { location.reload(); }); });
     initDownload();
     initHelp();
-    initCache();
+    // Give the visible map first access to the network and main thread.
+    if (window.requestIdleCallback) window.requestIdleCallback(initCache, {timeout: 2500});
+    else setTimeout(initCache, 500);
     initDraw();
     initPromo();
     initRail();
