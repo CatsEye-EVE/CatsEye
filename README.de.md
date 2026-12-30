@@ -7,9 +7,9 @@
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.23.1 · Eigene Zeile für mobile Kartenfilter und Direktlink zur Bewertung](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.23.1)**
+**[5.23.1 · Filtermenü für die mobile Karte und Direktlink zur Bewertung](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.23.1)**
 
-- Auf dem Handy haben Kartenfilter eine eigene Zeile. Das Rastersymbol zeigt alle Filter. Der LP-Rechner markiert Artikel hellblau, die sich voraussichtlich binnen eines Tages vollständig verkaufen lassen. Mit ↗ neben der Bewertung im Markt öffnet sich eine Seite für Ihre Lesezeichen. Die Farben im Leitfaden entsprechen den Hauptmenüs.
+- Tippen Sie auf dem Handy auf den aktuellen Kartenfilter, um einen anderen aus der Liste zu wählen. Der LP-Rechner markiert Artikel hellblau, die sich voraussichtlich binnen eines Tages vollständig verkaufen lassen. Mit ↗ neben der Bewertung im Markt öffnet sich eine Seite für Ihre Lesezeichen. Die Farben im Leitfaden entsprechen den Hauptmenüs.
 <!-- release:end -->
 
 Kostenlose Karte und Routenplaner für EVE Online, im Browser oder als Desktop-App. Eine Route zeigt gleich die Gatecamps und Roaming-Gangs auf ihr. Sprungwege für Capitals halten dort, wo man andocken kann, Thera und Turnur bieten den kürzeren Weg, wenn es einen gibt, und vor dem Transport stehen die fünf Handelshubs nebeneinander.

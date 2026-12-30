@@ -2656,16 +2656,19 @@
   }
   // the FW mode has two buttons, occupancy (fw) and insurgencies (ins); both are state.mode 'fw' with state.fwView
   function modeKey() { return state.mode === 'fw' && state.fwView === 'ins' ? 'ins' : state.mode; }
-  function showModeGrid(open) {
-    var row = $('mapModes');
-    row.classList.toggle('mode-grid', open);
-    $('modeGrid').setAttribute('aria-expanded', String(open));
-    if (!open) { row.removeAttribute('data-xs'); xsQueue(); }
+  // Derive the phone choices from the same translated controls and visibility settings as the desktop.
+  function modeOptions() {
+    var sel = $('modeSel');
+    sel.options.length = 0;
+    document.querySelectorAll('.modes .mode:not(.ui-off)').forEach(function (b) {
+      sel.add(new Option(b.textContent, b.dataset.mode));
+    });
+    sel.value = modeKey();
   }
   function syncModes() {
     var k = modeKey();
+    $('modeSel').value = k;
     document.querySelectorAll('.mode').forEach(function (b) { b.setAttribute('aria-checked', String(b.dataset.mode === k)); });
-    showModeGrid(false);
   }
   function setFwView(v) { state.fwView = v === 'ins' ? 'ins' : 'occ'; save('fwView', state.fwView); setCfTab(state.fwView); }
   // Conflicts card (the old Faction warfare and Sovereignty fights cards): occupancy, insurgencies, incursions, sovereignty fights.
@@ -5457,14 +5460,12 @@
       tail.forEach(function (el) { $('lpRest').appendChild(el); });
     } else {
       moved.forEach(function (el) { ctl.appendChild(el); });
-      ctl.insertBefore(moved[0], $('modeGrid'));
       tail.forEach(function (el) { side.appendChild(el); });
       document.querySelectorAll('#side details.card').forEach(function (d) { d.classList.remove('tab-off'); });
       $('app').classList.remove('side-off', 'lp-off');
     }
     $('app').classList.toggle('lay-b', wide);
     $('lpanel').hidden = !wide; ctl.hidden = wide;
-    showModeGrid(false);
     applyTool();
     pageMode();
   }
@@ -6692,6 +6693,7 @@
   function applyStaticText() {
     document.documentElement.lang = lang;
     document.querySelectorAll('[data-t]').forEach(function (el) { el.textContent = t(el.dataset.t); });
+    modeOptions();
     document.querySelectorAll('[data-tp]').forEach(function (el) { el.placeholder = t(el.dataset.tp); });
     document.querySelectorAll('[data-ta]').forEach(function (el) { el.setAttribute('aria-label', t(el.dataset.ta)); });
     document.querySelectorAll('[data-tt]').forEach(function (el) { el.title = t(el.dataset.tt); });
@@ -7414,7 +7416,6 @@
   // Folding is only a presentation choice. Never change the active layers or presets.
   function phoneMenu(folded) {
     $('app').classList.toggle('menu-folded', folded);
-    showModeGrid(false);
     $('mapMenu').setAttribute('aria-expanded', String(!folded));
   }
   function setDense(on) {
@@ -7435,6 +7436,7 @@
     if (window.WCFieldRef) window.WCFieldRef.syncFw();
     document.querySelectorAll('.mode').forEach(function (b) { b.classList.toggle('ui-off', uiOff.has('mode:' + (b.dataset.mode === 'ins' ? 'fw' : b.dataset.mode))); });
     document.querySelectorAll('.layer').forEach(function (b) { b.classList.toggle('ui-off', uiOff.has('layer:' + b.dataset.layer)); });
+    modeOptions();
     $('agLayer').classList.toggle('ui-off', uiOff.has('card:agents'));
     $('lpLayers').classList.toggle('ui-off', UI_LAYERS.every(function (l) { return uiOff.has('layer:' + l); }));
     document.querySelectorAll('details.card[data-key]').forEach(function (d) { d.classList.toggle('ui-off', uiOff.has('card:' + d.dataset.key) && !d.closest('#util')); });
@@ -8917,13 +8919,15 @@
   }
   function bindUi() {
     nxBind();
+    function chooseMode(key) {
+      var fw = key === 'fw' || key === 'ins';
+      if (fw) setFwView(key);
+      setMode(fw ? 'fw' : key);
+      if (MODE_CARD[key]) showCard(MODE_CARD[key]);
+    }
+    $('modeSel').addEventListener('change', function () { chooseMode(this.value); });
     document.querySelectorAll('.mode').forEach(function (b) {
-      b.addEventListener('click', function () {
-        var m = b.dataset.mode;
-        if (m === 'fw' || m === 'ins') { setFwView(m); m = 'fw'; }
-        setMode(m);
-        if (MODE_CARD[b.dataset.mode]) showCard(MODE_CARD[b.dataset.mode]);
-      });
+      b.addEventListener('click', function () { chooseMode(b.dataset.mode); });
     });
     document.querySelectorAll('.layer').forEach(function (b) {
       b.addEventListener('click', function () {
@@ -9210,14 +9214,6 @@
     picker($('jGoalIn'), function () { return endName('goal'); }, function (i) { pickEnd('goal', i); });
     picker($('stopIn'), function () { return ''; }, function (i) { if (i >= 0 && !hasStop(i)) toggleStop(i); }, true);
     picker($('cynoIn'), function () { return endName('cyno'); }, pickCyno);
-    $('modeGrid').addEventListener('click', function () {
-      showModeGrid(this.getAttribute('aria-expanded') !== 'true');
-    });
-    $('mapTools').addEventListener('keydown', function (e) {
-      if (e.key === 'Escape' && $('mapModes').classList.contains('mode-grid')) {
-        showModeGrid(false); $('modeGrid').focus();
-      }
-    });
     $('mapMenu').addEventListener('click', function () {
       var fold = !$('app').classList.contains('menu-folded');
       phoneMenu(fold); save('menuFold', fold);

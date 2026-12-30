@@ -81,7 +81,8 @@
       <ul class="suggest" id="suggest" role="listbox" hidden></ul>
     </div>
     <div class="controls" id="mapTools">
-      <div class="modes" id="mapModes" role="radiogroup" aria-label="Map colours">
+      <select id="modeSel" data-ta="ui.modes" aria-label="Map modes"></select>
+      <div class="modes" role="radiogroup" aria-label="Map colours">
         <button type="button" class="mode" data-mode="sec" role="radio" data-t="mode.sec">Security</button>
         <button type="button" class="mode" data-mode="sov" role="radio" data-t="mode.sov">Sovereignty</button>
         <button type="button" class="mode" data-mode="coal" role="radio" data-t="mode.coal">Coalitions</button>
@@ -93,11 +94,8 @@
         <button type="button" class="mode" data-mode="ins" role="radio" data-t="mode.ins">Insurgencies</button>
         <button type="button" class="mode" data-mode="bm" role="radio" data-t="mode.bm">Bookmarks</button>
       </div>
-      <button type="button" id="modeGrid" aria-expanded="false" aria-controls="mapModes" data-ta="ui.modes" data-tt="ui.modes" aria-label="Map modes">
-        <svg viewBox="0 0 20 20" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M2 2h7v7H2zM11 2h7v7h-7zM2 11h7v7H2zM11 11h7v7h-7z"/></svg>
-      </button>
       <select id="etSel" class="hour-sel" data-ta="et.choose" aria-label="EVE Time (UTC)" hidden></select>
-      <select id="hourSel" class="hour-sel" aria-label="Last hour" hidden>
+      <select id="hourSel" class="hour-sel" data-ta="mode.h" aria-label="Last hour" hidden>
         <option value="ship" data-t="hour.ship">Ship kills</option>
         <option value="npc" data-t="hour.npc">NPC kills (ratting)</option>
         <option value="jump" data-t="hour.jump">Jumps (traffic)</option>

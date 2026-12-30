@@ -61,36 +61,45 @@ function fixture() {
             n:Array(24).fill(20),latest:Array.from({length:24},(_,h)=>last-(last-h)%24),s:{30000142:row}})};
         };
         try {
-          const toggle = q('#modeGrid'), modes = q('#mapModes'), mobile = innerWidth <= 860;
+          const pick = q('#modeSel'), mobile = innerWidth <= 860;
+          const selectMode = key => {
+            pick.value = key;
+            pick.dispatchEvent(new Event('change', {bubbles:true}));
+          };
           if (mobile) {
             if (q('#app').classList.contains('menu-folded')) click('#mapMenu');
-            const originalWidth = frameElement.width;
-            for (const width of [320, 360, 480, 768, 860, originalWidth]) {
-              frameElement.width = String(width);
-              frameElement.getBoundingClientRect();
-              const row = modes.getBoundingClientRect(), button = toggle.getBoundingClientRect();
-              check(row.width >= innerWidth - 100 && row.right <= button.left && row.top === button.top && button.width >= 44, 'mobile filter row ' + width);
-              click('#modeGrid');
-              check(toggle.getAttribute('aria-expanded') === 'true' && modes.scrollWidth <= modes.clientWidth + 1, 'filter grid ' + width);
-              check([...modes.children].filter(b=>b.offsetWidth).every(b=>b.offsetHeight >= 44), 'filter targets ' + width);
-              click('#modeGrid');
-            }
-            click('#modeGrid');
-          } else check(!toggle.offsetWidth, 'desktop filter control');
-          q('.mode[data-mode="et"]').click();
+            check(pick.value === prior.dataset.mode && !prior.offsetWidth, 'native filter instead of swipe');
+            check(pick.options.length === q('.modes').children.length && pick.selectedOptions[0].text === prior.textContent, 'translated options');
+            selectMode('et');
+          } else {
+            check(!pick.offsetWidth, 'desktop filter buttons');
+            q('.mode[data-mode="et"]').click();
+          }
           const hour = q('#etSel');
           check(!hour.hidden && hour.options.length===24 && q('#hourSel').hidden,'ET hour control');
           hour.value='23';
           hour.dispatchEvent(new Event('change',{bubbles:true}));
           await new Promise(resolve=>setTimeout(resolve,30));
           if (mobile) {
-            const active = modes.querySelector('[aria-checked=true]').getBoundingClientRect(), box = modes.getBoundingClientRect();
-            check(toggle.getAttribute('aria-expanded') === 'false' && active.left >= box.left && active.right <= box.right, 'selected filter in view');
-            check(hour.offsetWidth >= innerWidth - 50 && hour.getBoundingClientRect().top >= box.bottom && hour.getBoundingClientRect().bottom <= q('.layers').getBoundingClientRect().top, 'separate hour row');
+            const originalWidth = frameElement.width;
+            for (const width of [320, 360, 480, 768, 860, originalWidth]) {
+              frameElement.width = String(width);
+              frameElement.getBoundingClientRect();
+              const box = pick.getBoundingClientRect(), time = hour.getBoundingClientRect();
+              check(pick.value === 'et' && box.height >= 44 && time.height >= 44, 'filter touch targets ' + width);
+              check(box.left >= 0 && time.right <= innerWidth + 1 && (box.right <= time.left || box.bottom <= time.top), 'filter bounds ' + width);
+              check(time.bottom <= q('.layers').getBoundingClientRect().top, 'separate overlays ' + width);
+              if (+width >= 390) check(box.top === time.top, 'compact time row ' + width);
+            }
           }
           check(requests===1 && q('#mapLegend .ramp') && q('#mapLegend').textContent.includes('23:00–00:00 ET'),'ET scale');
           check(!q('#legend .top-list') && localStorage.getItem('wcmap:et')==='23','ET observations only');
-          prior.click();
+          if (mobile) {
+            selectMode('h');
+            check(!q('#hourSel').hidden && hour.hidden, 'mobile last hour selector');
+            selectMode(prior.dataset.mode);
+            check(pick.offsetWidth >= innerWidth - 50 && q('#hourSel').hidden, 'full-width current mode');
+          } else prior.click();
           check(hour.hidden,'ET control after changing mode');
         } finally { WCNet.fetch=original; }
       }
@@ -179,6 +188,7 @@ function fixture() {
       check(q('[data-map-fps="15"]').getAttribute('aria-pressed') === 'true','fps after reload');
       check(q('[data-ui-preset="haul"]').getAttribute('aria-pressed') === 'true','preset after reload');
       check(q('.mode[data-mode="sec"]').getAttribute('aria-checked')==='true','hidden mode restored');
+      check(q('#modeSel').value === 'sec' && q('#modeSel').options.length === document.querySelectorAll('.modes .mode:not(.ui-off)').length, 'restored preset filters');
       for(const key of ['camp','assets']) check(q('.layer[data-layer="'+key+'"]').getAttribute('aria-pressed')==='false','layer '+key);
       const pop = q('#lookPop').getBoundingClientRect();
       check(pop.width > 0 && pop.right <= innerWidth+1 && pop.left >= -1,'settings overflow ' + pop.left + '/' + pop.right);
