@@ -2620,4 +2620,4 @@ Owner: "codex로 시킬만한 작업 더 있니?", then "추천순서대로 전�
 
 ### 2026-12-30 — Claude — Server alert and Abyss room guides go out together (5.26.0)
 - Owner, asked whether the server alert should go out together with the Abyss room guides that were ready on `release/5.26.0` (`e3d1644`): "둘 다 5.26.0으로 배포" (2026-12-30 KST). `claude/dt-open-alert` was merged into it, the patch notes name both. The two "not released" and "branch only" remarks above are settled by this.
-- The only conflict was in this file. No shell change, so the web pack is enough. The game server and the CCP data are both still at build 3857798, so the catalogue was not built again.
+- The only conflict was in this file. No shell change, so the web pack is enough. The catalogue was built from CCP data 3857798 for 5.25.0 the same day, and the game server still reported that build after downtime, so it was not built again (whether newer data is out was not checked).
