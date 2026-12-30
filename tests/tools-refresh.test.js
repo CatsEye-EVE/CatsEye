@@ -10,8 +10,10 @@ function page() {
   const ctx = { now: Date.UTC(2027, 0, 3, 23, 59), calls: 0 };
   ctx.Date = class extends Date { static now() { return ctx.now; } };
   ctx.window = ctx.root = ctx;
-  ctx.WCNet = { fetch: async () => { ctx.calls++; return { ok: true, json: async () => ctx.reply }; } };
-  return vm.createContext(ctx);
+  vm.createContext(ctx);
+  vm.runInContext(read('app/net.js'), ctx);
+  ctx.WCNet.fetch = async () => { ctx.calls++; return { ok: true, json: async () => ctx.reply }; };
+  return ctx;
 }
 
 test('sales checks UTC midnight and the hourly file only in view, leaving unchanged controls alone', async () => {

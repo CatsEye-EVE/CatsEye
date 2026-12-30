@@ -72,3 +72,11 @@ test('unavailable storage, private, no-store, no-cache and malformed responses d
   await assert.rejects(f.start().WCNet.report('heat','data/heat.json',()=>false));
   await settle();assert.equal(f.data.size,0);
 });
+test('a replacement data provider cannot consume or overwrite a normal report', async()=>{
+  const f=fixtures(), url='data/heat.json', valid=d=>Array.isArray(d.t);
+  const page=f.start(), read=()=>page.WCNet.report('heat',url,valid);
+  await read();await settle();
+  page.WCNet.fetch=async()=>Response.json({t:[2]});
+  assert.equal((await read()).body.t[0],2);await settle();
+  assert.equal(f.data.get('heat').body.t[0],1);
+});

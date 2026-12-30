@@ -103,7 +103,8 @@
   // Use the existing feature refresh periods, measured from the original download, never the read.
   async function report(key, url, valid, signal) {
     var age = key === 'lprank' ? 21600000 : 3600000;
-    var allowed = /^(et-hours|heat|lprank)$/.test(key) &&
+    // An injected transport has a different data source, even when its URL is identical.
+    var allowed = root.WCNet.fetch === timedFetch && /^(et-hours|heat|lprank)$/.test(key) &&
       (url === 'data/' + key + '.json' || url === 'https://catseye-eve.github.io/CatsEye/data/' + key + '.json');
     var old = allowed && await recent(key, age);
     if (old && valid(old.body)) return old;
