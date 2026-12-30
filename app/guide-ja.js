@@ -1,5 +1,6 @@
 (window.WCGuide = window.WCGuide || {}).ja = {
   title: "Cat's Eye ガイド",
+  page: "Cat's Eye ガイド：マップ・ルート・相場の使い方",
   sub: 'マップとツールの使い方です。価格は変動します。DEMO の資産は架空の例です。',
   open: 'マップを開く', toc: '目次', ex: '例', tip: 'ヒント', lang: '言語',
   see: 'あわせて読む', all: '一覧へ', prev: '前へ', next: '次へ', find: 'ガイド内を検索',

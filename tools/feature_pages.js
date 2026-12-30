@@ -113,6 +113,38 @@ const title = (topic,i) => {
  const n=topic[4][i];
  return [GAME[0]+' '+n,GAME[1]+' '+n,n+' для EVE Online','EVE Online '+n,n+' für EVE Online',n+' para EVE Online',n+' pour EVE Online'][i];
 };
+// What a page title adds behind the page's name, in the order of LANGS. Bing calls short titles out, so a name that is
+// already long enough adds nothing (''). tests/feature-pages.test.js holds the limits.
+const MORE = {
+ '':['routes, market, wormholes and PvP','경로·시세·웜홀·PvP','маршруты, рынок, червоточины','ルート・市場・PvP','Routen, Markt, Wurmlöcher und PvP','rutas, mercado y PvP','itinéraires, marché et PvP'],
+ start:['map basics and first agent','지도와 첫 미션','карта и первый агент','','Karte und erster Agent','el mapa y tu primer agente','carte et premier agent'],
+ routes:['gate camps, capital jumps','게이트 캠프와 퍽치기 확인','кемпы и ганки','ゲートキャンプとガンク','Gatecamps und Ganks','gatecamps y gankeos','gatecamps et ganks'],
+ wormholes:['chains and Sleeper sites','체인 매핑과 슬리퍼 사이트','цепочки и слиперы','チェーンとスリーパー','Ketten und Sleeper','',''],
+ trade:['prices, appraisal and assets','시세 비교와 아이템 감정','цены и оценка предметов','相場比較とアイテム査定','Preise, Beute und Assets','precios, tasación y activos','prix, estimation et biens'],
+ intel:['d-scan, local and combat logs','디스캔·로컬·전투 로그 분석','D-скан, локал и боевые логи','Dスキャンと戦闘ログ','D-Scan, Local, Kampflogs','D-scan, local y killmails','D-scan, local, killmails'],
+ industry:['planets and reprocessing','행성 수익과 재처리 계산','планеты и переработка','惑星の利益と再処理の計算','Planeten und Aufbereitung','planetas y reprocesado','planètes et retraitement'],
+ 'route-planner':['','최단 경로와 하이섹 경로','короче или безопаснее','最短とハイセク優先','kurz oder durchs Highsec','cortas o más seguras',''],
+ 'capital-jump-planner':['','점프 거리와 피로도','','','Reichweite & Fatigue','',''],
+ 'gate-camp-checker':['','경로별 게이트 킬과 퍽치기','киллы по маршруту','ルート上のキルを調べる','Kills auf deiner Route','bajas en tu ruta',''],
+ 'thera-turnur':['','지름길 찾기','','','','',''],
+ 'market-hauling':['','5대 거래 허브 비교','','5大交易拠点を比較','','beneficio por salto','profit par saut'],
+ 'hauling-report':['compare routes for a load','화물별 경로 비교','','貨物ごとにルート比較','','',''],
+ 'gank-calculator':['','','EHP, груз и CONCORD','','','',''],
+ 'wormhole-mapper':['signatures, mass and statics','시그니처·질량·스태틱 기록','','シグネチャと質量を記録','Signaturen und Masse','',''],
+ 'wormhole-sites':['','웨이브와 블루 룻','','','','',''],
+ dscan:['ships by class and range','거리·함급별 분류','','','Schiffe nach Klasse','','distance et classe'],
+ 'opponent-analysis':['','위험도와 주력 함선','','','','',''],
+ 'combat-log-analyzer':['DPS, hits and remote reps','DPS와 명중 품질','','DPSと命中品質を確認','DPS und Trefferqualität','',''],
+ 'asset-manager':['','자산·지갑·계약 한눈에','','','','',''],
+ 'agent-finder':['missions by level and corp','레벨·부서·콥별 검색','по уровню и корпорации','レベルとコーポで絞り込み','nach Level und Corporation','por nivel y corp','niveau et corporation'],
+ 'sovereignty-map':['','콜리션과 최근 킬','','連合と最近のキル','','',''],
+ 'lp-store-calculator':['best ISK per LP','1 LP당 ISK 비교','','1 LPあたりのISKを比較','meiste ISK pro LP','',''],
+ 'pi-calculator':['','P1~P4 품목별','','','P1 bis P4 pro Tag','',''],
+ 'reprocessing-calculator':['','판매가와 비교','','売却と比較','','',''],
+ 'battle-report':['ISK losses and damage','양쪽 손실과 피해 순위','потери в ISK и урон','ISK損失とダメージ順位','ISK-Verluste und Schaden','pérdidas en ISK y daño','pertes en ISK et dégâts']
+};
+const COLON = [': ',': ',': ','：',': ',': ',' : '];
+const pageTitle = (slug,i,h) => h+(MORE[slug]&&MORE[slug][i]?COLON[i]+MORE[slug][i]:'')+" | Cat's Eye";
 const LEGAL = [
  ["About Cat’s Eye","How to use","Contact","Made by","A fan-made tool, not affiliated with or endorsed by Fenris Creations (formerly CCP Games). EVE Online and the EVE logo are registered trademarks of CCP hf. All rights reserved. Other trademarks belong to their respective owners. EVE Online, the EVE logo, EVE and all associated logos and designs are the intellectual property of CCP hf."],
  ["캣츠아이 소개","사용법","문의","제작자","이브 온라인의 공식 서비스가 아닌 독립적인 팬 제작 도구이며, Fenris Creations(구 CCP Games)와 제휴하거나 그 승인을 받은 서비스가 아닙니다. EVE Online 및 EVE 로고는 CCP hf.의 등록상표입니다. 모든 권리는 해당 권리자에게 있습니다. 기타 상표는 각 소유자에게 귀속됩니다. EVE Online, EVE 로고, EVE 및 관련 로고와 디자인은 CCP hf.의 지식재산입니다."],
@@ -380,7 +412,7 @@ function navigation(base,slug,l,h,desc,shot,cards) {
 }
 function shell(base,slug,l,h,desc,body,{shot='',cards,summary=desc}) {
  const {crumbs,ld}=navigation(base,slug,l,h,desc,shot,cards);
- const i=LANGS.indexOf(l), url=base+rel(slug,l), t=h+" | Cat's Eye";
+ const i=LANGS.indexOf(l), url=base+rel(slug,l), t=pageTitle(slug,i,h);
  const fullDesc=GAME[i]+(i===1?' (EVE Online)':i===2?' (Ева онлайн)':i===3?'（イブオンライン）':'')+' — '+summary;
  const metaDesc=clip(fullDesc);
  return '<!doctype html>\n<html lang="'+l+'"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noai, noimageai"><meta http-equiv="Content-Security-Policy" content="default-src \'self\'; style-src \'self\' \'unsafe-inline\'; img-src \'self\'; object-src \'none\'; base-uri \'none\'; form-action \'none\'">\n<title>'+esc(t)+'</title><meta name="description" content="'+esc(metaDesc)+'"><link rel="canonical" href="'+esc(url)+'">\n'+alternates(base,slug)+'\n<meta property="og:title" content="'+esc(t)+'"><meta property="og:description" content="'+esc(metaDesc)+'"><meta property="og:url" content="'+esc(url)+'"><meta property="og:image" content="'+esc(base+(shot||'assets/social.jpg'))+'"><meta name="twitter:card" content="summary_large_image"><link rel="icon" href="'+esc(base+'assets/favicon-32.png')+'">'+ld+pageStyle(base)+'</head><body>\n'+header(base,slug,l)+'<main>'+crumbs+'<h1>'+esc(h)+'</h1>'+body+'</main>'+footer(base,l)+'</body></html>\n';

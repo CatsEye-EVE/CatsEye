@@ -1,5 +1,6 @@
 (window.WCGuide = window.WCGuide || {}).ko = {
   title: "Cat's Eye 가이드",
+  page: "Cat's Eye 가이드: 지도·경로·시세·분석 사용법",
   sub: '지도와 도구를 사용하는 방법입니다. 시세 등은 조회 시점에 따라 달라지며 DEMO 자산은 가상 예시입니다.',
   open: '지도 열기', toc: '목차', ex: '예시', tip: '팁', lang: '언어',
   see: '함께 보기', all: '전체 목록', prev: '이전', next: '다음', find: '가이드에서 찾기',

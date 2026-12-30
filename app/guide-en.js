@@ -1,5 +1,6 @@
 (window.WCGuide = window.WCGuide || {}).en = {
   title: "Cat's Eye guide",
+  page: "Cat's Eye guide: map, routes, market and intel",
   sub: 'Learn to use the map and tools. Prices change over time. Assets marked DEMO are fictional.',
   open: 'Open the map', toc: 'Contents', ex: 'Example', tip: 'Tip', lang: 'Language',
   see: 'See also', all: 'All topics', prev: 'Previous', next: 'Next', find: 'Search the guide',

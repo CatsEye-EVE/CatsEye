@@ -13,7 +13,7 @@ const V = window.WCGuideView, out = {};
 const MAIN = ['route', 'camps', 'jump', 'chain', 'opi', 'dscan', 'intel', 'lp', 'pi', 'ap', 'refine', 'gank', 'market', 'assets', 'live', 'sync'];
 function desc(G, l) {
   const plain = (x) => x.replace(/<[^>]+>/g, '').replace(/&amp;/g, '&'), sep = l === 'ja' ? '、' : ', ';
-  let text = V.title(G, l).replace(' | ', l === 'ja' ? '、' : ', ') + (l === 'ja' ? '：' : ': '), first = true;
+  let text = V.title(G, l, G.title).replace(' | ', l === 'ja' ? '、' : ', ') + (l === 'ja' ? '：' : ': '), first = true;
   for (const id of MAIN) {
     const h = plain(G.sections.find((s) => s.id === id).h), next = text + (first ? '' : sep) + h;
     if ([...next].length > 159) continue;

@@ -45,6 +45,7 @@ on:
       - 'tools/route-check-text.js'
       - 'tools/check_site.py'
       - 'tools/site_sitemap.py'
+      - 'tools/indexnow.js'
       - 'tools/route-planner/**'
       - 'tools/capital-jump-planner/**'
       - 'tools/gate-camp-checker/**'
@@ -80,6 +81,7 @@ jobs:
     outputs:
       pages_artifact: ${{ steps.pages-artifact.outputs.name }}
       coalitions: ${{ steps.coal.outputs.list }}
+      pages: ${{ steps.pages.outputs.list }}
     runs-on: ubuntu-latest
     timeout-minutes: 40
     permissions:
@@ -444,6 +446,12 @@ jobs:
           PY
           python3 tools/check_site.py _site "$base"
           touch _site/.nojekyll
+      - name: What each page says now (for the job "indexnow" below)
+        id: pages
+        run: |
+          owner="$(echo "$GITHUB_REPOSITORY_OWNER" | tr 'A-Z' 'a-z')"
+          node tools/indexnow.js pages _site "https://$owner.github.io/${GITHUB_REPOSITORY#*/}/" > "$RUNNER_TEMP/pages.json"
+          echo "list=$(gzip -9nc "$RUNNER_TEMP/pages.json" | base64 -w0)" >> "$GITHUB_OUTPUT"
       - name: Collect checked data before the next build
         run: python3 tools/last_data.py save
       - name: Keep checked data
@@ -545,6 +553,44 @@ jobs:
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5
         with:
           artifact_name: ${{ needs.build.outputs.pages_artifact }}
+
+  # Once the pages are up, tell Bing, Naver, Yandex and others which of them changed (tools/indexnow.js). What was told
+  # is kept in a cache, so an hourly build without new content tells nothing. A refusal is a warning, never a failure.
+  indexnow:
+    needs: [build, deploy]
+    if: github.ref == 'refs/heads/main' && github.repository == 'CatsEye-EVE/CatsEye'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: 22
+      - name: What was told before
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: indexnow.json
+          key: indexnow-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: indexnow-
+      - name: Tell the search engines
+        id: tell
+        env:
+          LIST: ${{ needs.build.outputs.pages }}
+        run: |
+          printf '%s' "$LIST" | base64 -d | gzip -dc > "$RUNNER_TEMP/pages.json"
+          before="$(sha256sum indexnow.json 2>/dev/null || true)"
+          node tools/indexnow.js send "$RUNNER_TEMP/pages.json" indexnow.json
+          [ "$before" = "$(sha256sum indexnow.json 2>/dev/null || true)" ] || echo "told=yes" >> "$GITHUB_OUTPUT"
+      - name: Keep what was told
+        if: steps.tell.outputs.told == 'yes'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: indexnow.json
+          key: indexnow-${{ github.run_id }}-${{ github.run_attempt }}
 
   # GitHub turns off schedules after 60 days without repository activity; re-enabling the workflow resets that.
   keepalive:

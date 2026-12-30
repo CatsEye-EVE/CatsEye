@@ -1,5 +1,6 @@
 (window.WCGuide = window.WCGuide || {}).fr = {
   title: "Guide de Cat's Eye",
+  page: "Guide de Cat's Eye : carte, itinéraires, marché, analyse",
   sub: 'Utilisation de la carte et des outils. Les prix évoluent. Les biens DEMO sont fictifs.',
   open: 'Ouvrir la carte', toc: 'Sommaire', ex: 'Exemple', tip: 'Astuce', lang: 'Langue',
   see: 'Voir aussi', all: 'Tous les sujets', prev: 'Précédent', next: 'Suivant', find: 'Chercher dans le guide',

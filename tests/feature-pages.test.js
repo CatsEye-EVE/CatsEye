@@ -56,6 +56,9 @@ test('localized feature pages are complete, crawlable and linked',()=>{
     assert.ok(footer.includes('Enso Mighty')&&footer.includes('CCP hf.')&&footer.includes('Fenris Creations'),r);
     const heading=h.match(/<h1>(.*?)<\/h1>/)?.[1], title=h.match(/<title>(.*?)<\/title>/)?.[1];
     assert.ok(heading&&title,r);
+    // Bing calls short titles out; Korean and Japanese letters are about twice as wide. Long ones get cut off.
+    const letters=[...title.replace(/&amp;/g,'&').replace(/&#39;/g,"'")].length, wide=l==='ko'||l==='ja';
+    assert.ok(letters>=(wide?35:50)&&letters<=(wide?48:80),r+' '+letters+' '+title);
     assert.ok(heading.includes(l==='ko'?'이브 온라인':'EVE Online'),r);
     assert.ok(title.includes(l==='ko'?'이브 온라인':'EVE Online'),r);
     if(l==='ko') assert.ok(h.includes('이브 온라인 (EVE Online)'),r);

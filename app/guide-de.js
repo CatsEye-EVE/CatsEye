@@ -1,5 +1,6 @@
 (window.WCGuide = window.WCGuide || {}).de = {
   title: "Cat's Eye – Anleitung",
+  page: "Cat's Eye – Anleitung: Karte, Routen, Markt, Analyse",
   sub: 'So nutzt du Karte und Werkzeuge. Preise ändern sich. DEMO zeigt fiktive Assets.',
   open: 'Karte öffnen', toc: 'Inhalt', ex: 'Beispiel', tip: 'Tipp', lang: 'Sprache',
   see: 'Siehe auch', all: 'Alle Themen', prev: 'Zurück', next: 'Weiter', find: 'Anleitung durchsuchen',
