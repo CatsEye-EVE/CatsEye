@@ -2548,3 +2548,11 @@ Owner: "codex로 시킬만한 작업 더 있니?", then "추천순서대로 전�
 - Text in seven languages (`app/i18n.js`, one sentence in the agent chapter of each `app/guide-*.js`). Release notes in `data/patches.json`.
 - Tests: new `tests/station-layer.test.js` (counts, exceptions, settings, and the actual map in Chrome at 1440 and 390 px in six modes, with a reload). Not checked: a real phone, Safari, the installed app.
 - Released on the owner's word: "지금 5.23.0으로 배포해" (2026-12-30 KST). Page files only, so the web pack is enough; the shell did not change. After the release, check the web version, the desktop files and the site notice.
+
+### 2026-12-30 KST — Mobile filter dropdown, LP, Market and guide colours (5.23.1)
+- Released on the owner's request after testing on release/5.23.1. Main and tag v5.23.1 reached 8cd530a4. No shell change.
+- Phones up to 860 px use the native #modeSel, populated from visible translated desktop modes. The selected hour or metric fits beside it when space allows. Keep the separate multi-select overlay row. The owner preferred tapping the current choice to a swipe strip or grid.
+- LP store and ranking use the same 20% of daily volume estimate with a hard one-day cutoff. Sky blue indicates estimated turnover, never guaranteed sales. Sum output by product across offers. Keep the store's stock, order depth and history checks.
+- Market retains embedded appraisal and has a bookmarkable link to appraisal.html. The whole market scrolls when space runs short (360 × 640 banner regression). Guide group and mixed-topic accents match the menu in all three themes. See tests/accent-colors.test.js.
+- Checks passed on run 52667524389 (1737 tests passed, one Playwright guide test skipped, including successful Chrome map, banner, Windows/Linux and 24 ET hour checks across jobs). Main tests 52668072677 passed. Verified live Korean guide v5.23.1, matching intel heading and card accent, sky-blue LP labels, and the separate appraisal tab in Chrome. No physical phone or Safari check.
+- Pages 52668072658 and 52668875607 passed. Desktop 52668072644 passed including the Discord announcement and site notice. Confirmed all 14 files including Windows, Linux, macOS and the web pack. On future changes keep the phone picker synced on language, preset and FW changes.
