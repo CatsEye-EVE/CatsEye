@@ -3,7 +3,7 @@
   'use strict';
   var AMBER_K = 2.5;
   function create(options) {
-    var { ctx, S, HUB, ROUTE, sx, sy, alpha, uiFont, t, campOf, gankOf } = options;
+    var { ctx, S, HUB, ROUTE, sx, sy, alpha, uiFont, t, campOf, gankOf, sectorOff } = options;
     function routeSet(state) {
       var on = new Set();
       ['short', 'safe'].forEach(function (key) {
@@ -43,6 +43,7 @@
         var c = campOf(i);
         if (!c || !c.status) return;
         var mine = onRoute.has(i), hot = c.status === 'camp';
+        if (!mine && sectorOff(s)) return;
         if (!hot && !mine && i !== state.sel && k < AMBER_K) return;
         campMark(sx(s), sy(s), rad, hot, mine, k, P);
         if (mine && (hot || c.sb)) campTags.push([s, t('gc.camp') + (c.sb ? ' · ' + t('gc.sb') : '')]);
@@ -53,6 +54,7 @@
         var g = gankOf(i);
         if (!g || !g.status) return;
         var mine = onRoute.has(i), hot = g.status === 'gank';
+        if (!mine && sectorOff(s)) return;
         if (!hot && !mine && i !== state.sel && k < AMBER_K) return;
         gankMark(sx(s), sy(s), rad, hot, mine, k, P);
         if (mine && hot) campTags.push([s, t('gk.tag')]);

@@ -116,7 +116,7 @@ function canvas() {
   const ctx=new Proxy({stroke(){ops.push(this.strokeStyle);},setLineDash(a){ops.push(a);}},
     {get:(obj,key)=>obj[key]||empty});
   const reads=[];
-  const api=layers.create({ctx,S,HUB,ROUTE,sx:s=>s.i,sy:s=>s.i,alpha:c=>c+'-alpha',uiFont:empty,t,
+  const api=layers.create({ctx,S,HUB,ROUTE,sectorOff:()=>false,sx:s=>s.i,sy:s=>s.i,alpha:c=>c+'-alpha',uiFont:empty,t,
     campOf:i=>{reads.push(i);return camp;},gankOf:i=>{reads.push(i);return {status:'gank'};}});
   return {api,ops,reads};
 }

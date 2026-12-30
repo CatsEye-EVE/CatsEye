@@ -11,7 +11,7 @@ function fixture(extra={}){
     ctx[op]=(...args)=>ops.push([op,...args]);
   const hub=color=>({color});
   const opts={ctx,S,byId:{100:0,101:1,102:2},HUB:{turnur:hub('t'),thera:hub('w'),chain:hub('c')},
-    sx:s=>s.x,sy:s=>s.y,alpha:c=>c,colorHidden:s=>s.hidden,iskTier:()=>'',...extra};
+    sx:s=>s.x,sy:s=>s.y,alpha:c=>c,colorHidden:s=>s.hidden,sectorOff:()=>false,iskTier:()=>'',...extra};
   return {api:layers.create(opts),ops,stack,S,ctx,vis:s=>s.i<2};
 }
 

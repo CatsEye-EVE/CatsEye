@@ -275,6 +275,15 @@ html[data-theme="light"] .brand-mark { background: #0e141b; border-radius: 5px; 
 .layer[aria-pressed="true"] { color: var(--ink); background: var(--accent-dim); box-shadow: inset 0 -2px 0 var(--lc); }
 .layer[aria-pressed="true"] .dot { background: currentColor; }
 .layer[aria-pressed="false"] { opacity: 0.75; }
+/* security filter: one switch per kind of space, in the colour the security mode gives it */
+.sectors { display: flex; flex-wrap: wrap; gap: 1px; border: 1px solid var(--line); background: var(--line); }
+.sector { flex: 1 1 auto; display: inline-flex; align-items: center; justify-content: center; gap: 5px; min-width: 0; padding: 5px 6px; border: 0; background: var(--sunk); color: var(--ink); font-size: calc(12px * var(--fz)); white-space: nowrap; }
+.sector:hover { background: color-mix(in srgb, var(--ink) 4%, var(--sunk)); }
+.sector .dot { flex: none; width: 8px; height: 8px; border-radius: 50%; border: 1px solid var(--lc, currentColor); background: var(--lc, currentColor); }
+.sector[aria-pressed="false"] { color: var(--dim); text-decoration: line-through; }
+.sector[aria-pressed="false"] .dot { background: none; border-color: currentColor; }
+.sector[aria-disabled="true"] { cursor: default; }
+.ml-off { color: var(--ink); }
 .layer .layer-n { min-width: 16px; padding: 0 4px; border-radius: 8px; background: var(--alarm); color: #fff; font-size: calc(11px * var(--fz)); font-weight: 800; line-height: 15px; text-align: center; }
 .hour-sel, .lang { width: auto; padding: 4px 6px; font-size: calc(12px * var(--fz)); border: 1px solid var(--line2); background: var(--sunk); border-radius: var(--radius); }
 .bar-end { margin-left: auto; display: flex; align-items: center; gap: 10px; }
@@ -944,6 +953,9 @@ details.coal > summary:hover .coal-name { color: var(--accent); }
   #modeSel { display: block; color: var(--ink); border-left: 3px solid var(--sel); }
   .bar #etSel { flex: 0 1 10.5em; }
   .bar #hourSel { flex-grow: 1.95; }
+  .stage > .sectors { position: absolute; top: 8px; right: max(8px, env(safe-area-inset-right, 0px)); z-index: 4; max-width: calc(100% - 72px); border-color: var(--line2); }
+  .stage > .sectors .sector { min-height: 36px; }
+  .ml-off { display: none; }   /* the switches themselves are always on the map here */
   .bar .layers { order: 4; flex: 1 1 100%; min-width: 0; overflow-x: auto; scrollbar-width: none; }
   .modes::-webkit-scrollbar, .layers::-webkit-scrollbar { display: none; }
   .mode, .layer { flex: none; }
@@ -967,6 +979,7 @@ details.coal > summary:hover .coal-name { color: var(--accent); }
   html.m-page .app { height: auto; min-height: 100%; grid-template-rows: auto max(240px, calc(100svh - var(--bar-h, 190px) - var(--peek, 100px) - var(--ad-m, 0px))) auto auto; }
   html.m-page .side { max-height: none; overflow: visible; }
 }
+@media (max-width: 379px) { .stage > .sectors .sector { gap: 3px; padding-inline: 3px; font-size: calc(11px * var(--fz)); } }
 /* a phone on its side: a smaller banner leaves room for the page */
 @media (max-width: 860px) and (max-height: 480px) { html.foot-room { --ad-w: min(100vw - 16px, 300px); } }
 /* as an installed app the home bar's inset never changes */
@@ -1855,6 +1868,7 @@ b.wh-sig { font-size: calc(12.5px * var(--fz)); }
   .lpanel .mode[aria-checked="true"] { box-shadow: inset 3px 0 0 var(--sel); }
   .lpanel .layer[aria-pressed="true"] { box-shadow: inset 3px 0 0 var(--lc); }
   .lpanel .layer .layer-n { margin-left: auto; }
+  .lpanel .sector { padding: 6px 4px; }
   .lpanel .hour-sel { width: 100%; margin-top: 6px; }
   .lpanel .lpan-rest { display: flex; flex-direction: column; gap: 12px; }
   .lpanel details.card > summary { position: static; }

@@ -46,7 +46,7 @@
   var state = {
     mode: 'sov', hour: 'ship', ship: 'cap', jdc: 5, sel: -1, menu: -1, start: -1, goal: -1,
     rangeOn: false, gateN: 0, inRange: null, routes: { short: null, safe: null }, show: { short: true, safe: true }, hops: null,
-    layers: { turnur: true, thera: true, poch: false, camp: false, inc: false, gatecamp: true, kills: true, station: false, agents: false, assets: false }, whRoute: true, whSize: 0, avoid: new Set(), avoidLink: new Set(), avoidArea: [], hide: new Set(), cp: null,
+    layers: { turnur: true, thera: true, poch: false, camp: false, inc: false, gatecamp: true, kills: true, station: false, agents: false, assets: false }, whRoute: true, whSize: 0, avoid: new Set(), avoidLink: new Set(), avoidArea: [], hide: new Set(), secOff: new Set(), cp: null,
     stOnly: false, noLancer: false, toThera: false, fromThera: false, hole: { start: 0, goal: 0 }, capVia: [], capLaunch: 0, stops: [], altOpen: -1, dock: new Set(), dockCoal: '',
     fwView: 'occ', cfTab: 'occ', fwPer: 'y', cyno: -1
   };
@@ -1881,8 +1881,14 @@
 
   // the NPC stations layer: systems without one go dark, except what the pilot picked: the open system, the ends and
   // stops of the route, and bookmarks in their own mode. The systems that stay get a colour that stands out from the dark ones
-  function noStation(s) { return !(s.st > 0) && s.i !== state.sel && !routeEnd(s.i) && !(state.mode === 'bm' && bm.items[s.id]); }
-  function litColor(c) { return !state.layers.station ? c : c === NPC ? P.ink : c === EMPIRE || c === OFF ? NEUTRAL : c; }
+  function picked(s) { return s.i === state.sel || routeEnd(s.i) || !!(state.mode === 'bm' && bm.items[s.id]); }
+  function noStation(s) { return !(s.st > 0) && !picked(s); }
+  // the security filter: highsec, lowsec, nullsec and Pochven can each be turned off (state.secOff), in every map mode.
+  // Those systems go dark the same way, and what the map marks there by itself (kills, camps, wormholes) goes too
+  function sector(s) { return s.poch ? 'pochven' : s.ds >= 0.5 ? 'high' : s.ds > 0 ? 'low' : 'null'; }
+  function sectorOff(s) { return state.secOff.size > 0 && state.secOff.has(sector(s)) && !picked(s); }
+  function goesDark(s) { return (state.layers.station && noStation(s)) || sectorOff(s); }
+  function litColor(c) { return !state.layers.station && !state.secOff.size ? c : c === NPC ? P.ink : c === EMPIRE || c === OFF ? NEUTRAL : c; }
 
   // ---------- drawing ----------
   var highlightConstellation = load('highlightConstellation', false) === true;
@@ -1940,20 +1946,20 @@
 
     var asTags = mapLayers.assets(state, P, vis, rad, asSpots);
 
-    var links = activeWh();
+    var links = activeWh().filter(function (w) { return w.i == null || !sectorOff(S[w.i]); });
     mapLayers.wormholes(state, vis, rad, links, byId[TURNUR], chainX, chainT);
 
     routeLayers.drawRoutes(state);
     mapLayers.jumps(state, P);
 
     // systems
-    var dimmed = state.inRange && (state.rangeOn || state.gateN > 0), stOn = state.layers.station;
+    var dimmed = state.inRange && (state.rangeOn || state.gateN > 0);
     var outline = state.mode === 'sov' && rad >= 2.6;
     var bmMode = state.mode === 'bm', fwMode = state.mode === 'fw', insView = fwMode && state.fwView === 'ins';
     var act = actInfo(), busy = [];
     for (var vi = 0; vi < visible.length; vi++) {
       var s = visible[vi], i = s.i;
-      if (stOn && noStation(s)) {
+      if (goesDark(s)) {
         ctx.globalAlpha = 0.5; ctx.fillStyle = OFF;
         ctx.beginPath(); ctx.arc(sx(s), sy(s), rad * 0.75, 0, Math.PI * 2); ctx.fill();
         continue;
@@ -2054,7 +2060,7 @@
         else plate(c[1], sx(c[0]), sy(c[0]) + c[3], fk, lf);
       });
     }
-    if (state.mode === 'coal' && k < 3.5) {
+    if (state.mode === 'coal' && k < 3.5 && !state.secOff.has('null')) {
       coalSpots.forEach(function (p) {
         var c = coal.list[p.k], x = p.x * k + view.ox, y = p.y * k + view.oy;
         if (!c || state.hide.has('c:' + c.key) || x < -120 || x > W + 120 || y < -30 || y > H + 30) return;
@@ -2086,7 +2092,7 @@
       ctx.font = lf(500, 11);
       for (var vj = 0; vj < visible.length; vj++) {
         var x2 = visible[vj], j = x2.i;
-        if (named[j] || (dimmed && !state.inRange.has(j) && j !== state.sel) || (stOn && noStation(x2))) continue;
+        if (named[j] || (dimmed && !state.inRange.has(j) && j !== state.sel) || goesDark(x2)) continue;
         label(nm(x2), sx(x2), sy(x2) + offRing(j, rad + 8 * fk, fk), x2.ds >= 0.5 ? P.sysHi : P.sysLo, 13 * fk);
       }
     }
@@ -2116,7 +2122,7 @@
     if (state.toThera) ring(theraEntrance(state.routes.short), HUB.thera.color, 9);
     if (state.fromThera) ring(theraExit(state.routes.short), HUB.thera.color, 9);
     if (anyHole()) ['start', 'goal'].forEach(function (k) { var l = endLeg(state.routes.short, k); if (l) ring(kSide(l), HUB.chain.color, 9); });
-    if (crabOn()) Object.keys(crabLive).forEach(function (i) { if (vis(S[i])) ring(+i, P.accent, 8); });
+    if (crabOn()) Object.keys(crabLive).forEach(function (i) { if (vis(S[i]) && !sectorOff(S[i])) ring(+i, P.accent, 8); });
     ring(state.sel, P.ink, 12);
     ring(state.menu, P.accent, 15);
     if (window.WCDraw && drawReady) { ctx.save(); window.WCDraw.paint(ctx); ctx.restore(); }
@@ -2687,6 +2693,24 @@
     buildWhAdj(); renderWh(); recompute(); renderInfo(); renderLegend(); gcCount();
     if (layer === 'inc' || layer === 'camp') renderFw();
     if (layer === 'kills') { gcRun(); warUpdate(); if (!on) openLivePop(-1); }
+  }
+
+  function setSector(k) {
+    if (!mapSettings.sector(state.secOff, k)) return;
+    save('secOff', Array.from(state.secOff)); renderLegend(); draw();
+  }
+  function sectorName(k) { return t(k === 'pochven' ? 'act.s.pochven' : { high: 'af.hi', low: 'af.lo', null: 'af.null' }[k]); }
+  // the switches of the security filter, in the colours the security mode uses
+  function renderSectors() {
+    var dots = { high: secColor(0.9), low: secColor(0.3), null: secColor(0), pochven: POCH_FILL };
+    var one = state.secOff.size === mapSettings.sectors.length - 1;
+    document.querySelectorAll('.sector').forEach(function (b) {
+      var k = b.dataset.sector, on = !state.secOff.has(k);
+      b.setAttribute('aria-pressed', String(on)); b.setAttribute('aria-disabled', String(on && one));
+      b.title = t(on && one ? 'sect.last' : on ? 'sect.off' : 'sect.on', sectorName(k));
+      b.lastChild.textContent = sectorName(k);
+      b.style.setProperty('--lc', dots[k]);
+    });
   }
 
   // ---------- faction warfare extras: VP change, militia fights, insurgencies, warzone stats ----------
@@ -5452,15 +5476,16 @@
   function toolOk(k) { var d = k && k !== 'legend' && cardOf(k); return !!d && !d.hidden && !d.classList.contains('ui-off') && !!d.closest('#side'); }
   function placeUi() {
     var wide = tabMode(), ctl = document.querySelector('.bar .controls'), side = $('side');
-    var moved = [document.querySelector('.modes'), $('hourSel'), document.querySelector('.layers'), $('etSel')];
+    var moved = [document.querySelector('.modes'), $('hourSel'), document.querySelector('.layers'), $('etSel')], sect = document.querySelector('.sectors');
     var tail = [$('legendCard'), cardOf('source'), document.querySelector('.credit')];
     if (wide) {
       $('lpModes').appendChild(moved[0]); $('lpModes').appendChild(moved[1]);
       $('lpModes').appendChild(moved[3]); $('lpModes').appendChild($('etKey'));
-      $('lpLayers').appendChild(moved[2]);
+      $('lpSectors').appendChild(sect); $('lpLayers').appendChild(moved[2]);
       tail.forEach(function (el) { $('lpRest').appendChild(el); });
     } else {
       moved.forEach(function (el) { ctl.appendChild(el); });
+      $('stage').appendChild(sect);   // over the map: one more row in the bar would push the tools button behind the banner
       tail.forEach(function (el) { side.appendChild(el); });
       document.querySelectorAll('#side details.card').forEach(function (d) { d.classList.remove('tab-off'); });
       $('app').classList.remove('side-off', 'lp-off');
@@ -5546,11 +5571,11 @@
       campOf, gankOf, campWords, campable, gankable, canRefresh, liveOn, routeGangs, nodeName,
       feedState, feedCover, feedErr, hhmmLocal, agoText, usualLine
     });
-    mapLayers = window.WCMapLayers.create({ ctx, S, byId, HUB, sx, sy, alpha, colorHidden,
+    mapLayers = window.WCMapLayers.create({ ctx, S, byId, HUB, sx, sy, alpha, colorHidden, sectorOff,
       iskTier, rainbowHue, rainbowFill, rainbowCol, goldFill, sparkle, shineLater,
       PIRATES, FW_ORDER, FWC, FW_FOE, INS_CORR, INS_SUPP, fightOf, hugeFight, warRows, gangsShown,
       gangLabel, followTrail, FLASH_MS, TRAIL_MAX, FOLLOWC, draw });
-    routeLayers = window.WCRouteLayers.create({ ctx, S, HUB, ROUTE, sx, sy, alpha, uiFont, t, campOf, gankOf });
+    routeLayers = window.WCRouteLayers.create({ ctx, S, HUB, ROUTE, sx, sy, alpha, uiFont, t, campOf, gankOf, sectorOff });
   }
   function campWords(c) {   // the same as plain words, for tooltips and copied text
     return [c.sb ? t('gc.sb') : '', c.bubble ? t('gc.bubble') : ''].filter(Boolean).join(', ');
@@ -6559,6 +6584,7 @@
     }).join('') + '</ul>' : '<p class="note">' + esc(!one || one.dir === 'old' ? t('rk.old') : one.dir === 'few' ? t('rk.wait', one.seen, window.WCRiskTrend.NEED) : t('rk.none', one.seen)) + '</p>');
   }
   function renderLegend() {
+    renderSectors();
     var el = $('legend'), h = '', sum = '';
     if (state.mode === 'sec') {
       sum = t('mode.sec');
@@ -6601,7 +6627,7 @@
     } else {
       var act = actInfo(), note = crabOn() ? t('crab.note', (L.kills || [])[2] || '-', (L.kills || [])[1] || '-') : state.mode === 'h' ? t('hourNote', when(hourStamp()) || '—') : t('killNote');
       sum = actTitle();
-      var top = S.filter(function (x) { return act.v(x) > 0; }).sort(function (a, b) { return act.v(b) - act.v(a); }).slice(0, 8);
+      var top = S.filter(function (x) { return act.v(x) > 0 && !sectorOff(x); }).sort(function (a, b) { return act.v(b) - act.v(a); }).slice(0, 8);
       h = scaleHtml(act) + qTip(note) +
         '<h3>' + esc(t('busiest')) + '</h3><ol class="top-list">' + top.map(function (x) {
           return '<li>' + link(x.i) + ' <span class="note" title="' + esc(nm(regions[x.r])) + '">' + esc(nm(regions[x.r])) + '</span><span class="v">' + num(act.v(x)) + '</span></li>';
@@ -6667,18 +6693,23 @@
         return '<span><i style="width:' + 2 * r + 'px;height:' + 2 * r + 'px;background:' + ramp(q) + '"></i>' + num(tickValue(q, act.max)) + '</span>';
       }).join('') + '</div>';
   }
+  // on the map itself, so a map with highsec off is not taken for a quiet highsec when the switches are folded away
+  function sectorNote() {
+    var off = mapSettings.sectors.filter(function (k) { return state.secOff.has(k); });
+    return off.length ? '<div class="ml-note ml-off">' + esc(t('sect.note', off.map(sectorName).join(' · '))) + '</div>' : '';
+  }
   function renderMapLegend() {   // scale drawn on the map
     var box = $('mapLegend'), act = actInfo();
     if (!act) { box.hidden = true; return; }
     box.classList.toggle('folded', !!state.legendFold);
     box.setAttribute('aria-expanded', String(!state.legendFold));
     if (act.et) {
-      box.innerHTML = '<div class="ml-title">' + etTime(state.et) + '</div><div class="et-key">' + etScale() + '</div>';
+      box.innerHTML = '<div class="ml-title">' + etTime(state.et) + '</div><div class="et-key">' + etScale() + '</div>' + sectorNote();
       box.hidden = false;
       return;
     }
     box.innerHTML = '<div class="ml-title">' + esc(actTitle()) + '</div>' + scaleHtml(act) +
-      '<div class="ml-note">' + esc(t('sizeNote')) + (crabOn() ? ' · ' + esc(t('crab.ml')) : state.mode === 'h' && hourStamp() ? ' · ' + esc(t('ml.hourAt', when(hourStamp()), hm(Date.parse(hourStamp()) + 3600000))) : '') + '</div>';
+      '<div class="ml-note">' + esc(t('sizeNote')) + (crabOn() ? ' · ' + esc(t('crab.ml')) : state.mode === 'h' && hourStamp() ? ' · ' + esc(t('ml.hourAt', when(hourStamp()), hm(Date.parse(hourStamp()) + 3600000))) : '') + '</div>' + sectorNote();
     box.hidden = false;
   }
 
@@ -8939,6 +8970,7 @@
       });
     });
     etInit();
+    document.querySelector('.sectors').addEventListener('click', function (e) { var b = e.target.closest('.sector'); if (b) setSector(b.dataset.sector); });
     $('hourSel').addEventListener('change', function () { state.hour = this.value; save('hour', state.hour); crabFeed(); renderLegend(); draw(); gcRun(); });
     function foldLegend() { state.legendFold = !state.legendFold; save('legendFold', state.legendFold); renderMapLegend(); }
     $('mapLegend').addEventListener('click', foldLegend);
