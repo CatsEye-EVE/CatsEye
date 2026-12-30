@@ -108,6 +108,11 @@ function parentPage() {
         await until(() => shown('#ab-tier'), 'the Abyss reference without first opening the FAQ');
         const pick = (id, value) => { q(id).value = value; q(id).dispatchEvent(new w.Event('change', { bubbles:true })); };
         pick('#ab-tier','5'); pick('#ab-hull','1');
+        const total = () => all('.ab-totals strong').map(e => e.textContent).join('/');
+        check(total() === '7/571.2 → 1428/73.5', 'T5 Vedmak example');
+        q('.ab-rat[data-type="48087"] button').click();
+        check(total() === '6/412.8 → 1032/55.5', 'reduced incoming damage and neut');
+        q('.ab-scenario button').click();
         const original = frame.width;
         for (const code of ['ru','ja','de','fr','es','en','ko']) {
           pick('#lang',code);

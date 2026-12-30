@@ -148,7 +148,7 @@ test('Abyss opens from the FAQ and checks high-sec cutoffs, ships and every fila
     const t=(k,...a)=>translations[k][languages.indexOf(lang)].replace(/\{(\d)\}/g,(_,i)=>a[i]);
     f.ref.mountAbyss(box,{lang:()=>lang,t,openItem:id=>opened.push(id)});
     f.ref.showAbyss();
-    const [title,,controls,status,,heading,roll,rows]=box.firstElementChild.children;
+    const [title,,controls,status,,,heading,roll,rows]=box.firstElementChild.children;
     assert.equal(title.textContent,t('util.abyss'));
     assert.equal(heading.textContent,t('ab.weather'));
     function set(i,v) {
@@ -174,4 +174,56 @@ test('Abyss opens from the FAQ and checks high-sec cutoffs, ships and every fila
       assert.equal(status.querySelector('b').textContent,t('ab.count',hull+1));
     }
   }
+});
+
+test('Abyss room guide uses Abyss type IDs, distinguishes alternatives and updates raw DPS and GJ/s',()=>{
+  const f=fixture('ko'), box=new Element('section');
+  const t=(k,...a)=>translations[k][0].replace(/\{(\d)\}/g,(_,i)=>a[i]);
+  f.ref.mountAbyss(box,{lang:()=>'ko',t,openItem:()=>{}});
+  f.ref.showAbyss();
+  const card=box.firstElementChild, tier=card.children[2].querySelector('select');
+  const panel=card.children.find(e=>e.id==='ab-rooms');
+  const [tools,none,guide]=panel.children[1].children, [search,pick]=tools.children;
+  const part=cls=>guide.children.find(e=>e.className===cls);
+  const totals=()=>part('ab-totals').children.map(e=>e.children[1].textContent);
+  const options=()=>pick.children.flatMap(g=>g.children);
+  const choose=(el,value)=>{el.value=String(value);el.events.change();};
+  const filter=s=>{search.value=s;search.events.input();};
+  const rows=()=>part('ab-roster').children;
+  const rat=id=>rows().find(e=>e.dataset.type===String(id));
+  let count=0;
+  for(let i=0;i<=6;i++) {
+    choose(tier,i);
+    const names=new Set();
+    for(const option of options()) {
+      choose(pick,option.value);
+      names.add(option.textContent);
+      assert.ok(rows().length);
+      assert.ok(totals().every(v=>v==='—'||!isNaN(Number(v.split(' → ')[0]))));
+      count++;
+    }
+    assert.equal(names.size,options().length,'distinct T'+i+' choices');
+  }
+  assert.equal(count,109);
+  choose(tier,5);filter('트리글');
+  assert.equal(options().length,4);
+  filter('Starving Vedmak');
+  assert.equal(options().length,1);
+  assert.deepEqual(totals(),['7','571.2 → 1428','73.5']);
+  assert.ok(rat(48087)&&rat(48090)&&rat(48088)&&rat(48091)&&!rat(52205));
+  rat(48087).children[1].children[0].events.click();
+  assert.deepEqual(totals(),['6','412.8 → 1032','55.5']);
+  choose(rat(48090).querySelector('input'),-2);
+  assert.deepEqual(totals(),['3','340.8 → 852','18']);
+  choose(part('ab-add'),48125);
+  assert.deepEqual(totals(),['4','439.4 → 1098.4','43']);
+  part('ab-scenario').querySelector('button').events.click();
+  assert.deepEqual(totals(),['7','571.2 → 1428','73.5']);
+  filter('마샬');
+  assert.deepEqual([totals()[0],totals()[2]],['8','16.7']);
+  filter('오버마인드');assert.ok(rat(47880));assert.equal(totals()[0],'14');
+  filter('not an npc');assert.ok(!none.hidden && guide.hidden);
+  filter('Angel');assert.deepEqual(totals(),['0','—','—']);
+  rat(56295).children[1].children[2].events.click();
+  assert.deepEqual(totals(),['1','70.7','7']);
 });
