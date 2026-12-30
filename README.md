@@ -8,9 +8,9 @@ English · [한국어](README.ko.md) · [日本語](README.ja.md) · [Русск
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.25.0 · Map security filters and an Abyssal Deadspace reference](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.25.0)**
+**[5.26.0 · Abyss room guides with DPS and neut totals](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.26.0)**
 
-- Toggle highsec, lowsec, nullsec and Pochven in the left map panel or at the top right of the map on phones. Under Tools → Reference → Abyssal Deadspace, check entry rules, suspect flags, weather and enemy abilities, then open the selected filament on the market. Russian map controls and Abyss labels now line up on narrow screens.
+- In Tools → Reference → Abyssal Deadspace, pick a tier from T0 to T6 and search by room or NPC. Check example spawns, electronic warfare and suggested target priorities. Adjust counts to match your room and see raw DPS from initial to full spool and average capacitor drain in GJ/s.
 <!-- release:end -->
 
 Cat's Eye is a free EVE Online map and route planner, in your browser or as a desktop app. Plot a route and the gate camps and roaming gangs on it show up with it. Capital jumps stop where you can dock, Thera and Turnur offer the shorter way when there is one, and the five trade hubs sit side by side before you haul. Built by a capsuleer, for capsuleers.

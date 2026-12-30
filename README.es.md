@@ -7,9 +7,9 @@
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.25.0 · Filtros de seguridad del mapa y guía del espacio abisal](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.25.0)**
+**[5.26.0 · Guía de salas del Abismo con cálculo de DPS y neutralización](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.26.0)**
 
-- Activa o desactiva Highsec, Lowsec, Nullsec y Pochven en el panel izquierdo o arriba a la derecha del mapa en el móvil. En Herramientas → Consulta puedes revisar el acceso al espacio abisal, el estado de sospechoso, el clima y las habilidades enemigas, y abrir el filamento en el mercado. Se ha mejorado la alineación de los controles en ruso.
+- En la guía del espacio abisal, elige un nivel de T0 a T6 y busca por sala o NPC. Consulta ejemplos de grupos, guerra electrónica y prioridades de ataque. Ajusta las cantidades para ver los DPS iniciales y máximos antes de resistencias y la neutralización media en GJ/s.
 <!-- release:end -->
 
 Mapa y planificador de rutas gratuito para EVE Online, en el navegador o como app de escritorio. Al trazar una ruta ves los gatecamps y gangs en roaming que hay en ella. Los saltos de capitales paran donde puedes atracar, Thera y Turnur ofrecen el camino corto cuando lo hay, y antes de transportar comparas los cinco hubs comerciales lado a lado.

@@ -2,6 +2,29 @@
  "v": 1,
  "patches": [
   {
+   "v": "5.26.0",
+   "date": "2026-12-30",
+   "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.26.0",
+   "title": {
+    "ko": "어비셜 방별 공략과 DPS·뉴트 계산기",
+    "en": "Abyss room guides with DPS and neut totals",
+    "ru": "Тактика для комнат Бездны и расчёт урона и нейтрализации",
+    "ja": "アビサルの部屋別攻略とDPS・ニュート計算",
+    "de": "Abyss-Raumführer mit DPS- und Neut-Berechnung",
+    "es": "Guía de salas del Abismo con cálculo de DPS y neutralización",
+    "fr": "Guide des salles de l’Abîme et calcul des DPS et de la neutralisation"
+   },
+   "text": {
+    "ko": "도구 → 참고 → 어비셜 데드스페이스에서 T0~T6 티어를 고르고 방 이름이나 NPC를 검색하세요. 관측된 편성과 전자전 능력, 추천 점사 순서를 확인할 수 있습니다. 실제 수량에 맞춰 조절하면 저항 적용 전 초기·최대 DPS와 초당 뉴트량(GJ/s)이 바로 바뀝니다.",
+    "en": "In Tools → Reference → Abyssal Deadspace, pick a tier from T0 to T6 and search by room or NPC. Check example spawns, electronic warfare and suggested target priorities. Adjust counts to match your room and see raw DPS from initial to full spool and average capacitor drain in GJ/s.",
+    "ru": "В справочнике по Бездне выберите уровень от T0 до T6 и найдите комнату по названию или имени NPC. Посмотрите примеры составов, эффекты РЭБ и порядок целей. Измените число кораблей, чтобы пересчитать начальный и максимальный DPS до учёта сопротивлений и средний расход энергии от нейтрализаторов в ГДж/с.",
+    "ja": "アビサルデッドスペースの早見表でT0～T6を選び、部屋名やNPC名で検索できます。出現例、電子戦能力、推奨撃破順を確認し、実際の隻数に合わせると耐性適用前の初期・最大DPSと平均ニュート量（GJ/秒）が再計算されます。",
+    "de": "Wähle im Nachschlagewerk zum Abyssal Deadspace eine Stufe von T0 bis T6 und suche nach Raum oder NPC. Prüfe Beispielgruppen, elektronische Kriegsführung und Zielprioritäten. Passe die Anzahl an, um die Roh-DPS von Beginn bis zum vollen Hochlauf und den mittleren Energieentzug in GJ/s zu sehen.",
+    "es": "En la guía del espacio abisal, elige un nivel de T0 a T6 y busca por sala o NPC. Consulta ejemplos de grupos, guerra electrónica y prioridades de ataque. Ajusta las cantidades para ver los DPS iniciales y máximos antes de resistencias y la neutralización media en GJ/s.",
+    "fr": "Dans le guide de l’Abîme, choisissez un niveau de T0 à T6 et cherchez une salle ou un PNJ. Consultez les compositions observées, les effets de guerre électronique et les cibles prioritaires. Ajustez les effectifs pour voir les DPS bruts initiaux et maximaux et la neutralisation moyenne en GJ/s."
+   }
+  },
+  {
    "v": "5.25.0",
    "date": "2026-12-30",
    "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.25.0",

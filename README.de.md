@@ -7,9 +7,9 @@
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.25.0 · Kartenfilter nach Sicherheit und Nachschlagewerk zum Abyssal Deadspace](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.25.0)**
+**[5.26.0 · Abyss-Raumführer mit DPS- und Neut-Berechnung](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.26.0)**
 
-- Highsec, Lowsec, Nullsec und Pochven lassen sich links auf der Karte oder auf dem Handy oben rechts einzeln ein- und ausblenden. Unter „Nachschlagen“ findest du Eintrittsregeln, Verdächtigenstatus, Wetter und Gegner im Abyss sowie Marktlinks zu den Filamenten. Die russischen Beschriftungen sind auf schmalen Bildschirmen besser ausgerichtet.
+- Wähle im Nachschlagewerk zum Abyssal Deadspace eine Stufe von T0 bis T6 und suche nach Raum oder NPC. Prüfe Beispielgruppen, elektronische Kriegsführung und Zielprioritäten. Passe die Anzahl an, um die Roh-DPS von Beginn bis zum vollen Hochlauf und den mittleren Energieentzug in GJ/s zu sehen.
 <!-- release:end -->
 
 Kostenlose Karte und Routenplaner für EVE Online, im Browser oder als Desktop-App. Eine Route zeigt gleich die Gatecamps und Roaming-Gangs auf ihr. Sprungwege für Capitals halten dort, wo man andocken kann, Thera und Turnur bieten den kürzeren Weg, wenn es einen gibt, und vor dem Transport stehen die fünf Handelshubs nebeneinander.
