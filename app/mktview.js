@@ -513,6 +513,7 @@
     else if (el.dataset.act === 'mineRetry') { mineFailed = false; mineGame = null; renderMine(); }
     else if (el.dataset.act === 'mineAdd') { mineAdd(); }
     else if (el.dataset.act === 'mineDel') { mineDel(+el.dataset.n); }
+    else if (el.dataset.act === 'mineHistory') api.showOrderHistory();
     else if (el.dataset.act === 'mineAlert') { api.save('mineAlert', !mineAlertOn()); renderMine(); }
     else if (el.dataset.act === 'mineG') { mineToggle(el.dataset.mg); }
     else if (el.dataset.act === 'back') { if (st.back) { st.page = st.back; st.back = null; persist(); markNav(); renderPage(); if (api.nav) api.nav(); } }
@@ -642,7 +643,10 @@
   }
   function mineFetch() {
     var s = mineSso(), id = ordersGranted(s) ? s.c.id : 0, read = ++mineRead;
-    if (mineOf !== id) { minePendingAlerts.clear(); mineRes = {}; }
+    if (mineOf !== id) {
+      minePendingAlerts.clear(); mineRes = {};
+      if (api.clearOrderHistory) api.clearOrderHistory();
+    }
     if (!id || mineOf !== id) { mineFailed = false; mineGame = null; mineOf = id; }
     mineLoading = !!id;
     if (!id) return Promise.resolve(true);
@@ -726,7 +730,8 @@
           if (who !== mineOf || table !== mineTable) return;
           minePendingAlerts.delete(g.key);
           mineSeen[g.key] = key;
-          if (mineAlertOn()) api.notify({ key: key, eventId: [x.best, r.price], title: t('mine.alertT', mineName(r.type)), body: t(r.buy ? 'mine.alertB' : 'mine.alertS', fullIsk(x.best), fullIsk(r.price)) });
+          if (mineAlertOn()) api.notify({ key: key, eventId: [x.best, r.price], orderType: r.type, place: minePlace(r),
+            title: t('mine.alertT', mineName(r.type)), body: t(r.buy ? 'mine.alertB' : 'mine.alertS', fullIsk(x.best), fullIsk(r.price)) });
         });
       }, function () {
         if (who !== mineOf || table !== mineTable) return;
@@ -806,7 +811,8 @@
       (s && !allowed ? '<button type="button" class="mbtn" data-act="mineGrant">' + esc(t('mine.grant')) + '</button>' :
         mineFailed ? esc(t('as.retry')) + ' <button type="button" class="mbtn" data-act="mineRetry">' + esc(t('refresh')) + '</button>' :
         esc(s ? t('mine.who', s.c.name) : t('mine.noLogin'))) + '</div>' +
-      '<div class="mactions"><button type="button" class="mbtn' + (al ? ' on' : '') + '" data-act="mineAlert" aria-pressed="' + al + '">' + esc(t(al ? 'mine.alertOn' : 'mine.alertOff')) + '</button></div></div></div>' +
+      '<div class="mactions"><button type="button" class="mbtn' + (al ? ' on' : '') + '" data-act="mineAlert" aria-pressed="' + al + '">' + esc(t(al ? 'mine.alertOn' : 'mine.alertOff')) + '</button>' +
+      '<button type="button" class="mbtn" data-act="mineHistory" aria-haspopup="dialog">' + esc(t('mine.history')) + '</button></div></div></div>' +
       (rows.length ? '<div class="mscroll"><table class="mtable mine-t mc"><thead><tr><th class="cname">' + esc(t('mine.item')) + '</th><th>' + esc(t('mine.place')) + '</th><th></th>' +
         '<th class="cnum">' + esc(t('mine.mine')) + '</th><th class="cnum">' + esc(t('mine.best')) + '</th><th>' + esc(t('mine.state')) + '</th><th></th></tr></thead>' +
         groups.map(mineGroupHtml).join('') + '</table></div>' : '<p class="mnote">' + (mineFailed || (s && !allowed) ? '' : esc(t(s ? 'mine.emptyIn' : 'mine.empty'))) + '</p>') +

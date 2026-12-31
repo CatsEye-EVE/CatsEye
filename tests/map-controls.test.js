@@ -72,3 +72,39 @@ test('clearing a webhook discards unsent messages and removes the saved URL', ()
   assert.equal(elements.dcHook.value,'');
   assert.deepEqual(store,{});
 });
+
+test('settings close works on the icon and label, Escape, outside clicks and browser back', () => {
+  const events = {}, button = {}, pop = {hidden:true}, theme = {on(){},get:()=>({}),themes:[],accents:[],sizes:[]};
+  const doc = {activeElement:null};
+  for (const [id,el] of Object.entries({button,pop,doc})) el.addEventListener = (name,fn) => { events[id+name]=fn; };
+  button.setAttribute = (name,value) => { button[name]=value; };
+  button.focus = () => { doc.activeElement=button; };
+  const empty = () => '';
+  const ctx = {document:doc,window:{WCTheme:theme},esc:String,canRefresh:()=>false,state:{},
+    privacyHtml:empty,alertWaysHtml:empty,srvHtml:empty,uiHtml:empty,promoHtml:empty,namesOpts:empty,
+    $:id=>({look:button,lookPop:pop})[id]};
+  doc.getElementById=ctx.$;
+  vm.runInNewContext(part('  function closeLook()', '  function privacyHtml()') +
+    part('  function initLook()', '  function namesOpts()') +
+    part('  function renderLookPop()', '  function initCache()') +
+    part('  function closeOverlay(', '  function navApply('),ctx);
+  const text=require('../app/i18n');
+  ctx.t=k=>text[k][0];
+  ctx.initLook();
+  const tap = target=>({stopPropagation(){},target});
+  for(let i=0;i<7;i++) {
+    ctx.t=k=>text[k][i];
+    doc.activeElement=null;
+    events.buttonclick(tap(button));
+    assert.equal(pop.hidden,false);
+    assert.equal(button['aria-expanded'],'true');
+    assert.ok(pop.innerHTML.includes(text['look.btn'][i]) && pop.innerHTML.includes(text.close[i]));
+    if (i===2) events.dockeydown({key:'Escape'});
+    else if (i===3) events.docclick(tap({closest:()=>null}));
+    else if (i===4) ctx.closeOverlay('lookPop');
+    else events.popclick(tap({id:i%2?'lookClose':'',closest:sel=>sel==='#lookClose'?{}:null}));
+    assert.equal(pop.hidden,true);
+    assert.equal(button['aria-expanded'],'false');
+    if (i!==3 && i!==4) assert.equal(doc.activeElement,button);
+  }
+});

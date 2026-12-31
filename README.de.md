@@ -7,9 +7,9 @@
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.27.0 · Erträge aus Handel und Produktion](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.27.0)**
+**[5.27.1 · Mobile Einstellungen und Hinweise zu unterbotenen Aufträgen](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.27.1)**
 
-- Unter Markt → Erträge lassen sich Handelszentren vergleichen, Ladungen planen und Preisalarme setzen. Plane den LP-Tausch, verfolge PI-Termine je Pilot, prüfe T1-Gewinne und Materialbedarf und erfasse den Nettogewinn pro Stunde.
+- Auf dem Handy bleibt die Schaltfläche zum Schließen beim Scrollen in den Einstellungen sichtbar. Hinweise zu unterbotenen Aufträgen verschwinden nach fünf Sekunden. Das Handy zeigt bis zu zwei gleichzeitig und fasst größere Gruppen zusammen. Unter Markt → Meine Aufträge stehen die letzten 100 Hinweise dieser Sitzung.
 <!-- release:end -->
 
 Kostenlose Karte und Routenplaner für EVE Online, im Browser oder als Desktop-App. Eine Route zeigt gleich die Gatecamps und Roaming-Gangs auf ihr. Sprungwege für Capitals halten dort, wo man andocken kann, Thera und Turnur bieten den kürzeren Weg, wenn es einen gibt, und vor dem Transport stehen die fünf Handelshubs nebeneinander.

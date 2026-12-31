@@ -7,9 +7,9 @@
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.27.0 · Rentabilité du commerce et de la production](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.27.0)**
+**[5.27.1 · Réglages sur mobile et alertes de prix](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.27.1)**
 
-- Dans Marché → Rentabilité, comparez les places de marché, préparez une cargaison et créez des alertes de prix. Planifiez les échanges de LP et les échéances PI par pilote, vérifiez les marges de fabrication T1 et les stocks, puis notez le bénéfice net par heure.
+- Sur mobile, le bouton Fermer reste visible quand vous faites défiler les réglages. Les alertes de prix disparaissent après cinq secondes. Le mobile en affiche deux à la fois au maximum et regroupe les séries plus longues. Retrouvez les 100 dernières alertes de la session dans Marché → Mes ordres.
 <!-- release:end -->
 
 Carte et planificateur d’itinéraires gratuits pour EVE Online, dans le navigateur ou en app de bureau. Un itinéraire montre tout de suite les gatecamps et les gangs en roaming sur son chemin. Les sauts de capitaux s’arrêtent là où l’on peut docker, Thera et Turnur proposent le chemin court quand il existe, et les cinq hubs commerciaux se comparent côte à côte avant un transport.

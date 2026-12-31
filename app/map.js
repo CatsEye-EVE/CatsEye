@@ -3083,6 +3083,53 @@
       body = kind === 'vuln' ? t('fwOcc') + ': ' + factionName(S[i].fwx[0]) + ' · ' + bpText(fwBp(S[i].fwx)) : alertBody(kind, c, g, f);
     notify({ key: 'bm:' + S[i].id, eventId: kind, i: i, title: title, body: body });
   }
+  // Keep private prices in this page only. Separate the short-lived cards from the
+  // history so a burst of orders cannot evict a camp warning or a server notice.
+  var ORDER_HISTORY_MAX = 100, ORDER_TTL = 5000, orderHistory = [], orderCards = [], orderPaint = 0;
+  function clearOrderHistory() {
+    orderHistory = [];
+    var dlg = $('orderHistory');
+    if (dlg) dlg.close();
+    if (orderCards.length) { orderCards = []; renderAlerts(); }
+  }
+  function orderRows() {
+    return orderHistory.length ? orderHistory.map(function (a) {
+      return '<li><span>' + esc(fightWhen(a.at)) + ' · ' + esc(a.place) + '</span><b>' + esc(a.title) + '</b>' +
+        esc(a.body) + '</li>';
+    }).join('') : '<li>' + esc(t('mine.noneYet')) + '</li>';
+  }
+  function showOrderHistory() {
+    if ($('orderHistory')) return;
+    var dlg = document.createElement('dialog');
+    dlg.id = 'orderHistory'; dlg.setAttribute('aria-labelledby', 'orderHistoryTitle');
+    dlg.innerHTML = '<header><b id="orderHistoryTitle">' + esc(t('mine.history')) + '</b>' +
+      '<button type="button" class="alert-x" aria-label="' + esc(t('close')) + '">×</button></header>' +
+      '<p>' + esc(t('mine.historyHint', ORDER_HISTORY_MAX)) + '</p><ol tabindex="0">' + orderRows() + '</ol>';
+    document.body.appendChild(dlg);
+    dlg.querySelector('button').onclick = function () { dlg.close(); };
+    dlg.onclose = function () { dlg.remove(); };
+    dlg.showModal();
+    if (orderCards.length) { orderCards = []; renderAlerts(); }
+  }
+  function recordOrderAlert(a) {
+    var dlg = $('orderHistory');
+    // Independent buy, sell and station prices stay distinct in history, but
+    // a given item only needs one card. Never replay a queue of hidden cards.
+    if (orderHistory.some(function (x) { return x.key === a.key && a.at - x.at < ORDER_TTL && x.body === a.body; })) return;
+    orderHistory.unshift(a);
+    orderHistory.length = Math.min(orderHistory.length, ORDER_HISTORY_MAX);
+    if (!dlg || !dlg.open) {
+      a.ttl = ORDER_TTL;
+      orderCards = [a].concat(orderCards.filter(function (x) { return x.orderType !== a.orderType; })).slice(0, ORDER_HISTORY_MAX);
+    }
+    // Several market requests can finish together. Paint their results once.
+    if (!orderPaint) orderPaint = setTimeout(function () {
+      orderPaint = 0;
+      var list = document.querySelector('#orderHistory ol');
+      if (list) list.innerHTML = orderRows();
+      renderAlerts();
+    }, 50);
+  }
   function renderAlerts() {
     var box = $('alertBox'), now = Date.now();
     if (!box) {
@@ -3090,22 +3137,34 @@
       document.body.appendChild(box);
       box.addEventListener('click', function (e) {
         var x = e.target.closest('[data-al-x]'), go = e.target.closest('[data-al-go]');
-        if (x) { alertLog = alertLog.filter(function (a) { return a.key !== x.dataset.alX; }); renderAlerts(); return; }
+        if (e.target.closest('[data-order-close]')) { orderCards = []; renderAlerts(); return; }
+        if (go && go.hasAttribute('data-order-history')) { showOrderHistory(); return; }
+        if (x) {
+          orderCards = orderCards.filter(function (a) { return a.key !== x.dataset.alX; });
+          alertLog = alertLog.filter(function (a) { return a.key !== x.dataset.alX; });
+          renderAlerts(); return;
+        }
         if (go) goAlert(alertLog.filter(function (a) { return a.key === go.dataset.alKey; })[0]);
       });
     }
     alertLog = alertLog.filter(function (a) { return !a.ttl || now - a.at < a.ttl; });
     var bar = document.querySelector('.bar');   // just below the header on wide screens
     box.style.top = bar && window.innerWidth > 860 ? Math.round(bar.getBoundingClientRect().bottom + 8) + 'px' : '';
-    box.hidden = !alertLog.length;
-    box.innerHTML = alertLog.map(function (a) {
-      return '<div class="alert-item' + (a.good ? ' good' : a.quiet ? ' quiet' : '') + '"><button type="button" class="alert-go" data-al-go data-al-key="' + esc(a.key) + '"><span class="al-head"><b>' + esc(a.title) + '</b>' + (a.tag ? '<em class="al-tag">' + esc(a.tag) + '</em>' : '') + '</span>' +
+    orderCards = orderCards.filter(function (a) { return now - a.at < a.ttl; });
+    var slots = Math.max(0, (window.innerWidth <= 860 ? 2 : 4) - alertLog.length);
+    var grouped = orderCards.length > slots;
+    var visible = alertLog.concat(orderCards.slice(0, grouped ? Math.min(1, slots) : slots));
+    box.hidden = !visible.length;
+    box.innerHTML = visible.map(function (a) {
+      var more = a.orderType && grouped ? '<em class="al-more">' + esc(t('mine.more', orderCards.length - 1)) + '</em>' : '';
+      return '<div class="alert-item' + (a.good ? ' good' : a.quiet ? ' quiet' : '') + '"><button type="button" class="alert-go" data-al-go ' +
+        (a.orderType ? 'data-order-history aria-haspopup="dialog" ' : '') + 'data-al-key="' + esc(a.key) + '"><span class="al-head"><b>' + esc(a.title) + '</b>' + more + (a.tag ? '<em class="al-tag">' + esc(a.tag) + '</em>' : '') + '</span>' +
         '<span class="al-body">' + esc(a.body) + '</span></button>' +
-        '<button type="button" class="alert-x" data-al-x="' + esc(a.key) + '" aria-label="' + esc(t('close')) + '">×</button></div>';
+        '<button type="button" class="alert-x" ' + (more ? 'data-order-close ' : '') + 'data-al-x="' + esc(a.key) + '" aria-label="' + esc(t('close')) + '">×</button></div>';
     }).join('');
-    var next = alertLog.filter(function (a) { return a.ttl; }).map(function (a) { return a.at + a.ttl - now; }).sort(function (a, b) { return a - b; })[0];
+    var next = alertLog.concat(orderCards).filter(function (a) { return a.ttl; }).map(function (a) { return a.at + a.ttl - now; }).sort(function (a, b) { return a - b; })[0];
     clearTimeout(alertTimer);
-    if (next != null) alertTimer = setTimeout(renderAlerts, Math.max(1000, next + 50));
+    if (next != null) alertTimer = setTimeout(renderAlerts, Math.max(1, next));
   }
   function setAlert(on) {
     alertOn = !!on; save('bmAlert', alertOn);
@@ -3610,6 +3669,7 @@
   }
   // beside the system, flipped to its left near the right edge, kept inside the map; docked at the bottom on narrow screens (map.css)
   var narrowMq = window.matchMedia('(max-width: 860px)');
+  narrowMq.addEventListener('change', function () { if (orderCards.length || alertLog.length) renderAlerts(); });
   function placeLivePop() {
     var box = $('livePop');
     if (!box || box.hidden || popSys < 0) return;
@@ -3851,8 +3911,11 @@
   var delivery;
   function notify(a) {
     a.at = Date.now();
-    alertLog = [a].concat(alertLog.filter(function (x) { return x.key !== a.key; })).slice(0, 4);
-    renderAlerts();
+    if (a.orderType) recordOrderAlert(a);
+    else {
+      alertLog = [a].concat(alertLog.filter(function (x) { return x.key !== a.key; })).slice(0, 4);
+      renderAlerts();
+    }
     if (a.quiet) return;
     if (!delivery) delivery = window.WCAlertDelivery.create(window, dcHook, dcSend, goAlert, alertAllowed);
     delivery.send(a);
@@ -7144,6 +7207,7 @@
       toPage: utilOn ? toPage : null, links: function () { return window.WC_LP ? Promise.resolve(window.WC_LP) : loadScript('data/lpstore.js').then(function () { return window.WC_LP; }); },
       restored: bmRestored, heatSrc: heatSrc(), lpRankSrc: siteData('lprank'), nav: navLater, onPage: syncTabs, askLogin: asAskLogin,
       appraisalPage: toolPage('ap'), appraisal: utilOn && (window.WCAppraisal || $('apSource')) ? window.WCUtil.appraisal : null, notify: notify, sso: sso, stations: stations,
+      showOrderHistory: showOrderHistory, clearOrderHistory: clearOrderHistory,
       goSys: function (id) { var i = byId[id]; if (i == null) return; setView('map'); centerOn(i, 6); select(i); }
     };
     if (window.WCSSO) window.WCSSO.on(watchOrders);
@@ -7284,6 +7348,7 @@
     var el = document.getElementById(id);
     if (!el) return;
     if (id === 'ctx') closeMenu();
+    else if (id === 'lookPop') closeLook();
     else if (el.tagName === 'DETAILS') el.open = false;
     else el.hidden = true;
   }
@@ -8364,6 +8429,11 @@
     });
     pop.addEventListener('click', function (e) {
       e.stopPropagation();   // the window is redrawn below, so the target is gone by the time a document handler looks
+      if (e.target.closest('#lookClose')) {
+        closeLook();
+        b.focus({ preventScroll: true });
+        return;
+      }
       if (e.target.id === 'privacyOut') {
         var auth = sso();
         if (auth && window.confirm(t('sso.confirmOut'))) {
@@ -8465,7 +8535,9 @@
     }).join('');
     var keepPrivacy = $('privacySettings') && $('privacySettings').open;
     var keepWays = $('alertWays') && $('alertWays').open;
-    pop.innerHTML = privacyHtml() + alertWaysHtml() + srvHtml() + uiHtml() + promoHtml() + '<h3 class="look-sep">' + esc(t('look.title')) + '</h3><div class="look-seg">' + seg + '</div>' +
+    pop.innerHTML = '<div class="look-head"><strong>' + esc(t('look.btn')) + '</strong>' +
+      '<button type="button" id="lookClose"><span aria-hidden="true">×</span> ' + esc(t('close')) + '</button></div>' +
+      privacyHtml() + alertWaysHtml() + srvHtml() + uiHtml() + promoHtml() + '<h3 class="look-sep">' + esc(t('look.title')) + '</h3><div class="look-seg">' + seg + '</div>' +
       '<h3>' + esc(t('look.fs')) + '</h3><div class="look-seg">' + fs + '</div>' +
       '<h3>' + esc(t('look.accent')) + '</h3><div class="look-acc">' + acc + '</div>' +
       '<label class="check"><input type="checkbox" id="lookCvd"' + (c.cvd ? ' checked' : '') + '> ' + esc(t('look.cvd')) + '</label>' +
