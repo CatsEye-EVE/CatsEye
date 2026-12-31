@@ -25,13 +25,13 @@
     { id: 'screen', h: 'Aufbau der Oberfläche',
       s: 'Was in den Tabs und den Seitenleisten steckt',
       list: [
-        'Oben stehen die Tabs <b>Karte</b>, <b>Markt</b>, <b>Industrie</b> und <b>Werkzeuge</b>. Die Knöpfe neben dem Tab „Karte“ wechseln zwischen <b>Gesamtkarte</b>, deiner <b>Kette</b> und den Tabellen der <b>Wurmlöcher</b>. Auf breiten Bildschirmen stehen Kartenmodi und Ebenen links.',
+        'Oben stehen die Tabs <b>Karte</b>, <b>Markt</b>, <b>Industrie</b> und <b>Werkzeuge</b>. Die Knöpfe neben dem Tab „Karte“ wechseln zwischen <b>New Eden</b>, der Karte der Tore, und <b>Wurmlöcher</b>, deiner Wurmlochkette. Auf breiten Bildschirmen stehen Kartenmodi und Ebenen links.',
         '<b>Links auf der Karte</b>: hinein- und herauszoomen, ganze Karte, zurück nach Jita und die Zeichenwerkzeuge (Stift).',
         'Im <b>rechten Panel</b> liegen Fenster wie Systemkarte, Route und Sprungroute. Die Knöpfe oben im Panel wählen das Fenster.',
         'Auf einem Bildschirm ab 861 Pixel Breite wandern Kartenmodi und Ebenen mit Legende und Datenquellen ins <b>linke Panel</b>, und das rechte zeigt ein Fenster nach dem anderen. × schließt das Fenster, <b>‹</b> im linken Panel klappt die Kartenleiste weg; Knöpfe auf der Karte holen beide zurück.',
         'Der Tab <b>Werkzeuge</b> zeigt, wen du vor dir hast: <b>Piloten- & Corp-Analyse</b>, <b>D-Scan & Local-Intel</b>, <b>Kampflog-Analyse</b> und <b>Sektoraktivität</b>. Der <b>LP-Rechner</b> zeigt, welches Angebot im LP-Shop einer Corporation pro LP am meisten ISK bringt, und seine <b>LP-Rangliste</b> vergleicht anhand echter Verkäufe, wessen Missionen sich am meisten lohnen. Darunter stehen der <b>Gank-Risikorechner</b> und der <b>Transportrechner</b>.',
         'Im Tab <b>Industrie</b> stehen PI-Gewinn, Aufbereitung, Kauf als komprimiertes Erz und Materialpreise.',
-        'Schätzung und Meine Assets findest du links im Menü des Tabs <b>Markt</b>. Häufige Fragen, Datenschutz und Lizenz stehen unter <b>Nachschlagen</b>. Das ↗ neben einem Namen öffnet nur dieses Werkzeug in einem eigenen Fenster.',
+        'Schätzung und Meine Assets findest du links im Menü des Tabs <b>Markt</b>. Im Tab <b>Werkzeuge</b> stehen Abyssal Deadspace und das Wurmloch-Nachschlagewerk unter <b>Datenbank</b>, häufige Fragen, Datenschutz und Lizenz unter <b>Hilfe & Infos</b>. Das ↗ neben einem Namen öffnet nur dieses Werkzeug in einem eigenen Fenster.',
         'Ein Klick auf den Datenstand zeigt den EVE-Status. Das Personensymbol zählt nach 35 Sekunden die Sitzungen der letzten 75 Sekunden. ≈ bedeutet unvollständige Erfassung oder Stichprobe. Ein Klick erlaubt die Abmeldung.'],
       img: ['screen'],
       tip: 'Am Handy rutscht das rechte Panel nach unten, und langes Drücken auf ein System öffnet das Rechtsklick-Menü. Auf der Handykarte ist nur die gewählte Karte zu sehen; über das Menü oben wechselst du jederzeit zu einer anderen.',
@@ -211,7 +211,7 @@
     { id: 'chain', h: 'Wurmlochkette (Alpha)',
       s: 'Automatik, Namen, Teilen im Raum',
       steps: [
-        'Die <b>Kette</b> neben dem Tab „Karte“ ist im Alphatest. Ansicht und Speicherung können sich ändern; wichtige Ketten daher mit <b>Exportieren</b> als Datei sichern.',
+        'Die Wurmlochkette steht unter <b>Wurmlöcher</b> neben dem Tab „Karte“ und ist im Alphatest. Ansicht und Speicherung können sich ändern; wichtige Ketten daher mit <b>Exportieren</b> als Datei sichern.',
         'Einloggen und <b>Automatisch erfassen</b> einschalten: Springt ein eingeloggter Charakter durch ein Wurmloch, kommen System und Verbindung binnen etwa 10 Sekunden in die Kette. Von Hand: Systemnamen suchen und hinzufügen (oder eine freie Stelle der Fläche rechtsklicken, um es dort abzulegen), dann ein System rechtsklicken (am Handy lange drücken) und <b>Verbinden mit …</b> wählen.',
         'Im Rechtsklickmenü stehen <b>Umbenennen</b>, damit J213429 etwa „Katzenhaus“ heißt, sowie <b>Heimat</b> und <b>Fixieren</b>. Ein fixiertes System bleibt an seinem Platz, übersteht das Aufräumen abgelaufener Einträge und <b>Alles löschen</b> und lässt sich nicht löschen.',
         'Strg+Mausrad oder zwei Finger zoomen, <b>Einpassen</b> zeigt die ganze Kette. Auf hohen Bildschirmen wie bei Handys läuft die Kette von oben nach unten.',
@@ -247,7 +247,7 @@
     { id: 'whref', h: 'Wurmloch-Nachschlagewerk',
       s: 'Effekte, Statics, Lochtypen, Sleeper-Sites, Abstand nach Masse',
       steps: [
-        'Drücke <b>Wurmlöcher</b> neben dem Tab <b>Karte</b>. Dort stehen fünf Tabellen: <b>Systemeffekte</b>, <b>Klassen & Statics</b>, <b>Wurmlochtypen</b>, <b>Sleeper-Seiten</b> und <b>Sprungabstand nach Masse</b>.',
+        'Drücke im Tab <b>Werkzeuge</b> unter <b>Datenbank</b> auf <b>Wurmloch-Nachschlagewerk</b>. Dort stehen fünf Tabellen: <b>Systemeffekte</b>, <b>Klassen & Statics</b>, <b>Wurmlochtypen</b>, <b>Sleeper-Seiten</b> und <b>Sprungabstand nach Masse</b>.',
         '<b>Systemeffekte</b> zeigt, wie stark sich jeder Wurmloch-Effekt von C1 bis C6 ändert; wähle eine Klasse, um nur ihre Werte zu behalten. <b>Klassen & Statics</b> listet die Lochcodes, die jede Klasse öffnen kann, Statics unterstrichen. Ein Klick auf einen Code zeigt unter <b>Wurmlochtypen</b> Ziel, passende Schiffe, Gesamtmasse und Lebensdauer.',
         'Unter <b>Sleeper-Seiten</b> wählst du oben C1 bis C6, <b>Gas</b>, <b>Erz</b> oder <b>Capital-Eskalationen</b>. Filtere nach <b>Seitenart</b> (Kampfanomalie, Relikt, Daten), suche nach Site- oder Sleeper-Namen und sortiere nach Blue Loot, ISK/EHP oder Name. Gas und Erz sortieren zuerst nach Rohstoffwert.',
         'Eine aufgeklappte Site zeigt jede Welle: Sleeper-Namen und Anzahl, Größe, Scram, Web, Neut und Fernreparatur, Signaturradius, Orbit-Abstand und -Tempo, DPS und EHP. Der Sleeper, der die nächste Welle bringt, trägt die Marke <b>Trigger</b>. Gas- und Erz-Sites nennen Rohstoffe, Mengen und geschätzten Wert.',

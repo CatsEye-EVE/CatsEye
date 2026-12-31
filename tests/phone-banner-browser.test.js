@@ -64,7 +64,7 @@ function exercise() {
       }
       await until(() => shown(q('#promo .promo-slide')), 'the banner');
       check(localStorage.getItem('wcmap:adOn') === 'true', 'the next start keeps the room');
-      for (const v of ['.view-tab[data-view="map"]', '[data-sub="chain"]', '[data-sub="wh"]', '.view-tab[data-view="mkt"]', '.view-tab[data-view="ind"]', '.view-tab[data-view="util"]']) {
+      for (const v of ['.view-tab[data-view="map"]', '[data-sub="chain"]', '#utab-wh', '.view-tab[data-view="mkt"]', '.view-tab[data-view="ind"]', '.view-tab[data-view="util"]']) {
         q(v).click(); window.scrollTo(0, 0); await nap(500);
         const top = strip(v);
         if (/"map"/.test(v) && innerHeight > 600) check(box(q('#sheetToggle')).bottom <= top && box(q('#stage')).height >= 239, 'the button of the tools stands above the banner');

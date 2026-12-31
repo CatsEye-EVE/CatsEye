@@ -66,9 +66,9 @@ test('every site row is well formed and names sleepers the data knows', () => {
   for (const c of D.caps) assert.ok(c.loot > 0 && c.ehp[0] <= c.ehp[1] && c.hp.length >= 2 && c.npc.length === 10, c.n);
 });
 
-test('the reference has a sleeper sites tab in its tab list and the utility menu', () => {
+test('the reference has a sleeper sites tab, and a link that opens it', () => {
   assert.ok(R.TABS.includes('sites'));
-  assert.match(read('app/util.js'), /WH_TABS = \[[^\]]*'sites'/);
+  assert.match(read('app/map.js'), /#utab-\([^)]*\|wh\|[^)]*\)\(\?:-\([^)]*\|sites\|/);
   assert.match(SRC, /api\.loadScript\('data\/whsites\.js'\)/);
 });
 

@@ -230,9 +230,7 @@
     if (onTab) onTab();
   }
   function tabs() {
-    $('wrH').textContent=t('util.wh') + (onTab?' / '+t('wr.tab.'+tab):'');
-    $('wrTabs').hidden=!!onTab;
-    if (onTab) return;
+    $('wrH').textContent = t('util.whReference');
     $('wrTabs').innerHTML = TABS.map(function (k) {
       return '<button type="button" role="tab" data-wrtab="' + k + '" aria-selected="' + (k === tab) + '">' + esc(t('wr.tab.' + k)) + '</button>';
     }).join('');

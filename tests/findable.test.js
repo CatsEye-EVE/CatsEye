@@ -31,7 +31,7 @@ test('the My assets layer shows before login, and turning it on then opens the l
 });
 
 test('every new text has all seven languages', () => {
-  ['lp.btn', 'view.ind', 'sw.label', 'sw.map', 'sw.wh', 'mkt.cats', 'help.guide'].forEach((k) => {
+  ['lp.btn', 'view.ind', 'sw.label', 'sw.map', 'sw.chain', 'mkt.cats', 'help.guide'].forEach((k) => {
     const m = new RegExp("'" + k.replace('.', '\\.') + "': \\[([^\\n]*)\\],\\n").exec(i18n);
     assert.ok(m, k);
     assert.strictEqual(m[1].split(/', '/).length, 7, k);

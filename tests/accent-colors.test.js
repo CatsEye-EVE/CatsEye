@@ -14,6 +14,8 @@ const mix = (a, share, b) => a.map((x, i) => x * share + b[i] * (1 - share));
 const lum = (c) => c.map((x) => x / 255).map((x) => (x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4)).reduce((s, x, i) => s + x * [0.2126, 0.7152, 0.0722][i], 0);
 const contrast = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
 const COLOUR = { move: 'data', who: 'bad-text', trade: 'amber', know: 'thera', make: 'make' };
+// help and the legal pages are no tools: their group stays grey
+const GREY = { info: 'muted' };
 
 test('every group of the menu has a colour of its kind', () => {
   const rail = util.slice(util.indexOf('var RAIL = {'), util.indexOf('var KIND = {')), kind = /var KIND = \{([^}]+)\}/.exec(util)[1];
@@ -22,7 +24,7 @@ test('every group of the menu has a colour of its kind', () => {
   for (const h of heads) {
     const k = (new RegExp("'" + h.replace(/\./g, '\\.') + "': '(\\w+)'").exec(kind) || [])[1];
     assert.ok(k, h + ' has no colour: add it to KIND in app/util.js');
-    assert.match(css, new RegExp('\\.g-' + k + '[ ,][^{]*\\{ --g: var\\(--' + COLOUR[k] + '\\); \\}'), k);
+    assert.match(css, new RegExp('\\.g-' + k + '[ ,][^{]*\\{ --g: var\\(--' + (COLOUR[k] || GREY[k]) + '\\); \\}'), k);
   }
 });
 
@@ -40,7 +42,7 @@ test('the four top tabs have four colours, and the player\'s own selection colou
 test('titles of the groups and the main button can be read in every theme', () => {
   for (const theme of Object.keys(THEMES)) {
     const ink = rgb(value(theme, 'ink')), raised = rgb(value(theme, 'raised'));
-    for (const name of Object.values(COLOUR)) {
+    for (const name of Object.values(COLOUR).concat(Object.values(GREY))) {
       const c = value(theme, name);
       assert.ok(c, theme + ' --' + name);
       const title = contrast(mix(rgb(c), 0.78, ink), raised), button = contrast(ink, mix(rgb(c), 0.36, raised)), line = contrast(rgb(c), raised);

@@ -1,4 +1,4 @@
-/* The tool pages of the Tools and Industry tabs, and the wormhole tables of the Map tab: combined D-scan/local intel, fight
+/* The tool pages of the Tools and Industry tabs: combined D-scan/local intel, fight
    analysis, the gank check (app/gank.js), the hauling calculator (app/haul-report.js), PI (app/pi.js), reprocessing and compressed
    ore (app/refine.js), the appraisal of the Market tab (app/appraisal.js), the wormhole reference (app/whref.js), and the
    privacy and licence pages (app/legal.js). One section draws them all;
@@ -25,24 +25,24 @@
   // distance bands, nearest first; ships without a distance last
   var AU_KM = 149597871, NEAR_KM = 500, BANDS = ['near', 'grid', 'au1', 'au5', 'far', 'unk'];
   function bandOf(km) { return km == null ? 'unk' : km <= NEAR_KM ? 'near' : km <= GRID_KM ? 'grid' : km <= AU_KM ? 'au1' : km <= 5 * AU_KM ? 'au5' : 'far'; }
-  var PAGES = ['act', 'field', 'abyss', 'dscan', 'opi', 'pvp', 'gank', 'haul', 'wh', 'pi', 're', 'ore', 'lp', 'sale', 'priv', 'lic'], WH_TABS = ['st', 'list', 'sites', 'fx', 'jump'];
+  var PAGES = ['act', 'field', 'abyss', 'dscan', 'opi', 'pvp', 'gank', 'haul', 'wh', 'pi', 're', 'ore', 'lp', 'sale', 'priv', 'lic'];
   // The left menu by top tab (owner, 2026-12-25): [heading, entries]. '#' is still to come, '=' a price list of the market
   // (app/mktview.js QUICK), '^' a page beside the app (the guide, About).
   var RAIL = {
     ind: [['ind.make', ['#prod', '#react', 'pi']], ['ind.mat', ['re', 'ore']], ['ind.price', ['=min', '=ice', '=moon', '=fuel', '=gas', '=pi']]],
-    util: [['util.home.who', ['opi', 'dscan', 'pvp', 'act']], ['util.home.calc', ['lp', 'sale', 'gank', 'haul']], ['util.home.know', ['^guide', 'field', 'abyss', 'priv', 'lic', '^about']]]
+    util: [['util.home.who', ['opi', 'dscan', 'pvp', 'act']], ['util.home.calc', ['lp', 'sale', 'gank', 'haul']], ['util.home.know', ['abyss', 'wh']], ['util.home.info', ['^guide', 'field', 'priv', 'lic', '^about']]]
   };
-  // The colour of a group by its heading (.g-* in map.css): make things, trade and prices, travel, intel and fights, reference.
-  var KIND = { 'ind.make': 'make', 'ind.mat': 'make', 'ind.price': 'trade', 'util.home.who': 'who', 'util.home.calc': 'trade', 'util.home.know': 'know' };
+  // The colour of a group by its heading (.g-* in map.css): make things, trade and prices, travel, intel and fights, data to look up; help and the legal pages stay grey.
+  var KIND = { 'ind.make': 'make', 'ind.mat': 'make', 'ind.price': 'trade', 'util.home.who': 'who', 'util.home.calc': 'trade', 'util.home.know': 'know', 'util.home.info': 'info' };
   function kindOf(p) {
-    var k = p === 'wh' ? 'know' : '';
+    var k = '';
     Object.keys(RAIL).forEach(function (tab) { RAIL[tab].forEach(function (g) { if (p && g[1].indexOf(p) >= 0) k = KIND[g[0]]; }); });
     return k;
   }
   // the top tab a page belongs to; the first page is that of Tools
   function tabOf(p) {
     p = p == null ? page : p;
-    return p === 'wh' ? 'map' : p && RAIL.ind.some(function (g) { return g[1].indexOf(p) >= 0; }) ? 'ind' : 'util';
+    return p && RAIL.ind.some(function (g) { return g[1].indexOf(p) >= 0; }) ? 'ind' : 'util';
   }
   var api = null, built = false, page = '', ships = null, shipsReq = null, lastText = '', timer = 0, shared = null;
 
@@ -818,10 +818,9 @@
     });
     $('utilNav').addEventListener('keydown',function(e){ if(e.key==='Escape') closeMenu(); });
     $('utilNav').addEventListener('click',function(e){
-      var b=e.target.closest('[data-upage],[data-wh-tab],[data-prices],[data-doc]'), d=b && b.dataset;
+      var b=e.target.closest('[data-upage],[data-prices],[data-doc]'), d=b && b.dataset;
       if (!b) return;
       if (d.upage) { if ($('util').hidden) api.openTool(d.upage); else go(d.upage, d.upage === 'field' ? '' : null); return; }   // hidden: the menu stands beside a price list
-      if (d.whTab) { go('wh', d.whTab); return; }
       closeMenu();
       if (d.doc) return;   // a link: the page opens beside this one
       api.openPrices(d.prices);
@@ -847,7 +846,7 @@
     // wormhole reference (app/whref.js): its own page, mounted once
     var wr = el.querySelector('.util-page[data-page="wh"]');
     if (root.WCWhRef && wr) root.WCWhRef.mount(wr,api,function(){
-      if (page==='wh') { $('utilMain').scrollTop=0; if (api.onPage) api.onPage(page); }
+      if (page==='wh') $('utilMain').scrollTop=0;
     });
   }
   // the address of the D-scan page (catseye-eve.github.io/d/) when this copy links to it; '' on that page itself
@@ -870,12 +869,9 @@
       var own=pageOk(p)?ownPage(p):'', ds=p==='dscan';
       return own ? '<div class="unav-row">'+b+'<a class="unav-ext" href="'+esc(own)+'" target="_blank" rel="noopener" title="'+esc(t(ds?'dp.openTip':'dp.ownTip'))+'" aria-label="'+esc(ds?t('dp.open'):pageName(p)+' · '+t('dp.own'))+'">↗</a></div>' : b;
     }
-    var wh=pageOk('wh') ? ownPage('wh') : '';
     nav.innerHTML=Object.keys(RAIL).map(function(tab) {
       return '<div class="unav-sec" data-rail="'+tab+'">'+RAIL[tab].map(function(g) { return '<div class="unav-g g-'+KIND[g[0]]+'"><div class="mnav-h">'+esc(t(g[0]))+'</div>'+g[1].map(entry).join('')+'</div>'; }).join('')+'</div>';
-    }).join('')+'<div class="unav-sec g-know" data-rail="map">'+WH_TABS.map(function(k) {
-      return '<button type="button" class="mnav-btn" id="utab-wh-'+k+'" data-wh-tab="'+k+'" aria-controls="upage-wh">'+esc(t('wr.tab.'+k))+'</button>';
-    }).join('')+(wh ? '<a class="mnav-btn unav-own" href="'+esc(wh)+'" target="_blank" rel="noopener" title="'+esc(t('dp.ownTip'))+'">'+esc(t('dp.own'))+' ↗</a>' : '')+'</div>';
+    }).join('');
   }
   function pageName(p) { return api.t(p==='field' ? 'util.faq' : p==='wh' ? 'util.whReference' : p==='re' || p==='ore' ? 'ap.tab.'+p : 'util.'+p); }
   // map.js says which top tab is on; its part of the menu shows, with the entry on screen marked. A price list of the
@@ -884,10 +880,10 @@
     if (!built || solo) return;
     var box=$('utilNav').parentNode, nav=$('utilNav');
     if (box.parentNode !== host) host.insertBefore(box, host.firstChild);
-    nav.setAttribute('aria-label', api.t(tab==='map' ? 'util.whReference' : 'view.'+tab));
+    nav.setAttribute('aria-label', api.t('view.'+tab));
     nav.dataset.rail=tab;
     nav.querySelectorAll('.unav-sec').forEach(function(s) { s.hidden=s.dataset.rail!==tab; });
-    var active=$(prices ? 'utab-price-'+prices : page==='wh' ? 'utab-wh-'+(root.WCWhRef && root.WCWhRef.tabKey()) : 'utab-'+page);
+    var active=$(prices ? 'utab-price-'+prices : 'utab-'+page);
     nav.querySelectorAll('button').forEach(function(b) {
       b.classList.toggle('on',b===active);
       if (b===active) b.setAttribute('aria-current','page'); else b.removeAttribute('aria-current');
@@ -1069,7 +1065,7 @@
   function openText(text, kind) { go('dscan'); $('dsIn').value = text; readIntel(false, kind === 'list' ? 'lc' : 'ds'); }
 
   // ---------- the first page of the tab: the tools by what somebody wants to do ----------
-  var HOME = [['who', ['opi', 'dscan', 'pvp']], ['calc', ['lp', 'sale', 'gank', 'haul']], ['know', ['^guide', 'field', 'abyss', 'priv', 'lic', '^about']]];
+  var HOME = [['who', ['opi', 'dscan', 'pvp']], ['calc', ['lp', 'sale', 'gank', 'haul']], ['know', ['abyss', 'wh']], ['info', ['^guide', 'field', 'priv', 'lic', '^about']]];
   function drawHome() {
     var t = api.t;
     $('utilHome').innerHTML = HOME.map(function (g) {

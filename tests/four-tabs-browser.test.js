@@ -43,13 +43,11 @@ function parentPage() {
     localStorage.setItem('wcmap:lang', '"ko"');
     await load('');
     check(all('.view-tab').map((b) => b.textContent.trim()).join() === '지도,마켓,산업,도구', 'names ' + all('.view-tab').map((b) => b.textContent.trim()));
-    check(at('map', 'map') && all('#mapSw button').map((b) => b.textContent.trim()).join() === '전체 지도,체인,웜홀 참고표', 'switch');
+    check(at('map', 'map') && all('#mapSw button').map((b) => b.textContent.trim()).join() === 'New Eden,Wormhole', 'switch');
 
-    // the map: its three views; a second press on the tab goes to the map itself, and it comes back to the view used last
-    for (const s of ['chain', 'wh', 'map']) { step = 'switch ' + s; q('#mapSw [data-sub="' + s + '"]').click(); await wait('map', s); check(sect() === { chain: 'chain', wh: 'util', map: 'map' }[s], 'section'); }
-    q('#mapSw [data-sub="wh"]').click(); await until(() => heading('#wrH'), 'the wormhole tables');
-    for (const k of ['list', 'sites', 'fx', 'jump', 'st']) { step = 'wormhole table ' + k; q('#utab-wh-' + k).click(); await until(() => w.WCWhRef.tabKey() === k && on() === 'utab-wh-' + k, 'the table'); check(heading('#wrH'), 'heading'); }
-    await go('util'); await go('map'); check(at('map', 'wh'), 'the view used last');
+    // the map: its two views; a second press on the tab goes to the map itself, and it comes back to the view used last
+    for (const s of ['chain', 'map', 'chain']) { step = 'switch ' + s; q('#mapSw [data-sub="' + s + '"]').click(); await wait('map', s); check(sect() === s, 'section'); }
+    await go('util'); await go('map'); check(at('map', 'chain'), 'the view used last');
     await go('map'); check(at('map', 'map'), 'a second press goes to the map');
 
     // the market: its menu, the groups open from the start in the order of their ids, the appraisal and my assets
@@ -105,11 +103,15 @@ function parentPage() {
     await go('mkt'); await until(() => at('mkt', '', 'b:heat'), 'the market itself, not the list of Industry'); check(shown('#mnav') || phone, 'its menu');
 
     // tools: the first page, then every entry
-    await go('util'); check(at('util', '', '') && all('#utilHome [data-home]').filter((b) => b.getClientRects().length).length === 11, 'the first page');
-    for (const k of ['opi', 'dscan', 'pvp', 'act', 'lp', 'sale', 'gank', 'haul', 'field', 'abyss', 'priv', 'lic']) {
+    await go('util'); check(at('util', '', '') && all('#utilHome [data-home]').filter((b) => b.getClientRects().length).length === 12, 'the first page');
+    check(all('#utilNav [data-rail="util"] .mnav-h').map((e) => e.textContent.trim()).join() === '인텔,계산기,데이터베이스,도움말·정보', 'the groups');
+    check(all('#utilHome h3').map((e) => e.textContent.trim()).join() === '인텔,계산기,데이터베이스,도움말·정보', 'the same groups on the first page');
+    for (const k of ['opi', 'dscan', 'pvp', 'act', 'lp', 'sale', 'gank', 'haul', 'abyss', 'wh', 'field', 'priv', 'lic']) {
       step = 'tools ' + k; check(!q('#utab-' + k).disabled, 'disabled'); q('#utab-' + k).click();
       await until(() => at('util', '', k) && shown('#upage-' + k) && q('#upage-' + k).textContent.trim().length > 5, 'the page'); check(on() === 'utab-' + k, 'the menu says ' + on());
     }
+    q('#utab-wh').click(); await until(() => at('util', '', 'wh') && heading('#wrH') === '웜홀 참고표', 'the wormhole reference');
+    for (const k of ['list', 'sites', 'fx', 'jump', 'st']) { step = 'wormhole table ' + k; q('#wrTabs [data-wrtab="' + k + '"]').click(); await until(() => w.WCWhRef.tabKey() === k && q('#wrTabs [aria-selected="true"]').dataset.wrtab === k && q('#wrOut').textContent.trim().length > 40, 'the table'); check(on() === 'utab-wh', 'the menu says ' + on()); }
     step = 'pages beside the app'; check(all('#utilNav [data-doc]').map((a) => a.getAttribute('href')).join() === 'guide.html?lang=ko,about.html?lang=ko', 'the guide and About in the menu');
     check(all('#utilHome a[data-doc]').map((a) => a.getAttribute('href')).join() === 'guide.html?lang=ko,about.html?lang=ko', 'and on the first page');
     step = 'help'; q('#help').click(); await until(() => shown('#helpGuide') && shown('#helpFaq'), 'the guide and the questions');
@@ -124,7 +126,7 @@ function parentPage() {
     // old links
     for (const [hash, t, s, p] of [['#util', 'util', '', ''], ['#chain', 'map', 'chain'], ['#mkt', 'mkt', '', 'b:heat'], ['#mkt=34', 'mkt', '', 'i:34'], ['#utab-ap', 'mkt', '', 'b:ap'], ['#utab-pi', 'ind', '', 'pi'],
       ['#utab-haul', 'util', '', 'haul'], ['#utab-gank', 'util', '', 'gank'], ['#utab-priv', 'util', '', 'priv'], ['#utab-lic', 'util', '', 'lic'], ['#utab-dscan', 'util', '', 'dscan'], ['#utab-opi', 'util', '', 'opi'], ['#utab-pvp', 'util', '', 'pvp'], ['#utab-act', 'util', '', 'act'],
-      ['#utab-abyss', 'util', '', 'abyss'], ['#utab-field', 'util', '', 'field'], ['#utab-field-abyss', 'util', '', 'field'], ['#utab-wh', 'map', 'wh', 'wh'], ['#utab-wh-fx', 'map', 'wh', 'wh'], ['#tool-jump', 'map', 'map'], ['#sys=30000142', 'map', 'map']]) {
+      ['#utab-abyss', 'util', '', 'abyss'], ['#utab-field', 'util', '', 'field'], ['#utab-field-abyss', 'util', '', 'field'], ['#utab-wh', 'util', '', 'wh'], ['#utab-wh-fx', 'util', '', 'wh'], ['#tool-jump', 'map', 'map'], ['#sys=30000142', 'map', 'map']]) {
       await load(hash); await wait(t, s, p);
       if (hash === '#utab-abyss') {
         await until(() => shown('#ab-tier'), 'the Abyss reference without first opening the FAQ');
@@ -163,16 +165,17 @@ function parentPage() {
         all('.ab-row button')[2].click();
         await wait('mkt','','i:47891');
       }
-      if (hash === '#utab-wh-fx') check(on() === 'utab-wh-fx', 'the table of effects');
+      if (hash === '#utab-wh-fx') check(on() === 'utab-wh' && w.WCWhRef.tabKey() === 'fx', 'the table of effects');
       if (hash === '#utab-field-abyss') await until(() => q('#utab-field-abyss') && q('#utab-field-abyss').open, 'the question');
       check(!w.location.hash, 'the link has done its job');
     }
     // what an earlier version had saved, then what this one saves
     for (const [saved, t, s, p] of [[{ view: 'map' }, 'map', 'map'], [{ view: 'mkt' }, 'mkt', '', 'b:heat'], [{ view: 'chain' }, 'map', 'chain'], [{ view: 'util' }, 'util', '', ''], [{ view: 'nothing' }, 'map', 'map'],
       [{ view: 'mkt', mkt: { page: { type: 34 } } }, 'mkt', '', 'i:34'], [{ view: 'mkt', mkt: { page: { board: 'q:min' } } }, 'ind', '', 'b:q:min'], [{ view: 'mkt', mkt: { page: { board: 'q:plex' } } }, 'mkt', '', 'b:q:plex'],
-      [{ view: 'mkt', mkt: { page: { board: 'assets' } } }, 'mkt', '', 'b:assets'], [{ view: 'ind' }, 'ind', '', 'pi'], [{ view: 'wh' }, 'map', 'wh', 'wh']]) {
+      [{ view: 'mkt', mkt: { page: { board: 'assets' } } }, 'mkt', '', 'b:assets'], [{ view: 'ind' }, 'ind', '', 'pi'], [{ view: 'wh', mapSub: 'wh' }, 'util', '', 'wh']]) {
       await load('', saved); await wait(t, s, p);
     }
+    await go('map'); check(at('map', 'map'), 'the map, not the wormhole tables that stood in this tab up to 5.27');
     // shared scans and the page a login was asked from, over a saved view
     const token = await w.WCUtil.pack({ v: 1, t: Math.round(Date.now() / 1000), s: [[587, 0, 2]] });
     for (const kind of ['ds', 'lc', 'op']) { await load('#' + kind + '=' + token, { view: 'mkt' }); await wait('util', '', kind === 'op' ? 'opi' : 'dscan'); }

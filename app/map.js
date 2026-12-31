@@ -7221,7 +7221,6 @@
     });
     $('mapSw').querySelectorAll('button').forEach(function (b) {
       if (b.dataset.sub === 'chain') b.hidden = !chainOn;
-      if (b.dataset.sub === 'wh') b.hidden = !utilOn || !window.WCWhRef;
       b.addEventListener('click', function () { setView(b.dataset.sub); });
     });
     viewsUp = true;
@@ -7246,10 +7245,10 @@
   var PRICES = /^b:q:(min|ice|moon|fuel|gas|pi)$/, viewsUp = false;
   function pricesOf() { if (curView === 'mkt' && marketPage() === 'b:prod') return 'prod'; var m = curView === 'mkt' && utilOn && PRICES.exec(marketPage()); return m ? m[1] : ''; }
   function topTab() { return curView === 'mkt' ? (pricesOf() ? 'ind' : 'mkt') : curView === 'util' ? window.WCUtil.tabOf() : 'map'; }
-  // a press on a top tab: the map tab comes back to the view of it used last (map, chain, wormhole tables), a second press goes
+  // a press on a top tab: the map tab comes back to the view of it used last (New Eden or the wormhole chain), a second press goes
   // to the map itself; the market keeps its page, unless that is a list of the Industry tab
   function openTab(v) {
-    if (v === 'map') setView(topTab() === 'map' ? 'map' : load('mapSub', 'map'));
+    if (v === 'map') setView(topTab() !== 'map' && load('mapSub', 'map') === 'chain' ? 'chain' : 'map');
     else if (v === 'mkt') setView('mkt', (PRICES.test(marketPage()) || marketPage() === 'b:prod') ? { page: 'b:heat' } : undefined);
     else setView(v);
     if (v === 'ind' && phoneSheet()) window.WCUtil.openMenu();   // its first page is a tool, so the list shows what else is there
@@ -7257,19 +7256,19 @@
   // the tabs, the switch beside them and the left menu follow what is on screen; it is also what the next visit opens
   function syncTabs() {
     if (!viewsUp) return;
-    var tab = topTab(), sub = curView === 'util' ? 'wh' : curView, prices = pricesOf();
+    var tab = topTab(), prices = pricesOf();
     $('app').dataset.tab = tab;   // the colour of what is chosen (--sel in map.css)
     document.querySelectorAll('.view-tab').forEach(function (b) { b.setAttribute('aria-selected', String(b.dataset.view === tab)); });
-    $('mapSw').hidden = tab !== 'map' || !!soloTool || (!chainOn && !utilOn);
-    $('mapSw').querySelectorAll('button').forEach(function (b) { b.setAttribute('aria-pressed', String(tab === 'map' && b.dataset.sub === sub)); });
-    if (tab === 'map') save('mapSub', sub);
-    if (!soloTool) save('view', curView !== 'util' ? curView : tab === 'map' ? 'wh' : tab);
+    $('mapSw').hidden = tab !== 'map' || !!soloTool || !chainOn;
+    $('mapSw').querySelectorAll('button').forEach(function (b) { b.setAttribute('aria-pressed', String(tab === 'map' && b.dataset.sub === curView)); });
+    if (tab === 'map') save('mapSub', curView);
+    if (!soloTool) save('view', curView !== 'util' ? curView : tab);
     var there = !!prices && !!marketView && !!$('mnav');
     $('mkt').classList.toggle('m-ind', there);
     if (utilOn) window.WCUtil.rail(tab, prices, $(there ? 'mkt' : 'util'));
     barSoon();
   }
-  // v: a section (map, chain, mkt, util), or 'ind' and 'wh', the first page of Industry and the wormhole tables
+  // v: a section (map, chain, mkt, util), or 'ind' and 'wh', the first page of Industry and the wormhole reference of Tools (saved as a view up to 5.27)
   // target: the page of the market ({page} or {sys}), or the key of a tool page
   function setView(v, target) {
     var first = v === 'ind' ? 'pi' : v === 'wh' ? 'wh' : v === 'util' && typeof target === 'string' ? target : '';

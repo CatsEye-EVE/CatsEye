@@ -25,13 +25,13 @@
     { id: 'screen', h: 'Finding your way around the screen',
       s: 'What the tabs and the two side panels hold',
       list: [
-        'The tabs at the top are <b>Map</b>, <b>Market</b>, <b>Industry</b> and <b>Tools</b>. The buttons beside the Map tab switch between the <b>Full map</b>, your wormhole <b>Chain</b> and the <b>Wormhole tables</b>. On wide screens map modes and layers are on the left.',
+        'The tabs at the top are <b>Map</b>, <b>Market</b>, <b>Industry</b> and <b>Tools</b>. The buttons beside the Map tab switch between <b>New Eden</b>, the map of the gates, and <b>Wormhole</b>, your wormhole chain. On wide screens map modes and layers are on the left.',
         'On the <b>left of the map</b>: zoom in and out, the whole map, back to Jita, and the drawing tools (pen).',
         'The <b>right panel</b> holds windows such as the system card, the route and the jump route. The buttons at its top pick the window.',
         'On a screen 861 pixels wide or more, the map modes and layers move to the <b>left panel</b> with the legend and data sources, and the right panel shows one window at a time. × closes that window and <b>‹</b> on the left panel folds the map panel away; buttons on the map bring either back.',
         'The <b>Tools</b> tab tells you who you face: <b>Pilot & corp analysis</b>, <b>D-scan & local intel</b>, <b>Combat log analysis</b> and <b>Sector activity</b>. The <b>LP calculator</b> shows which offer of a corporation’s loyalty store leaves the most ISK per LP, and its <b>LP ranking</b> compares whose missions pay best, from what was really traded. The <b>gank risk calculator</b> and the <b>hauling calculator</b> stand below it.',
         'The <b>Industry</b> tab has PI profit, reprocessing, buying minerals as compressed ore and material prices.',
-        'Appraisal and My assets are in the menu at the left of the <b>Market</b> tab. The frequently asked questions, the privacy page and the licence are under <b>Reference</b>. The ↗ beside a name opens that tool alone in its own window.',
+        'Appraisal and My assets are in the menu at the left of the <b>Market</b> tab. In the <b>Tools</b> tab, Abyssal Deadspace and the wormhole reference are under <b>Database</b>; the frequently asked questions, the privacy page and the licence are under <b>Help & info</b>. The ↗ beside a name opens that tool alone in its own window.',
         'Click the data age for EVE status. The person icon shows sessions seen over 75 seconds after 35 seconds of collection. ≈ means partial coverage or sampling. Click to opt out.'],
       img: ['screen'],
       tip: 'On a phone the right panel moves to the bottom of the screen, and a long press on a system opens the right-click menu. On the phone map only the card you picked is shown, and the menu at the top switches to another card at any time.',
@@ -211,7 +211,7 @@
     { id: 'chain', h: 'Wormhole chain (alpha)',
       s: 'Auto-mapping, names, sharing in a room',
       steps: [
-        'The <b>Chain</b> beside the Map tab is in alpha testing. Its screen and storage may change, so save important chains to a file with <b>Export</b>.',
+        'The wormhole chain is under <b>Wormhole</b> beside the Map tab and is in alpha testing. Its screen and storage may change, so save important chains to a file with <b>Export</b>.',
         'Log in and switch on <b>Auto record</b>: whenever an online character jumps through a wormhole, the system and the link join the chain within about 10 seconds. To build it by hand, search a system name and add it (or right-click an empty spot on the board to put one there), then right-click a system (long press on a phone) and pick <b>Link to…</b>.',
         'The right-click menu has <b>Rename</b>, so J213429 can be called "Cat House", plus <b>Home</b> and <b>Lock</b>. A locked system stays put, survives expiry cleanup and <b>Clear all</b>, and cannot be deleted.',
         'Ctrl+wheel or two fingers zoom, and <b>Fit</b> puts the whole chain on screen. On tall screens such as phones the chain runs from top to bottom.',
@@ -247,7 +247,7 @@
     { id: 'whref', h: 'Wormhole reference',
       s: 'Effects, statics, hole types, sleeper sites, distance by mass',
       steps: [
-        'Press <b>Wormhole tables</b> beside the <b>Map</b> tab. There are five: <b>System effects</b>, <b>Classes & statics</b>, <b>Wormhole types</b>, <b>Sleeper sites</b> and <b>Jump distance by mass</b>.',
+        'Open the <b>Tools</b> tab and press <b>Wormhole reference</b> under <b>Database</b>. There are five tables: <b>System effects</b>, <b>Classes & statics</b>, <b>Wormhole types</b>, <b>Sleeper sites</b> and <b>Jump distance by mass</b>.',
         '<b>System effects</b> shows how much each wormhole effect changes from C1 to C6; pick a class to keep only its numbers. <b>Classes & statics</b> lists the hole codes each class can open, with statics underlined. Click a code to see its destination, the ships it takes, its total mass and lifetime in <b>Wormhole types</b>.',
         'In <b>Sleeper sites</b>, pick C1 to C6, <b>Gas</b>, <b>Ore</b> or <b>Capital escalations</b> at the top. Filter by <b>Site kind</b> (combat anomaly, relic, data), search by site or sleeper name, and sort by blue loot, ISK/EHP or name. Gas and ore sort by resource value first.',
         'Open a site to see each wave: sleeper names and counts, size, scram, web, neut and remote rep, signature radius, orbit range and speed, DPS and EHP. The sleeper that brings the next wave is marked <b>Trigger</b>. Gas and ore sites show the resources, amounts and estimated value.',

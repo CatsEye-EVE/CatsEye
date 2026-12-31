@@ -25,13 +25,13 @@
     { id: 'screen', h: 'Se repérer à l’écran',
       s: 'Ce que contiennent les onglets et les panneaux',
       list: [
-        'En haut se trouvent les onglets <b>Carte</b>, <b>Marché</b>, <b>Industrie</b> et <b>Outils</b>. Les boutons à côté de l’onglet Carte passent de la <b>Carte entière</b> à votre <b>Chaîne</b> et aux tableaux des <b>Trous de ver</b>. Sur écran large, les modes et calques se trouvent à gauche.',
+        'En haut se trouvent les onglets <b>Carte</b>, <b>Marché</b>, <b>Industrie</b> et <b>Outils</b>. Les boutons à côté de l’onglet Carte passent de <b>New Eden</b>, la carte des portails, à <b>Trous de ver</b>, votre chaîne. Sur écran large, les modes et calques se trouvent à gauche.',
         '<b>À gauche de la carte</b> : zoom avant et arrière, carte entière, retour à Jita et outils de dessin (crayon).',
         'Le <b>panneau de droite</b> contient des fenêtres comme la fiche du système, l’itinéraire et l’itinéraire de saut. Les boutons en haut du panneau choisissent la fenêtre.',
         'Sur un écran de 861 pixels de large ou plus, les modes de carte et les calques passent dans le <b>panneau de gauche</b> avec la légende et les sources de données, et le panneau de droite montre une fenêtre à la fois. × ferme cette fenêtre et <b>‹</b> sur le panneau de gauche replie le panneau de carte ; des boutons sur la carte les rouvrent.',
         'L’onglet <b>Outils</b> vous dit à qui vous avez affaire : <b>Analyse de pilote et corpo</b>, <b>D-scan et intel du local</b>, <b>Analyse du journal de combat</b> et <b>Activité des secteurs</b>. Le <b>calculateur de PL</b> montre quelle offre du magasin de PL d’une corporation laisse le plus d’ISK par PL, et son <b>Classement des PL</b> compare, d’après les ventes réelles, les missions qui rapportent le plus. En dessous se trouvent le <b>calculateur de risque de gank</b> et le <b>calculateur de transport</b>.',
         'L’onglet <b>Industrie</b> réunit le bénéfice PI, le retraitement, l’achat de minerai compressé et les prix des matériaux.',
-        'L’estimation et Mes biens sont dans le menu à gauche de l’onglet <b>Marché</b>. Les questions fréquentes, la page de confidentialité et la licence sont sous <b>Référence</b>. Le ↗ à côté d’un nom ouvre l’outil seul dans sa propre fenêtre.',
+        'L’estimation et Mes biens sont dans le menu à gauche de l’onglet <b>Marché</b>. Dans l’onglet <b>Outils</b>, l’Abîme et la référence des trous de ver sont sous <b>Base de données</b> ; les questions fréquentes, la page de confidentialité et la licence sont sous <b>Aide et infos</b>. Le ↗ à côté d’un nom ouvre l’outil seul dans sa propre fenêtre.',
         'Cliquez sur la date des données pour voir l’état d’EVE. Après 35 secondes, l’icône de personne indique les sessions des 75 dernières secondes. ≈ indique une couverture partielle ou un échantillonnage. Cliquez pour vous exclure.'],
       img: ['screen'],
       tip: 'Sur mobile, le panneau de droite passe en bas de l’écran, et un appui long sur un système ouvre le menu du clic droit. Sur la carte du téléphone, seule la fiche choisie s’affiche, et le menu du haut passe à une autre à tout moment.',
@@ -211,7 +211,7 @@
     { id: 'chain', h: 'Chaîne de trous de ver (alpha)',
       s: 'Relevé automatique, noms, partage en salon',
       steps: [
-        'La <b>Chaîne</b>, à côté de l’onglet Carte, est en test alpha. L’écran et l’enregistrement peuvent changer : gardez les chaînes importantes dans un fichier avec <b>Exporter</b>.',
+        'La chaîne se trouve sous <b>Trous de ver</b>, à côté de l’onglet Carte, et est en test alpha. L’écran et l’enregistrement peuvent changer : gardez les chaînes importantes dans un fichier avec <b>Exporter</b>.',
         'Connectez-vous et activez <b>Enregistrement auto</b> : quand un personnage connecté saute par un trou de ver, le système et la liaison entrent dans la chaîne en 10 secondes environ. Pour la faire à la main, cherchez un système par son nom et ajoutez-le (ou faites un clic droit sur un endroit vide du plateau pour l’y poser), puis faites un clic droit sur un système (appui long sur téléphone) et choisissez <b>Relier à…</b>.',
         'Le menu du clic droit propose <b>Renommer</b>, pour appeler J213429 « Maison du chat », ainsi que <b>Base</b> et <b>Verrouiller</b>. Un système verrouillé ne bouge pas, résiste au nettoyage des expirés et à <b>Tout effacer</b>, et ne peut pas être supprimé.',
         'Ctrl+molette ou deux doigts zooment, et <b>Ajuster</b> fait tenir toute la chaîne à l’écran. Sur les écrans hauts comme ceux des téléphones, la chaîne va de haut en bas.',
@@ -247,7 +247,7 @@
     { id: 'whref', h: 'Référence des trous de ver',
       s: 'Effets, statiques, types, sites dormeurs, distance',
       steps: [
-        'Appuyez sur <b>Trous de ver</b> à côté de l’onglet <b>Carte</b>. Il y a cinq tableaux : <b>Effets de système</b>, <b>Classes et statiques</b>, <b>Types de trous de ver</b>, <b>Sites dormeurs</b> et <b>Distance de saut selon la masse</b>.',
+        'Dans l’onglet <b>Outils</b>, appuyez sur <b>Référence des trous de ver</b> sous <b>Base de données</b>. Il y a cinq tableaux : <b>Effets de système</b>, <b>Classes et statiques</b>, <b>Types de trous de ver</b>, <b>Sites dormeurs</b> et <b>Distance de saut selon la masse</b>.',
         '<b>Effets de système</b> montre de combien chaque effet de trou de ver change de C1 à C6 ; choisissez une classe pour ne garder que ses valeurs. <b>Classes et statiques</b> liste les codes de trou que chaque classe peut ouvrir, statiques soulignées. Cliquez un code pour voir dans <b>Types de trous de ver</b> sa destination, les vaisseaux admis, sa masse totale et sa durée de vie.',
         'Dans <b>Sites dormeurs</b>, choisissez en haut C1 à C6, <b>Gaz</b>, <b>Minerai</b> ou <b>Escalades capitales</b>. Filtrez par <b>Type de site</b> (anomalie de combat, reliques, données), cherchez par nom de site ou de dormeur et triez par butin bleu, ISK/EHP ou nom. Le gaz et le minerai se trient d’abord par valeur des ressources.',
         'Dépliez un site pour voir chaque vague : noms et nombre de dormeurs, taille, scram, web, neut et réparation à distance, rayon de signature, distance et vitesse d’orbite, DPS et EHP. Le dormeur qui amène la vague suivante porte la marque <b>Déclencheur</b>. Les sites de gaz et de minerai montrent les ressources, les quantités et la valeur estimée.',

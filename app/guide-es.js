@@ -25,13 +25,13 @@
     { id: 'screen', h: 'Cómo está organizada la pantalla',
       s: 'Qué hay en las pestañas y los paneles',
       list: [
-        'Arriba están las pestañas <b>Mapa</b>, <b>Mercado</b>, <b>Industria</b> y <b>Herramientas</b>. Los botones junto a la pestaña Mapa cambian entre el <b>Mapa completo</b>, tu <b>Cadena</b> y las tablas de <b>Agujeros de gusano</b>. En pantallas anchas, los modos y las capas están a la izquierda.',
+        'Arriba están las pestañas <b>Mapa</b>, <b>Mercado</b>, <b>Industria</b> y <b>Herramientas</b>. Los botones junto a la pestaña Mapa cambian entre <b>Nuevo Edén</b>, el mapa de los portales, y <b>Agujeros de gusano</b>, tu cadena. En pantallas anchas, los modos y las capas están a la izquierda.',
         '<b>A la izquierda del mapa</b>: acercar y alejar, mapa completo, volver a Jita y las herramientas de dibujo (lápiz).',
         'El <b>panel derecho</b> tiene ventanas como la ficha del sistema, la ruta y la ruta de salto. Los botones de arriba del panel eligen la ventana.',
         'En una pantalla de 861 píxeles de ancho o más, los modos del mapa y las capas pasan al <b>panel izquierdo</b> con la leyenda y las fuentes de datos, y el panel derecho muestra una ventana cada vez. × cierra esa ventana y <b>‹</b> en el panel izquierdo pliega el panel del mapa; los botones del mapa traen de vuelta cualquiera de los dos.',
         'La pestaña <b>Herramientas</b> te dice a quién te enfrentas: <b>Análisis de piloto y corp</b>, <b>D-scan e intel de local</b>, <b>Análisis del registro de combate</b> y <b>Actividad por sector</b>. La <b>calculadora de PL</b> muestra qué oferta de la tienda de PL de una corporación deja más ISK por PL, y su <b>Clasificación de PL</b> compara con ventas reales qué misiones rinden más. Debajo están la <b>calculadora de riesgo de gankeo</b> y la <b>calculadora de transporte</b>.',
         'La pestaña <b>Industria</b> tiene el beneficio de PI, el reprocesado, la compra de mineral comprimido y los precios de materiales.',
-        'La tasación y Mis activos están en el menú izquierdo de la pestaña <b>Mercado</b>. Las preguntas frecuentes, la página de privacidad y la licencia están en <b>Consulta</b>. La ↗ junto a un nombre abre solo esa herramienta en su propia ventana.',
+        'La tasación y Mis activos están en el menú izquierdo de la pestaña <b>Mercado</b>. En la pestaña <b>Herramientas</b>, el Espacio abisal y la referencia de agujeros de gusano están en <b>Base de datos</b>; las preguntas frecuentes, la página de privacidad y la licencia, en <b>Ayuda e información</b>. La ↗ junto a un nombre abre solo esa herramienta en su propia ventana.',
         'Pulsa la hora de actualización para ver el estado de EVE. Tras 35 segundos, el icono de persona muestra las sesiones de los últimos 75 segundos. ≈ indica cobertura parcial o muestreo. Pulsa el icono para excluirte.'],
       img: ['screen'],
       tip: 'En el móvil el panel derecho baja a la parte inferior de la pantalla, y una pulsación larga sobre un sistema abre el menú del clic derecho. En el mapa del móvil solo se ve la ficha elegida, y el menú de arriba cambia a otra en cualquier momento.',
@@ -211,7 +211,7 @@
     { id: 'chain', h: 'Cadena de agujeros de gusano (alfa)',
       s: 'Registro automático, nombres, compartir en sala',
       steps: [
-        'La <b>Cadena</b>, junto a la pestaña Mapa, está en prueba alfa. La pantalla y el guardado pueden cambiar, así que guarda las cadenas importantes en un archivo con <b>Exportar</b>.',
+        'La cadena está en <b>Agujeros de gusano</b>, junto a la pestaña Mapa, y sigue en prueba alfa. La pantalla y el guardado pueden cambiar, así que guarda las cadenas importantes en un archivo con <b>Exportar</b>.',
         'Inicia sesión y activa <b>Registro automático</b>: cuando un personaje conectado salta por un agujero de gusano, el sistema y el enlace entran en la cadena en unos 10 segundos. Para hacerla a mano, busca el nombre de un sistema y añádelo (o haz clic derecho en un hueco vacío del tablero para ponerlo ahí); luego haz clic derecho en un sistema (pulsación larga en el móvil) y elige <b>Unir con…</b>.',
         'El menú del clic derecho tiene <b>Renombrar</b>, para llamar a J213429 «Casa del gato», además de <b>Base</b> y <b>Fijar</b>. Un sistema fijado no se mueve, sobrevive a la limpieza de caducados y a <b>Borrar todo</b>, y no se puede eliminar.',
         'Ctrl+rueda o dos dedos hacen zoom, y <b>Ajustar</b> encaja toda la cadena en pantalla. En pantallas altas como las de un móvil la cadena va de arriba abajo.',
@@ -247,7 +247,7 @@
     { id: 'whref', h: 'Referencia de agujeros de gusano',
       s: 'Efectos, estáticos, tipos, sitios de durmientes, distancia',
       steps: [
-        'Pulsa <b>Agujeros de gusano</b> junto a la pestaña <b>Mapa</b>. Hay cinco tablas: <b>Efectos de sistema</b>, <b>Clases y estáticos</b>, <b>Tipos de agujero</b>, <b>Sitios de durmientes</b> y <b>Distancia de salto por masa</b>.',
+        'En la pestaña <b>Herramientas</b>, pulsa <b>Referencia de agujeros de gusano</b> en <b>Base de datos</b>. Hay cinco tablas: <b>Efectos de sistema</b>, <b>Clases y estáticos</b>, <b>Tipos de agujero</b>, <b>Sitios de durmientes</b> y <b>Distancia de salto por masa</b>.',
         '<b>Efectos de sistema</b> muestra cuánto cambia cada efecto de agujero de gusano de C1 a C6; elige una clase para dejar solo sus valores. <b>Clases y estáticos</b> enumera los códigos de agujero que abre cada clase, con los estáticos subrayados. Pulsa un código para ver en <b>Tipos de agujero</b> su destino, las naves que admite, su masa total y su vida.',
         'En <b>Sitios de durmientes</b>, elige arriba C1 a C6, <b>Gas</b>, <b>Mineral</b> o <b>Escaladas de capitales</b>. Filtra por <b>Tipo de sitio</b> (anomalía de combate, reliquias, datos), busca por nombre de sitio o de durmiente y ordena por botín azul, ISK/EHP o nombre. El gas y el mineral se ordenan primero por valor de recursos.',
         'Abre un sitio para ver cada oleada: nombres y número de durmientes, tamaño, scram, red, neut y reparación remota, radio de firma, distancia y velocidad de órbita, DPS y EHP. El durmiente que trae la siguiente oleada lleva la marca <b>Disparador</b>. Los sitios de gas y mineral muestran los recursos, las cantidades y el valor estimado.',
