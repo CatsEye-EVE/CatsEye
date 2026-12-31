@@ -2,12 +2,29 @@
 // replace routes, characters, alert preferences or unrelated map settings.
 (function (root) {
   'use strict';
-  var MODES = ['sec', 'sov', 'coal', 'k7', 'k90', 'h', 'et', 'fw', 'bm'];
+  var MODES = ['sec', 'sov', 'coal', 'rat', 'k7', 'k90', 'h', 'et', 'fw', 'bm'];
   var UI_LAYERS = ['gatecamp', 'kills', 'thera', 'turnur', 'chain', 'camp', 'inc', 'station', 'poch'], UI_CARDS = ['measure', 'jump', 'live', 'follow', 'bm', 'intel', 'agents', 'wh', 'fw', 'pvp', 'legend'];
   var LAYER_DEFAULT = { turnur: true, thera: true, chain: true, poch: false, camp: false, inc: false, gatecamp: true, kills: true, station: false, agents: false, assets: false };
   var SECTORS = ['high', 'low', 'null', 'pochven'];   // security filter of the map; the ones turned off are kept in wcmap:secOff
   var SIMPLE_ON = ['mode:sec', 'mode:sov', 'card:measure', 'card:legend'];   // the "Simple" preset keeps only these
   var NET_UI = { 'layer:gatecamp': 1, 'layer:kills': 1, 'card:intel': 1, 'card:live': 1, 'card:follow': 1 };   // need ESI and zKillboard
+  // Pirate faction of the belts and combat sites of each region (NPC rats), by region id. Source: evemaps.dotlan.net/region,
+  // 2026-12-30. Pochven, Yasna Zakh and Exordium have none. Order: how the legend lists them.
+  var RATS = [
+    { id: 500011, c: 'angel', r: [10000005, 10000006, 10000007, 10000008, 10000009, 10000011, 10000012, 10000025, 10000028, 10000030, 10000031, 10000042, 10000056, 10000061, 10000062] },
+    { id: 500010, c: 'guristas', r: [10000002, 10000003, 10000010, 10000015, 10000016, 10000023, 10000029, 10000033, 10000035, 10000045, 10000055, 10000069] },
+    { id: 500012, c: 'blood', r: [10000038, 10000049, 10000050, 10000052, 10000054, 10000060, 10000063, 10000065, 10000067] },
+    { id: 500019, c: 'sansha', r: [10000001, 10000014, 10000020, 10000022, 10000036, 10000039, 10000043, 10000047, 10000059] },
+    { id: 500020, c: 'serpentis', r: [10000032, 10000037, 10000041, 10000044, 10000046, 10000048, 10000051, 10000057, 10000058, 10000064, 10000068] },
+    { id: 500025, c: 'drones', r: [10000013, 10000018, 10000021, 10000027, 10000034, 10000040, 10000053, 10000066] }
+  ];
+  var RAT_OF = {};
+  RATS.forEach(function (f) { f.r.forEach(function (r) { RAT_OF[r] = f; }); });
+  function ratOf(region) { return RAT_OF[region] || null; }
+  // the factions picked in the legend; none picked shows them all
+  function ratPicks(raw) {
+    return new Set((Array.isArray(raw) ? raw : []).filter(function (id) { return RATS.some(function (f) { return f.id === id; }); }));
+  }
   function uiKeys() { return MODES.map(function (m) { return 'mode:' + m; }).concat(UI_LAYERS.map(function (l) { return 'layer:' + l; }), UI_CARDS.map(function (c) { return 'card:' + c; })); }
   var ROLES = {
     haul: 'mode:sec mode:h mode:fw layer:gatecamp layer:kills layer:thera layer:turnur layer:chain layer:station card:follow card:wh',
@@ -89,6 +106,7 @@
         whSize: pick('whSize', [0, 1, 2, 3, 4], 0),
         whRoute: pick('whRoute', [true, false], true),
         secOff: sectors(load('secOff', [])),
+        ratOnly: ratPicks(load('ratOnly', [])),
         layers: layers, show: flags({ short: true, safe: true }, load('show', {})),
         dock: new Set((Array.isArray(dock) ? dock : []).filter(function (id) { return Number.isSafeInteger(id) && id > 0; })),
         dockCoal: typeof coal === 'string' ? coal : ''
@@ -97,7 +115,7 @@
   }
   var api = { modes: MODES, layers: UI_LAYERS, cards: UI_CARDS, defaults: LAYER_DEFAULT, net: NET_UI,
     roles: Object.keys(ROLES), restore: restore, toggle: toggle, firstMode: firstMode, sectors: SECTORS, sector: sector, skip: liveSkip,
-    preset: presetHidden, identify: uiPreset };
+    preset: presetHidden, identify: uiPreset, rats: RATS, ratOf: ratOf, ratPicks: ratPicks };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.WCMapSettings = api;
 })(this);

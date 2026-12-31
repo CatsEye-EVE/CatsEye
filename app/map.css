@@ -1570,6 +1570,20 @@ button.btn-do:hover:not(:disabled), #opiGo:hover:not(:disabled) { border-color: 
 .lg-tg:hover .lg-name { color: var(--ink); }
 .lg-tg .lg-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .lg-tg.off { color: var(--dim); }
+/* NPC rats: which pirate factions stay coloured */
+.rats { display: flex; flex-wrap: wrap; gap: 1px; border: 1px solid var(--line); background: var(--line); }
+.rats[hidden] { display: none; }
+.rat { box-sizing: border-box; flex: 1 1 auto; display: flex; align-items: center; gap: 7px; min-width: 0; padding: 5px 9px; border: 0; background: var(--sunk); color: var(--ink); font-size: calc(12px * var(--fz)); text-align: left; }
+.rat:hover { background: color-mix(in srgb, var(--ink) 4%, var(--sunk)); }
+.rat .dot { flex: none; width: 9px; height: 9px; border-radius: 50%; }
+.rat-n { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rat .ct { margin-left: auto; color: var(--dim); font-variant-numeric: tabular-nums; }
+.rat[aria-pressed="true"] { background: var(--raise, color-mix(in srgb, var(--ink) 10%, var(--sunk))); }
+.rat.dim .rat-n { color: var(--dim); }
+.rat.dim .dot { opacity: 0.4; }
+.rats .link { box-sizing: border-box; flex: 1 1 100%; min-width: 0; padding: 6px 9px; border: 0; background: var(--sunk); text-align: left; }
+.lpanel .rats { margin-top: 6px; }
+.lpanel .rat { flex-basis: 100%; }
 .lg-tg.off .lg-name { text-decoration: line-through; }
 .lg-tg.off .sw { background: transparent !important; box-shadow: inset 0 0 0 1px var(--line2); }
 details.coal .eye { flex: none; width: 18px; height: 18px; padding: 0; border: 0; background: transparent; display: inline-grid; place-items: center; }
@@ -4962,4 +4976,9 @@ dialog.result-card { color:var(--text); background:var(--raised); border:1px sol
   .ec-work form, .ec-stat { padding:8px; }
   .ec-work .ec-table td, .ec-work .ec-table th { padding:6px 4px; font-size:12px; }
   .ec-table :is(th,td):first-child { min-width:7em; }
+}
+@media (max-width: 860px) {
+  .bar .rats { flex: 1 0 100%; order: 1; }
+  .bar .rat { flex: 1 1 32%; min-height: 36px; padding: 4px 7px; }
+  .bar .rat .ct { display: none; }
 }

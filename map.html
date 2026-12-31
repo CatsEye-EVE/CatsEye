@@ -88,6 +88,7 @@
         <button type="button" class="mode" data-mode="sec" role="radio" data-t="mode.sec">Security</button>
         <button type="button" class="mode" data-mode="sov" role="radio" data-t="mode.sov">Sovereignty</button>
         <button type="button" class="mode" data-mode="coal" role="radio" data-t="mode.coal">Coalitions</button>
+        <button type="button" class="mode" data-mode="rat" role="radio" data-t="mode.rat">NPC rats</button>
         <button type="button" class="mode" data-mode="k7" role="radio" data-t="mode.k7">7d kills</button>
         <button type="button" class="mode" data-mode="k90" role="radio" data-t="mode.k90">90d kills</button>
         <button type="button" class="mode" data-mode="h" role="radio" data-t="mode.h">Last hour</button>
@@ -97,6 +98,7 @@
         <button type="button" class="mode" data-mode="bm" role="radio" data-t="mode.bm">Bookmarks</button>
       </div>
       <select id="etSel" class="hour-sel" data-ta="et.choose" aria-label="EVE Time (UTC)" hidden></select>
+      <div class="rats" id="ratPick" role="group" data-ta="mode.rat" aria-label="NPC rats" hidden></div>
       <select id="hourSel" class="hour-sel" data-ta="mode.h" aria-label="Last hour" hidden>
         <option value="ship" data-t="hour.ship">Ship kills</option>
         <option value="npc" data-t="hour.npc">NPC kills (ratting)</option>

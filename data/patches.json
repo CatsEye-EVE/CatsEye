@@ -2,6 +2,29 @@
  "v": 1,
  "patches": [
   {
+   "v": "5.28.0",
+   "date": "2026-12-31",
+   "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.28.0",
+   "title": {
+    "ko": "지도에서 해적별 랫 지역 보기",
+    "en": "See which pirates rat where on the map",
+    "ru": "Пираты регионов на карте",
+    "ja": "海賊の出現リージョンを地図で確認",
+    "de": "Piraten der Regionen auf der Karte",
+    "es": "Los piratas de cada región en el mapa",
+    "fr": "Les pirates de chaque région sur la carte"
+   },
+   "text": {
+    "ko": "지도 모드에 NPC 랫을 추가했습니다. 리전마다 어느 해적이 나오는지 색으로 보고, 원하는 해적만 골라 남길 수 있습니다. 시큐리티별 보기와 함께 쓰면 널섹만 추릴 수 있고, 항성계 정보에도 나오는 해적이 표시됩니다.",
+    "en": "The new NPC rats map mode colours every region by the pirates found there. Pick one or more factions to show only their regions, and combine it with Show by security to see nullsec alone. The card of a system names its pirates too.",
+    "ru": "Новый режим карты «NPC-пираты» показывает цветом, какие пираты встречаются в каждом регионе. Выберите одну или несколько фракций, чтобы видеть только их регионы, а с фильтром по безопасности можно оставить одни нули. Пираты указаны и в карточке системы.",
+    "ja": "地図モードに「NPC海賊」を追加しました。リージョンごとに出る海賊を色で確認し、見たい勢力だけを残せます。セキュリティ別の表示と組み合わせるとヌルセクだけに絞れ、星系の情報にも出る海賊を表示します。",
+    "de": "Der neue Kartenmodus NPC-Piraten färbt jede Region nach den Piraten, die dort vorkommen. Wähle eine oder mehrere Fraktionen, um nur ihre Regionen zu sehen, und mit dem Sicherheitsfilter bleibt nur der Nullsec. Auch die Karte eines Systems nennt die Piraten.",
+    "es": "El nuevo modo de mapa Piratas NPC colorea cada región según los piratas que aparecen en ella. Elige una o varias facciones para ver solo sus regiones y combínalo con el filtro de seguridad para dejar solo el nullsec. La ficha de cada sistema también indica sus piratas.",
+    "fr": "Le nouveau mode Pirates PNJ colore chaque région selon les pirates qu’on y trouve. Choisissez une ou plusieurs factions pour n’afficher que leurs régions et combinez-le avec le filtre de sécurité pour ne garder que le nullsec. La fiche d’un système indique aussi ses pirates."
+   }
+  },
+  {
    "v": "5.27.2",
    "date": "2026-12-31",
    "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.27.2",

@@ -2660,3 +2660,11 @@ Owner: "codex로 시킬만한 작업 더 있니?", then "추천순서대로 전�
 - The guide pictures still show the old names: run `tools/shots/take.js` after the release. `tests/utility_navigation.py` (run by hand) was out of date before this and is unchanged.
 - Released `a9c4c4d` and `fbfc16f` (v5.27.2). A rebuild from CCP build 3857798 changed no catalogue file. 1,785 Node tests passed, two PowerShell checks skipped. Branch tests 52916921933 and main 52917294939 passed with Windows and Linux smoke checks. Pages 52917294953 and notice build 52917957202, desktop 52917295101 passed. Read the English announcement before shipping.
 - Verified the tag with all 14 uploads, Discord delivery (job 163830898031, do not resend), and on the public site v5.27.2, the two map buttons, the four Tools groups, `#utab-wh-fx` and a saved view `wh` at 390 px. The downloads were not installed or opened by hand.
+
+### 2026-12-31 — Claude — NPC rats map mode (5.28.0)
+- Owner: a table of the pirate factions by region, then "이거 캣츠아이에 필터처럼 씌울수있나.. NPC랫" and "이거 지금 다른세션에서 배포중인거에 병합해서 같이 내보내" (2026-12-31). 5.27.2 reached main first, so this follows it as its own release.
+- `rat` in `modes` of app/map-settings.js colours each region by its pirates. The table `RATS` there maps region ids to factions, from evemaps.dotlan.net/region on 2026-12-30. It is fixed data by region: change it by hand when CCP moves a faction. Pochven, Exordium and Yasna Zakh have none.
+- `#ratPick` (under the mode buttons in the sidebar, under the mode list on a phone) picks factions; none picked shows all. Saved as `wcmap:ratOnly`, left out of the backup like `colorHide`. The colours are `rat` in the three palettes of app/theme.js. The card of a system names its pirates in every mode.
+- Changed: map.html, app/{map.js,map-settings.js,map.css,theme.js,i18n.js}, the seven guides, tests/{npc-rats,ledger}.test.js.
+- Checked in Chrome: seven languages at 360, 390 and 1440 px without overflow, picks kept after a reload, Korean in the dark and light themes. SDE build 3857798 is still the latest. Not tried: the installed app, Safari, a real phone.
+- The guide pictures do not show the new mode yet: run `tools/shots/take.js`.

@@ -7,9 +7,9 @@
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.27.2 · Botones del mapa y menú de herramientas más claros](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.27.2)**
+**[5.28.0 · Los piratas de cada región en el mapa](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.28.0)**
 
-- En la pestaña Mapa, Mapa completo pasa a llamarse Nuevo Edén y Cadena, Agujeros de gusano. La referencia de agujeros de gusano está ahora en Herramientas → Base de datos, junto al Espacio abisal. La guía, las preguntas frecuentes, la privacidad y la licencia están juntas en Herramientas → Ayuda e información. Los enlaces guardados a la referencia siguen funcionando.
+- El nuevo modo de mapa Piratas NPC colorea cada región según los piratas que aparecen en ella. Elige una o varias facciones para ver solo sus regiones y combínalo con el filtro de seguridad para dejar solo el nullsec. La ficha de cada sistema también indica sus piratas.
 <!-- release:end -->
 
 Mapa y planificador de rutas gratuito para EVE Online, en el navegador o como app de escritorio. Al trazar una ruta ves los gatecamps y gangs en roaming que hay en ella. Los saltos de capitales paran donde puedes atracar, Thera y Turnur ofrecen el camino corto cuando lo hay, y antes de transportar comparas los cinco hubs comerciales lado a lado.

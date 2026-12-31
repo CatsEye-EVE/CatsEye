@@ -7,9 +7,9 @@
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.27.2 · Klarere Kartenknöpfe und Werkzeugmenü](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.27.2)**
+**[5.28.0 · Piraten der Regionen auf der Karte](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.28.0)**
 
-- Im Tab Karte heißt die Gesamtkarte jetzt New Eden und die Kette Wurmlöcher. Das Wurmloch-Nachschlagewerk steht nun unter Werkzeuge → Datenbank neben Abyssal Deadspace. Anleitung, häufige Fragen, Datenschutz und Lizenz findest du gesammelt unter Werkzeuge → Hilfe & Infos. Gespeicherte Links zum Nachschlagewerk funktionieren weiterhin.
+- Der neue Kartenmodus NPC-Piraten färbt jede Region nach den Piraten, die dort vorkommen. Wähle eine oder mehrere Fraktionen, um nur ihre Regionen zu sehen, und mit dem Sicherheitsfilter bleibt nur der Nullsec. Auch die Karte eines Systems nennt die Piraten.
 <!-- release:end -->
 
 Kostenlose Karte und Routenplaner für EVE Online, im Browser oder als Desktop-App. Eine Route zeigt gleich die Gatecamps und Roaming-Gangs auf ihr. Sprungwege für Capitals halten dort, wo man andocken kann, Thera und Turnur bieten den kürzeren Weg, wenn es einen gibt, und vor dem Transport stehen die fünf Handelshubs nebeneinander.

@@ -56,6 +56,7 @@
       s: 'Security, sov, kills and faction warfare by colour',
       list: [
         '<b>Security</b>, <b>Sovereignty</b> and <b>Coalitions</b> colour the map by area. Coalition mode places alliances by who they shared killmails with over 90 days. Coalition names follow the verite.space coalition map, and core alliances are matched to it every day. Alliances that map shows as neutral are not attached by killmails either.',
+        '<b>NPC rats</b> colours each region by the pirates found in its belts and combat sites. Click a faction in the list under the modes to keep only that one; you can pick several. Combine it with Show by security to see nullsec alone. The card of a system names its pirates too.',
         '<b>7d kills</b>, <b>90d kills</b> and <b>Last hour</b> show activity as bigger, redder circles. The scale in the lower left gives the real numbers.',
         '<b>CRAB beacons (7 days)</b> in the <b>Last hour</b> list marks systems where a CONCORD Rogue Analysis Beacon was destroyed on killmails over the last 7 days. Owners usually destroy their own beacon when a run ends, so this shows where CRAB sites are run. A bright ring means a beacon killmail on the live feed in the last hour; the system info gives the 7 and 90 day counts and who runs them most. A running beacon is not in ESI.',
         '<b>FW</b> shows occupiers and how close each system is to flipping; <b>Bookmarks</b> shows only the colours you set.',

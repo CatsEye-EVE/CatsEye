@@ -7,9 +7,9 @@
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.27.2 · Boutons de la carte et menu Outils plus clairs](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.27.2)**
+**[5.28.0 · Les pirates de chaque région sur la carte](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.28.0)**
 
-- Dans l’onglet Carte, Carte entière s’appelle maintenant New Eden et Chaîne devient Trous de ver. La référence des trous de ver se trouve désormais dans Outils → Base de données, à côté de l’Abîme. Le guide, les questions fréquentes, la confidentialité et la licence sont réunis dans Outils → Aide et infos. Les liens enregistrés vers la référence fonctionnent toujours.
+- Le nouveau mode Pirates PNJ colore chaque région selon les pirates qu’on y trouve. Choisissez une ou plusieurs factions pour n’afficher que leurs régions et combinez-le avec le filtre de sécurité pour ne garder que le nullsec. La fiche d’un système indique aussi ses pirates.
 <!-- release:end -->
 
 Carte et planificateur d’itinéraires gratuits pour EVE Online, dans le navigateur ou en app de bureau. Un itinéraire montre tout de suite les gatecamps et les gangs en roaming sur son chemin. Les sauts de capitaux s’arrêtent là où l’on peut docker, Thera et Turnur proposent le chemin court quand il existe, et les cinq hubs commerciaux se comparent côte à côte avant un transport.

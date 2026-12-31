@@ -46,7 +46,7 @@
   var state = {
     mode: 'sov', hour: 'ship', ship: 'cap', jdc: 5, sel: -1, menu: -1, start: -1, goal: -1,
     rangeOn: false, gateN: 0, inRange: null, routes: { short: null, safe: null }, show: { short: true, safe: true }, hops: null,
-    layers: { turnur: true, thera: true, poch: false, camp: false, inc: false, gatecamp: true, kills: true, station: false, agents: false, assets: false }, whRoute: true, whSize: 0, avoid: new Set(), avoidLink: new Set(), avoidArea: [], hide: new Set(), secOff: new Set(), cp: null,
+    layers: { turnur: true, thera: true, poch: false, camp: false, inc: false, gatecamp: true, kills: true, station: false, agents: false, assets: false }, whRoute: true, whSize: 0, avoid: new Set(), avoidLink: new Set(), avoidArea: [], hide: new Set(), secOff: new Set(), ratOnly: new Set(), cp: null,
     stOnly: false, noLancer: false, toThera: false, fromThera: false, hole: { start: 0, goal: 0 }, capVia: [], capLaunch: 0, stops: [], altOpen: -1, dock: new Set(), dockCoal: '',
     fwView: 'occ', cfTab: 'occ', fwPer: 'y', cyno: -1
   };
@@ -1848,12 +1848,27 @@
     if (s.ds <= 0 && s.sov && s.sov.f) return 'x:npc';
     return 'x:emp';
   }
-  function colorHidden(s) { return state.hide.size > 0 && (state.mode === 'sov' || state.mode === 'coal') && state.hide.has(colorKey(s)); }
+  function colorHidden(s) {
+    if (state.mode === 'rat') return !ratShown(s);   // stays dark next to the security filter, too
+    return state.hide.size > 0 && (state.mode === 'sov' || state.mode === 'coal') && state.hide.has(colorKey(s));
+  }
   function toggleHide(key) {
     if (state.hide.has(key)) state.hide.delete(key); else state.hide.add(key);
     save('colorHide', Array.from(state.hide)); renderLegend(); draw();
   }
+  // NPC rats: the pirate faction of the region, coloured in the 'rat' mode. Picked rows of the legend (wcmap:ratOnly) leave only those
+  function ratOf(s) { return s.poch ? null : mapSettings.ratOf(regions[s.r].id); }
+  function ratShown(s) { var f = ratOf(s); return !!f && (!state.ratOnly.size || state.ratOnly.has(f.id)); }
+  function ratName(f) { return f.c === 'drones' ? t('rat.drones') : factionName(f.id); }
+  function toggleRat(id) {
+    if (state.ratOnly.has(id)) state.ratOnly.delete(id); else state.ratOnly.add(id);
+    if (state.ratOnly.size === mapSettings.rats.length) state.ratOnly.clear();
+    save('ratOnly', Array.from(state.ratOnly)); renderLegend(); draw();
+  }
   function nodeColor(s) {
+    if (state.mode === 'rat') {
+      return ratShown(s) ? P.rat[ratOf(s).c] : OFF;
+    }
     if (state.mode === 'bm') { var b = bm.items[s.id]; return b ? b.c : OFF; }
     if ((state.mode === 'coal' || state.mode === 'sov') && colorHidden(s)) return OFF;
     if (state.mode === 'coal') {
@@ -5573,11 +5588,11 @@
   function toolOk(k) { var d = k && k !== 'legend' && cardOf(k); return !!d && !d.hidden && !d.classList.contains('ui-off') && !!d.closest('#side'); }
   function placeUi() {
     var wide = tabMode(), ctl = document.querySelector('.bar .controls'), side = $('side');
-    var moved = [$('mapModes'), $('hourSel'), document.querySelector('.layers'), $('etSel')], sect = document.querySelector('.sectors');
+    var moved = [$('mapModes'), $('hourSel'), document.querySelector('.layers'), $('etSel'), $('ratPick')], sect = document.querySelector('.sectors');
     var tail = [$('legendCard'), cardOf('source'), document.querySelector('.credit')];
     if (wide) {
       $('lpModes').appendChild(moved[0]); $('lpModes').appendChild(moved[1]);
-      $('lpModes').appendChild(moved[3]); $('lpModes').appendChild($('etKey'));
+      $('lpModes').appendChild(moved[4]); $('lpModes').appendChild(moved[3]); $('lpModes').appendChild($('etKey'));
       $('lpSectors').appendChild(sect); $('lpLayers').appendChild(moved[2]);
       tail.forEach(function (el) { $('lpRest').appendChild(el); });
     } else {
@@ -6474,6 +6489,8 @@
     } else if (s.sov && s.sov.f) {
       h += '<dt>' + esc(s.ds <= 0 ? t('npcNull') : t('owner')) + '</dt><dd>' + esc(factionName(s.sov.f)) + '</dd>';
     }
+    var rat = ratOf(s);
+    if (rat) h += '<dt>' + esc(t('mode.rat')) + '</dt><dd><span class="sw-inline" style="background:' + P.rat[rat.c] + '"></span>' + esc(ratName(rat)) + '</dd>';
     var dk = dockKind(s);
     if (dk === 'mine' || dk === 'coal') h += '<dt>' + esc(t('dockRow')) + '</dt><dd>' + stTag(s) + '</dd>';
     if (s.fw && fwOn()) h += '<dt>' + esc(t('fwOcc')) + '</dt><dd><span class="sw-inline" style="background:' + (FWC[s.fw] || OFF) + '"></span>' + esc(factionName(s.fw)) +
@@ -6681,7 +6698,7 @@
     }).join('') + '</ul>' : '<p class="note">' + esc(!one || one.dir === 'old' ? t('rk.old') : one.dir === 'few' ? t('rk.wait', one.seen, window.WCRiskTrend.NEED) : t('rk.none', one.seen)) + '</p>');
   }
   function renderLegend() {
-    renderSectors();
+    renderSectors(); renderRats();
     var el = $('legend'), h = '', sum = '';
     if (state.mode === 'sec') {
       sum = t('mode.sec');
@@ -6698,6 +6715,9 @@
         }).join('') + (indies.length > 10 ? '<div class="legend-row more">' + esc(t('more', indies.length - 10)) + '</div>' : '') + '</div>' +
         otherFills() + hideFoot() +
         qTip(t('sovNote'));
+    } else if (state.mode === 'rat') {
+      sum = t('mode.rat');
+      h = qTip(t('rat.note'), t('q.how'));
     } else if (state.mode === 'coal') {
       sum = t('mode.coal');
       var named = coal.list.filter(function (c) { return c.sys > 0 && !c.auto; });
@@ -6752,6 +6772,27 @@
     var off = state.hide.has(key);
     return '<button type="button" class="legend-row lg-tg' + (off ? ' off' : '') + '" data-hide="' + esc(key) + '" aria-pressed="' + (!off) + '">' +
       sw + '<span class="lg-name" title="' + text + '">' + text + '</span>' + (ct != null ? '<span class="ct">' + ct + '</span>' : '') + '</button>';
+  }
+  // under the mode buttons: the sidebar on a computer, below the mode list on a phone
+  function renderRats() {
+    var box = $('ratPick'), n = {}, only = state.ratOnly;
+    box.hidden = state.mode !== 'rat';
+    if (box.hidden) return;
+    S.forEach(function (s) { var f = ratOf(s); if (f && !sectorOff(s)) n[f.id] = (n[f.id] || 0) + 1; });
+    var had = box.contains(document.activeElement) ? document.activeElement.dataset.rat : '';
+    box.innerHTML = mapSettings.rats.map(function (f) {
+      var on = only.has(f.id), name = esc(ratName(f));
+      return '<button type="button" class="rat' + (only.size && !on ? ' dim' : '') + '" data-rat="' + f.id + '" aria-pressed="' + on + '" title="' + name + ' · ' + num(n[f.id] || 0) + '">' +
+        '<span class="dot" style="background:' + P.rat[f.c] + '"></span><span class="rat-n">' + name + '</span><span class="ct">' + num(n[f.id] || 0) + '</span></button>';
+    }).join('') + (only.size ? '<button type="button" class="link" data-rat-reset="1">' + esc(t('rat.reset')) + '</button>' : '');
+    if (had) { var again = box.querySelector('[data-rat="' + had + '"]'); if (again) again.focus(); }
+  }
+  function ratClick(e) {
+    var b = e.target.closest('[data-rat]');
+    if (b) toggleRat(+b.dataset.rat);
+    else if (e.target.closest('[data-rat-reset]')) { state.ratOnly.clear(); save('ratOnly', []); renderLegend(); draw(); }
+    else return false;
+    return true;
   }
   function hideFoot() {
     var n = 0;
@@ -9280,6 +9321,7 @@
       if (cg) { openCard(cg.dataset.cardGo); var cd = cardOf(cg.dataset.cardGo); if (cd) cd.scrollIntoView({ block: 'nearest' }); return; }
       var hb = e.target.closest('[data-hide]');
       if (hb) { e.preventDefault(); toggleHide(hb.dataset.hide); return; }
+      if (ratClick(e)) return;
       if (e.target.closest('[data-hide-reset]')) { state.hide.clear(); save('colorHide', []); renderLegend(); draw(); return; }
       var cb = e.target.closest('[data-coal]');
       if (cb) {
