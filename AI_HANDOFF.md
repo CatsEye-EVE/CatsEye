@@ -2670,3 +2670,9 @@ Owner: "codex로 시킬만한 작업 더 있니?", then "추천순서대로 전�
 - The guide pictures do not show the new mode yet: run `tools/shots/take.js`.
 - Released `aed6a1d` and `2996990` (v5.28.0) on top of `ba0f0b4`. 1,787 Node tests passed locally, none failed, two skipped. Branch CI 52918844671 failed once in `tests/banner-secs-browser.test.js` at 390 px (Chrome closed before the page had loaded) and passed on a rerun of the same commit; that file is not part of this change.
 - Main tests 52919651656, Pages 52919651587 and 52920324747, desktop 52919651591 with its site notice check passed. Verified the tag with all 14 uploads, Discord delivery (job 163838538743, do not resend), and on the public site v5.28.0, the Korean notice and the picks of the NPC rats mode.
+
+### 2026-12-31 — Claude — Guide pictures taken again (no version, 5.28.0 live)
+- Owner: "가이드 스크린샷 갱신" (2026-12-31), after the 5.27.2 menu release. This also closes the open picture notes of 5.27.2 and 5.28.0.
+- All 33 guide pictures and the README demo in seven languages (238 files in assets/guide and assets/demo*.webp), taken from the public 5.28.0 site with `tools/shots/take.js`. They show New Eden / Wormhole, Database, Help & info and the NPC rats mode in the list. No page of the app changed, so no version and no patch note.
+- tools/shots: `feed.js` now keeps one page reading the kill feed and every picture starts from its latest copy. One copy for the whole run went stale after 90 seconds and the route and system cards said "Feed delayed". `ore` waits for its result instead of six seconds. `--jobs 4` on four cores is steadier than 6.
+- Not redone: `assets/demo-jump*.webp`, `demo-market*.webp`, `replay-*.webp` (no page uses them).
