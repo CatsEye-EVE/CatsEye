@@ -55,13 +55,14 @@
     }
     return left > 0 ? null : isk;
   }
-  function most(h) {
+  function most(h, W) {
+    if (W && W.horizon) return Math.floor(h[0] * W.horizon * SHARE);
     // Recover whole units over four weeks, including small volumes rounded in older files.
     return Math.floor(Math.round(h[0] * WEEK * 4) * SHARE / 4);
   }
   function sold(W, type, used, n, bid) {
     var h = W.hist[type];
-    if (!S.sure(h) || used + n > most(h)) return null;
+    if (!S.sure(h) || used + n > most(h, W)) return null;
     if (W.side !== 'sell') return walk(W.bids(type), 0, n, function (p) { return S.fair(p, h); }, bid);
     var p = W.ask(type);
     return p > 0 ? S.fair(p, h) * n : null;
@@ -76,39 +77,43 @@
     if (gross == null) return null;
     var ok = S.needs(o, W.bp).every(function (x) { var c = bought(W, x.type, st.got[x.type] || 0, x.n * k); cost += c || 0; return c != null; });
     var isk = gross * (1 - W.tax - (W.side === 'sell' ? W.broker : 0)) - cost;
-    return ok && isk >= gross * MARGIN ? { isk: isk, k: k, filled: bid.filled } : null;
+    return ok && isk >= gross * MARGIN ? { isk: isk, cost: cost, k: k, filled: bid.filled } : null;
   }
   // the points spent step by step on whatever leaves the most for a point at that moment
   // -> {isk, per (for each of all the points), left (points nothing takes), rows: [{o, type, bp, n, k, isk}], types: [every item a price was read for]}
   function plan(W, offers, lp) {
     var st = { out: {}, got: {} }, filled = {}, left = lp, all = 0, by = {}, types = {};
+    var spent = 0, budget = W.budget == null ? Infinity : W.budget;
     var list = offers.map(function (o) {
-      var g = S.gives(o, W.bp), h = W.hist[g.type], max = S.sure(h) ? Math.min(Math.floor(lp / o.lp_cost), Math.floor(most(h) / g.n)) : 0;
+      var g = S.gives(o, W.bp), h = W.hist[g.type], max = S.sure(h) ? Math.min(Math.floor(lp / o.lp_cost), Math.floor(most(h, W) / g.n)) : 0;
       return { o: o, g: g, touch: [g.type].concat(S.needs(o, W.bp).map(function (x) { return x.type; })), step: Math.ceil(max / STEPS) || 0, v: undefined };
     }).filter(function (c) { return c.step > 0; });
     for (;;) {
+      if (W.cheap && lp - left >= W.minimum) break;
       var best = null;
       list = list.filter(function (c) {
         var k = Math.min(c.step, Math.floor(left / c.o.lp_cost));
+        if (W.cheap) k = Math.min(k, Math.ceil((W.minimum - lp + left) / c.o.lp_cost));
         if (k < 1) return false;
-        if (!c.v || c.v.k * c.o.lp_cost > left) {
+        if (!c.v || c.v.cost + spent > budget || c.v.k * c.o.lp_cost > left) {
           for (c.v = null; !c.v && k; k >>= 1) {
             // Try enough exchanges for a better bid, even if a lower one took this batch.
             for (var j = k; j * c.o.lp_cost <= left;) {
               var bid = { filled: (filled[c.g.type] || []).slice(), next: Infinity };
               var v = gain(W, c.o, j, st, bid);
-              if (v && (!c.v || v.isk / j > c.v.isk / c.v.k)) c.v = v;
+              if (v && spent + v.cost <= budget && (!c.v || v.isk / j > c.v.isk / c.v.k)) c.v = v;
               j = Math.ceil(bid.next / c.g.n);
             }
           }
         }
         if (!c.v) return false;
-        c.per = c.v.isk / (c.v.k * c.o.lp_cost);
+        c.per = (W.cheap ? -c.v.cost : c.v.isk) / (c.v.k * c.o.lp_cost);
         if (!best || c.per > best.per) best = c;
         return true;
       });
       if (!best) break;
       var b = best, k = b.v.k, r = by[b.o.offer_id] = by[b.o.offer_id] || { o: b.o, type: b.g.type, bp: b.g.bp, n: 0, k: 0, isk: 0 };
+      spent += b.v.cost;
       filled[b.g.type] = b.v.filled;
       r.n += b.g.n * k; r.k += k; r.isk += b.v.isk; all += b.v.isk; left -= k * b.o.lp_cost;
       st.out[b.g.type] = (st.out[b.g.type] || 0) + b.g.n * k; types[b.g.type] = 1;
@@ -122,7 +127,7 @@
       row.fast = S.withinDay(d);
       days = Math.max(days, d);
     });
-    return { days: days, isk: all, per: lp > 0 ? all / lp : 0, left: left, types: Object.keys(types).map(Number),
+    return { days: days, spent: spent, isk: all, per: lp > 0 ? all / lp : 0, left: left, types: Object.keys(types).map(Number),
       rows: Object.keys(by).map(function (i) { return by[i]; }).sort(function (a, b) { return b.isk - a.isk || a.o.offer_id - b.o.offer_id; }) };
   }
   // the corporations with the agents asked for: agents [{co, dv, lv, n, sec, band}], f {lv (0: every store), dv, sec ('all' or a band)}

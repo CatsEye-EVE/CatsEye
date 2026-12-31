@@ -88,7 +88,10 @@ function parentPage() {
     // industry: the tools, the price lists, and the two that are still to come
     await go('ind'); await until(() => heading('#piH'), 'the first page'); check(at('ind', '', 'pi') && on() === 'utab-pi', 'the first page');
     if (phone) check(q('#utilMenuToggle').getAttribute('aria-expanded') === 'true' && shown('#utab-price-min'), 'the list is open on a phone');
-    check(all('#utilNav [data-rail="ind"] button:disabled').map((b) => b.textContent.trim()).join() === '생산준비 중,리액션준비 중', 'still to come');
+    check(all('#utilNav [data-rail="ind"] button:disabled').map((b) => b.textContent.trim()).join() === '리액션준비 중', 'still to come');
+    q('#utab-price-prod').click();
+    await until(() => at('ind','','b:prod') && shown('#ce-form [name=ME]'), 'manufacturing');
+    check(on()==='utab-price-prod','production selected');
     for (const [k, h] of [['re', '#reH'], ['ore', '#orH'], ['pi', '#piH']]) {
       step = 'industry ' + k; q('#utab-' + k).click(); await until(() => at('ind', '', k) && heading(h), 'the page'); check(on() === 'utab-' + k, 'the menu says ' + on());
     }

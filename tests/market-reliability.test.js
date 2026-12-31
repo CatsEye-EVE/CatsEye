@@ -161,7 +161,7 @@ test('the left menu opens the market groups from the start on wide screens; what
   const run = (wide, seen) => {
     const nav = { innerHTML: '' }, box = { addEventListener() { } };
     const st = { page: null, treeOpen: seen };
-    new Function('I', 'st', 't', '$', 'esc', 'watch', 'mineCount', 'asOk', 'treeNode', 'markNav', 'api', 'narrow', fn('renderNav') + '\nrenderNav();')(
+    new Function('I', 'st', 't', '$', 'esc', 'watch', 'mineCount', 'asOk', 'treeNode', 'markNav', 'api', 'narrow', 'const langIdx=()=>1;'+fn('econName')+fn('renderNav') + '\nrenderNav();')(
       { tops: [7] }, st, (k) => '[' + k + ']', (id) => (id === 'mnav' ? nav : box), String, () => [], () => 0, () => true, (g) => '<i>' + g + '</i>', () => { }, { appraisal() { } }, () => !wide);
     return nav.innerHTML;
   };
