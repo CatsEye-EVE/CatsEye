@@ -3158,7 +3158,7 @@
     box.innerHTML = visible.map(function (a) {
       var more = a.orderType && grouped ? '<em class="al-more">' + esc(t('mine.more', orderCards.length - 1)) + '</em>' : '';
       return '<div class="alert-item' + (a.good ? ' good' : a.quiet ? ' quiet' : '') + '"><button type="button" class="alert-go" data-al-go ' +
-        (a.orderType ? 'data-order-history aria-haspopup="dialog" ' : '') + 'data-al-key="' + esc(a.key) + '"><span class="al-head"><b>' + esc(a.title) + '</b>' + more + (a.tag ? '<em class="al-tag">' + esc(a.tag) + '</em>' : '') + '</span>' +
+        (a.orderType ? 'data-order-history aria-haspopup="dialog" ' : '') + 'data-al-key="' + esc(a.key) + '"><span class="al-head"><b>' + esc(a.title) + '</b>' + (a.tag ? '<em class="al-tag">' + esc(a.tag) + '</em>' : more) + '</span>' +
         '<span class="al-body">' + esc(a.body) + '</span></button>' +
         '<button type="button" class="alert-x" ' + (more ? 'data-order-close ' : '') + 'data-al-x="' + esc(a.key) + '" aria-label="' + esc(t('close')) + '">×</button></div>';
     }).join('');
