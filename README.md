@@ -8,9 +8,9 @@ English · [한국어](README.ko.md) · [日本語](README.ja.md) · [Русск
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.27.1 · Mobile settings and market undercut alerts](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.27.1)**
+**[5.27.2 · Clearer map buttons and tools menu](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.27.2)**
 
-- The Close button stays visible as you scroll through Settings on mobile. Undercut alerts disappear after five seconds. Phones show up to two at once and group larger batches. Open Market → My orders to review the last 100 alerts from this session.
+- On the Map tab, Full map is now New Eden and Chain is now Wormhole. The wormhole reference has moved to Tools → Database, next to Abyssal Deadspace. The guide, FAQ, privacy page and licence are together under Tools → Help & info. Saved links to the wormhole reference still work.
 <!-- release:end -->
 
 Cat's Eye is a free EVE Online map and route planner, in your browser or as a desktop app. Plot a route and the gate camps and roaming gangs on it show up with it. Capital jumps stop where you can dock, Thera and Turnur offer the shorter way when there is one, and the five trade hubs sit side by side before you haul. Built by a capsuleer, for capsuleers.

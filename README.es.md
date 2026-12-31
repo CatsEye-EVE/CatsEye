@@ -7,9 +7,9 @@
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.27.1 · Ajustes en móviles y avisos de rebaja](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.27.1)**
+**[5.27.2 · Botones del mapa y menú de herramientas más claros](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.27.2)**
 
-- En el móvil, el botón Cerrar sigue visible al desplazarte por los ajustes. Los avisos de rebaja desaparecen tras cinco segundos. El móvil muestra hasta dos a la vez y agrupa los demás. Consulta los últimos 100 avisos de esta sesión en Mercado → Mis órdenes.
+- En la pestaña Mapa, Mapa completo pasa a llamarse Nuevo Edén y Cadena, Agujeros de gusano. La referencia de agujeros de gusano está ahora en Herramientas → Base de datos, junto al Espacio abisal. La guía, las preguntas frecuentes, la privacidad y la licencia están juntas en Herramientas → Ayuda e información. Los enlaces guardados a la referencia siguen funcionando.
 <!-- release:end -->
 
 Mapa y planificador de rutas gratuito para EVE Online, en el navegador o como app de escritorio. Al trazar una ruta ves los gatecamps y gangs en roaming que hay en ella. Los saltos de capitales paran donde puedes atracar, Thera y Turnur ofrecen el camino corto cuando lo hay, y antes de transportar comparas los cinco hubs comerciales lado a lado.

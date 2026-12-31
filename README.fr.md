@@ -7,9 +7,9 @@
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.27.1 · Réglages sur mobile et alertes de prix](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.27.1)**
+**[5.27.2 · Boutons de la carte et menu Outils plus clairs](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.27.2)**
 
-- Sur mobile, le bouton Fermer reste visible quand vous faites défiler les réglages. Les alertes de prix disparaissent après cinq secondes. Le mobile en affiche deux à la fois au maximum et regroupe les séries plus longues. Retrouvez les 100 dernières alertes de la session dans Marché → Mes ordres.
+- Dans l’onglet Carte, Carte entière s’appelle maintenant New Eden et Chaîne devient Trous de ver. La référence des trous de ver se trouve désormais dans Outils → Base de données, à côté de l’Abîme. Le guide, les questions fréquentes, la confidentialité et la licence sont réunis dans Outils → Aide et infos. Les liens enregistrés vers la référence fonctionnent toujours.
 <!-- release:end -->
 
 Carte et planificateur d’itinéraires gratuits pour EVE Online, dans le navigateur ou en app de bureau. Un itinéraire montre tout de suite les gatecamps et les gangs en roaming sur son chemin. Les sauts de capitaux s’arrêtent là où l’on peut docker, Thera et Turnur proposent le chemin court quand il existe, et les cinq hubs commerciaux se comparent côte à côte avant un transport.

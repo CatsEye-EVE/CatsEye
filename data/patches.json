@@ -2,6 +2,29 @@
  "v": 1,
  "patches": [
   {
+   "v": "5.27.2",
+   "date": "2026-12-31",
+   "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.27.2",
+   "title": {
+    "ko": "지도 버튼 이름과 도구 메뉴 정리",
+    "en": "Clearer map buttons and tools menu",
+    "ru": "Понятнее кнопки карты и меню инструментов",
+    "ja": "マップのボタン名とツールメニューを整理",
+    "de": "Klarere Kartenknöpfe und Werkzeugmenü",
+    "es": "Botones del mapa y menú de herramientas más claros",
+    "fr": "Boutons de la carte et menu Outils plus clairs"
+   },
+   "text": {
+    "ko": "지도 탭의 '전체 지도'와 '체인' 버튼 이름을 'New Eden'과 'Wormhole'로 바꿨습니다. 웜홀 참고표는 도구 → 데이터베이스로 옮겨 어비셜 데드스페이스와 함께 볼 수 있습니다. 사용 가이드, 자주 묻는 질문, 개인정보 안내, 라이선스는 도구 → 도움말·정보에 모았습니다. 저장해 둔 웜홀 참고표 링크는 그대로 열립니다.",
+    "en": "On the Map tab, Full map is now New Eden and Chain is now Wormhole. The wormhole reference has moved to Tools → Database, next to Abyssal Deadspace. The guide, FAQ, privacy page and licence are together under Tools → Help & info. Saved links to the wormhole reference still work.",
+    "ru": "На вкладке «Карта» кнопка «Вся карта» теперь называется «Новый Эдем», а «Цепочка» — «Червоточины». Справочник по червоточинам перенесён в «Инструменты → База данных», рядом с Бездной. Руководство, частые вопросы, конфиденциальность и лицензия собраны в разделе «Инструменты → Помощь и сведения». Сохранённые ссылки на справочник по-прежнему работают.",
+    "ja": "マップタブの「全体マップ」は「ニューエデン」に、「チェーン」は「ワームホール」に名前が変わりました。ワームホール参考表は「ツール → データベース」に移り、アビサルデッドスペースと並んでいます。使い方ガイド、よくある質問、プライバシー、ライセンスは「ツール → ヘルプ・情報」にまとめました。保存済みの参考表のリンクはそのまま開けます。",
+    "de": "Im Tab Karte heißt die Gesamtkarte jetzt New Eden und die Kette Wurmlöcher. Das Wurmloch-Nachschlagewerk steht nun unter Werkzeuge → Datenbank neben Abyssal Deadspace. Anleitung, häufige Fragen, Datenschutz und Lizenz findest du gesammelt unter Werkzeuge → Hilfe & Infos. Gespeicherte Links zum Nachschlagewerk funktionieren weiterhin.",
+    "es": "En la pestaña Mapa, Mapa completo pasa a llamarse Nuevo Edén y Cadena, Agujeros de gusano. La referencia de agujeros de gusano está ahora en Herramientas → Base de datos, junto al Espacio abisal. La guía, las preguntas frecuentes, la privacidad y la licencia están juntas en Herramientas → Ayuda e información. Los enlaces guardados a la referencia siguen funcionando.",
+    "fr": "Dans l’onglet Carte, Carte entière s’appelle maintenant New Eden et Chaîne devient Trous de ver. La référence des trous de ver se trouve désormais dans Outils → Base de données, à côté de l’Abîme. Le guide, les questions fréquentes, la confidentialité et la licence sont réunis dans Outils → Aide et infos. Les liens enregistrés vers la référence fonctionnent toujours."
+   }
+  },
+  {
    "v": "5.27.1",
    "date": "2026-12-31",
    "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.27.1",
