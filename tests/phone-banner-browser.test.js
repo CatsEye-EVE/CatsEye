@@ -74,6 +74,16 @@ function exercise() {
       q('#sheetToggle').click(); await nap(300); end(); await nap(60); clear('the open tools', strip('the open tools'));
       window.scrollTo(0, 0); q('#look').click(); await nap(200);
       check(box(q('#lookPop')).bottom <= strip('the settings') && box(q('#lookPop')).top >= 0, 'the settings stand above the banner');
+      const settings = q('#lookPop'), close = q('#lookClose'), initial = box(close);
+      check(shown(close) && close.textContent.includes('Close') && initial.height >= 44, 'visible settings close action');
+      settings.scrollTop = settings.scrollHeight;
+      await nap(80);
+      const r = box(close);
+      check(settings.scrollTop > 0 && Math.abs(initial.top - r.top) <= 1 && r.right <= innerWidth, 'close stays visible after scrolling');
+      const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+      check(hit && hit.closest('#lookClose') === close, 'close can be tapped');
+      hit.click();
+      check(settings.hidden && q('#look').getAttribute('aria-expanded') === 'false' && document.activeElement === q('#look'), 'close settings and restore focus');
       check(!errors.length, errors.join(', '));
       finish('PASS');
     } catch (e) { finish('FAIL ' + e.message + ' ' + errors.join(', ')); }

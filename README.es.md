@@ -7,9 +7,9 @@
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.27.0 · Beneficios de mercado e industria](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.27.0)**
+**[5.27.1 · Ajustes en móviles y avisos de rebaja](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.27.1)**
 
-- En Mercado → Beneficios puedes comparar centros de comercio, planificar la carga y crear alertas de precios. Organiza el canje de LP y los horarios de PI por piloto, comprueba el margen de fabricación T1 y las existencias y registra el beneficio neto por hora.
+- En el móvil, el botón Cerrar sigue visible al desplazarte por los ajustes. Los avisos de rebaja desaparecen tras cinco segundos. El móvil muestra hasta dos a la vez y agrupa los demás. Consulta los últimos 100 avisos de esta sesión en Mercado → Mis órdenes.
 <!-- release:end -->
 
 Mapa y planificador de rutas gratuito para EVE Online, en el navegador o como app de escritorio. Al trazar una ruta ves los gatecamps y gangs en roaming que hay en ella. Los saltos de capitales paran donde puedes atracar, Thera y Turnur ofrecen el camino corto cuando lo hay, y antes de transportar comparas los cinco hubs comerciales lado a lado.

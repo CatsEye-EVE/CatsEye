@@ -10,9 +10,9 @@ function part(src, start, end) {
 }
 test('My orders does not read without consent or keep retrying a failed read', async () => {
   const src = read('app/mktview.js');
-  let calls=0, granted=false, offline=true;
+  let calls=0, resets=0, granted=false, offline=true;
   const main={};
-  const ctx={mineSso:()=>({c:{id:42,name:'Pilot'},A:{
+  const ctx={api:{clearOrderHistory(){ resets++; }},mineSso:()=>({c:{id:42,name:'Pilot'},A:{
     has:(scope,id)=>granted && scope==='esi-markets.read_character_orders.v1' && id===42,
     esi:async()=>{ calls++; if(offline) throw Error('offline');return {body:[]}; }
   }}), mineRows:()=>[], mineAlertOn:()=>true, $:()=>main, t:k=>k, esc:x=>x, qTip:()=>'', st:{page:{board:'mine'}}};
@@ -34,6 +34,11 @@ test('My orders does not read without consent or keep retrying a failed read', a
   ctx.renderMine();
   assert.equal(calls,2);
   assert.doesNotMatch(main.innerHTML,/mineRetry/);
+  assert.equal(resets,1);
+  granted=false;
+  await ctx.mineFetch();
+  assert.equal(resets,2);
+  assert.equal(calls,2);
 });
 test('overlapping gank calculations share pending prices and expire both hits and misses',async()=>{
   const src=read('app/gank.js');

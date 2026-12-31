@@ -136,6 +136,8 @@ test('background order checks wait for a real alert to load names and notify onl
   for (const s of scripts) await load(s);
   assert.equal(alerts.length, 1);
   assert.equal(alerts[0].title, 'mine.alertT ' + ctx.itemName(ctx.byType[34]));
+  assert.equal(alerts[0].orderType, 34);
+  assert.equal(alerts[0].place, 'Jita');
   assert.deepEqual(Array.from(alerts[0].eventId), [8, 10]);
   ctx.mineTick();
   await wait();
@@ -361,6 +363,8 @@ test('one pilot’s undercut alert does not silence another pilot at the same st
   for (const s of scripts) await load(s);
   await ready;
   let id;
+  const resets = [];
+  ctx.api.clearOrderHistory = () => resets.push(id);
   ctx.api.load = (k, d) => d;
   ctx.api.sso = () => ({current: () => ({id}), has: () => true, esi: async () => ({
     body: [{order_id: id, type_id: 34, price: 10 + id, location_id: hub.station, region_id: hub.region}]
@@ -371,6 +375,11 @@ test('one pilot’s undercut alert does not silence another pilot at the same st
     await wait();
   }
   assert.deepEqual(alerts.map(a => Array.from(a.eventId)), [[8, 11], [8, 12]]);
+  assert.deepEqual(resets, [1, 2]);
+  ctx.api.sso = () => null;
+  ctx.mineTick();
+  await wait();
+  assert.equal(resets.length, 3);
 });
 
 test('equal prices for two pilots reach alert delivery separately without repeating a manual alert', async () => {

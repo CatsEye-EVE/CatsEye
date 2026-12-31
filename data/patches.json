@@ -2,6 +2,29 @@
  "v": 1,
  "patches": [
   {
+   "v": "5.27.1",
+   "date": "2026-12-31",
+   "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.27.1",
+   "title": {
+    "ko": "모바일 설정창 닫기 버튼과 언더컷 알림 개선",
+    "en": "Mobile settings and market undercut alerts",
+    "ru": "Закрытие настроек на телефоне и уведомления о перебитых ордерах",
+    "ja": "モバイルの設定画面とアンダーカット通知を改善",
+    "de": "Mobile Einstellungen und Hinweise zu unterbotenen Aufträgen",
+    "es": "Ajustes en móviles y avisos de rebaja",
+    "fr": "Réglages sur mobile et alertes de prix"
+   },
+   "text": {
+    "ko": "모바일 설정창에서 스크롤해도 상단에 닫기 버튼이 보입니다. 언더컷 알림은 5초 후 사라지며 모바일에서는 최대 2개까지 표시합니다. 여러 건은 묶어서 표시하며, 마켓 → 내 오더에서 이번 세션의 최근 알림 100건을 확인할 수 있습니다.",
+    "en": "The Close button stays visible as you scroll through Settings on mobile. Undercut alerts disappear after five seconds. Phones show up to two at once and group larger batches. Open Market → My orders to review the last 100 alerts from this session.",
+    "ru": "На телефоне кнопка закрытия настроек остаётся видна при прокрутке. Уведомления о перебитых ордерах исчезают через пять секунд. На телефоне видно не более двух сразу, остальные группируются. Последние 100 уведомлений за сеанс доступны в разделе «Рынок → Мои ордера».",
+    "ja": "モバイルの設定画面でスクロールしても「閉じる」ボタンが表示されます。アンダーカット通知は5秒で消え、モバイルでは同時に2件まで表示し、3件以上はまとめます。「マーケット → 自分の注文」で現在のセッションの最新100件を確認できます。",
+    "de": "Auf dem Handy bleibt die Schaltfläche zum Schließen beim Scrollen in den Einstellungen sichtbar. Hinweise zu unterbotenen Aufträgen verschwinden nach fünf Sekunden. Das Handy zeigt bis zu zwei gleichzeitig und fasst größere Gruppen zusammen. Unter Markt → Meine Aufträge stehen die letzten 100 Hinweise dieser Sitzung.",
+    "es": "En el móvil, el botón Cerrar sigue visible al desplazarte por los ajustes. Los avisos de rebaja desaparecen tras cinco segundos. El móvil muestra hasta dos a la vez y agrupa los demás. Consulta los últimos 100 avisos de esta sesión en Mercado → Mis órdenes.",
+    "fr": "Sur mobile, le bouton Fermer reste visible quand vous faites défiler les réglages. Les alertes de prix disparaissent après cinq secondes. Le mobile en affiche deux à la fois au maximum et regroupe les séries plus longues. Retrouvez les 100 dernières alertes de la session dans Marché → Mes ordres."
+   }
+  },
+  {
    "v": "5.27.0",
    "date": "2026-12-31",
    "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.27.0",
