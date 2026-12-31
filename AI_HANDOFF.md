@@ -2668,3 +2668,5 @@ Owner: "codex로 시킬만한 작업 더 있니?", then "추천순서대로 전�
 - Changed: map.html, app/{map.js,map-settings.js,map.css,theme.js,i18n.js}, the seven guides, tests/{npc-rats,ledger}.test.js.
 - Checked in Chrome: seven languages at 360, 390 and 1440 px without overflow, picks kept after a reload, Korean in the dark and light themes. SDE build 3857798 is still the latest. Not tried: the installed app, Safari, a real phone.
 - The guide pictures do not show the new mode yet: run `tools/shots/take.js`.
+- Released `aed6a1d` and `2996990` (v5.28.0) on top of `ba0f0b4`. 1,787 Node tests passed locally, none failed, two skipped. Branch CI 52918844671 failed once in `tests/banner-secs-browser.test.js` at 390 px (Chrome closed before the page had loaded) and passed on a rerun of the same commit; that file is not part of this change.
+- Main tests 52919651656, Pages 52919651587 and 52920324747, desktop 52919651591 with its site notice check passed. Verified the tag with all 14 uploads, Discord delivery (job 163838538743, do not resend), and on the public site v5.28.0, the Korean notice and the picks of the NPC rats mode.
