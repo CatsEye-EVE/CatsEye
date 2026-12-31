@@ -83,7 +83,7 @@ test('economy in Chrome at phone and desktop widths, storage, rights and order d
   for (const [w, h] of [[1280, 860], [390, 844]]) pages['in' + w] = { type: 'text/html; charset=utf-8', body: '<!doctype html><output id="result"></output><iframe width="' + w + '" height="' + h + '" style="border:0"></iframe><script>(' + parentPage.toString() + ')()</script>' };
   const server = await start(pages);
   t.after(() => server.close());
-  const got = await Promise.all(Object.keys(pages).map(async (k) => {
+  const got = await Promise.all(Object.keys(pages).filter(k=>k.startsWith('in')).map(async (k) => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'catseye-economy-'));
     t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
     const { stdout } = await exec(chrome, ['--headless', '--disable-background-networking', '--no-first-run', '--user-data-dir=' + dir, '--window-size=1400,1000', '--virtual-time-budget=120000', '--dump-dom',
