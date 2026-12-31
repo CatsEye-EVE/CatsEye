@@ -554,7 +554,10 @@
         // Keep partial rows, but only a whole journal can extend the ledger's fee coverage.
         var journal = pages(A, '/characters/' + c.id + '/wallet/journal/', c.id).catch(function (e) { if (e && e.message === 'login') throw e; return null; });
         return Promise.all([again(A, '/characters/' + c.id + '/wallet/', c.id), again(A, '/characters/' + c.id + '/wallet/transactions/', c.id), journal])
-          .then(function (r) { ch.balance = +r[0].body || 0; ch.tx = Array.isArray(r[1].body) ? r[1].body : []; ch.fees = feeRows(r[2]); ch.whole = r[2] && !r[2].missed; return ch; },
+          .then(function (r) { ch.balance = +r[0].body || 0; ch.tx = Array.isArray(r[1].body) ? r[1].body : []; ch.activity = (r[2] || []).filter(function (x) {
+            return ['bounty_prizes','bounty_prize','agent_mission_reward','agent_mission_time_bonus_reward'].includes(x.ref_type);
+          }).map(function (x) { return { id:x.id, char:c.id, kind:x.ref_type, at:Date.parse(x.date), v:+x.amount }; });
+          ch.fees = feeRows(r[2]); ch.whole = r[2] && !r[2].missed; return ch; },
             function (e) { ch.state = failState(e); ch.why = failWhy(e); return ch; });
       };
     }), CHARS).then(function (chars) {
@@ -571,7 +574,7 @@
         delete c.tx;
       });
       tx.sort(function (a, b) { return b.at - a.at || b.id - a.id; });
-      var w = { at: Date.now(), ids: key, chars: chars, tx: tx, fees: fees, feeOk: feeOk };
+      var w = { at: Date.now(), ids: key, chars: chars, tx: tx, fees: fees, activity: chars.reduce(function (a,c) { return a.concat(c.activity || []); }, []), feeOk: feeOk };
       if (walRun === my) walRun = null;
       if (key !== idsKey(A)) return null;   // somebody signed in or out meanwhile
       wal = w; emit();

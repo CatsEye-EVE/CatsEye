@@ -24,6 +24,7 @@ async function setup() {
     world.asked.push(u);
     if (world.down && world.down.test(u)) throw new Error('down');
     if (/jwks/.test(u)) return new Response(JSON.stringify({ keys: [jwk] }));
+    if (/corporations\//.test(u)) return new Response(JSON.stringify({ ceo_id: world.ceo }));
     if (/affiliation/.test(u)) return new Response(JSON.stringify(JSON.parse(o.body).map((id) => ({ character_id: id, corporation_id: world.corp[id] || 98000099 }))));
     return new Response(JSON.stringify({ items: [], unlimited: world.members }));
   };

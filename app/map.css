@@ -4915,3 +4915,37 @@ dialog.result-card { color:var(--text); background:var(--raised); border:1px sol
 .fresh-pop dd { text-align:right; font-variant-numeric:tabular-nums; }
 .fresh-pop .fr-section, .fresh-pop dd.fr-how { grid-column:1/-1; text-align:left; }
 .fresh-pop .fr-section { padding:7px 0 3px; border-top:1px solid var(--line); color:var(--accent); font-weight:600; }
+
+/* Market / Profit tools. Give narrow layouts the same controls without a sideways tab strip. */
+.ec-work { max-width: 1300px; width: 100%; align-self: center; color: var(--text); font-size: calc(14px * var(--fz)); font-variant-numeric: tabular-nums; }
+.ec-work .ec-head, .ec-work .ec-row { display:flex; align-items:center; flex-wrap:wrap; gap:8px; margin:12px 0; }
+.ec-work .ec-head { justify-content:space-between; }
+.ec-head b, .ec-stat b { color:var(--g); }
+.ec-work nav, .ec-grid, .ec-fields { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr)); gap:8px; margin-bottom:12px; }
+.ec-work nav { grid-template-columns:repeat(4,minmax(0,1fr)); gap:4px; }
+.ec-work .mbtn { white-space:normal; line-height:1.35; min-height:34px; height:auto; overflow-wrap:anywhere; padding:6px 10px; }
+.ec-work .ec-go { border-color:var(--g); color:var(--g); background:var(--raised2); }
+.ec-work form, .ec-stat { padding:14px; background:var(--raised); border:1px solid var(--line); }
+.ec-stat b, .ec-stat small, .ec-fields span { display:block; overflow-wrap:anywhere; }
+.ec-stat b { font-size:1.15em; }
+.ec-stat small, .ec-note, .ec-fields span { color:var(--muted); line-height:1.5; }
+.ec-fields label { display:flex; flex-direction:column; justify-content:flex-end; gap:4px; min-width:0; }
+.ec-fields [hidden], .ec-work [hidden] { display:none; }
+.ec-fields .ec-tick { flex-direction:row; justify-content:flex-start; align-items:center; }
+.ec-fields label:has(textarea) { grid-column:1/-1; }
+.ec-work input:not([type=checkbox]), .ec-work textarea, .ec-work select { color:var(--text); background:var(--sunk); border:1px solid var(--line2); width:100%; min-width:0; min-height:36px; padding:6px; font:inherit; box-sizing:border-box; }
+.ec-work .ec-table { overflow:auto; margin:12px 0; max-height:60vh; }
+.ec-table table { width:100%; border-collapse:collapse; }
+.ec-table th, .ec-table td { text-align:right; padding:8px; border-bottom:1px solid var(--line); white-space:nowrap; }
+.ec-table th { position:sticky; top:0; background:var(--panel2); }
+.ec-table :is(th,td):first-child { text-align:left; white-space:normal; min-width:8em; max-width:24em; overflow-wrap:anywhere; }
+.ec-table summary { cursor:pointer; color:var(--link); }
+.ec-work .ec-foot { border-top:1px solid var(--line); padding-top:12px; }
+.ec-work .ec-copy { display:flex; gap:8px; margin:10px 0; }
+@media (max-width:680px) {
+  .ec-work nav, .ec-fields { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .ec-work .mbtn { min-height:42px; padding:6px; }
+  .ec-work form, .ec-stat { padding:8px; }
+  .ec-work .ec-table td, .ec-work .ec-table th { padding:6px 4px; font-size:12px; }
+  .ec-table :is(th,td):first-child { min-width:7em; }
+}

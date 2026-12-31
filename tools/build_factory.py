@@ -27,8 +27,3 @@ def write(root, zf, jl):
     payload = 'window.WC_FACTORY=' + json.dumps(data, sort_keys=True, separators=(',', ':')) + ';\n'
     dest.write_text(payload, encoding='utf-8')
     print('Manufacturing SDE', data['build'], len(data['recipes']), 'recipes')
-    # Bootstrap an offline copy of this public catalogue for the desktop package.
-    import base64, zlib
-    packed = base64.b64encode(zlib.compress(payload.encode(), 9)).decode()
-    for pos in range(0, len(packed), 900):
-        print('FactorySnapshot', packed[pos:pos+900])

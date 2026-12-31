@@ -3861,6 +3861,7 @@
   var ALERT_KINDS = ['bm', 'near', 'fo', 'fight', 'ord', 'srv'];
   function alertWays() { var w = load('alertWays', {}); return w && typeof w === 'object' && !Array.isArray(w) ? w : {}; }
   function alertAllowed(a, way) {
+    if (a.channels && !a.channels[way]) return false;
     var kind = String(a.key).split(':')[0], w = alertWays();
     return !Object.prototype.hasOwnProperty.call(w, kind) || !w[kind] || w[kind][way] !== false;
   }
@@ -6979,7 +6980,7 @@
         setMode('fw');
       },
       onPage: function (p) { syncTabs(); if (p === 'pvp' && curView === 'util') kmLoad(); },
-      openPrices: function (k) { setView('mkt', { page: 'b:q:' + k }); },   // a material list of the market, in the Industry menu
+      openPrices: function (k) { setView('mkt', { page: k === 'prod' ? 'b:prod' : 'b:q:' + k }); },   // a material list of the market, in the Industry menu
       openAppraisal: function () { setView('mkt', { page: 'b:ap' }); },
       openTool: function (p) { setView('util', p); },
       openAgents: soloTool ? null : openAgents,
@@ -7139,12 +7140,15 @@
       regionName: function (id) { var r = regions.filter(function (x) { return x.id === id; })[0]; return r ? nm(r) : String(id); },
       sysRegion: function (id) { var i = byId[id]; return i != null ? nm(regions[S[i].r]) : ''; },
       toPage: utilOn ? toPage : null, links: function () { return window.WC_LP ? Promise.resolve(window.WC_LP) : loadScript('data/lpstore.js').then(function () { return window.WC_LP; }); },
-      restored: bmRestored, heatSrc: heatSrc(), nav: navLater, onPage: syncTabs, askLogin: asAskLogin,
+      restored: bmRestored, heatSrc: heatSrc(), lpRankSrc: siteData('lprank'), nav: navLater, onPage: syncTabs, askLogin: asAskLogin,
       appraisalPage: toolPage('ap'), appraisal: utilOn && (window.WCAppraisal || $('apSource')) ? window.WCUtil.appraisal : null, notify: notify, sso: sso, stations: stations,
       goSys: function (id) { var i = byId[id]; if (i == null) return; setView('map'); centerOn(i, 6); select(i); }
     };
     if (window.WCSSO) window.WCSSO.on(watchOrders);
     watchOrders();
+    if (load('econActive', false)) setTimeout(function () {
+      loadMarket().then(function (view) { return view.economy(false); }).catch(function () {});
+    }, 15000);
     document.querySelectorAll('.view-tab').forEach(function (b) {
       if (b.dataset.view === 'ind' || b.dataset.view === 'util') b.hidden = !utilOn;
       b.addEventListener('click', function () { openTab(b.dataset.view); });
@@ -7174,13 +7178,13 @@
   }
   // the lists of materials the market draws for the Industry tab
   var PRICES = /^b:q:(min|ice|moon|fuel|gas|pi)$/, viewsUp = false;
-  function pricesOf() { var m = curView === 'mkt' && utilOn && PRICES.exec(marketPage()); return m ? m[1] : ''; }
+  function pricesOf() { if (curView === 'mkt' && marketPage() === 'b:prod') return 'prod'; var m = curView === 'mkt' && utilOn && PRICES.exec(marketPage()); return m ? m[1] : ''; }
   function topTab() { return curView === 'mkt' ? (pricesOf() ? 'ind' : 'mkt') : curView === 'util' ? window.WCUtil.tabOf() : 'map'; }
   // a press on a top tab: the map tab comes back to the view of it used last (map, chain, wormhole tables), a second press goes
   // to the map itself; the market keeps its page, unless that is a list of the Industry tab
   function openTab(v) {
     if (v === 'map') setView(topTab() === 'map' ? 'map' : load('mapSub', 'map'));
-    else if (v === 'mkt') setView('mkt', PRICES.test(marketPage()) ? { page: 'b:heat' } : undefined);
+    else if (v === 'mkt') setView('mkt', (PRICES.test(marketPage()) || marketPage() === 'b:prod') ? { page: 'b:heat' } : undefined);
     else setView(v);
     if (v === 'ind' && phoneSheet()) window.WCUtil.openMenu();   // its first page is a tool, so the list shows what else is there
   }

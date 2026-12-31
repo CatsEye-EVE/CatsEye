@@ -133,7 +133,7 @@
   function restorePage(saved) {
     if (!saved) return { board: 'heat' };
     if (saved.type != null && byType[saved.type] != null) return { item: byType[saved.type] };
-    if (saved.board && (saved.board === 'heat' || saved.board === 'watch' || saved.board === 'mine' || (saved.board === 'ap' && api.appraisal) || ((saved.board === 'assets' || saved.board === 'wallet' || saved.board === 'contracts') && asOk()) || saved.board.indexOf('q:') === 0 || gOf[+saved.board.slice(2)] != null)) return { board: saved.board };
+    if (saved.board && (saved.board === 'prod' || saved.board === 'econ' || saved.board === 'heat' || saved.board === 'watch' || saved.board === 'mine' || (saved.board === 'ap' && api.appraisal) || ((saved.board === 'assets' || saved.board === 'wallet' || saved.board === 'contracts') && asOk()) || saved.board.indexOf('q:') === 0 || gOf[+saved.board.slice(2)] != null)) return { board: saved.board };
     return { board: 'heat' };
   }
 
@@ -547,7 +547,7 @@
         '" target="_blank" rel="noopener noreferrer" title="' + esc(t('dp.ownTip')) + '" aria-label="' + esc(t('util.ap') + ' · ' + t('dp.own')) + '">↗</a></div>';
     }
     // market pages first, then what belongs to the logged-in characters
-    var h = '<div class="mnav-chips"><div class="mnav-list mnav-top">' + nb('heat', '▦ ' + t('mkt.ov')) + nb('watch', '★ ' + t('mkt.watch'), watch().length) + ap + '</div>' +
+    var h = '<div class="mnav-chips"><div class="mnav-list mnav-top">' + nb('heat', '▦ ' + t('mkt.ov')) + nb('econ', '◫ ' + econName()) + nb('watch', '★ ' + t('mkt.watch'), watch().length) + ap + '</div>' +
       '<div class="mnav-h">' + esc(t('mkt.my')) + '</div><div class="mnav-list">' + nb('mine', '◆ ' + t('mine.title'), mineCount()) +
       (asOk() ? nb('assets', '◈ ' + t('as.title')) + nb('contracts', '▤ ' + t('ct.title')) + nb('wallet', '⇄ ' + t('wl.title')) : '') + '</div></div>' +
       // open from the start on wide screens; phones have the groups as buttons on the first page
@@ -2771,7 +2771,27 @@
   }
   var board = null;
   // A list at the chosen hub; with a compare hub, what buying here and selling there earns.
+  function econName() {
+    return ['수익 관리','Profit tools','Доходы','収益管理','Erträge','Beneficios','Rentabilité'][langIdx()];
+  }
+  var econReady;
+  function economy(open) {
+    var main = $('mmain'), tok = st.token;
+    if (open) main.innerHTML = '<p class="mnote">' + esc(t('mkt.loading')) + '</p>';
+    if (!econReady) econReady = ['economy','economy-text','economy-view'].reduce(function (p,n) {
+      return p.then(function () { return api.loadScript('app/' + n + '.js', window.WC_VERSION); });
+    }, Promise.resolve()).then(function () {
+      window.WCEconomyView.init(api, {
+        watch: watch, wallet: wlLoad, name: function (id) { return I && byType[id] != null ? itemName(byType[id]) : '#' + id; },
+        catalog: function () { return I; }, hubName: hubName, title: econName
+      });
+    }).catch(function (err) { econReady = null; throw err; });
+    return econReady.then(function () {
+      if (open && st.token === tok) return window.WCEconomyView.show(main, st.page.board === 'prod');
+    }).catch(function () { if (open && st.token === tok) main.textContent = t('mkt.fail', econName()); });
+  }
   function renderBoard(key) {
+    if (key === 'econ' || key === 'prod') return economy(true);
     if (key === 'heat') return renderHeat();
     if (key === 'mine') return renderMine();
     if (key === 'assets') return renderAssets();
@@ -3561,5 +3581,5 @@
     applyTheme();
     if (inited && shown) show();
   }
-  window.WCMktView = { vaultAt: function () { return vaultQuote && vaultQuote.at; }, init: init, show: show, hide: hide, setLang: setLang, setTheme: setTheme, pageKey: pageKey, goPage: goPage, openAssets: openAssets, reload: reload };
+  window.WCMktView = { economy: economy, vaultAt: function () { return vaultQuote && vaultQuote.at; }, init: init, show: show, hide: hide, setLang: setLang, setTheme: setTheme, pageKey: pageKey, goPage: goPage, openAssets: openAssets, reload: reload };
 })();

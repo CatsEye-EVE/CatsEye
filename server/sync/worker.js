@@ -232,6 +232,73 @@ async function withDevice(db, path, auth, b, now, get, off) {
   return { rev: b.rev + 1, now };
 }
 
+// Shared industry records have their own access check on every request. A sync device
+// credential and a previous membership result never grant access to these tables.
+async function economy(env, me, b, now, get) {
+  if (!me || env.ECONOMY === '0') throw new Refuse(403,'login');
+  const db=env.DB;
+  const res=await get(AFFIL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify([me.id])});
+  if(!res.ok)throw new Refuse(503,'affiliation');
+  const affiliation=(await res.json()).find(x=>x.character_id===me.id);
+  const corp=affiliation?.corporation_id;
+  if(!Number.isSafeInteger(corp)||corp<98000000||(b.corp&&b.corp!==corp))throw new Refuse(403,'corp');
+  const day=new Date(now).toISOString().slice(0,10);
+  const m=await get(LISTS[0],{cf:{cacheTtl:0}});
+  if(!m.ok)throw new Refuse(503,'list');
+  const rows=(await m.json()).unlimited;
+  if(!Array.isArray(rows)||!rows.some(r=>r&&['Obsidian','VIP'].includes(r.tier)&&
+    (r.kind==='corporation'&&r.id===corp||r.kind==='alliance'&&r.id>0&&r.id===affiliation.alliance_id)&&
+    (!r.from||r.from<=day)&&(!r.until||r.until>=day)))throw new Refuse(403,'tier');
+  const corpInfo=await get('https://esi.evetech.net/corporations/'+corp+'/?compatibility_date=2026-11-19',{cf:{cacheTtl:0}});
+  if(!corpInfo.ok)throw new Refuse(503,'corp');
+  const ceo=(await corpInfo.json()).ceo_id===me.id;
+  // Optional per-corporation delegates configured by the service operator.
+  const staff=JSON.parse(env.ECONOMY_ROLES||'{}')[corp]||{};
+  const roles={review:ceo||!!staff.review?.includes(me.id),pay:ceo||!!staff.pay?.includes(me.id)};
+  await db.prepare('CREATE TABLE IF NOT EXISTS economy (corp INTEGER, id TEXT, rev INTEGER, updated INTEGER, doc TEXT, PRIMARY KEY(corp,id))').run();
+  await db.prepare('DELETE FROM economy WHERE updated<?').bind(now-90*DAY).run();
+  const act=b.action, id=act==='create'?b.row?.id:b.id;
+  if(act){
+    if(b.corp!==corp||typeof id!=='string'||!/^[a-f0-9-]{36}$/.test(id))throw new Refuse(400,'form');
+    const old=await db.prepare('SELECT rev,doc FROM economy WHERE corp=? AND id=?').bind(corp,id).first();
+    if(act==='create'){
+      const x=b.row;
+      if(old)throw new Refuse(409,'revision');
+      if(!['buyback','purchase','project','doctrine','SRP','pi','report'].includes(x.kind)||
+        !['jita','amarr','dodixie','rens','hek'].includes(x.hub)||!['ask','bid'].includes(x.mode)||
+        !Number.isSafeInteger(x.qty)||x.qty<1||x.qty>1e10||!Number.isSafeInteger(x.type)||x.type<0||
+        (x.kind==='buyback'&&(!x.type||!x.price))||
+        !Number.isFinite(x.price)||x.price<0||x.price*x.qty>Number.MAX_SAFE_INTEGER||
+        !Number.isFinite(x.percent)||x.percent<0||x.percent>100||!Number.isSafeInteger(x.at)||Math.abs(x.at-now)>3600000||
+        typeof x.note!=='string'||!x.note.trim()||x.note.length>100)throw new Refuse(400,'form');
+      const r={author:me.id,kind:x.kind,note:x.note,hub:x.hub,mode:x.mode,price:x.price,percent:x.percent,
+        at:x.at,type:x.type,qty:x.qty,total:Math.round(x.price*x.qty*x.percent)/100,secured:0,reserved:0,
+        state:'pending',audit:[{actor:me.id,state:'pending',at:now}]};
+      const add=await db.prepare('INSERT OR IGNORE INTO economy SELECT ?,?,1,?,? WHERE (SELECT count(*) FROM economy WHERE corp=?)<500')
+        .bind(corp,id,now,JSON.stringify(r),corp).run();
+      if(!add.meta.changes)throw new Refuse(409,'limit');
+    }else{
+      if(!old||old.rev!==b.rev)throw new Refuse(409,'revision');
+      const r=JSON.parse(old.doc),mine=r.author===me.id;
+      if(act==='progress'&&roles.review&&r.state==='approved'&&['project','purchase','doctrine'].includes(r.kind)){
+        if(![b.secured,b.reserved].every(x=>Number.isSafeInteger(x)&&x>=0)||b.secured+b.reserved>r.qty)throw new Refuse(400,'quantity');
+        r.secured=b.secured;r.reserved=b.reserved;
+      }else if(act==='withdrawn'&&mine&&r.state==='pending'){
+        r.state=act;r.note='';r.qty=r.price=r.total=r.type=0;
+      }else if(!mine&&(roles.review&&r.state==='pending'&&['approved','rejected'].includes(act)||
+                roles.pay&&r.state==='approved'&&act==='paid'))r.state=act;
+      else throw new Refuse(403,'role');
+      r.audit.push({actor:me.id,state:act,at:now,secured:r.secured,reserved:r.reserved});
+      if(r.audit.length>150)throw new Refuse(409,'limit');
+      const write=await db.prepare('UPDATE economy SET doc=?,rev=rev+1,updated=? WHERE corp=? AND id=? AND rev=?')
+        .bind(JSON.stringify(r),now,corp,id,b.rev).run();
+      if(!write.meta.changes)throw new Refuse(409,'revision');
+    }
+  }
+  const result=await db.prepare('SELECT id,rev,doc FROM economy WHERE corp=? ORDER BY updated DESC').bind(corp).all();
+  return {corp,roles,rows:result.results.map(x=>({...JSON.parse(x.doc),id:x.id,rev:x.rev}))};
+}
+
 // ---------- the door ----------
 // Any page may ask: who somebody is comes from the header alone, never from a cookie, so there is nothing another site could use
 const HEAD = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'Authorization, Content-Type', 'Access-Control-Allow-Methods': 'GET, POST, OPTIONS', 'Access-Control-Max-Age': '86400', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' };
@@ -253,6 +320,7 @@ async function handle(req, env, now, get) {
     if (!b || typeof b !== 'object') throw new Refuse(400, 'form');
     if (auth[1] === 'Bearer' && off && path !== 'reset') throw new Refuse(503, 'closed');
     const me = auth[1] === 'Bearer' && await pilot(auth[2], now, get);
+    if(path==='economy')return say(200,await economy(env,me,b,now,get));
     await tables(env.DB);
     try { await sweep(env.DB, now); } catch (e) { /* tomorrow */ }
     return say(200, me ? await withLogin(env.DB, path, me, b, now, get) : await withDevice(env.DB, path, auth[2], b, now, get, off));

@@ -861,6 +861,7 @@
     var side=function(text) { return '<span class="ct">'+esc(text)+'</span>'; };
     function entry(p) {
       var k=p.slice(1);
+      if (p==='#prod') return '<button type="button" class="mnav-btn" data-prices="prod" id="utab-price-prod">'+esc(t('ind.prod'))+'</button>';
       if (p[0]==='#') return '<button type="button" class="mnav-btn" disabled>'+esc(t('ind.'+k))+side(t('ind.soon'))+'</button>';
       if (p[0]==='=') return '<button type="button" class="mnav-btn" id="utab-price-'+k+'" data-prices="'+k+'"'+(api.openPrices ? '' : ' disabled')+'>'+esc(t('ind.p.'+k))+'</button>';
       if (p[0]==='^') return '<a class="mnav-btn unav-out" data-doc="'+k+'" href="'+esc(docHref(k))+'" target="_blank" rel="noopener">'+esc(t(DOCS[k]))+'<span class="ct" aria-hidden="true">↗</span></a>';

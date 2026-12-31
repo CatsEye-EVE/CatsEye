@@ -18,6 +18,8 @@ on:
       - 'app/version.js'
       - 'app/mkt.js'
       - 'app/mktview.js'
+      - 'app/economy*.js'
+      - 'data/factory.js'
       - 'app/draw.js'
       - 'app/daily.js'
       - 'app/roomlock.js'
