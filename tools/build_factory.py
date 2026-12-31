@@ -4,7 +4,7 @@ import pathlib
 
 
 def catalog(zf, jl):
-    sde = jl(zf, '_sde.jsonl')[0]['buildNumber']
+    sde = next(iter(jl(zf, '_sde.jsonl')))['buildNumber']
     types = {v['_key']: v for v in jl(zf, 'types.jsonl') if v.get('published') and v.get('marketGroupID')}
     out = {}
     for bp in jl(zf, 'blueprints.jsonl'):
