@@ -142,7 +142,7 @@ module.exports = {
   },
   ore: {
     hash: '#utab-ore', keep: () => ({ oreNeed: [[34, 5000000], [35, 1200000], [36, 400000], [37, 90000], [38, 20000], [39, 6000], [40, 2500]] }),
-    async run(page) { await map(page, 3000); await page.click('#orRun'); await nap(page, 6000); await to(page, '#orMins', 10); }
+    async run(page) { await map(page, 3000); await page.click('#orRun'); await page.waitForSelector('#orOut .rf-cards'); await nap(page, 1500); await to(page, '#orMins', 10); }
   },
   lp: {
     hash: '#utab-lp', keep: () => ({ lpCfg: { co: 1000130, have: { 1000130: 250000 } } }),

@@ -12,7 +12,7 @@ const fs = require('node:fs'), os = require('node:os'), path = require('node:pat
 const { execFileSync } = require('node:child_process');
 const { chromium } = require('playwright');
 const SHOTS = require('./shots'), people = require('./people');
-const { readFeed } = require('./feed');
+const { openFeed } = require('./feed');
 
 const LANGS = ['ko', 'en', 'ru', 'ja', 'de', 'es', 'fr'];
 const LOCALE = { ko: 'ko-KR', en: 'en-GB', ru: 'ru-RU', ja: 'ja-JP', de: 'de-DE', es: 'es-ES', fr: 'fr-FR' };
@@ -31,7 +31,7 @@ function save(pngs, key, lang) {
   execFileSync('python3', ['-c', 'import sys\nfrom PIL import Image\nf=[Image.open(p).convert("RGB") for p in sys.argv[2:]]\nf[0].save(sys.argv[1], quality=80 if len(f)==1 else 70, method=6, **({} if len(f)==1 else dict(save_all=True, append_images=f[1:], duration=2000, loop=0, kmin=0, kmax=1)))', to].concat(pngs));
 }
 
-let feed = '';
+let feed;
 async function take(browser, key, lang, dir) {
   const s = SHOTS[key], [w, h] = s.view || [1280, 720], phone = w < 600;
   const ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 1, locale: LOCALE[lang], timezoneId: ZONE[lang] || 'UTC', isMobile: phone, hasTouch: phone, serviceWorkers: 'block' });
@@ -42,7 +42,7 @@ async function take(browser, key, lang, dir) {
       sessionStorage.setItem('shot', '1');
       for (const k in all) localStorage.setItem('wcmap:' + k, k === 'welcome' ? all[k] : JSON.stringify(all[k]));
       if (kf) localStorage.setItem('wcmap:kf', kf);
-    }, [keep, feed]);
+    }, [keep, await feed.read()]);
     await ctx.routeWebSocket(/.*/, () => { /* no session counter, no rooms */ });
     await ctx.route(/banners\.json/, (r) => r.fulfill({ json: { v: 1, notices: [], items: [{ name: "Cat's Eye Discord", img: `assets/banners/discord-community-v2-${lang}.webp`, url: 'https://discord.gg/vTZBW32BdU' }], unlimited: s.login ? people.tier('Obsidian') : [] } }));
     if (s.login || s.people) await people.route(ctx, CLIENT);
@@ -66,9 +66,8 @@ async function take(browser, key, lang, dir) {
 
 (async () => {
   fs.mkdirSync(OUT, { recursive: true });
-  const kf = path.join(os.tmpdir(), 'catseye-shots-feed.json');   // an hour of live kills, the same in every picture
-  if (!fs.existsSync(kf) || Date.now() - fs.statSync(kf).mtimeMs > 40 * 60000) { console.log('Reading the past hour of kills (up to ten minutes)'); await readFeed(BASE, kf); }
-  feed = fs.readFileSync(kf, 'utf8');
+  console.log('Reading the past hour of kills (up to ten minutes)');
+  feed = await openFeed(BASE, path.join(os.tmpdir(), 'catseye-shots-feed.json'));
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'shots-')), browser = await chromium.launch();
   const jobs = only.flatMap((k) => langs.map((l) => [k, l])), failed = [];
   await Promise.all(Array.from({ length: +arg('jobs', 4) }, async () => {
@@ -81,7 +80,7 @@ async function take(browser, key, lang, dir) {
       }
     }
   }));
-  await browser.close();
+  await browser.close(); await feed.close();
   fs.rmSync(dir, { recursive: true });
   if (failed.length) { console.error('\nNot taken:\n' + failed.join('\n')); process.exit(1); }
 })();
