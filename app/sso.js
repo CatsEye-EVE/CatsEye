@@ -821,6 +821,7 @@
     onOut: function (f) { outSubs.push(f); },
     plain: plain, proof: proof,
     openFor: openFor,
+    membershipKnown: settled,
     onMember: function (f) { allySubs.push(f); },
     CLIENT_ID: CLIENT_ID,
     pass: {

@@ -2,6 +2,29 @@
  "v": 1,
  "patches": [
   {
+   "v": "5.27.0",
+   "date": "2026-12-31",
+   "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.27.0",
+   "title": {
+    "ko": "마켓과 산업에 수익 관리 추가",
+    "en": "Market and industry profit tools",
+    "ru": "Доходы от торговли и производства",
+    "ja": "マーケットと産業に収益管理を追加",
+    "de": "Erträge aus Handel und Produktion",
+    "es": "Beneficios de mercado e industria",
+    "fr": "Rentabilité du commerce et de la production"
+   },
+   "text": {
+    "ko": "마켓 → 수익 관리에서 허브 간 거래 차익과 적재 조합을 계산하고 시세 알림을 설정하세요. LP 교환 조합, 캐릭터별 PI 일정, T1 제조 수익과 부족한 재료를 확인하고 활동별 시간당 순익을 기록할 수 있습니다.",
+    "en": "Open Market → Profit tools to compare trade hubs, plan cargo and set price alerts. Plan LP exchanges, track PI schedules by pilot, compare T1 manufacturing margins against stock and log net ISK per hour.",
+    "ru": "В разделе «Рынок → Доходы» можно сравнить цены в хабах, подобрать груз и настроить уведомления. Планируйте обмен LP и графики PI для пилотов, проверяйте прибыль производства T1 и запасы, записывайте чистый доход в ISK за час.",
+    "ja": "マーケットの「収益管理」で商都間の利益を比較し、積荷の組み合わせや価格通知を設定できます。LP交換、パイロット別のPI予定、T1製造の利益と不足資材を確認し、時間当たりの純利益を記録できます。",
+    "de": "Unter Markt → Erträge lassen sich Handelszentren vergleichen, Ladungen planen und Preisalarme setzen. Plane den LP-Tausch, verfolge PI-Termine je Pilot, prüfe T1-Gewinne und Materialbedarf und erfasse den Nettogewinn pro Stunde.",
+    "es": "En Mercado → Beneficios puedes comparar centros de comercio, planificar la carga y crear alertas de precios. Organiza el canje de LP y los horarios de PI por piloto, comprueba el margen de fabricación T1 y las existencias y registra el beneficio neto por hora.",
+    "fr": "Dans Marché → Rentabilité, comparez les places de marché, préparez une cargaison et créez des alertes de prix. Planifiez les échanges de LP et les échéances PI par pilote, vérifiez les marges de fabrication T1 et les stocks, puis notez le bénéfice net par heure."
+   }
+  },
+  {
    "v": "5.26.3",
    "date": "2026-12-31",
    "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.26.3",

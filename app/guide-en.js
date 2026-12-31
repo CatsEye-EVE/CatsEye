@@ -456,6 +456,7 @@
     { id: 'market', h: 'Reading the market',
       s: 'Prices in five hubs, and what is moving',
       steps: [
+        'Open Market → Profit tools to compare trade hubs, plan cargo and set price alerts. Plan LP exchanges, track PI schedules by pilot, compare T1 manufacturing margins against stock and log net ISK per hour. Enter one item name or ID per line or use your watchlist. Silver shows the top five trades and builds. Ruby adds full results, cargo and LP mixes, inventory checks and FIFO profit. Silver, Ruby and Obsidian allow 3, 50 and 200 price alerts respectively. Alerts run while the app is open. Back up local records to move them between devices.',
         'The <b>Market</b> tab opens on the <b>market overview</b>. The subtitle gives the time of the Jita prices and the last day of the daily history.',
         "Cards for the day: top movers (the Jita sell price at each web build against 24 hours before), intraday surge (items filled far above the usual on The Forge order book in the hours since the previous web build, with the side that was filled), volume spikes (units traded that day against the usual), PLEX and skill injector prices. Slower indicators: ISK supply with faucets and sinks from Fenris's Monthly Economic Report, and the mineral index.",
         'At the bottom, a heatmap of the items with the most ISK traded in The Forge by sector (bigger tile, more ISK; green up and red down over 24 hours or 7 days). Click a tile or a row to open that item.',

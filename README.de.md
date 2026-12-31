@@ -7,9 +7,9 @@
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.26.3 · Handelszentren aus den mobilen Kartenfiltern entfernt](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.26.3)**
+**[5.27.0 · Erträge aus Handel und Produktion](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.27.0)**
 
-- Die Kartenfilter zeigen auch nach dem Öffnen des Markts und dem Ändern der Sprache oder Anzeige nur Kartenoptionen. Das gewählte Handelszentrum bleibt beim Filterwechsel erhalten.
+- Unter Markt → Erträge lassen sich Handelszentren vergleichen, Ladungen planen und Preisalarme setzen. Plane den LP-Tausch, verfolge PI-Termine je Pilot, prüfe T1-Gewinne und Materialbedarf und erfasse den Nettogewinn pro Stunde.
 <!-- release:end -->
 
 Kostenlose Karte und Routenplaner für EVE Online, im Browser oder als Desktop-App. Eine Route zeigt gleich die Gatecamps und Roaming-Gangs auf ihr. Sprungwege für Capitals halten dort, wo man andocken kann, Thera und Turnur bieten den kürzeren Weg, wenn es einen gibt, und vor dem Transport stehen die fünf Handelshubs nebeneinander.

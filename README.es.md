@@ -7,9 +7,9 @@
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.26.3 · Corrección de los filtros del mapa en móviles](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.26.3)**
+**[5.27.0 · Beneficios de mercado e industria](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.27.0)**
 
-- El menú del mapa solo muestra filtros del mapa, incluso tras abrir el mercado y cambiar el idioma o la configuración de pantalla. Cambiar de filtro conserva el centro de comercio elegido.
+- En Mercado → Beneficios puedes comparar centros de comercio, planificar la carga y crear alertas de precios. Organiza el canje de LP y los horarios de PI por piloto, comprueba el margen de fabricación T1 y las existencias y registra el beneficio neto por hora.
 <!-- release:end -->
 
 Mapa y planificador de rutas gratuito para EVE Online, en el navegador o como app de escritorio. Al trazar una ruta ves los gatecamps y gangs en roaming que hay en ella. Los saltos de capitales paran donde puedes atracar, Thera y Turnur ofrecen el camino corto cuando lo hay, y antes de transportar comparas los cinco hubs comerciales lado a lado.
