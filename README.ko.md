@@ -7,7 +7,7 @@
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.28.0 · 지도에서 해적별 랫 지역 보기](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.28.0)**
+**[5.28.0 · 리전별 NPC 랫을 보는 지도 모드](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.28.0)**
 
 - 지도 모드에 NPC 랫을 추가했습니다. 리전마다 어느 해적이 나오는지 색으로 보고, 원하는 해적만 골라 남길 수 있습니다. 시큐리티별 보기와 함께 쓰면 널섹만 추릴 수 있고, 항성계 정보에도 나오는 해적이 표시됩니다.
 <!-- release:end -->

@@ -8,7 +8,7 @@ English · [한국어](README.ko.md) · [日本語](README.ja.md) · [Русск
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.28.0 · See which pirates rat where on the map](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.28.0)**
+**[5.28.0 · Map regions coloured by pirate faction](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.28.0)**
 
 - The new NPC rats map mode colours every region by the pirates found there. Pick one or more factions to show only their regions, and combine it with Show by security to see nullsec alone. The card of a system names its pirates too.
 <!-- release:end -->
