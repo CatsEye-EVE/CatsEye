@@ -1,0 +1,60 @@
+name: "Cat's Eye Preview (release)"
+
+# The download and update address of Cat's Eye Preview, the separate Windows program in preview/. Its copies read
+# latest.json, latest.json.sig and the installer from the fixed prerelease "catseye-preview". It is no version of the
+# map or the desktop app: as a prerelease it never becomes releases/latest, and a release made with the workflow's
+# own token starts no announcement.
+on:
+  push:
+    branches: [main, claude/dazzling-volta-8y5vbs]
+    paths:
+      - 'preview/**'
+      - '.github/workflows/preview-release.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: preview-release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: 22
+      - name: The installer is the one that latest.json names
+        run: node --test tests/preview-release.test.js
+      # the same key as the desktop app's updates; sign-sums.js checks the result against the public key
+      - name: Sign latest.json
+        env:
+          UPDATE_SIGNING_KEY: ${{ secrets.UPDATE_SIGNING_KEY }}
+        run: |
+          node tools/sign-sums.js preview/latest.json
+          test -s preview/latest.json.sig
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          tag=catseye-preview; cd preview
+          version="$(jq -r .version latest.json)"; file="$(jq -r .file latest.json)"; title="Cat's Eye Preview $version"
+          if ! gh release view "$tag" >/dev/null 2>&1; then
+            gh release create "$tag" "$file" latest.json latest.json.sig --prerelease --latest=false --target "$GITHUB_SHA" --title "$title" --notes-file RELEASE.md
+            exit 0
+          fi
+          out="$RUNNER_TEMP/out"; gh release download "$tag" --dir "$out"
+          was="$(jq -r .version "$out/latest.json")"
+          if [ "$(printf '%s\n' "$was" "$version" | sort -V | tail -1)" != "$version" ]; then echo "::error::$was is out already, newer than $version"; exit 1; fi
+          # an installer that is out is never replaced by another one of the same name; the new one is there before latest.json names it
+          if [ -f "$out/$file" ]; then cmp "$file" "$out/$file"; else gh release upload "$tag" "$file"; fi
+          cmp -s latest.json "$out/latest.json" || gh release upload "$tag" latest.json latest.json.sig --clobber
+          gh release edit "$tag" --prerelease --latest=false --title "$title" --notes-file RELEASE.md
