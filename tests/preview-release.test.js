@@ -12,6 +12,9 @@ test('latest.json names the installer beside it', () => {
   assert.equal(j.size, exe.length);
   assert.equal(j.sha256, crypto.createHash('sha256').update(exe).digest('hex'));
   assert.ok(j.notes.length && j.notes.every((n) => typeof n === 'string' && n));
+  // notes is Korean, which 0.1.0 to 0.3.0 show; from 0.4.0 on the program takes its own language from notesIn
+  assert.deepEqual(Object.keys(j.notesIn).sort(), ['de', 'en', 'es', 'fr', 'ja', 'ru']);
+  for (const [l, x] of Object.entries(j.notesIn)) assert.ok(x.length === j.notes.length && x.every((n) => typeof n === 'string' && n), l);
   assert.deepEqual(fs.readdirSync(dir).filter((f) => f.endsWith('.exe')), [j.file], 'only the newest one is kept here');
 });
 

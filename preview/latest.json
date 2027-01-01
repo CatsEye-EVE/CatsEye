@@ -1,11 +1,72 @@
 {
  "app": "catseye-preview",
- "version": "0.2.0",
- "file": "CatsEyePreview-Setup-0.2.0.exe",
- "size": 353503,
- "sha256": "0d8774428d17e00ea9ca1a525e4efd41722baa407b33104babd0c655c51925fb",
+ "version": "0.4.0",
+ "file": "CatsEyePreview-Setup-0.4.0.exe",
+ "size": 391589,
+ "sha256": "ef6c50cba79bb09de3875737019447a2f76588fff5da1155723e418bb6ebf6fe",
  "notes": [
-  "안 쏨 알림 시간을 직접 고를 수 있습니다. 설정이나 미리보기 오른쪽 클릭에서 바꿉니다.",
-  "캣츠아이 Ruby·Obsidian·VIP 멤버 전용입니다. 멤버인 캐릭터로 접속하면 저절로 열립니다."
- ]
+  "영어, 한국어, 러시아어, 일본어, 독일어, 스페인어, 프랑스어로 쓸 수 있어요. 설정창 왼쪽 아래에서 바꿔요.",
+  "이름이 Cat's Eye Preview로 바뀌었어요. 설정은 그대로예요.",
+  "캐릭마다 태그를 달 수 있어요. 미리보기 맨 위에 색깔로 크게 떠요.",
+  "배치를 이름 붙여 저장하고 언제든 불러와요.",
+  "로그아웃해도 미리보기가 자리를 지켜요. 로그인 화면인 클라만 넘기는 단축키도 생겼어요.",
+  "여러 캐릭에 같은 단축키를 쓸 수 있어요.",
+  "경보 테두리 색을 알림마다 고르고, 너비는 숫자로 입력해요."
+ ],
+ "notesIn": {
+  "en": [
+   "In English, Korean, Russian, Japanese, German, Spanish and French. Choose at the bottom left of the settings.",
+   "The name is now Cat's Eye Preview. Your settings stay as they are.",
+   "Tags for characters, large and in colour at the top of the preview.",
+   "Layouts can be saved under a name and loaded at any time.",
+   "A preview keeps its place after logging out, and a hotkey goes round the clients at the login screen.",
+   "Several characters may share one hotkey.",
+   "Each alarm has its own edge colour, and the width can be typed."
+  ],
+  "ru": [
+   "На английском, корейском, русском, японском, немецком, испанском и французском. Язык выбирается слева внизу в настройках.",
+   "Программа теперь называется Cat's Eye Preview. Ваши настройки сохранены.",
+   "Метки персонажей: крупно и в цвете вверху превью.",
+   "Раскладки можно сохранять под именем и загружать в любой момент.",
+   "После выхода из игры превью остаётся на месте, а отдельная клавиша переключает клиенты на экране входа.",
+   "Одну клавишу можно дать нескольким персонажам.",
+   "У каждого оповещения свой цвет рамки, а ширину можно ввести числом."
+  ],
+  "ja": [
+   "英語、韓国語、ロシア語、日本語、ドイツ語、スペイン語、フランス語で使えます。設定画面の左下で選べます。",
+   "名前がCat's Eye Previewになりました。設定はそのまま残ります。",
+   "キャラクターにタグを付けられます。プレビューの一番上に色付きで大きく表示されます。",
+   "配置を名前を付けて保存し、いつでも読み込めます。",
+   "ログアウトしてもプレビューは同じ場所に残ります。ログイン画面のクライアントだけを回るホットキーも追加しました。",
+   "複数のキャラクターに同じホットキーを使えます。",
+   "枠の色をアラームごとに選べ、幅は数字で入力できます。"
+  ],
+  "de": [
+   "Auf Englisch, Koreanisch, Russisch, Japanisch, Deutsch, Spanisch und Französisch. Die Sprache wählst du unten links in den Einstellungen.",
+   "Der Name ist jetzt Cat's Eye Preview. Deine Einstellungen bleiben, wie sie sind.",
+   "Tags für Charaktere, groß und farbig oben auf der Vorschau.",
+   "Anordnungen lassen sich unter einem Namen speichern und jederzeit laden.",
+   "Nach dem Ausloggen behält die Vorschau ihren Platz, und eine Taste geht reihum durch die Clients am Anmeldebildschirm.",
+   "Mehrere Charaktere dürfen dieselbe Taste haben.",
+   "Jeder Alarm hat seine eigene Randfarbe, und die Breite lässt sich eintippen."
+  ],
+  "es": [
+   "En inglés, coreano, ruso, japonés, alemán, español y francés. El idioma se elige abajo a la izquierda en los ajustes.",
+   "Ahora se llama Cat's Eye Preview. Tus ajustes se conservan.",
+   "Etiquetas para los personajes, grandes y en color arriba en la vista previa.",
+   "Las distribuciones se guardan con un nombre y se cargan cuando quieras.",
+   "Al salir del juego la vista previa conserva su sitio, y un atajo recorre los clientes en la pantalla de inicio.",
+   "Varios personajes pueden compartir un atajo.",
+   "Cada alarma tiene su color de borde, y la anchura se puede escribir."
+  ],
+  "fr": [
+   "En anglais, coréen, russe, japonais, allemand, espagnol et français. La langue se choisit en bas à gauche des réglages.",
+   "Le programme s’appelle désormais Cat's Eye Preview. Vos réglages sont conservés.",
+   "Des étiquettes pour les personnages, en grand et en couleur en haut de l’aperçu.",
+   "Les dispositions s’enregistrent sous un nom et se chargent à tout moment.",
+   "Après la déconnexion, l’aperçu garde sa place, et un raccourci fait le tour des clients à l’écran de connexion.",
+   "Plusieurs personnages peuvent partager un raccourci.",
+   "Chaque alarme a sa couleur de bord, et la largeur peut être saisie."
+  ]
+ }
 }
