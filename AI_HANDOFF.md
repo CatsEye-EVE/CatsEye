@@ -2677,7 +2677,7 @@ Owner: "codex로 시킬만한 작업 더 있니?", then "추천순서대로 전�
 - tools/shots: `feed.js` now keeps one page reading the kill feed and every picture starts from its latest copy. One copy for the whole run went stale after 90 seconds and the route and system cards said "Feed delayed". `ore` waits for its result instead of six seconds. `--jobs 4` on four cores is steadier than 6.
 - Not redone: `assets/demo-jump*.webp`, `demo-market*.webp`, `replay-*.webp` (no page uses them).
 
-### 2027-01-01 — Claude — Cat's Eye Preview has its download and update address (no version, 5.28.0 live; branch claude/dazzling-volta-8y5vbs, not on main)
+### 2027-01-01 — Claude — Cat's Eye Preview has its download and update address (no version, 5.28.0 live)
 - Owner: a program of their own like EVE-O Preview, installed and updated, for Ruby and Obsidian members ("이거는 캣츠아이 루비나 옵시디언 전용 프로그램으로 하고싶어"), then "업데이트 주소 열기" and, after a look at CCP's licence, "멤버 전용으로 공개" (2027-01-01). Its source is not in this repository.
 - `preview/` holds the installer, `latest.json` and the text of the release. `.github/workflows/preview-release.yml` checks them (`tests/preview-release.test.js`), signs `latest.json` with the key of the desktop updates and publishes the fixed prerelease `catseye-preview`. To ship a new version, replace the installer and edit `latest.json`. It refuses an older version and another file under a name that is out.
 - It stays a prerelease, so `releases/latest`, `tools/check-release.js` (tags `v*`) and the apps do not see it. Let the workflow make and edit it: a release published by a person's account starts the Discord announcement.
@@ -2685,4 +2685,4 @@ Owner: "codex로 시킬만한 작업 더 있니?", then "추천순서대로 전�
 - CCP's Developer License Agreement, read again on this day: 4.4(a) allows access to depend on ISK paid to the developer; 4.4(b) allows real money only when nothing depends on it; 4.2 forbids tying access to another purchase. CCP keeps the last word. The EULA page could not be read from here.
 - Changed: preview/, .github/workflows/preview-release.yml, tests/preview-release.test.js. Commit `7daa9e4`.
 - Checked: release run 53119256809 and branch tests 53119256636 passed. Signature, size and SHA-256 of the public files are right; no release run was started for Discord and the site still announces 5.28.0. On Windows, 0.1.0 found 0.2.0 at this address and updated with one click. Not tried: real EVE clients.
-- Next: merge the branch into main when the owner says so, so that later versions can ship from there.
+- Merged into main on the owner's "main에 합치기" (2027-01-01). Later versions ship from main: a push that changes `preview/` publishes, so do it only on the owner's word.
