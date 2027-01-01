@@ -46,7 +46,7 @@
       desk: 'Desktop app', deskP: 'Windows 10/11, macOS 13+ and Linux x64. Reads 90 days of killmails on your PC, opens offline and updates itself, usually a few MB at a time.',
       phone: 'Phone', phoneP: 'The same address on your phone. The search stays at the top, and Compact UI in Settings folds the rest away for a bigger map.',
       ownH: 'Login and support', login: 'Logging in is optional', loginP: "The map, routes, public prices and calculators work without it. Your assets, transactions and the pilot analysis use EVE's own login page, and you approve each permission. Settings and records stay on your device.", priv: 'Privacy', lic: 'Licence',
-      isk: 'ISK donors', iskP: "Cat's Eye is free. If you send ISK in the game, the daily limit on pilot and corporation analysis goes away, and you see more: further doctrines, likely FCs, the changes of the last 30 days. Settings can also be kept the same on all your devices.", iskA: 'Compare membership tiers',
+      isk: 'ISK donors', iskP: "Cat's Eye is free. If you send ISK in the game, the daily limit on pilot and corporation analysis goes away, and you see more: further doctrines, likely FCs, the changes of the last 30 days. Settings can also be kept the same on all your devices, and Cat's Eye Preview, a Windows program with live previews of all your EVE clients, is included.", iskA: 'Compare membership tiers',
       strH: 'For streamers and YouTubers', strP: "Using Cat's Eye on stream or in a video? Take the logos, a Twitch panel, OBS overlays, a thumbnail badge and an end card.",
       strDl: 'Download the kit (zip)', strTerms: 'Files and terms of use',
       adH: "Advertise on Cat's Eye", adP: 'A 1200×200 banner shows on every page of the app, and stays at the bottom of the screen on phones. Send the banner and its link to evecatseye@gmail.com.'
@@ -88,7 +88,7 @@
       desk: '데스크톱 앱', deskP: '윈도우 10/11, macOS 13 이상, 리눅스(x64)를 지원합니다. 최근 90일 킬메일을 PC에서 직접 받아 오고, 인터넷이 끊겨도 실행됩니다. 업데이트는 앱이 알아서 받으며, 대부분 몇 MB입니다.',
       phone: '휴대폰', phoneP: '휴대폰에서도 같은 주소로 엽니다. 검색창은 늘 위에 있고, 설정에서 컴팩트 UI를 켜면 나머지를 접어 지도를 크게 볼 수 있습니다.',
       ownH: '로그인과 후원', login: '로그인은 선택', loginP: '지도, 경로, 공개 시세와 계산기는 로그인 없이 쓸 수 있습니다. 내 자산, 거래 내역, 파일럿 분석은 EVE 공식 로그인 페이지로 로그인하고, 권한은 하나씩 직접 승인합니다. 설정과 기록은 내 기기에 저장됩니다.', priv: '개인정보 안내', lic: '라이선스',
-      isk: 'ISK 후원', iskP: "Cat's Eye는 무료입니다. 게임 안에서 ISK로 후원하면 파일럿·콥 분석의 하루 횟수 제한이 없어지고, 더 많은 독트린, 유력 FC, 최근 30일 변화까지 볼 수 있습니다. 여러 기기의 설정도 똑같이 맞춰 줍니다.", iskA: '멤버십 등급 비교표',
+      isk: 'ISK 후원', iskP: "Cat's Eye는 무료입니다. 게임 안에서 ISK로 후원하면 파일럿·콥 분석의 하루 횟수 제한이 없어지고, 더 많은 독트린, 유력 FC, 최근 30일 변화까지 볼 수 있습니다. 여러 기기의 설정도 똑같이 맞춰 주고, 여러 이브 클라이언트를 실시간 미리보기로 전환하는 윈도우 프로그램 Cat's Eye Preview도 쓸 수 있습니다.", iskA: '멤버십 등급 비교표',
       strH: '스트리머·유튜버용 배너', strP: "방송이나 영상에 Cat's Eye를 쓰신다면 로고, 트위치 패널, OBS 오버레이, 썸네일 배지, 엔드 카드를 자유롭게 가져다 쓰세요.",
       strDl: '키트 받기 (zip)', strTerms: '파일 목록과 사용 조건',
       adH: '배너 광고 문의', adP: '앱의 모든 화면에 1200×200 배너가 들어가고, 휴대폰에서는 화면 맨 아래에 계속 보입니다. 배너 이미지와 연결할 링크를 evecatseye@gmail.com 으로 보내 주세요.'
@@ -130,7 +130,7 @@
       desk: 'Приложение для ПК', deskP: 'Windows 10/11, macOS 13+ и Linux x64. Само читает киллмейлы за 90 дней, открывается без интернета и само обновляется, обычно по несколько МБ.',
       phone: 'Телефон', phoneP: 'Тот же адрес работает и на телефоне. Поиск всегда сверху, а «Компактный интерфейс» в настройках сворачивает остальное, чтобы карта была крупнее.',
       ownH: 'Вход и поддержка', login: 'Вход не обязателен', loginP: 'Карта, маршруты, публичные цены и калькуляторы работают без входа. Для имущества, сделок и анализа пилотов используется страница входа самой EVE, и каждое разрешение вы подтверждаете сами. Настройки и записи хранятся на вашем устройстве.', priv: 'Конфиденциальность', lic: 'Лицензия',
-      isk: 'Поддержка в ISK', iskP: "Cat's Eye бесплатен. Если прислать ISK в игре, пропадает дневной лимит на анализ пилотов и корпораций и видно больше: другие доктрины, вероятных FC, изменения за 30 дней. Настройки можно держать одинаковыми на всех устройствах.", iskA: 'Сравнить уровни членства',
+      isk: 'Поддержка в ISK', iskP: "Cat's Eye бесплатен. Если прислать ISK в игре, пропадает дневной лимит на анализ пилотов и корпораций и видно больше: другие доктрины, вероятных FC, изменения за 30 дней. Настройки можно держать одинаковыми на всех устройствах. Входит и Cat's Eye Preview: программа для Windows с живыми превью всех ваших клиентов EVE.", iskA: 'Сравнить уровни членства',
       strH: 'Для стримеров и ютуберов', strP: "Используете Cat's Eye на стриме или в видео? Берите логотипы, панель для Twitch, оверлеи для OBS, значок для превью и финальную заставку.",
       strDl: 'Скачать набор (zip)', strTerms: 'Файлы и условия',
       adH: "Реклама в Cat's Eye", adP: 'Баннер 1200×200 показывается на всех страницах приложения, а на телефоне закреплён внизу экрана. Баннер и ссылку присылайте на evecatseye@gmail.com.'
@@ -172,7 +172,7 @@
       desk: 'デスクトップアプリ', deskP: 'Windows 10/11、macOS 13以降、Linux x64。90日分のキルメールを PC で読み込み、オフラインでも開けます。更新はアプリが自動で受け取り、ほとんどは数MBです。',
       phone: 'スマホ', phoneP: 'スマホでも同じアドレスで開けます。検索はいつも上にあり、設定の「コンパクトUI」で他を折りたたむとマップを大きく見られます。',
       ownH: 'ログインとサポート', login: 'ログインは任意', loginP: 'マップ、ルート、公開相場、計算機はログインなしで使えます。資産、取引履歴、パイロット分析には EVE 公式のログインページを使い、権限は一つずつ自分で承認します。設定と記録は自分の端末に保存されます。', priv: 'プライバシー', lic: 'ライセンス',
-      isk: 'ISKでの支援', iskP: "Cat's Eye は無料です。ゲーム内で ISK を寄付すると、パイロット・コープ分析の1日の回数制限がなくなり、さらに多くのドクトリン、有力FC、直近30日の変化も見られます。複数の端末の設定も同じに保てます。", iskA: 'メンバーシップ比較表',
+      isk: 'ISKでの支援', iskP: "Cat's Eye は無料です。ゲーム内で ISK を寄付すると、パイロット・コープ分析の1日の回数制限がなくなり、さらに多くのドクトリン、有力FC、直近30日の変化も見られます。複数の端末の設定も同じに保てます。複数のEVEクライアントをライブプレビューで切り替えるWindowsプログラム、Cat's Eye Preview も使えます。", iskA: 'メンバーシップ比較表',
       strH: '配信者・YouTuber の方へ', strP: "配信や動画で Cat's Eye を使うなら、ロゴ、Twitch パネル、OBS オーバーレイ、サムネイル用バッジ、エンドカードをお使いください。",
       strDl: 'キットをダウンロード (zip)', strTerms: 'ファイル一覧と利用条件',
       adH: "Cat's Eye に広告を出す", adP: 'アプリのすべての画面に 1200×200 のバナーが表示され、スマホでは画面の下に固定されます。画像とリンク先を evecatseye@gmail.com まで。'
@@ -214,7 +214,7 @@
       desk: 'Desktop-App', deskP: 'Windows 10/11, macOS 13+ und Linux x64. Liest 90 Tage Killmails auf dem eigenen PC, startet auch offline und aktualisiert sich selbst, meist mit wenigen MB.',
       phone: 'Handy', phoneP: 'Dieselbe Adresse funktioniert auf dem Handy. Die Suche bleibt oben, und „Kompakte UI“ in den Einstellungen klappt den Rest weg, damit die Karte größer wird.',
       ownH: 'Login und Unterstützung', login: 'Der Login ist freiwillig', loginP: 'Karte, Routen, öffentliche Preise und Rechner funktionieren ohne Login. Für Assets, Transaktionen und die Pilotenanalyse meldest du dich auf der Login-Seite von EVE an und bestätigst jede Berechtigung einzeln. Einstellungen und Aufzeichnungen bleiben auf deinem Gerät.', priv: 'Datenschutz', lic: 'Lizenz',
-      isk: 'Mit ISK unterstützen', iskP: "Cat's Eye ist kostenlos. Wer im Spiel ISK schickt, hat bei der Piloten- und Corp-Analyse kein Tageslimit mehr und sieht mehr: weitere Doktrinen, wahrscheinliche FCs, die Änderungen der letzten 30 Tage. Außerdem lassen sich die Einstellungen auf allen Geräten gleich halten.", iskA: 'Mitgliedschaften vergleichen',
+      isk: 'Mit ISK unterstützen', iskP: "Cat's Eye ist kostenlos. Wer im Spiel ISK schickt, hat bei der Piloten- und Corp-Analyse kein Tageslimit mehr und sieht mehr: weitere Doktrinen, wahrscheinliche FCs, die Änderungen der letzten 30 Tage. Außerdem lassen sich die Einstellungen auf allen Geräten gleich halten, und Cat's Eye Preview gehört dazu, ein Windows-Programm mit Live-Vorschau aller deiner EVE-Clients.", iskA: 'Mitgliedschaften vergleichen',
       strH: 'Für Streamer und YouTuber', strP: "Nutzt du Cat's Eye im Stream oder im Video? Nimm dir Logos, ein Twitch-Panel, OBS-Overlays, ein Thumbnail-Abzeichen und eine Endkarte.",
       strDl: 'Paket herunterladen (zip)', strTerms: 'Dateien und Nutzungsbedingungen',
       adH: "Werbung auf Cat's Eye", adP: 'Ein Banner mit 1200×200 erscheint auf jeder Seite der App und bleibt auf dem Handy am unteren Bildschirmrand. Banner und Link an evecatseye@gmail.com.'
@@ -256,7 +256,7 @@
       desk: 'App de escritorio', deskP: 'Windows 10/11, macOS 13+ y Linux x64. Lee 90 días de killmails en tu PC, abre sin conexión y se actualiza sola, casi siempre con unos pocos MB.',
       phone: 'Móvil', phoneP: 'La misma dirección funciona en el móvil. La búsqueda queda siempre arriba, y «Interfaz compacta» en los ajustes pliega lo demás para ver el mapa más grande.',
       ownH: 'Sesión y apoyo', login: 'Iniciar sesión es opcional', loginP: 'El mapa, las rutas, los precios públicos y las calculadoras funcionan sin sesión. Para tus activos, transacciones y el análisis de pilotos se usa la página de inicio de sesión de EVE, y apruebas cada permiso. Los ajustes y registros se quedan en tu dispositivo.', priv: 'Privacidad', lic: 'Licencia',
-      isk: 'Apoyo con ISK', iskP: "Cat's Eye es gratis. Si envías ISK dentro del juego, desaparece el límite diario del análisis de pilotos y corporaciones y ves más: otras doctrinas, posibles FC, los cambios de los últimos 30 días. También puedes mantener los mismos ajustes en todos tus dispositivos.", iskA: 'Comparar membresías',
+      isk: 'Apoyo con ISK', iskP: "Cat's Eye es gratis. Si envías ISK dentro del juego, desaparece el límite diario del análisis de pilotos y corporaciones y ves más: otras doctrinas, posibles FC, los cambios de los últimos 30 días. También puedes mantener los mismos ajustes en todos tus dispositivos, y se incluye Cat's Eye Preview, un programa para Windows con vistas previas en vivo de todos tus clientes de EVE.", iskA: 'Comparar membresías',
       strH: 'Para streamers y youtubers', strP: "¿Usas Cat's Eye en directo o en un vídeo? Llévate los logos, un panel de Twitch, overlays para OBS, una insignia para miniaturas y una pantalla final.",
       strDl: 'Descargar el kit (zip)', strTerms: 'Archivos y condiciones de uso',
       adH: "Anúnciate en Cat's Eye", adP: 'Un banner de 1200×200 aparece en todas las páginas de la app, y en el móvil queda fijo abajo. Envía el banner y su enlace a evecatseye@gmail.com.'
@@ -298,7 +298,7 @@
       desk: 'App de bureau', deskP: 'Windows 10/11, macOS 13+ et Linux x64. Lit 90 jours de killmails sur votre PC, s’ouvre hors ligne et se met à jour seule, le plus souvent en quelques Mo.',
       phone: 'Téléphone', phoneP: 'La même adresse fonctionne sur téléphone. La recherche reste en haut, et « Interface compacte » dans les réglages replie le reste pour agrandir la carte.',
       ownH: 'Connexion et soutien', login: 'La connexion est facultative', loginP: 'La carte, les itinéraires, les prix publics et les calculateurs fonctionnent sans connexion. Pour vos biens, vos transactions et l’analyse de pilotes, vous passez par la page de connexion d’EVE et approuvez chaque autorisation. Réglages et relevés restent sur votre appareil.', priv: 'Confidentialité', lic: 'Licence',
-      isk: 'Soutien en ISK', iskP: "Cat's Eye est gratuit. Si vous envoyez des ISK en jeu, la limite quotidienne de l’analyse de pilotes et de corporations disparaît et vous en voyez plus : d’autres doctrines, les FC probables, les changements des 30 derniers jours. Vos réglages peuvent aussi rester identiques sur tous vos appareils.", iskA: 'Comparer les adhésions',
+      isk: 'Soutien en ISK', iskP: "Cat's Eye est gratuit. Si vous envoyez des ISK en jeu, la limite quotidienne de l’analyse de pilotes et de corporations disparaît et vous en voyez plus : d’autres doctrines, les FC probables, les changements des 30 derniers jours. Vos réglages peuvent aussi rester identiques sur tous vos appareils, et Cat's Eye Preview est compris : un programme Windows qui montre tous vos clients EVE en aperçus en direct.", iskA: 'Comparer les adhésions',
       strH: 'Pour les streamers et youtubeurs', strP: "Vous utilisez Cat's Eye en stream ou en vidéo ? Prenez les logos, un panneau Twitch, des overlays OBS, un badge de miniature et un écran de fin.",
       strDl: 'Télécharger le kit (zip)', strTerms: 'Fichiers et conditions d’utilisation',
       adH: "Faire de la publicité sur Cat's Eye", adP: 'Une bannière 1200×200 s’affiche sur toutes les pages de l’app et reste en bas de l’écran sur téléphone. Envoyez la bannière et son lien à evecatseye@gmail.com.'

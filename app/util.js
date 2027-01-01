@@ -27,13 +27,13 @@
   function bandOf(km) { return km == null ? 'unk' : km <= NEAR_KM ? 'near' : km <= GRID_KM ? 'grid' : km <= AU_KM ? 'au1' : km <= 5 * AU_KM ? 'au5' : 'far'; }
   var PAGES = ['act', 'field', 'abyss', 'dscan', 'opi', 'pvp', 'gank', 'haul', 'wh', 'pi', 're', 'ore', 'lp', 'sale', 'priv', 'lic'];
   // The left menu by top tab (owner, 2026-12-25): [heading, entries]. '#' is still to come, '=' a price list of the market
-  // (app/mktview.js QUICK), '^' a page beside the app (the guide, About).
+  // (app/mktview.js QUICK), '^' a page beside the app (the guide, About) or another program of ours (Cat's Eye Preview).
   var RAIL = {
     ind: [['ind.make', ['#prod', '#react', 'pi']], ['ind.mat', ['re', 'ore']], ['ind.price', ['=min', '=ice', '=moon', '=fuel', '=gas', '=pi']]],
-    util: [['util.home.who', ['opi', 'dscan', 'pvp', 'act']], ['util.home.calc', ['lp', 'sale', 'gank', 'haul']], ['util.home.know', ['abyss', 'wh']], ['util.home.info', ['^guide', 'field', 'priv', 'lic', '^about']]]
+    util: [['util.home.who', ['opi', 'dscan', 'pvp', 'act']], ['util.home.calc', ['lp', 'sale', 'gank', 'haul']], ['util.home.know', ['abyss', 'wh']], ['util.home.prog', ['^preview']], ['util.home.info', ['^guide', 'field', 'priv', 'lic', '^about']]]
   };
   // The colour of a group by its heading (.g-* in map.css): make things, trade and prices, travel, intel and fights, data to look up; help and the legal pages stay grey.
-  var KIND = { 'ind.make': 'make', 'ind.mat': 'make', 'ind.price': 'trade', 'util.home.who': 'who', 'util.home.calc': 'trade', 'util.home.know': 'know', 'util.home.info': 'info' };
+  var KIND = { 'ind.make': 'make', 'ind.mat': 'make', 'ind.price': 'trade', 'util.home.who': 'who', 'util.home.calc': 'trade', 'util.home.know': 'know', 'util.home.prog': 'prog', 'util.home.info': 'info' };
   function kindOf(p) {
     var k = '';
     Object.keys(RAIL).forEach(function (tab) { RAIL[tab].forEach(function (g) { if (p && g[1].indexOf(p) >= 0) k = KIND[g[0]]; }); });
@@ -853,7 +853,7 @@
   function dsPage() { return !solo && api.dsPage ? api.dsPage() : ''; }
   function ownPage(p) { return p === 'dscan' ? dsPage() : p === 'opi' ? dsPage() && dsPage() + '#opi' : api.toolPage ? api.toolPage(p) : ''; }
   // pages of their own beside the app: the name of each, and its address in the language of the page
-  var DOCS = { guide: 'help.guide', about: 'aboutLink' };
+  var DOCS = { guide: 'help.guide', about: 'aboutLink', preview: 'util.preview' };
   function docHref(k) { return api.docPage(k); }
   function navMarkup() {
     var t=api.t, nav=$('utilNav');
@@ -1065,7 +1065,7 @@
   function openText(text, kind) { go('dscan'); $('dsIn').value = text; readIntel(false, kind === 'list' ? 'lc' : 'ds'); }
 
   // ---------- the first page of the tab: the tools by what somebody wants to do ----------
-  var HOME = [['who', ['opi', 'dscan', 'pvp']], ['calc', ['lp', 'sale', 'gank', 'haul']], ['know', ['abyss', 'wh']], ['info', ['^guide', 'field', 'priv', 'lic', '^about']]];
+  var HOME = [['who', ['opi', 'dscan', 'pvp']], ['calc', ['lp', 'sale', 'gank', 'haul']], ['know', ['abyss', 'wh']], ['prog', ['^preview']], ['info', ['^guide', 'field', 'priv', 'lic', '^about']]];
   function drawHome() {
     var t = api.t;
     $('utilHome').innerHTML = HOME.map(function (g) {

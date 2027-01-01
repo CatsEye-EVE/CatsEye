@@ -2,6 +2,29 @@
  "v": 1,
  "patches": [
   {
+   "v": "5.29.0",
+   "date": "2027-01-01",
+   "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.29.0",
+   "title": {
+    "ko": "멤버십에 Cat's Eye Preview 추가",
+    "en": "Cat's Eye Preview joins the membership",
+    "ru": "Cat's Eye Preview входит в членство",
+    "ja": "メンバーシップにCat's Eye Previewを追加",
+    "de": "Cat's Eye Preview gehört zur Mitgliedschaft",
+    "es": "Cat's Eye Preview se suma a la membresía",
+    "fr": "Cat's Eye Preview rejoint l’adhésion"
+   },
+   "text": {
+    "ko": "도구 탭에 Cat's Eye Preview를 추가했습니다. 여러 이브 클라이언트를 작은 실시간 화면으로 나란히 띄우고 클릭이나 단축키로 전환하는 윈도우 프로그램이며, 사격이 멈춘 캐릭터나 뉴트, 워프 방해를 알려 줍니다. Ruby와 Obsidian 멤버십에 들어 있고 7개 언어로 쓸 수 있습니다. 멤버십 등급 비교표에서도 받을 수 있습니다.",
+    "en": "Cat's Eye Preview is now on the Tools tab: a Windows program that shows your EVE clients side by side as live previews. Switch with a click or a hotkey, and get an alarm when a character's guns stop or it is neuted or tackled. It is part of Ruby and Obsidian, speaks seven languages, and can also be downloaded from the comparison of membership tiers.",
+    "ru": "Во вкладке «Инструменты» появилась Cat's Eye Preview: программа для Windows, которая показывает ваши клиенты EVE рядом в виде живых превью. Переключайтесь щелчком или клавишей и получайте сигнал, если персонаж перестал стрелять, попал под нейт или тэкл. Она входит в Ruby и Obsidian, говорит на семи языках, и скачать её можно также из сравнения уровней членства.",
+    "ja": "ツールタブにCat's Eye Previewを追加しました。複数のEVEクライアントを小さなライブ画面で並べ、クリックやホットキーで切り替えるWindowsプログラムです。攻撃が止まったとき、ニュートやワープ妨害を受けたときに知らせます。RubyとObsidianのメンバーシップに含まれ、7言語で使えます。メンバーシップ比較表からもダウンロードできます。",
+    "de": "Auf dem Reiter Werkzeuge gibt es jetzt Cat's Eye Preview: ein Windows-Programm, das deine EVE-Clients nebeneinander als Live-Vorschau zeigt. Du wechselst per Klick oder Taste und wirst gewarnt, wenn ein Charakter nicht mehr feuert, neutralisiert oder getackelt wird. Es gehört zu Ruby und Obsidian, spricht sieben Sprachen und lässt sich auch im Vergleich der Mitgliedschaften herunterladen.",
+    "es": "En la pestaña Herramientas está ahora Cat's Eye Preview: un programa para Windows que muestra tus clientes de EVE lado a lado en vistas previas en vivo. Cambia con un clic o un atajo y recibe un aviso cuando un personaje deja de disparar o sufre neuts o tackle. Está incluido en Ruby y Obsidian, habla siete idiomas y también se descarga desde la comparación de membresías.",
+    "fr": "L’onglet Outils propose maintenant Cat's Eye Preview : un programme Windows qui montre vos clients EVE côte à côte en aperçus en direct. Changez d’un clic ou d’un raccourci et soyez averti quand un personnage cesse de tirer, subit des neuts ou est tacklé. Il fait partie de Ruby et d’Obsidian, parle sept langues et se télécharge aussi depuis la comparaison des adhésions."
+   }
+  },
+  {
    "v": "5.28.0",
    "date": "2026-12-31",
    "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.28.0",

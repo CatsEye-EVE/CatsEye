@@ -99,7 +99,7 @@ test('the comparison table: a line for each thing, the reader\'s own tier marked
   const both = /<tr class="opi-tt-a">(.*?)<\/tr>/.exec(p.el.innerHTML)[1].replace(/&amp;/g, '&');
   assert.match(both, /^<th colspan="4" scope="row">/); for (const k of ['opi.tb.pilot', 'opi.tb.base', 'opi.tb.count', 'opi.tb.span']) assert.ok(both.includes(t(k)), k + ' is still named'); assert.ok(both.includes('all of 90 days'));
   assert.deepStrictEqual([cells('opi.tb.cost'), cells('opi.tb.whom')], [['*free', '100000000', '3000000000'], ['*everybody', 'one character', 'whole corporation']]); assert.ok(!/id="opiTiers" open/.test(p.el.innerHTML));
-  assert.strictEqual((p.el.innerHTML.match(/aria-label="not included"/g) || []).length, 5 + 5 + 3 + 6 + 2 + 1 + 3, 'a cross is read out: 5 for the cards about pilots, 3 for the map, 6 for what 5.5.0 added, 2 for the looks, 1 for the sync, 3 for who fights beside them');
+  assert.strictEqual((p.el.innerHTML.match(/aria-label="not included"/g) || []).length, 5 + 5 + 3 + 6 + 2 + 1 + 3 + 1, 'a cross is read out: 5 for the cards about pilots, 3 for the map, 6 for what 5.5.0 added, 2 for the looks, 1 for the sync, 3 for who fights beside them, 1 for Cat\'s Eye Preview');
   // the ring as it turns, on the reader's own portrait (owner, 2026-12-24: "테두리 효과를 등급비교표에 넣어주면 좋을거같고")
   assert.deepStrictEqual(cells('opi.tb.promo'), ['*no', 'yes', 'yes']); const rings = cells('opi.tb.ring');
   assert.deepStrictEqual(rings.map((x) => /class="(tier-[^"]+)"/.exec(x)[1]), ['tier-none', 'tier-ring tier-ruby', 'tier-ring tier-obsidian']);
@@ -113,6 +113,9 @@ test('the comparison table: a line for each thing, the reader\'s own tier marked
   assert.deepStrictEqual(['opi.tb.pal', 'opi.tb.palX'].map(cells), [['*no', 'up to 3', 'up to 8'], ['*no', 'no', 'yes']]);
   assert.deepStrictEqual(['opi.tb.foes', 'opi.tb.help', 'opi.tb.altd', 'opi.tb.far', 'opi.tb.many'].map(cells), [['*no', 'yes', 'yes'], ['*no', 'no', 'yes'], ['*no', 'no', 'yes'], ['*no', 'yes', 'yes'], ['*no', 'no', 'yes']]);
   assert.deepStrictEqual(['opi.tb.track', 'opi.tb.near'].map(cells), [['*up to 50', 'up to 100', 'up to 200'], ['*' + t('jumps', 3), 'up to 10 jumps', 'up to 20 jumps']]);
+  // Cat's Eye Preview, a program of its own, is part of both (owner, 2027-01-01), with the way to it beside it
+  const prev = /<tr><th scope="row">([^<]*) <a href="([^"]+)" target="_blank" rel="noopener">[^<]+<\/a><\/th>(.*?)<\/tr>/.exec(p.el.innerHTML); assert.ok(prev && prev[1] === t('opi.tb.prev') && /releases\/tag\/catseye-preview$/.test(prev[2]));
+  assert.deepStrictEqual([...prev[3].matchAll(/opi-([yx])"/g)].map((m) => m[1]).join(''), 'xyy'); assert.ok(read('app/map.js').includes("return '" + prev[2] + "'"), 'the same address as in the Tools tab');
   const q = groupPanel({ on: { until: '', tier: 'Obsidian' } }, {}); assert.match(q.el.innerHTML, /<th scope="col" class="on"><svg class="gem gem-obsidian"[^]*?<\/svg>Obsidian<small>yours/);
   p.press('[data-opi-tiers]'); assert.match(p.el.innerHTML, /id="opiTiers" open/);
 });

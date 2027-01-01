@@ -364,6 +364,7 @@
   // owner, 2026-12-23: "영어로 이름을 적지는 말고 그냥 저 보석만 아주 작게"; the name is there for a pointer and a screen reader
   function gemHtml(r) { var x = readerTier(r); return x ? '<span class="gem-mark" title="' + x + '">' + gem(x, GEM) + '</span>' : ''; }
   var DISCORD = 'https://discord.gg/vTZBW32BdU';   // the official server, as on the tool pages
+  var PREVIEW = 'https://github.com/CatsEye-EVE/CatsEye/releases/tag/catseye-preview';   // as docPage in app/map.js
   function modelName(v) { return ("Cat's Eye " + (v || '')).trim(); }
 
   // ---------- who may run it: a logged-in pilot, LIMIT targets between two downtimes ----------
@@ -2800,6 +2801,7 @@
       '<tr class="opi-tt-a"><th colspan="4" scope="row"><span class="opi-y" aria-hidden="true">✓</span> ' + esc(T('opi.tb.all')) + all + '</th></tr>' +
       head('opi.tb.gLook') + ring + row('opi.tb.promo', [0, 1, 1]) +
       head('sso.sync') + row('opi.tb.sync', [0, 1, 1]) +
+      head('util.preview') + row('opi.tb.prev', [0, 1, 1]).replace('</th>', ' <a href="' + PREVIEW + '" target="_blank" rel="noopener">' + esc(T('opi.tb.prevGet')) + ' ↗</a></th>') +
       head('opi.tb.gPilot') + row('opi.tb.fly', FLY.map(function (n) { return T('opi.tb.upto', n); })) + row('opi.tb.foes', [0, 1, 1]) + row('opi.tb.help', [0, 0, 1]) + row('opi.tb.altd', [0, 0, 1]) +
       head('opi.tb.gGroup') + row('opi.tb.docs', WORTH.docs.map(function (n) { return T('opi.tb.upto', n); })) + row('opi.tb.fcs', [0, 1, 1]) + row('opi.tb.pal', WORTH.mates.map(function (n) { return n ? T('opi.tb.upto', n) : 0; })) + row('opi.tb.chg', [0, 1, 1]) + row('opi.tb.fits', [0, 0, T('opi.tb.upto', FLY_G)]) + row('opi.tb.core', [0, 0, 1]) + row('opi.tb.palX', [0, 0, 1]) + row('opi.tb.vs', [0, 0, 1]) + row('opi.tb.self', [0, 0, 1]) +
       head('opi.tb.gMap') + row('opi.tb.near', WORTH.near.map(function (n, i) { return i ? T('opi.tb.upJ', n) : T('jumps', n); })) + row('opi.tb.track', WORTH.track.map(function (n) { return T('opi.tb.upto', n); })) + row('opi.tb.far', [0, 1, 1]) + row('opi.tb.many', [0, 0, 1]) +

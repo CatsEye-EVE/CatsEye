@@ -23,12 +23,12 @@ test('four tabs, and a switch between New Eden and the wormhole chain', () => {
 
 test('every tool page is in a menu, under the tab it belongs to', () => {
   assert.deepEqual(entries('ind'), ['#prod', '#react', 'pi', 're', 'ore', '=min', '=ice', '=moon', '=fuel', '=gas', '=pi']);
-  assert.deepEqual(entries('util'), ['opi', 'dscan', 'pvp', 'act', 'lp', 'sale', 'gank', 'haul', 'abyss', 'wh', '^guide', 'field', 'priv', 'lic', '^about']);
+  assert.deepEqual(entries('util'), ['opi', 'dscan', 'pvp', 'act', 'lp', 'sale', 'gank', 'haul', 'abyss', 'wh', '^preview', '^guide', 'field', 'priv', 'lic', '^about']);
   // what to look up stands apart from the help and the legal pages (owner, 2026-12-31), in the menu and on the first page alike
   const group = (h) => RAIL.util.find((g) => g[0] === h)[1], HOME = run(/HOME = \[[^\n]+\]\];/.exec(util)[0].slice(0, -1), 'HOME');
   assert.deepEqual([...group('util.home.know')], ['abyss', 'wh']);
   assert.deepEqual([...group('util.home.info')], ['^guide', 'field', 'priv', 'lic', '^about']);
-  for (const k of ['know', 'info']) assert.deepEqual([...HOME.find((g) => g[0] === k)[1]], [...group('util.home.' + k)], k);
+  for (const k of ['know', 'prog', 'info']) assert.deepEqual([...HOME.find((g) => g[0] === k)[1]], [...group('util.home.' + k)], k);
   const menus = [...entries('ind'), ...entries('util')];
   assert.deepEqual([...PAGES].filter((p) => !menus.includes(p)), [], 'a page without a way in');
   // what 5.10.0 had in its utility menu, and the appraisal, which moved to the market
@@ -66,7 +66,7 @@ test('market groups follow one order in every language, set by group id', () => 
 });
 
 test('the words of the new menus are in all seven languages', () => {
-  const keys = Object.keys(T).filter((k) => /^(ind|sw|help)\./.test(k)).concat('view.ind', 'mkt.cats', 'util.home.who', 'util.home.know', 'util.home.info', 'util.home.wh');
+  const keys = Object.keys(T).filter((k) => /^(ind|sw|help)\./.test(k)).concat('view.ind', 'mkt.cats', 'util.home.who', 'util.home.know', 'util.home.info', 'util.home.wh', 'util.home.prog', 'util.home.preview', 'util.preview');
   assert.ok(keys.length > 20);
   for (const k of keys) assert.ok(T[k].length === 7 && T[k].every((v) => typeof v === 'string' && v.trim()), k);
 });

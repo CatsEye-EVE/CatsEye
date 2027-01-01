@@ -7,9 +7,9 @@
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.28.0 · Piraten der Regionen auf der Karte](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.28.0)**
+**[5.29.0 · Cat's Eye Preview gehört zur Mitgliedschaft](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.29.0)**
 
-- Der neue Kartenmodus NPC-Piraten färbt jede Region nach den Piraten, die dort vorkommen. Wähle eine oder mehrere Fraktionen, um nur ihre Regionen zu sehen, und mit dem Sicherheitsfilter bleibt nur der Nullsec. Auch die Karte eines Systems nennt die Piraten.
+- Auf dem Reiter Werkzeuge gibt es jetzt Cat's Eye Preview: ein Windows-Programm, das deine EVE-Clients nebeneinander als Live-Vorschau zeigt. Du wechselst per Klick oder Taste und wirst gewarnt, wenn ein Charakter nicht mehr feuert, neutralisiert oder getackelt wird. Es gehört zu Ruby und Obsidian, spricht sieben Sprachen und lässt sich auch im Vergleich der Mitgliedschaften herunterladen.
 <!-- release:end -->
 
 Kostenlose Karte und Routenplaner für EVE Online, im Browser oder als Desktop-App. Eine Route zeigt gleich die Gatecamps und Roaming-Gangs auf ihr. Sprungwege für Capitals halten dort, wo man andocken kann, Thera und Turnur bieten den kürzeren Weg, wenn es einen gibt, und vor dem Transport stehen die fünf Handelshubs nebeneinander.

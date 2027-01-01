@@ -8,9 +8,9 @@ English · [한국어](README.ko.md) · [日本語](README.ja.md) · [Русск
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.28.0 · Map regions coloured by pirate faction](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.28.0)**
+**[5.29.0 · Cat's Eye Preview joins the membership](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.29.0)**
 
-- The new NPC rats map mode colours every region by the pirates found there. Pick one or more factions to show only their regions, and combine it with Show by security to see nullsec alone. The card of a system names its pirates too.
+- Cat's Eye Preview is now on the Tools tab: a Windows program that shows your EVE clients side by side as live previews. Switch with a click or a hotkey, and get an alarm when a character's guns stop or it is neuted or tackled. It is part of Ruby and Obsidian, speaks seven languages, and can also be downloaded from the comparison of membership tiers.
 <!-- release:end -->
 
 Cat's Eye is a free EVE Online map and route planner, in your browser or as a desktop app. Plot a route and the gate camps and roaming gangs on it show up with it. Capital jumps stop where you can dock, Thera and Turnur offer the shorter way when there is one, and the five trade hubs sit side by side before you haul. Built by a capsuleer, for capsuleers.

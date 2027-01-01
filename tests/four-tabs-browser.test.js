@@ -104,16 +104,16 @@ function parentPage() {
 
     // tools: the first page, then every entry
     await go('util'); check(at('util', '', '') && all('#utilHome [data-home]').filter((b) => b.getClientRects().length).length === 12, 'the first page');
-    check(all('#utilNav [data-rail="util"] .mnav-h').map((e) => e.textContent.trim()).join() === '인텔,계산기,데이터베이스,도움말·정보', 'the groups');
-    check(all('#utilHome h3').map((e) => e.textContent.trim()).join() === '인텔,계산기,데이터베이스,도움말·정보', 'the same groups on the first page');
+    check(all('#utilNav [data-rail="util"] .mnav-h').map((e) => e.textContent.trim()).join() === '인텔,계산기,데이터베이스,윈도우 프로그램,도움말·정보', 'the groups');
+    check(all('#utilHome h3').map((e) => e.textContent.trim()).join() === '인텔,계산기,데이터베이스,윈도우 프로그램,도움말·정보', 'the same groups on the first page');
     for (const k of ['opi', 'dscan', 'pvp', 'act', 'lp', 'sale', 'gank', 'haul', 'abyss', 'wh', 'field', 'priv', 'lic']) {
       step = 'tools ' + k; check(!q('#utab-' + k).disabled, 'disabled'); q('#utab-' + k).click();
       await until(() => at('util', '', k) && shown('#upage-' + k) && q('#upage-' + k).textContent.trim().length > 5, 'the page'); check(on() === 'utab-' + k, 'the menu says ' + on());
     }
     q('#utab-wh').click(); await until(() => at('util', '', 'wh') && heading('#wrH') === '웜홀 참고표', 'the wormhole reference');
     for (const k of ['list', 'sites', 'fx', 'jump', 'st']) { step = 'wormhole table ' + k; q('#wrTabs [data-wrtab="' + k + '"]').click(); await until(() => w.WCWhRef.tabKey() === k && q('#wrTabs [aria-selected="true"]').dataset.wrtab === k && q('#wrOut').textContent.trim().length > 40, 'the table'); check(on() === 'utab-wh', 'the menu says ' + on()); }
-    step = 'pages beside the app'; check(all('#utilNav [data-doc]').map((a) => a.getAttribute('href')).join() === 'guide.html?lang=ko,about.html?lang=ko', 'the guide and About in the menu');
-    check(all('#utilHome a[data-doc]').map((a) => a.getAttribute('href')).join() === 'guide.html?lang=ko,about.html?lang=ko', 'and on the first page');
+    step = 'pages beside the app'; const PREVIEW = 'https://github.com/CatsEye-EVE/CatsEye/releases/tag/catseye-preview'; check(all('#utilNav [data-doc]').map((a) => a.getAttribute('href')).join() === PREVIEW + ',guide.html?lang=ko,about.html?lang=ko', 'the program, the guide and About in the menu');
+    check(all('#utilHome a[data-doc]').map((a) => a.getAttribute('href')).join() === PREVIEW + ',guide.html?lang=ko,about.html?lang=ko', 'and on the first page');
     step = 'help'; q('#help').click(); await until(() => shown('#helpGuide') && shown('#helpFaq'), 'the guide and the questions');
     q('#helpFaq').click(); await until(() => at('util', '', 'field') && q('#helpMenu').hidden, 'the questions');
 

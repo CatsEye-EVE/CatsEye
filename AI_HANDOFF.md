@@ -2012,7 +2012,7 @@ Owner, 16:18 Korean time, with a picture of the owner window: "이거 왜 마지
   | red | `--bad-text` | `.g-who` intel and fights | none (red buttons read as "delete") |
   | amber | `--amber` | `.g-trade` prices and trade | Market |
   | purple | `--thera` | `.g-know` wormhole tables, reference | Tools |
-  | teal (new) | `--make` | `.g-make` making things and materials | Industry |
+  | teal (new) | `--make` | `.g-make` making things and materials; `.g-prog` a program of ours to install (Tools, 5.29.0) | Industry |
 
   Green and red on a number stay profit and loss, safe and dangerous (`--good`, `--bad`); green is no colour of a group.
 - `--g` is on the group of the left menu (title, chosen entry) and on the page (edge at the top, bar beside a market title). A new heading in `RAIL` needs an entry in `KIND` (`app/util.js`); `tests/accent-colors.test.js` fails without it.
@@ -2686,3 +2686,10 @@ Owner: "codex로 시킬만한 작업 더 있니?", then "추천순서대로 전�
 - Changed: preview/, .github/workflows/preview-release.yml, tests/preview-release.test.js. Commit `7daa9e4`.
 - Checked: release run 53119256809 and branch tests 53119256636 passed. Signature, size and SHA-256 of the public files are right; no release run was started for Discord and the site still announces 5.28.0. On Windows, 0.1.0 found 0.2.0 at this address and updated with one click. Not tried: real EVE clients.
 - Merged into main on the owner's "main에 합치기" (2027-01-01). Later versions ship from main: a push that changes `preview/` publishes, so do it only on the owner's word.
+
+### 2027-01-01 — Claude — Cat's Eye Preview in the Tools tab and among the benefits (5.29.0, on the branch, not released)
+- Owner: "캣츠아이 프리뷰는 도구탭에도 넣어주고, 멤버쉽 설명에도 혜택이라고 넣어줘" and "캣츠아이 프리뷰는 기본은 영문으로 그리고 각 언어도 가능하게 번역이 되어야할듯" (2027-01-01). Cat's Eye is the main program; Cat's Eye Preview is the program for members.
+- Tools tab: a new group `util.home.prog` ("Windows program", teal, `.g-prog`) with the entry `^preview`, in the menu and on the first page. It opens the release page `catseye-preview`; the address is in `docPage()` of app/map.js and `PREVIEW` of app/opintel.js, and `tests/oplimit.test.js` holds both together.
+- Benefits: a line with a download link in the comparison of tiers (`opi.tb.prev`: no, yes, yes), a sentence in "Beyond the analysis" of the seven guides, in About (`iskP`) and in the text of the admin page.
+- Release this together with Preview 0.4.0 in `preview/`: the patch note says seven languages, and the 0.2.0 that is out now is Korean only. `latest.json` may carry `notesIn` beside `notes` (six more languages).
+- Checked in Chromium: Tools tab in Korean and German at 1400 px and Korean at 390 px, the comparison in Korean, English and German at 1300 px and Spanish at 390 px, guide and About in seven languages. Not tried: the installed app, Safari, a real phone.

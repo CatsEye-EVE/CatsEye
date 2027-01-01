@@ -6895,8 +6895,10 @@
     var parts = ((window.WCLive && window.WCLive.REPO) || 'CatsEye-EVE/CatsEye').split('/');
     return 'https://' + parts[0].toLowerCase() + '.github.io/' + parts[1] + '/';
   }
-  // the guide and the About page in the language of the page: beside it on the web, on the public site from the app
+  // the guide and the About page in the language of the page: beside it on the web, on the public site from the app.
+  // preview: where Cat's Eye Preview is downloaded, a Windows program with releases of its own
   function docPage(k) {
+    if (k === 'preview') return 'https://github.com/CatsEye-EVE/CatsEye/releases/tag/catseye-preview';
     var local = !isDesktop && !onClaude && /^(https?|file):$/.test(location.protocol), base = local ? '' : webBase();
     if (k === 'about') return base + 'about.html' + (lang === 'en' ? '' : '?lang=' + lang);
     var site = !local || /\.github\.io$/.test(location.hostname);   // the public site has a page per language

@@ -7,9 +7,9 @@
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.28.0 · Les pirates de chaque région sur la carte](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.28.0)**
+**[5.29.0 · Cat's Eye Preview rejoint l’adhésion](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.29.0)**
 
-- Le nouveau mode Pirates PNJ colore chaque région selon les pirates qu’on y trouve. Choisissez une ou plusieurs factions pour n’afficher que leurs régions et combinez-le avec le filtre de sécurité pour ne garder que le nullsec. La fiche d’un système indique aussi ses pirates.
+- L’onglet Outils propose maintenant Cat's Eye Preview : un programme Windows qui montre vos clients EVE côte à côte en aperçus en direct. Changez d’un clic ou d’un raccourci et soyez averti quand un personnage cesse de tirer, subit des neuts ou est tacklé. Il fait partie de Ruby et d’Obsidian, parle sept langues et se télécharge aussi depuis la comparaison des adhésions.
 <!-- release:end -->
 
 Carte et planificateur d’itinéraires gratuits pour EVE Online, dans le navigateur ou en app de bureau. Un itinéraire montre tout de suite les gatecamps et les gangs en roaming sur son chemin. Les sauts de capitaux s’arrêtent là où l’on peut docker, Thera et Turnur proposent le chemin court quand il existe, et les cinq hubs commerciaux se comparent côte à côte avant un transport.

@@ -16,6 +16,8 @@ const contrast = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - 
 const COLOUR = { move: 'data', who: 'bad-text', trade: 'amber', know: 'thera', make: 'make' };
 // help and the legal pages are no tools: their group stays grey
 const GREY = { info: 'muted' };
+// a program of ours to install has no topic in the guide; it shares the teal of Industry
+const MENU = { prog: 'make' };
 
 test('every group of the menu has a colour of its kind', () => {
   const rail = util.slice(util.indexOf('var RAIL = {'), util.indexOf('var KIND = {')), kind = /var KIND = \{([^}]+)\}/.exec(util)[1];
@@ -24,7 +26,7 @@ test('every group of the menu has a colour of its kind', () => {
   for (const h of heads) {
     const k = (new RegExp("'" + h.replace(/\./g, '\\.') + "': '(\\w+)'").exec(kind) || [])[1];
     assert.ok(k, h + ' has no colour: add it to KIND in app/util.js');
-    assert.match(css, new RegExp('\\.g-' + k + '[ ,][^{]*\\{ --g: var\\(--' + (COLOUR[k] || GREY[k]) + '\\); \\}'), k);
+    assert.match(css, new RegExp('\\.g-' + k + '[ ,][^{]*\\{ --g: var\\(--' + (COLOUR[k] || GREY[k] || MENU[k]) + '\\); \\}'), k);
   }
 });
 

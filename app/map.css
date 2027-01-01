@@ -172,7 +172,7 @@ html:not([data-accent]) .app[data-tab="util"] { --sel: var(--thera); }
 .g-who { --g: var(--bad-text); }
 .g-trade, .g-calc, .view-tab[data-view="mkt"], .mkt { --g: var(--amber); }
 .g-know, .view-tab[data-view="util"] { --g: var(--thera); }
-.g-make, .view-tab[data-view="ind"] { --g: var(--make); }
+.g-make, .g-prog, .view-tab[data-view="ind"] { --g: var(--make); }
 .g-info { --g: var(--muted); }
 html[data-cvd] { --good: #5b9bd5; }
 html[data-theme="light"][data-cvd] { --good: #2f6fb0; }
