@@ -283,8 +283,14 @@ function fixture() {
       check(!window.WCPI && !q('#piH'),'PI must not run at startup');
       q('[data-view="util"]').click();
       check(!q('#utab-pi').disabled,'PI option disabled');
+      // Chrome runs this page on virtual time: 80 timers of 20 ms are over in a few real milliseconds. It stands
+      // still only while a request is open, which reading the picked log file is not. So each further look also
+      // waits for an answer that the server holds back by the clock, about 10 s in all, within the same budget.
       const until = async selector => {
-        for (let i=0;i<80 && !q(selector);i++) await new Promise(resolve=>setTimeout(resolve,20));
+        for (let i=0;i<80 && !q(selector);i++) {
+          await new Promise(resolve=>setTimeout(resolve,20));
+          if (i && !q(selector)) await fetch('/wait?ms=' + Math.min(i*20,140));
+        }
         check(!!q(selector),'missing '+selector);
       };
       q('#utab-pi').click();
@@ -428,6 +434,7 @@ test('map in Chrome at desktop and phone widths, including reload and gate routi
       const size = file === 'ko' ? 'width="1440" height="900"' : 'width="390" height="844"';
       return send('text/html','<!doctype html><output id="result"></output><iframe ' + size + ' src="/map.html?lang=' + file + '"></iframe>');
     }
+    if (file === 'wait') return setTimeout(send,+new URL(req.url,'http://localhost').searchParams.get('ms'),'text/plain','');
     if (file === 'mock-login.js') return send('application/javascript', `
       window.reads = [];
       WCSSO.available = () => true;
