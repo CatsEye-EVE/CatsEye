@@ -7,9 +7,9 @@
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.29.1 · Pilotenanalyse zeigt den aktuellen Sicherheitsstatus](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.29.1)**
+**[5.30.0 · NPCs im D-Scan, mit Bild](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.30.0)**
 
-- Der Sicherheitsstatus in der Pilotenanalyse konnte bis zu einen Tag alt sein. Er wird jetzt bei jeder neuen Analyse vom EVE-Server gelesen statt von zKillboard, das ihn nur einmal am Tag aktualisiert. Eine heute schon gespeicherte Analyse zeigt beim erneuten Öffnen noch den alten Wert.
+- Füge einen D-Scan ein, und Drifter, Sleeper, Piraten, Raubdrohnen, CONCORD und andere NPCs stehen jetzt mit Bild in einem eigenen Abschnitt unter den Schiffen, nach Entfernung oder nach Klasse. Sie zählen nicht als Schiffe und lösen keine Warnung aus. Geteilte Links enthalten sie samt Entfernung und zeigen ihre Namen in der Sprache des Empfängers.
 <!-- release:end -->
 
 Kostenlose Karte und Routenplaner für EVE Online, im Browser oder als Desktop-App. Eine Route zeigt gleich die Gatecamps und Roaming-Gangs auf ihr. Sprungwege für Capitals halten dort, wo man andocken kann, Thera und Turnur bieten den kürzeren Weg, wenn es einen gibt, und vor dem Transport stehen die fünf Handelshubs nebeneinander.

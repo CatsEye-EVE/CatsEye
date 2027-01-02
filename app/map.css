@@ -2739,6 +2739,8 @@ html[data-theme="light"] { --as-c1: #257de0; --as-c2: #f47230; --as-c3: #00b894;
 .ds-ic.b-miningbarge { --brk: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAGXRFWHRTb2Z0d2FyZQBBZG9iZSBJbWFnZVJlYWR5ccllPAAAANxJREFUeNpiYBgFo2AUjAIiwf///+f/Jx7MJ9ZcFmItB1IJz549e3H06NGb+NRaW1urS0lJJQD1MDAyMiZSzedPnz59Licn1wEUygBiB1zYwsLCA6j8PKkhQYrlHEToE6DYEeRaTjVHUGI5NkcAuQHY1DDhMwCU4B49evQAyFwAxD9IdQAwEX4AUhuhXAOSHQAFN8ixnFjANNDly6gDBtwBjPiy4fv37z/8/fv3gYiIyAcK7FAAYWCOaATSDSTVBYKCggK4sg+1AAuePMyIzcWjYBSMglEw7ABAgAEAnPm+J1RtnyoAAAAASUVORK5CYII="); }
 .ds-ic.b-miningfrigate { --brk: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAGXRFWHRTb2Z0d2FyZQBBZG9iZSBJbWFnZVJlYWR5ccllPAAAAMtJREFUeNpiYBgFo2AUjIJRQCT4/////P/Eg/nEmstCrOVAKuHZs2cvjh49ehOfWmtra3UpKakEoB4GRkbGRKr5/OnTp8/l5OQ6gEIZQOyAC1tYWHgAlZ8nNSTwOQDdcg4i9AjAHAHkBuBTy0SMI0DB/ujRowdA5gIg/kFIPTDoPwCpjVCuAcUOgIIbxFhOKmAa6Nw14A4gKhsaGBjInzlzJsHY2NiBBLPtqeYAVVVVBSClMCAhAEzRjECqYbQuGAWjYBSMgmELAAIMAMbUfwsvSTooAAAAAElFTkSuQmCC"); }
 .ds-bands { display: flex; flex-direction: column; gap: 8px; }
+.ds-npc { display: flex; flex-direction: column; gap: 6px; }
+.ds-nh { margin: 4px 0 0; font-size: inherit; font-weight: 600; color: var(--text); }
 .ds-band { border: 1px solid var(--line); border-left: 3px solid var(--line2); background: var(--raised); }
 .ds-band.ds-b-near { border-left-color: var(--bad); }
 .ds-band.ds-b-grid { border-left-color: var(--hot); }

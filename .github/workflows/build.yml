@@ -53,6 +53,7 @@ on:
       - 'data/sysinfo.js'
       - 'data/gates.js'
       - 'data/ships.js'
+      - 'data/entities.js'
       - 'app/killfeed.js'
       - 'app/live-intel.js'
       - 'app/intel-alerts.js'

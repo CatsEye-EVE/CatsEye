@@ -8,9 +8,9 @@ English · [한국어](README.ko.md) · [日本語](README.ja.md) · [Русск
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.29.1 · Pilot analysis shows the current security status](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.29.1)**
+**[5.30.0 · NPCs on your d-scan, with pictures](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.30.0)**
 
-- The security status in a pilot analysis could be up to a day old. It is now read from the EVE server for every new analysis instead of from zKillboard, which updates it only once a day. An analysis already saved today still shows the old value when you reopen it.
+- Paste a d-scan and Drifters, Sleepers, pirates, rogue drones, CONCORD and other NPCs now get their own section under the ships, each with its picture. View them by distance or by class. They do not count as ships and raise no warnings. Shared links carry them with their distance and show their names in the reader's language.
 <!-- release:end -->
 
 Cat's Eye is a free EVE Online map and route planner, in your browser or as a desktop app. Plot a route and the gate camps and roaming gangs on it show up with it. Capital jumps stop where you can dock, Thera and Turnur offer the shorter way when there is one, and the five trade hubs sit side by side before you haul. Built by a capsuleer, for capsuleers.
