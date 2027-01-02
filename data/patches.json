@@ -2,6 +2,29 @@
  "v": 1,
  "patches": [
   {
+   "v": "5.30.0",
+   "date": "2027-01-02",
+   "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.30.0",
+   "title": {
+    "ko": "디스캔에 NPC 표시",
+    "en": "NPCs on your d-scan, with pictures",
+    "ru": "NPC в разборе д-скана, с картинками",
+    "ja": "DスキャンにNPCを画像付きで表示",
+    "de": "NPCs im D-Scan, mit Bild",
+    "es": "Los NPC en el D-scan, con imagen",
+    "fr": "Les PNJ dans le D-scan, avec image"
+   },
+   "text": {
+    "ko": "디스캔을 붙여 넣으면 드리프터, 슬리퍼, 해적, 로그 드론, CONCORD 같은 NPC가 함선 아래에 그림과 함께 따로 나옵니다. 거리별·종류별로 볼 수 있고, 함선 척수와 경고에는 들어가지 않습니다. 공유 링크에도 NPC가 거리와 함께 담기고, 이름은 받은 사람의 화면 언어로 나옵니다.",
+    "en": "Paste a d-scan and Drifters, Sleepers, pirates, rogue drones, CONCORD and other NPCs now get their own section under the ships, each with its picture. View them by distance or by class. They do not count as ships and raise no warnings. Shared links carry them with their distance and show their names in the reader's language.",
+    "ru": "Вставьте д-скан, и Скитальцы, Спящие, пираты, восставшие дроны, КОНКОРД и другие NPC появятся в отдельном разделе под кораблями, каждый с картинкой. Их можно смотреть по дальности или по классам. В число кораблей и в предупреждения они не входят. Ссылки передают их вместе с дальностью, а названия показываются на языке получателя.",
+    "ja": "Dスキャンを貼り付けると、ドリフター、スリーパー、海賊、ローグドローン、CONCORDなどのNPCが、艦船の下に画像付きで分けて表示されます。距離別・艦種別に見られ、艦船の隻数と警告には含まれません。共有リンクにもNPCが距離付きで入り、名前は受け取った人の表示言語で出ます。",
+    "de": "Füge einen D-Scan ein, und Drifter, Sleeper, Piraten, Raubdrohnen, CONCORD und andere NPCs stehen jetzt mit Bild in einem eigenen Abschnitt unter den Schiffen, nach Entfernung oder nach Klasse. Sie zählen nicht als Schiffe und lösen keine Warnung aus. Geteilte Links enthalten sie samt Entfernung und zeigen ihre Namen in der Sprache des Empfängers.",
+    "es": "Al pegar un D-scan, los drifters, Sleepers, piratas, drones rebeldes, CONCORD y demás NPC aparecen ahora en su propia sección debajo de las naves, cada uno con su imagen. Puedes verlos por distancia o por clase. No cuentan como naves ni activan avisos. Los enlaces compartidos los incluyen con su distancia y muestran sus nombres en el idioma de quien los abre.",
+    "fr": "Collez un D-scan : Drifters, Sleepers, pirates, drones renégats, CONCORD et autres PNJ ont maintenant leur propre section sous les vaisseaux, chacun avec son image. Affichez-les par distance ou par classe. Ils ne comptent pas comme vaisseaux et ne déclenchent aucune alerte. Les liens partagés les contiennent avec leur distance et affichent leurs noms dans la langue du lecteur."
+   }
+  },
+  {
    "v": "5.29.1",
    "date": "2027-01-02",
    "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.29.1",

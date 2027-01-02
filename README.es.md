@@ -7,9 +7,9 @@
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.29.1 · El análisis de pilotos muestra el estado de seguridad actual](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.29.1)**
+**[5.30.0 · Los NPC en el D-scan, con imagen](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.30.0)**
 
-- El estado de seguridad en el análisis de pilotos podía tener hasta un día de retraso. Ahora se lee del servidor de EVE en cada análisis nuevo, en vez de zKillboard, que solo lo actualiza una vez al día. Un análisis ya guardado hoy sigue mostrando el valor anterior al volver a abrirlo.
+- Al pegar un D-scan, los drifters, Sleepers, piratas, drones rebeldes, CONCORD y demás NPC aparecen ahora en su propia sección debajo de las naves, cada uno con su imagen. Puedes verlos por distancia o por clase. No cuentan como naves ni activan avisos. Los enlaces compartidos los incluyen con su distancia y muestran sus nombres en el idioma de quien los abre.
 <!-- release:end -->
 
 Mapa y planificador de rutas gratuito para EVE Online, en el navegador o como app de escritorio. Al trazar una ruta ves los gatecamps y gangs en roaming que hay en ella. Los saltos de capitales paran donde puedes atracar, Thera y Turnur ofrecen el camino corto cuando lo hay, y antes de transportar comparas los cinco hubs comerciales lado a lado.
