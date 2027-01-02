@@ -7,9 +7,11 @@
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.30.0 · NPCs im D-Scan, mit Bild](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.30.0)**
+**[5.31.0 · Was Angebote für Skill Extractors wert waren](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.31.0)**
 
-- Füge einen D-Scan ein, und Drifter, Sleeper, Piraten, Raubdrohnen, CONCORD und andere NPCs stehen jetzt mit Bild in einem eigenen Abschnitt unter den Schiffen, nach Entfernung oder nach Klasse. Sie zählen nicht als Schiffe und lösen keine Warnung aus. Geteilte Links enthalten sie samt Entfernung und zeigen ihre Namen in der Sprache des Empfängers.
+- „Was Angebote wert waren“ unter Werkzeuge zeigt jetzt auch Skill Extractors. Jedes Angebot im EVE Store und im New Eden Store (NES) seit Mai 2022, zum PLEX-Preis und Wechselkurs seines Tages: was ein Extractor wirklich gekostet hat.
+- Daneben steht, wo sie gerade am günstigsten sind: im EVE Store, im NES oder auf dem Markt in Jita. Auch was 1B ISK kostet, wenn du Extractors in Jita weiterverkaufst, im Vergleich zu PLEX.
+- Die in der Pilotenanalyse markierten Flottenkommandanten (FC) berücksichtigen jetzt die Killmails vom Dezember.
 <!-- release:end -->
 
 Kostenlose Karte und Routenplaner für EVE Online, im Browser oder als Desktop-App. Eine Route zeigt gleich die Gatecamps und Roaming-Gangs auf ihr. Sprungwege für Capitals halten dort, wo man andocken kann, Thera und Turnur bieten den kürzeren Weg, wenn es einen gibt, und vor dem Transport stehen die fünf Handelshubs nebeneinander.

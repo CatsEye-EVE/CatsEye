@@ -8,9 +8,11 @@ English · [한국어](README.ko.md) · [日本語](README.ja.md) · [Русск
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.30.0 · NPCs on your d-scan, with pictures](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.30.0)**
+**[5.31.0 · What Skill Extractor sales were worth](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.31.0)**
 
-- Paste a d-scan and Drifters, Sleepers, pirates, rogue drones, CONCORD and other NPCs now get their own section under the ships, each with its picture. View them by distance or by class. They do not count as ships and raise no warnings. Shared links carry them with their distance and show their names in the reader's language.
+- "What sales were worth" in Tools now covers Skill Extractors. Every extractor sale in the EVE Store and the New Eden Store (NES) since May 2022, at the PLEX price and exchange rate of its day, as the money one extractor really took.
+- See side by side where they are cheapest now: the EVE Store, the NES or the Jita market. It also shows what 1B ISK costs when you resell extractors in Jita, next to PLEX.
+- The fleet commanders marked in the pilot analysis now include December's killmails.
 <!-- release:end -->
 
 Cat's Eye is a free EVE Online map and route planner, in your browser or as a desktop app. Plot a route and the gate camps and roaming gangs on it show up with it. Capital jumps stop where you can dock, Thera and Turnur offer the shorter way when there is one, and the five trade hubs sit side by side before you haul. Built by a capsuleer, for capsuleers.

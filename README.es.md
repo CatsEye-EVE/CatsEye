@@ -7,9 +7,11 @@
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.30.0 · Los NPC en el D-scan, con imagen](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.30.0)**
+**[5.31.0 · Lo que valió cada oferta de extractores](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.31.0)**
 
-- Al pegar un D-scan, los drifters, Sleepers, piratas, drones rebeldes, CONCORD y demás NPC aparecen ahora en su propia sección debajo de las naves, cada uno con su imagen. Puedes verlos por distancia o por clase. No cuentan como naves ni activan avisos. Los enlaces compartidos los incluyen con su distancia y muestran sus nombres en el idioma de quien los abre.
+- «Lo que valió cada oferta», en Herramientas, incluye ahora los extractores de habilidad. Todas las ofertas de la EVE Store y la New Eden Store (NES) desde mayo de 2022, con el precio del PLEX y el cambio de su día: lo que costó de verdad un extractor.
+- Compara dónde están más baratos ahora: la EVE Store, la NES o el mercado de Jita. También muestra cuánto cuesta 1B ISK al revender extractores en Jita, junto al PLEX.
+- Los comandantes de flota (FC) marcados en el análisis de pilotos incluyen ya los killmails de diciembre.
 <!-- release:end -->
 
 Mapa y planificador de rutas gratuito para EVE Online, en el navegador o como app de escritorio. Al trazar una ruta ves los gatecamps y gangs en roaming que hay en ella. Los saltos de capitales paran donde puedes atracar, Thera y Turnur ofrecen el camino corto cuando lo hay, y antes de transportar comparas los cinco hubs comerciales lado a lado.

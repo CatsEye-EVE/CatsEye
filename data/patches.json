@@ -2,6 +2,29 @@
  "v": 1,
  "patches": [
   {
+   "v": "5.31.0",
+   "date": "2027-01-02",
+   "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.31.0",
+   "title": {
+    "ko": "할인 체감가에 스킬 추출기 추가",
+    "en": "What Skill Extractor sales were worth",
+    "ru": "Реальная цена скидок на Skill Extractor",
+    "ja": "セールの実質価格にスキルエクストラクターを追加",
+    "de": "Was Angebote für Skill Extractors wert waren",
+    "es": "Lo que valió cada oferta de extractores",
+    "fr": "Ce que valaient les promos sur les extracteurs"
+   },
+   "text": {
+    "ko": "· 도구의 할인 체감가에 스킬 추출기 화면이 생겼습니다. 2022년 5월부터 EVE 스토어와 뉴 에덴 스토어(NES)의 추출기 할인을 그날의 PLEX 시세와 환율로 계산해, 추출기 1개에 실제로 든 돈으로 비교합니다.\n· 지금 EVE 스토어, NES, 지타 시장 중 어디가 싼지 나란히 보여 줍니다. 추출기를 지타에 되팔 때 1B ISK에 드는 돈도 PLEX와 비교할 수 있습니다.\n· 파일럿 분석의 FC 목록을 12월 킬메일까지 반영했습니다.",
+    "en": "· \"What sales were worth\" in Tools now covers Skill Extractors. Every extractor sale in the EVE Store and the New Eden Store (NES) since May 2022, at the PLEX price and exchange rate of its day, as the money one extractor really took.\n· See side by side where they are cheapest now: the EVE Store, the NES or the Jita market. It also shows what 1B ISK costs when you resell extractors in Jita, next to PLEX.\n· The fleet commanders marked in the pilot analysis now include December's killmails.",
+    "ru": "· «Реальная цена скидок» в инструментах теперь считает и Skill Extractor. Все скидки на экстракторы в EVE Store и New Eden Store (NES) с мая 2022 года по цене PLEX и курсу того дня: сколько на самом деле стоил один экстрактор.\n· Рядом видно, где сейчас дешевле: EVE Store, NES или рынок Jita. Показано и то, во сколько обходится 1B ISK при перепродаже экстракторов в Jita по сравнению с PLEX.\n· Список командиров флотов (FC) в анализе пилота учитывает киллмейлы за декабрь.",
+    "ja": "· ツールの「セールの実質価格」でスキルエクストラクターも見られるようになりました。2022年5月以降のEVEストアとNew Eden Store (NES)のセールを当日のPLEX相場と為替レートで計算し、1個に実際にかかった金額で比べます。\n· 今はEVEストア、NES、Jitaマーケットのどこが安いかを並べて表示します。Jitaで転売した場合に1B ISKあたりいくらかかるかも、PLEXと比べられます。\n· パイロット分析のFC一覧に12月のキルメールを反映しました。",
+    "de": "· „Was Angebote wert waren“ unter Werkzeuge zeigt jetzt auch Skill Extractors. Jedes Angebot im EVE Store und im New Eden Store (NES) seit Mai 2022, zum PLEX-Preis und Wechselkurs seines Tages: was ein Extractor wirklich gekostet hat.\n· Daneben steht, wo sie gerade am günstigsten sind: im EVE Store, im NES oder auf dem Markt in Jita. Auch was 1B ISK kostet, wenn du Extractors in Jita weiterverkaufst, im Vergleich zu PLEX.\n· Die in der Pilotenanalyse markierten Flottenkommandanten (FC) berücksichtigen jetzt die Killmails vom Dezember.",
+    "es": "· «Lo que valió cada oferta», en Herramientas, incluye ahora los extractores de habilidad. Todas las ofertas de la EVE Store y la New Eden Store (NES) desde mayo de 2022, con el precio del PLEX y el cambio de su día: lo que costó de verdad un extractor.\n· Compara dónde están más baratos ahora: la EVE Store, la NES o el mercado de Jita. También muestra cuánto cuesta 1B ISK al revender extractores en Jita, junto al PLEX.\n· Los comandantes de flota (FC) marcados en el análisis de pilotos incluyen ya los killmails de diciembre.",
+    "fr": "· « Ce que valait chaque promo », dans les outils, couvre maintenant les extracteurs de compétences. Toutes les promos de l’EVE Store et du New Eden Store (NES) depuis mai 2022, au cours du PLEX et au taux de change du jour : ce qu’un extracteur a vraiment coûté.\n· Voyez où ils sont le moins chers en ce moment : l’EVE Store, le NES ou le marché de Jita. Et ce que coûte 1B ISK en revendant des extracteurs à Jita, à côté du PLEX.\n· Les commandants de flotte (FC) signalés dans l’analyse de pilote tiennent compte des killmails de décembre."
+   }
+  },
+  {
    "v": "5.30.0",
    "date": "2027-01-02",
    "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.30.0",

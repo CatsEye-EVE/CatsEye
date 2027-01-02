@@ -7,9 +7,11 @@
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.30.0 · Les PNJ dans le D-scan, avec image](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.30.0)**
+**[5.31.0 · Ce que valaient les promos sur les extracteurs](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.31.0)**
 
-- Collez un D-scan : Drifters, Sleepers, pirates, drones renégats, CONCORD et autres PNJ ont maintenant leur propre section sous les vaisseaux, chacun avec son image. Affichez-les par distance ou par classe. Ils ne comptent pas comme vaisseaux et ne déclenchent aucune alerte. Les liens partagés les contiennent avec leur distance et affichent leurs noms dans la langue du lecteur.
+- « Ce que valait chaque promo », dans les outils, couvre maintenant les extracteurs de compétences. Toutes les promos de l’EVE Store et du New Eden Store (NES) depuis mai 2022, au cours du PLEX et au taux de change du jour : ce qu’un extracteur a vraiment coûté.
+- Voyez où ils sont le moins chers en ce moment : l’EVE Store, le NES ou le marché de Jita. Et ce que coûte 1B ISK en revendant des extracteurs à Jita, à côté du PLEX.
+- Les commandants de flotte (FC) signalés dans l’analyse de pilote tiennent compte des killmails de décembre.
 <!-- release:end -->
 
 Carte et planificateur d’itinéraires gratuits pour EVE Online, dans le navigateur ou en app de bureau. Un itinéraire montre tout de suite les gatecamps et les gangs en roaming sur son chemin. Les sauts de capitaux s’arrêtent là où l’on peut docker, Thera et Turnur proposent le chemin court quand il existe, et les cinq hubs commerciaux se comparent côte à côte avant un transport.
