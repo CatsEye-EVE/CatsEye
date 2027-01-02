@@ -468,6 +468,11 @@
     if (!base) return Promise.reject(new Error('kind'));
     // a page zKillboard did not hand over is left out of the estimates below, and the report says so (r.miss)
     c.zk = function (u) { return Promise.resolve(c0.zk(u)).then(function (l) { return disown(l, rows); }, function (e) { if (!e || e.stop !== false) miss++; throw e; }); };
+    // security status from ESI: zKillboard reads a pilot's record once a day and showed -5.3 for a pilot at -9.0 (2027-01-02).
+    // The first view does not wait for it, and without an answer zKillboard's value stays
+    var sec = null, own = target.kind === 'character' && c.esiGet ? Promise.resolve(c.esiGet('/characters/' + target.id + '/', true)).then(function (x) {
+      if (x && typeof x.security_status === 'number') sec = x.security_status;
+    }, function () { /* zKillboard's, then */ }) : null;
     return Promise.all([
       c.zk(ZK + '/api/stats/' + base + '/' + target.id + '/kills/'),
       c.zk(ZK + '/api/' + base + '/' + target.id + '/'),
@@ -483,13 +488,14 @@
         var kms = g.kms, r = g.r;
         r.model = TIERS[r.grp || target.kind === 'character' ? level || 0 : 0]; r.tier = TIERS[level || 0];
         if (!r.name) r.name = target.name || String(target.id);
+        if (sec != null) r.sec = sec;
         if (target.kind === 'character' && root.WCInsight) r.ins = root.WCInsight.analyse(kms, target.id, ships.group, Date.now() / 1000, kms.length < PAGE);
         if (early && target.kind === 'character') {
           var p = Object.assign({}, r, { part: true, names: Object.assign({}, r.names) }), g = function (ty) { return ships.group(ty) || 0; };
           p.risk = risk(r.id, kms, [], st, { group: g });
           named(c, p, wanted(p, function (ty) { return !!ships.rows[ty]; }, function (id) { return !!(c.sysLink && c.sysLink(id)); })).then(function () { if (!r.done) early(p); }, function () { /* the whole report follows */ });
         }
-        return deepen(c, r, kms, st, ships, first, level).then(function (x) { r.done = 1; if (miss) r.miss = miss; return x; });
+        return deepen(c, r, kms, st, ships, first, level).then(function (x) { return Promise.resolve(own).then(function () { return x; }); }).then(function (x) { if (sec != null) x.sec = sec; r.done = 1; if (miss) r.miss = miss; return x; });
       });
     });
   }

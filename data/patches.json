@@ -2,6 +2,29 @@
  "v": 1,
  "patches": [
   {
+   "v": "5.29.1",
+   "date": "2027-01-02",
+   "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.29.1",
+   "title": {
+    "ko": "파일럿 분석의 시큐리티가 하루 늦던 문제 수정",
+    "en": "Pilot analysis shows the current security status",
+    "ru": "Анализ пилота показывает текущий статус безопасности",
+    "ja": "パイロット分析のセキュリティステータスが古い問題を修正",
+    "de": "Pilotenanalyse zeigt den aktuellen Sicherheitsstatus",
+    "es": "El análisis de pilotos muestra el estado de seguridad actual",
+    "fr": "L’analyse d’un pilote affiche le statut de sécurité actuel"
+   },
+   "text": {
+    "ko": "파일럿 분석에 나오는 시큐리티가 실제보다 최대 하루 늦던 문제를 고쳤습니다. 하루에 한 번만 갱신되는 zKillboard 값 대신, 분석할 때마다 EVE 서버에서 바로 읽습니다. 오늘 이미 저장된 분석을 다시 열면 이전 값이 그대로 나옵니다.",
+    "en": "The security status in a pilot analysis could be up to a day old. It is now read from the EVE server for every new analysis instead of from zKillboard, which updates it only once a day. An analysis already saved today still shows the old value when you reopen it.",
+    "ru": "Статус безопасности в анализе пилота мог отставать на сутки. Теперь при каждом новом анализе он читается с сервера EVE, а не с zKillboard, где обновляется лишь раз в день. Если открыть уже сохранённый сегодня анализ, в нём останется прежнее значение.",
+    "ja": "パイロット分析のセキュリティステータスが、最大で1日古いことがある問題を直しました。1日1回しか更新されないzKillboardの値ではなく、分析のたびにEVEのサーバーから読み込みます。今日すでに保存された分析を開き直した場合は、以前の値のまま表示されます。",
+    "de": "Der Sicherheitsstatus in der Pilotenanalyse konnte bis zu einen Tag alt sein. Er wird jetzt bei jeder neuen Analyse vom EVE-Server gelesen statt von zKillboard, das ihn nur einmal am Tag aktualisiert. Eine heute schon gespeicherte Analyse zeigt beim erneuten Öffnen noch den alten Wert.",
+    "es": "El estado de seguridad en el análisis de pilotos podía tener hasta un día de retraso. Ahora se lee del servidor de EVE en cada análisis nuevo, en vez de zKillboard, que solo lo actualiza una vez al día. Un análisis ya guardado hoy sigue mostrando el valor anterior al volver a abrirlo.",
+    "fr": "Le statut de sécurité dans l’analyse d’un pilote pouvait dater d’un jour. Il est maintenant lu sur le serveur d’EVE à chaque nouvelle analyse, et non plus sur zKillboard, qui ne l’actualise qu’une fois par jour. Une analyse déjà enregistrée aujourd’hui garde l’ancienne valeur quand on la rouvre."
+   }
+  },
+  {
    "v": "5.29.0",
    "date": "2027-01-01",
    "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.29.0",

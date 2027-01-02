@@ -165,7 +165,7 @@
     num: num, load: load, save: save, loadScript: loadScript,
     typeNames: typeNames, canLocal: function () { return true; }, runLocal: runLocal, clearLocal: clearLocal, localBusy: function () { return lcWait || !!(local && local.busy()); },
     fit: fitApi, queue: queue, mine: mine,
-    esiGet: function (path) { return window.WCNet.publicJson(ESI + path + ESI_DATE); },
+    esiGet: function (path, fresh) { return window.WCNet.publicJson(ESI + path + ESI_DATE, fresh); },
     opi: function (el) { return fights().then(function (f) { return f.opi(el); }); }, threat: function () { return fights().then(function (f) { return f.ctx; }); }, analyse: function (g) { window.WCUtil.analyse(g); },
     localDone: function (r) { window.WCUtil.localReady(r); },   // app/localintel.js: a list has been looked up (null: cleared, or a new one asked for)
     openCardApp: function (tok) { location.href = BASE + '#ap=' + tok; },

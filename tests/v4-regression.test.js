@@ -57,6 +57,15 @@ test('map public reads cap at four, share in-flight work and allow immediate rec
   assert.equal((await get('https://esi.evetech.net/characters/1/')).n, 12);
 });
 
+test('a fresh public read checks the copy the browser kept and does not share a plain one', async () => {
+  const sent = [];
+  const context = { AbortController, setTimeout, clearTimeout, URL, fetch:async (url, o) => { sent.push(o.cache); return ok(sent.length); } };
+  vm.runInNewContext(read('net'), context);
+  const get = context.WCNet.publicJson, url = 'https://esi.evetech.net/characters/1/';
+  await Promise.all([get(url), get(url), get(url, true), get(url, true)]);
+  assert.deepEqual(sent, [undefined, 'no-cache']);
+});
+
 test('affiliation outage does not fan out into hundreds of character lookups', async () => {
   const code = read('map').match(/function affiliation\(ids, job\)[\s\S]*?\n  \}/)[0];
   let status, gets = 0;

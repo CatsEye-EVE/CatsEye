@@ -2702,3 +2702,18 @@ Owner: "codex로 시킬만한 작업 더 있니?", then "추천순서대로 전�
 - New for members since 0.4.0: a damage and repair chart on the preview, neutralizers and nosferatus apart with GJ per second, scramblers and disruptors apart with the seconds since, the current system beside the name, all alarms off and on at once, alarm numbers that can be typed, locked previews moved together with Ctrl and the right button.
 - Released `0c7e7aa` from the branch claude/dazzling-volta-8y5vbs. Preview release run 53227086765 passed; the public installer and `latest.json` are byte for byte the tested ones, and `releases/latest` stayed on v5.29.0. Nothing goes to Discord for it. Branch tests 53227086732 passed. On Windows, 0.1.0 and 0.4.0 found 0.5.1 at the public address and updated with one click. Not tried: real EVE clients.
 - main still has 0.4.0 in `preview/` until this branch is merged. A push of the older files to main cannot take 0.5.1 back: the workflow stops at a lower version.
+
+### 2027-01-02 — Claude — A pilot's security status was up to a day old in the analysis (5.29.1)
+- Reported on Discord (2027-01-02, 09:40 KST): the analysis showed -5.3 for a pilot who had gone down to -9.0 the evening before; the owner confirmed it was the analysis. At 09:53 zKillboard's own page said -9.
+- Cause: the report took `info.secStatus` from zKillboard's stats, and zKillboard reads a pilot's record from ESI once a day (`lastApiUpdate` 09:46:56 KST that day, `nextApiUpdate` 24 hours later). ESI's record had last changed at 21:51 KST the evening before.
+- `fetchReport()` in app/opintel.js now asks ESI for the pilot's record at the start and takes its `security_status`. The first view does not wait for it, and without an answer zKillboard's value stays. Corporation, alliance and birthday still come from zKillboard.
+- ESI lets a browser keep that record for a day, so this one read is made with `cache: 'no-cache'`: new second argument `fresh` of `WCNet.publicJson` (app/net.js) and of `esiGet` (app/map.js, app/dscan-page.js).
+- Not changed: a report saved earlier the same day is shown again as it was read, until the reset at 11:00 UTC.
+- Tests: tests/opintel.test.js and tests/v4-regression.test.js; 1,791 passed, two skipped. In Chromium with live zKillboard and ESI, and zKillboard's value set back to -5.3, the report of that pilot said -9 in the first view and in the whole report. Not tried: the page after a real login, the installed app, Safari, a phone.
+- Page files only, no shell change. Released on the owner's "5.29.1로 배포" (2027-01-02). A rebuild from CCP build 3857798 changed no catalogue file (`data/map_live.js` from a build without `--killers` has no kills in it: do not commit that).
+
+### 2027-01-02 — Claude — Cat's Eye Preview 0.5.2 (no version of the map, 5.29.1 live)
+- Owner: "0.5.2 공개하기" (2027-01-02).
+- New for members: an alarm for the character that was left behind when the others have jumped or were taken along in a fleet warp. The installer now waits up to 20 seconds until the old file is free.
+- Released `349b67d` from the branch claude/dazzling-volta-8y5vbs. Preview release run 53230435176 passed; the public installer and `latest.json` are byte for byte the tested ones, and `releases/latest` stayed on v5.29.1. Nothing goes to Discord for it. Branch tests 53230435199 passed. On Windows, 0.1.0, 0.4.0 and 0.5.1 updated to it at the public address with one click, 0.5.1 twelve times in a row. Not tried: real EVE clients.
+- main still has 0.4.0 in `preview/` until this branch is merged.
