@@ -5,7 +5,8 @@
    the menu at its left shows the part that belongs to the top tab (app/map.js syncTabs).
    The two windows keep their own code in app/map.js; init() moves their cards into the tab.
    D-scan: the lines copied from the game's directional scanner (type id, name, type, distance, tab separated);
-   ships by hull group (data/ships.js), on grid within GRID_KM, groups to watch for, and other objects by type.
+   ships by hull group (data/ships.js), on grid within GRID_KM, groups to watch for, NPCs on their own (data/entities.js),
+   and other objects by type.
    D-scan stays local. Only pilot names are submitted for ESI lookup, never chat bodies.
    #ds=<token> carries type, distance band and count; #lc=<token> carries names. #op=<token> is the summary of an analysis (app/opshare.js). window.WCUtil. */
 (function (root) {
@@ -20,7 +21,16 @@
     ['battlecruiser', [419, 1201, 540]], ['battleship', [27, 898, 900]], ['capsule', [29]], ['shuttle', [31]], ['rookie', [237]], ['carrier', [547, 5120]], ['dreadnought', [485, 4594]],
     ['forceauxiliary', [1538]], ['supercarrier', [659]], ['titan', [30]], ['freighter', [513, 902]], ['industrial', [28, 1202, 380]], ['industrialcommand', [941, 883, 4902]],
     ['miningbarge', [463, 543]]].forEach(function (x) { x[1].forEach(function (g) { BRK[g] = x[0]; }); });
-  function rank(g) { return RANK[BRK[g]] || 0; }
+  // an NPC group says its class in its English name ("Asteroid Angel Cartel Cruiser"); "Drifter Entities" and the like have none
+  var NPC_BRK = [[/battle ?cruiser/i, 'battlecruiser'], [/battleship/i, 'battleship'], [/destroyer/i, 'destroyer'], [/mining frigate/i, 'miningfrigate'], [/frigate/i, 'frigate'], [/cruiser/i, 'cruiser'],
+    [/dreadnought/i, 'dreadnought'], [/super ?carrier/i, 'supercarrier'], [/carrier/i, 'carrier'], [/titan/i, 'titan'], [/force auxiliary/i, 'forceauxiliary'], [/freighter/i, 'freighter'],
+    [/industrial command/i, 'industrialcommand'], [/hauler|industrial|transport/i, 'industrial'], [/barge|exhumer/i, 'miningbarge'], [/shuttle/i, 'shuttle'], [/capsule/i, 'capsule']];
+  function brk(g) {
+    if (BRK[g] || !npcs || !npcs.g[g]) return BRK[g] || '';
+    var hit = NPC_BRK.filter(function (x) { return x[0].test(npcs.g[g][2]); })[0];
+    return hit ? hit[1] : '';
+  }
+  function rank(g) { return RANK[brk(g)] || 0; }
   function view() { return (shared && shared.view) || (api.load('dsView', 'dist') === 'hull' ? 'hull' : 'dist'); }   // a link opens as it was sent
   // distance bands, nearest first; ships without a distance last
   var AU_KM = 149597871, NEAR_KM = 500, BANDS = ['near', 'grid', 'au1', 'au5', 'far', 'unk'];
@@ -63,6 +73,10 @@
     return isFinite(v) ? v * 149597871 : null;
   }
 
+  // A client in another language than English can mark translated names with a star ("로키*"). It is no part of the name;
+  // a name somebody gave to a ship keeps its own.
+  function unstar(s) { return s.replace(/\*$/, ''); }
+  function scanRow(type, name, typeName, km) { var ty = unstar(typeName); return { type: type, name: name === typeName ? ty : name, typeName: ty, km: km }; }
   // text -> [{type, name, typeName, km}]; d-scan lines start with the type id, other lines
   // ("Nighthawk 133km", overview copies) are kept when a column is a ship name byName knows
   var NUM = "[\\d][\\d.,'\\s\\u00a0\\u202f]*", UNIT = '(?:km|m|au|ae|ua|км|м|а\\.\\s?е\\.?|天文単位)';
@@ -79,7 +93,7 @@
     // the type column comes after the name column, and a pilot or a ship may be named after a hull
     for (var i = names.length - 1; i >= 0; i--) {
       var type = byName(names[i]);
-      if (type) return { type: type, name: names[i], typeName: names[i], km: km };
+      if (type) return scanRow(type, names[i], names[i], km);
     }
     return null;
   }
@@ -99,17 +113,17 @@
         // In auto mode, a generic numeric table is not a native D-scan.
         // Manual parse keeps the older partial/tabbed input behavior.
         if (!strict || (c.length === 4 && c[2].trim() && DIST.test(c[3].trim()))) {
-          out.push({ type: +c[0], name: c[1].trim(), typeName: c[2].trim(), km: distKm(c[3]) });
+          out.push(scanRow(+c[0], c[1].trim(), c[2].trim(), distKm(c[3])));
         } else out.skipped = (out.skipped || 0) + 1;
         return;
       }
       c = line.trim().split(/\s{2,}/);
       if (c.length >= 4 && /^\d+$/.test(c[0]) && DIST.test(c[c.length - 1])) {
-        out.push({ type: +c[0], name: c.slice(1, -2).join(' '), typeName: c[c.length - 2], km: distKm(c[c.length - 1]) });
+        out.push(scanRow(+c[0], c.slice(1, -2).join(' '), c[c.length - 2], distKm(c[c.length - 1])));
         return;
       }
       var x = byName ? loose(line, byName) : null, m = !x && ID_LINE.exec(line);
-      if (m) x = { type: +m[1], name: m[2], typeName: m[2], km: distKm(m[3]) };
+      if (m) x = scanRow(+m[1], m[2], m[2], distKm(m[3]));
       if (x) out.push(x);
       else out.skipped = (out.skipped || 0) + 1;
     });
@@ -291,12 +305,13 @@
     }
     return p;
   }
-  // d-scan rows -> what a link carries: ships as [type id, distance band, count], other objects as [name, count, on grid]
+  // d-scan rows -> what a link carries: ships and NPCs as [type id, distance band, count], other objects as [name, count, on grid].
+  // A page from before NPCs had their own section lists those of such a link among the other objects
   var BAND_KM = { near: 100, grid: 5000, au1: 1000000, au5: 2 * AU_KM, far: 10 * AU_KM, unk: null };
-  function scanPayload(rows, shipOf) {
+  function scanPayload(rows, shipOf, npcOf) {
     var s = {}, o = {};
     rows.forEach(function (x) {
-      if (shipOf(x.type)) { var k = x.type + ':' + BANDS.indexOf(bandOf(x.km)); s[k] = (s[k] || 0) + 1; return; }
+      if (shipOf(x.type) || (npcOf && npcOf(x.type))) { var k = x.type + ':' + BANDS.indexOf(bandOf(x.km)); s[k] = (s[k] || 0) + 1; return; }
       var key = x.type > 0 && x.type < 2147483648 ? x.type : String(x.typeName || x.name || '?').slice(0, 60);
       var b = o['k' + key] || (o['k' + key] = [key, 0, 0]);
       b[1]++; if (x.km != null && x.km <= GRID_KM) b[2]++;
@@ -328,10 +343,10 @@
        t, u: seconds, when the shown one and the other were read; w: ships by 'dist' or 'hull'; n: the names of the local list;
        s, o: the scan as scanPayload() has it; m: [[type, number of a name in n, ...]], the ships named after somebody on local.
      No other ship name leaves the page. x: {kind, rows, names, t, u, view}, times in ms */
-  function linkData(x, shipOf) {
+  function linkData(x, shipOf, npcOf) {
     var p = { k: x.kind, v: x.kind === 'ds' ? 2 : 1, t: Math.round(x.t / 1000) }, rows = x.rows || [], names = x.names || [], by = {}, s;
     if (names.length) p.n = names;
-    if (rows.length) { s = scanPayload(rows, shipOf); p.s = s.s; p.o = s.o; p.w = x.view === 'hull' ? 'hull' : 'dist'; }
+    if (rows.length) { s = scanPayload(rows, shipOf, npcOf); p.s = s.s; p.o = s.o; p.w = x.view === 'hull' ? 'hull' : 'dist'; }
     if (!names.length || !rows.length) return p;
     p.u = Math.round(x.u / 1000);
     s = names.map(function (n) { return n.toLowerCase(); });
@@ -375,23 +390,40 @@
     }, function () { /* offline or ESI down: the objects keep their numbers */ });
   }
 
-  // rows + ship table {type id: [group id, names...]} -> summary
-  function summarize(rows, shipOf) {
-    var r = { total: rows.length, ships: 0, grid: 0, groups: {}, other: Object.create(null), watch: {}, bands: {} };   // other: by a name out of the paste or the link
+  // NPCs of a link, in the reader's language: one ESI call for each kind, and English until it answers (or for good, past NPC_ASK kinds)
+  var NPC_ASK = 40, npcNames = {};
+  function nameNpcs(rows, job) {
+    var l = api.nameLang ? api.nameLang() : api.lang(), got = npcNames[l] || (npcNames[l] = {}), ids = [];
+    if (l === 'en' || !api.fit || !api.canLocal()) return;
+    rows.forEach(function (x) { if (!x.name && !(x.type in got) && ids.indexOf(x.type) < 0 && npcOf(x.type)) ids.push(x.type); });
+    ids = ids.slice(0, NPC_ASK);
+    if (!ids.length) return;
+    var ask = api.fit().typeName;
+    Promise.all(ids.map(function (id) {
+      got[id] = '';   // asked for once
+      return ask(id, l).then(function (n) { if (typeof n === 'string') got[id] = n.slice(0, 60); }, function () { delete got[id]; });
+    })).then(function () { if (job === generation && ids.some(function (id) { return got[id]; })) renderScan(); });
+  }
+
+  // rows + ship table {type id: [group id, names...]} -> summary. NPCs are counted apart, in .npc: a fleet is not to be
+  // taken for more than it is, and no warning goes up for them
+  function summarize(rows, shipOf, npcOf) {
+    var r = { total: rows.length, ships: 0, grid: 0, groups: {}, other: Object.create(null), watch: {}, bands: {}, npc: { ships: 0, grid: 0, groups: {}, bands: {} } };   // other: by a name out of the paste or the link
     rows.forEach(function (x) {
-      var s = shipOf(x.type), near = x.km != null && x.km <= GRID_KM;
+      var s = shipOf(x.type), near = x.km != null && x.km <= GRID_KM, to = r;
+      if (!s && npcOf && (s = npcOf(x.type))) to = r.npc;
       if (!s) {
-        var o = r.other[x.typeName] || (r.other[x.typeName] = { name: x.typeName, n: 0, grid: 0 });
+        var nm = x.typeName || (x.type > 0 ? objLabel(x.type) : ''), o = r.other[nm] || (r.other[nm] = { name: nm, n: 0, grid: 0 });
         o.n++; if (near) o.grid++;
         return;
       }
-      r.ships++; if (near) r.grid++;
-      var g = r.groups[s.g] || (r.groups[s.g] = { g: s.g, n: 0, grid: 0, types: {} });
+      to.ships++; if (near) to.grid++;
+      var g = to.groups[s.g] || (to.groups[s.g] = { g: s.g, n: 0, grid: 0, types: {} });
       g.n++; if (near) g.grid++;
       var ty = g.types[x.type] || (g.types[x.type] = { type: x.type, name: x.typeName, n: 0, grid: 0 });
       ty.n++; if (near) ty.grid++;
-      if (WATCH[s.g]) r.watch[WATCH[s.g]] = (r.watch[WATCH[s.g]] || 0) + 1;
-      var bk = bandOf(x.km), b = r.bands[bk] || (r.bands[bk] = { key: bk, n: 0, groups: {} });
+      if (to === r && WATCH[s.g]) r.watch[WATCH[s.g]] = (r.watch[WATCH[s.g]] || 0) + 1;
+      var bk = bandOf(x.km), b = to.bands[bk] || (to.bands[bk] = { key: bk, n: 0, groups: {} });
       b.n++;
       var bg = b.groups[s.g] || (b.groups[s.g] = { g: s.g, n: 0, types: {} });
       bg.n++;
@@ -399,19 +431,23 @@
       bt.n++;
     });
     var byN = function (a, b) { return b.n - a.n || (a.name || '').localeCompare(b.name || ''); };
-    r.groups = Object.keys(r.groups).map(function (k) {
-      var g = r.groups[k]; g.types = Object.keys(g.types).map(function (t) { return g.types[t]; }).sort(byN); return g;
-    }).sort(function (a, b) { return b.n - a.n; });
     r.other = Object.keys(r.other).map(function (k) { return r.other[k]; }).sort(byN);
-    r.bands = BANDS.filter(function (k) { return r.bands[k]; }).map(function (k) {
-      var b = r.bands[k];
-      b.groups = Object.keys(b.groups).map(function (g) {
-        var x = b.groups[g]; x.types = Object.keys(x.types).map(function (ty) { return x.types[ty]; }).sort(byN); return x;
-      }).sort(function (a, c) { return c.n - a.n || rank(c.g) - rank(a.g); });
-      return b;
+    r.others = r.total - r.ships - r.npc.ships;
+    [r, r.npc].forEach(function (x) {
+      x.groups = Object.keys(x.groups).map(function (k) {
+        var g = x.groups[k]; g.types = Object.keys(g.types).map(function (t) { return g.types[t]; }).sort(byN); return g;
+      }).sort(function (a, b) { return b.n - a.n; });
+      x.bands = BANDS.filter(function (k) { return x.bands[k]; }).map(function (k) {
+        var b = x.bands[k];
+        b.groups = Object.keys(b.groups).map(function (g) {
+          var y = b.groups[g]; y.types = Object.keys(y.types).map(function (ty) { return y.types[ty]; }).sort(byN); return y;
+        }).sort(function (a, c) { return c.n - a.n || rank(c.g) - rank(a.g); });
+        return b;
+      });
     });
     return r;
   }
+  function sumText(r, t) { return r.npc.ships ? t('ds.sumNpc', r.ships, r.grid, r.npc.ships, r.others) : t('ds.sum', r.ships, r.grid, r.others); }
 
   function loadShips() {
     if (ships) return Promise.resolve(ships);
@@ -431,14 +467,31 @@
     var r = ships && ships.t[type];
     return r ? { g: ships.D.g[r[1]][0], gi: r[1] } : null;
   }
+  // The NPC table is read when a scan has something on it that is no ship. Without it NPCs stay among the other objects
+  var npcs = null, npcsReq = null;
+  function loadNpcs(rows) {
+    if (npcs || rows.every(function (x) { return shipOf(x.type); })) return Promise.resolve();
+    if (!npcsReq) {
+      npcsReq = (root.WC_ENTITIES ? Promise.resolve() : api.loadScript('data/entities.js')).then(function () {
+        var D = root.WC_ENTITIES, x = { g: {}, t: {} }, id = 0;
+        if (!D || !D.t) return;
+        D.g.forEach(function (g) { x.g[g[0]] = g; });
+        for (var i = 0; i < D.t.length; i += 2) { id += D.t[i]; x.t[id] = D.g[D.t[i + 1]][0]; }
+        npcs = x;
+      }).catch(function () { npcsReq = null; });
+    }
+    return npcsReq;
+  }
+  function npcOf(type) { var g = npcs && npcs.t[type]; return g ? { g: g } : null; }
   function groupName(gid) {
-    var D = ships && ships.D, row = D && D.g.filter(function (g) { return g[0] === gid; })[0];
+    var D = ships && ships.D, row = (D && D.g.filter(function (g) { return g[0] === gid; })[0]) || (npcs && npcs.g[gid]);
     return row ? row[1 + LI[api.lang()]] || row[2] : String(gid);
   }
-  function byName(name) { return ships && ships.n[String(name).trim().toLowerCase()] || 0; }
+  function byName(name) { return ships && ships.n[unstar(String(name).trim()).toLowerCase()] || 0; }
   function typeName(type, pasted) {
     var r = ships && ships.t[type];
-    return r ? r[2 + LI[api.nameLang ? api.nameLang() : api.lang()]] || r[3] : pasted;
+    if (r) return r[2 + LI[api.nameLang ? api.nameLang() : api.lang()]] || r[3];
+    return shared && npcOf(type) ? (npcNames[api.nameLang ? api.nameLang() : api.lang()] || {})[type] || pasted || objLabel(type) : pasted;
   }
 
   function shipImg(type, size) {
@@ -491,10 +544,10 @@
     return BRK[grpIx[+type]] || '';
   }
   function brkRank(b) { return RANK[b] || 0; }
-  function hullIcon(g) { return BRK[g] ? '<i class="ds-ic b-' + BRK[g] + '" aria-hidden="true"></i>' : '<i class="ds-ic ds-none" aria-hidden="true"></i>'; }
-  function bandsHtml(r, t) {
+  function hullIcon(g) { var b = brk(g); return b ? '<i class="ds-ic b-' + b + '" aria-hidden="true"></i>' : '<i class="ds-ic ds-none" aria-hidden="true"></i>'; }
+  function bandsHtml(r, t, count) {   // count: the text for a number of ships, or of NPCs
     return '<div class="ds-bands">' + r.bands.map(function (b) {
-      return '<section class="ds-band ds-b-' + b.key + '"><h3 class="ds-bh"><span>' + esc(t('ds.b.' + b.key, api.num(GRID_KM), api.num(NEAR_KM), api.num(14.3))) + '</span><b>' + esc(t('ds.ships', b.n)) + '</b></h3><ul class="ds-bl">' +
+      return '<section class="ds-band ds-b-' + b.key + '"><h3 class="ds-bh"><span>' + esc(t('ds.b.' + b.key, api.num(GRID_KM), api.num(NEAR_KM), api.num(14.3))) + '</span><b>' + esc(t(count || 'ds.ships', b.n)) + '</b></h3><ul class="ds-bl">' +
         b.groups.map(function (g) {
           var ty = g.types.slice(0, 8).map(function (x) {
             var nm = typeName(x.type, x.name);
@@ -519,25 +572,27 @@
     var t = api.t, job = generation;
     if (active === 'ds') shareOn(false);
     if (!lastText.trim() && !shared) { out.innerHTML = ''; return; }
-    loadShips().then(function () {
+    loadShips().then(function () { return job === generation && loadNpcs(scanNow()); }).then(function () {
       if (job !== generation) return;
       var rows = scanNow(), from = shared ? '<p class="ds-from">' + esc(t('share.from', api.when(shared.t), api.ago(shared.t))) + '</p>' : '';
       if (!rows.length) { out.innerHTML = from + '<p class="note">' + esc(t('ds.none')) + '</p>'; return; }
       shareOn(true);
-      var r = summarize(rows, shipOf), h = from + '<p class="ds-sum">' + esc(t('ds.sum', r.ships, r.grid, r.total - r.ships)) + '</p>';
+      var r = summarize(rows, shipOf, npcOf), h = from + '<p class="ds-sum">' + esc(sumText(r, t)) + '</p>';
       var w = ['cap', 'bubble', 'cyno', 'cov'].filter(function (k) { return r.watch[k]; });
       if (w.length) h += '<div class="ds-watch">' + w.map(function (k) { return '<span class="ds-w ds-' + k + '">' + esc(t('ds.w.' + k, r.watch[k])) + '</span>'; }).join('') + '</div>';
-      if (r.groups.length) {
-        var v = view();
+      if (r.groups.length || r.npc.ships) {
+        var v = view(), list = v === 'dist' ? bandsHtml : hullHtml;
         h += '<div class="ds-view" role="group">' + [['dist', t('ds.byDist')], ['hull', t('ds.byHull')]].map(function (o) {
           return '<button type="button" class="mbtn' + (v === o[0] ? ' on' : '') + '" data-dsv="' + o[0] + '" aria-pressed="' + (v === o[0]) + '">' + esc(o[1]) + '</button>';
-        }).join('') + '</div>' + (v === 'dist' ? bandsHtml(r, t) : hullHtml(r, t));
+        }).join('') + '</div>' + (r.ships ? list(r, t) : '');
+        if (r.npc.ships) h += '<section class="ds-npc"><h3 class="ds-nh">' + esc(t('ds.npc', r.npc.ships, r.npc.grid)) + '</h3>' + list(r.npc, t, 'ds.npcs') + '</section>';
       }
       if (r.other.length) {
-        h += '<details class="ds-other"><summary>' + esc(t('ds.other', r.total - r.ships)) + '</summary><ul>' +
+        h += '<details class="ds-other"><summary>' + esc(t('ds.other', r.others)) + '</summary><ul>' +
           r.other.slice(0, 40).map(function (o) { return '<li><span>' + esc(o.name) + '</span><b>' + o.n + '</b></li>'; }).join('') + '</ul></details>';
       }
       out.innerHTML = h;
+      if (shared && r.npc.ships) nameNpcs(rows, job);
     }, function () { if (job === generation) out.innerHTML = '<p class="note">' + esc(t('ds.fail')) + '</p>'; });
   }
 
@@ -724,12 +779,10 @@
     buttons[3].textContent = t('card.embed'); buttons[3].onclick = function () { copy('embed'); };
     document.body.appendChild(d); d.showModal();
   }
-  function scanCard(rows, ship, name, t, at) {
-    var r = summarize(rows, ship);
-    return { kind: 'ds', at: at, title: t('card.scan'), summary: t('ds.sum', r.ships, r.grid, r.total - r.ships),
-      rows: r.groups.reduce(function (list, g) {
-        return list.concat(g.types.map(function (x) { return x.n + ' × ' + name(x.type) + ' · ' + t('ds.grid') + ' ' + x.grid; }));
-      }, []) };
+  function scanCard(rows, ship, name, t, at, npc) {
+    var r = summarize(rows, ship, npc), line = function (x) { return x.n + ' × ' + name(x.type, x.name) + ' · ' + t('ds.grid') + ' ' + x.grid; };
+    var lines = function (of, head) { return of.groups.reduce(function (list, g) { return list.concat(g.types.map(function (x) { return head + line(x); })); }, []); };
+    return { kind: 'ds', at: at, title: t('card.scan'), summary: sumText(r, t), rows: lines(r, '').concat(lines(r.npc, t('ds.npcTag') + ' · ')) };
   }
 
   function onScreen() {
@@ -740,7 +793,7 @@
   function shareNow() {
     var job = generation, t = api.t, x = active ? onScreen() : null, far = false, p, link;
     if (!x || !(active === 'ds' ? x.rows : x.names).length) return Promise.resolve();
-    p = linkData(x, shipOf);
+    p = linkData(x, shipOf, npcOf);
     // what a link of six characters opened is sent on as that link, unless its ships are sorted another way now
     link = code && code.view === x.view ? loadShare().then(function (X) { return X.PAGE + code.c; }) : pack(p).then(function (tok) {
       return loadShare().then(function (X) { return X.save(tok).then(function (c) { return X.PAGE + c; }); }).catch(function () {   // no answer, or the day's links are used up
@@ -772,7 +825,7 @@
     $('dsAsScan').addEventListener('click', function () { readIntel(false, 'ds'); });
     $('dsAsLocal').addEventListener('click', function () { readIntel(false, 'lc'); });
     $('dsCard').addEventListener('click', function () {
-      if (active === 'ds') shareCard(api.t, api.lang(), scanCard(scanNow(), shipOf, typeName, api.t, shared ? shared.t : readAt));
+      if (active === 'ds') shareCard(api.t, api.lang(), scanCard(scanNow(), shipOf, typeName, api.t, shared ? shared.t : readAt, npcOf));
     });
     $('dsLink').addEventListener('click', shareNow);
     $('dsOut').addEventListener('click', function (e) { var b = e.target.closest('[data-dsv]'); if (b) { if (shared) shared.view = ''; api.save('dsView', b.dataset.dsv); renderScan(); } });

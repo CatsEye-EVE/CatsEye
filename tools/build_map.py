@@ -13,6 +13,9 @@ Output
                     destination systemId - 30000000, x, y, z (in u), ...]} flat, ids ascending (first step = the id)
   data/ships.js     WC_SHIPS, published ships and capsules for killmail rows: {v, sde, g: [[groupId, names]],
                     t: [[typeId, group index, names]]}, a type name equal to the English one is 0
+  data/entities.js  WC_ENTITIES, the NPCs a d-scan can show: {v, sde, g: [[groupId, names]], t: [type id step, group index, ...]}
+                    flat, ids ascending (first step = the id); a group name equal to the English one is 0. No type names
+                    (1 MB): a scan brings its own, a link gets them from ESI
   data/wh.js        WC_WH, wormhole space for the chain tab: {v, sde, s: [[systemId - 31000000, name or names,
                     class, effect index or -1, static codes]], e: [[effect typeId, names]], w: [[code, target class, lifetime h,
                     total mass, jump mass, mass regeneration (kg), typeId]]}, lifetime to the half hour; class 1-6 C1-C6, 7 high, 8 low, 9 null,
@@ -681,6 +684,29 @@ def build_ships(zf):
             'm': meta}
 
 
+ENTITY_CATEGORY = 11
+# groups of that category which are no ship or drone: wrecks and cans, buildings, guns, capture points and effects
+ENTITY_THINGS = re.compile(r'Billboard|Capture Point|Control Point|Container|Structure|Sentry|Belongings|Precursor Cache'
+                           r'|Temporary Cloud|Infrastructure Hub|Large Collidable|Irregular - Unidentified')
+
+
+def build_entities(zf):
+    """NPC ships and drones (category 11, hardly any of them published) for the d-scan page."""
+    groups = {g['_key']: lang_names(g['name']) for g in jl(zf, 'groups.jsonl') if g.get('categoryID') == ENTITY_CATEGORY}
+    en_k = LANGS.index('en')
+    groups = {k: n for k, n in groups.items() if not ENTITY_THINGS.search(n[en_k])}
+    types = sorted((o['_key'], o['groupID']) for o in jl(zf, 'types.jsonl') if o.get('groupID') in groups)
+    used = sorted({g for _, g in types})
+    gi = {g: k for k, g in enumerate(used)}
+    flat, last = [], 0
+    for t, g in types:
+        flat += [t - last, gi[g]]
+        last = t
+    return {'v': 1, 'sde': '%04d-%02d-%02d' % zf.getinfo('types.jsonl').date_time[:3],
+            'g': [[g] + [x if k == en_k or x != groups[g][en_k] else 0 for k, x in enumerate(groups[g])] for g in used],
+            't': flat}
+
+
 WH_GROUP = 988   # Wormhole
 WH_ATTR = {1381: 'cls', 1382: 'life', 1383: 'mass', 1384: 'regen', 1385: 'jump'}
 
@@ -833,11 +859,14 @@ def main():
         static, systems, faction_ko = build_static(zf)
         items, item_names = build_items(zf)
         ships = build_ships(zf)
+        entities = build_entities(zf)
         sysinfo = build_sysinfo(zf, [r[0] for r in static['s']])
         gates = build_gates(zf, static)
         wh = build_wh(zf)
     write_js(ROOT / 'data' / 'ships.js', 'WC_SHIPS', ships)
     print('ships', len(ships['t']), 'groups', len(ships['g']))
+    write_js(ROOT / 'data' / 'entities.js', 'WC_ENTITIES', entities)
+    print('entities', len(entities['t']) // 2, 'groups', len(entities['g']))
     write_js(ROOT / 'data' / 'sysinfo.js', 'WC_SYS', sysinfo)
     write_js(ROOT / 'data' / 'gates.js', 'WC_GATES', gates)
     try:
