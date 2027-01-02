@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""What PLEX and Omega sales were worth (app/sale.js): every sale with the PLEX price and the exchange rates of its day.
+"""What PLEX, Omega and Skill Extractor sales were worth (app/sale.js): every sale with the PLEX price and the exchange rates of its day.
 
     python3 tools/build_sales.py [--out data/sales.json] [--live https://catseye-eve.github.io/CatsEye/data/sales.json]
 
@@ -10,6 +10,8 @@ Sources
 - PLEX, average price of a day: ESI market history of the global PLEX market (13 months in one answer); older days from
   EVE Ref's daily files, FILL of them in one build at most. Before the global market The Forge had the trade: whichever
   of the two traded more that day counts.
+- Skill Extractor, average price of a day in The Forge: the same two sources. It says what an extractor costs in Jita
+  instead, and what the ones from a store bring when they are sold.
 - Exchange rates against the dollar: European Central Bank through frankfurter.dev; the rouble, which the ECB stopped
   quoting in March 2022, from the Bank of Russia. A day without a rate takes the last one before it, GAP days back at most.
 - The EVE Store's page: list price and price asked of every pack. A discount that no sale of the list covers is added by
@@ -28,11 +30,13 @@ what the live copy or the one in the repository has.
 
 Output
   {"v": 1, "at": "YYYY-MM-DDTHH:MM" of the build, "cur": [currency, ...],
-   "list": {"plex": [["YYYY-MM-DD" (from this day), {pack: dollars}], ...], "oc": [[day, {months: dollars}], ...], "op": [[day, {months: PLEX}], ...]},
+   "list": {"plex": [["YYYY-MM-DD" (from this day), {pack: dollars}], ...], "oc": [[day, {months: dollars}], ...], "op": [[day, {months: PLEX}], ...],
+            "xc": [[day, {extractors: dollars}], ...], "xp": [[day, {extractors: PLEX}], ...]},
    "sales": [as in tools/sales.json, newest first; one the store's page showed has "a": 1 and "t": the last day it was seen],
    "days": [["YYYY-MM-DD", ISK for a PLEX, units of cur[0] for a dollar, ...], ...]   oldest first: every Monday since the
            first price list, the first day of every sale and of every price list, and the newest day,
-   "shop": {"at": "YYYY-MM-DDTHH:MM", "plex": {pack: [list, asked]}, "oc": {months: [list, asked]}},   dollars
+   "ext": [ISK for a Skill Extractor or 0, ...]   one for every line of "days",
+   "shop": {"at": "YYYY-MM-DDTHH:MM", "plex": {pack: [list, asked]}, "oc": {months: [list, asked]}, "xc": {extractors: [list, asked]}},   dollars
    "steam": {"at": "YYYY-MM-DDTHH:MM", "log": [["YYYY-MM-DD", {currency: {"plex": {pack: [list, asked]}, "oc": {months: [list, asked]}}}], ...]}}
 """
 import argparse
@@ -55,8 +59,8 @@ from killers import read_url  # noqa: E402
 ROOT = Path(__file__).resolve().parent.parent
 LIVE = 'https://catseye-eve.github.io/CatsEye/data/sales.json'
 UA = 'market-prices/1.0'
-PLEX, GLOBAL, FORGE = 44992, 19000001, 10000002
-ESI = f'https://esi.evetech.net/latest/markets/{GLOBAL}/history/?type_id={PLEX}'
+PLEX, EXTRACTOR, GLOBAL, FORGE = 44992, 40519, 19000001, 10000002
+ESI = 'https://esi.evetech.net/latest/markets/{}/history/?type_id={}'
 EVEREF = 'https://data.everef.net/market-history/{y}/market-history-{d}.csv.bz2'
 ECB = 'https://api.frankfurter.dev/v1/{a}..{b}?base=USD&symbols={c}'
 CBR = 'https://www.cbr.ru/scripts/XML_dynamic.asp?date_req1={a}&date_req2={b}&VAL_NM_RQ=R01235'
@@ -76,6 +80,13 @@ LIST = {
     'oc': [['2022-05-17', {'1': 19.99, '3': 47.98, '6': 86.95, '12': 149.9, '24': 270.99}],
            ['2025-07-25', {'1': 20, '3': 48, '6': 84, '12': 144, '24': 264}]],
     'op': [['2022-05-17', {'1': 500, '3': 1200, '6': 2100, '12': 3600, '24': 6600}]],
+    # Skill Extractors. No notice ever gave a price list. EVE Store: 10 for 45 dollars in May 2022 (forums.eveonline.com/t/364580);
+    # 1, 10 and 50 at 3.99, 35 and 165 on the store's page during a 2 for 1 sale of 2024, 20 for 35 dollars in the one of
+    # November 2024 (t/467043), and today. In November 2023 the store sold 100 as 2 for 1, for about 160 dollars (t/426952,
+    # t/429717). New Eden Store: half off 10 was 700 PLEX in January 2023, the notice of July 2024 gives
+    # 1,190 and 5,600 as the prices without a sale.
+    'xc': [['2022-05-17', {'10': 44.99}], ['2023-11-09', {'1': 3.99, '10': 35, '50': 165}], ['2025-07-25', {'1': 4, '10': 35, '50': 165}]],
+    'xp': [['2023-01-10', {'10': 1400}], ['2023-06-02', {'10': 1190, '50': 5600}]],
 }
 
 
@@ -104,14 +115,17 @@ def traded(rows):
     return round(max(rows)[1]) if rows else None
 
 
-def esi():
-    return {r['date']: round(r['average']) for r in json.loads(fetch(ESI)) if r.get('average', 0) > 0}
+def esi(region=GLOBAL, item=PLEX):
+    return {r['date']: round(r['average']) for r in json.loads(fetch(ESI.format(region, item))) if r.get('average', 0) > 0}
 
 
 def everef(d):
+    """[ISK for a PLEX, ISK for a Skill Extractor] of a day, None for what was not traded"""
     text = bz2.decompress(fetch(EVEREF.format(y=d.year, d=d))).decode('utf-8')
-    return traded([(int(r['volume']), float(r['average'])) for r in csv.DictReader(io.StringIO(text))
-                   if r['type_id'] == str(PLEX) and r['region_id'] in (str(GLOBAL), str(FORGE))])
+    rows = {(r['type_id'], r['region_id']): (int(r['volume']), float(r['average'])) for r in csv.DictReader(io.StringIO(text))
+            if r['type_id'] in (str(PLEX), str(EXTRACTOR))}
+    return [traded([rows[str(item), str(g)] for g in regions if (str(item), str(g)) in rows])
+            for item, regions in ((PLEX, (GLOBAL, FORGE)), (EXTRACTOR, (FORGE,)))]
 
 
 def ecb(a, b):
@@ -150,16 +164,26 @@ def rate(table, d, sources=None, cur=None):
 
 
 def shop(text):
-    """{'plex': {pack: [list, asked]}, 'oc': {months: [list, asked]}} from the store's front page. Omega is priced by the month there."""
-    out = {'plex': {}, 'oc': {}}
+    """{'plex': {pack: [list, asked]}, 'oc': {months: [list, asked]}, 'xc': {extractors: [list, asked]}} from the store's front
+    page. Omega is priced by the month there. In a 2 for 1 sale of extractors the price stays and the title changes: "10+10"
+    for the pack of 10, "100" for the one of 50."""
+    out = {'plex': {}, 'oc': {}, 'xc': {}}
     for title, body in re.findall(r'_title">([^<]{3,160})</div>(.{0,2400}?)</a>', text, re.S):
         title = html.unescape(title)
         p, o = re.match(r'([\d,]+) PLEX\b', title), re.match(r'(\d+) Months? Omega\b', title)
+        x = re.match(r'(\d+)(?:\+(\d+))?x? Skill Extractors?$', title.strip())
         v, was = re.search(r'<data[^>]*\bvalue="([\d.]+)"', body), re.search(r'strikeThrough">\s*\$([\d,.]+)', body)
-        if not v or not (p or o) or '$' not in body:
+        if not v or not (p or o or x) or '$' not in body:
             continue
         ask = float(v.group(1))
         full = float(was.group(1).replace(',', '')) if was else ask
+        if x:
+            packs, n, free = LIST['xc'][-1][1], int(x.group(1)), int(x.group(2) or 0)
+            if str(n) not in packs and not n % 2 and packs.get(str(n // 2)) == full:
+                n = free = n // 2
+            if str(n) in packs and 0 < ask <= full:
+                out['xc'].setdefault(str(n), [full, round(ask * n / (n + free), 2)])
+            continue
         n = p.group(1).replace(',', '') if p else o.group(1)
         k, times = ('plex', 1) if p else ('oc', int(n))
         if n in LIST[k][-1][1] and 0 < ask <= full:
@@ -279,6 +303,7 @@ def main():
     ap.add_argument('--live', default=LIVE, help='address or file of the copy that is live; "" for none')
     ap.add_argument('--cache', help='last sales history saved by Pages')
     ap.add_argument('--fallback', action='store_true', help='keep the latest readable sales history')
+    ap.add_argument('--fill', type=int, default=FILL, help='daily files of EVE Ref to read at most')
     args = ap.parse_args()
     published, cached = live(args.live), saved(args.cache)
     if published is None and not cached:
@@ -296,8 +321,9 @@ def main():
                         load(ROOT / 'data' / 'sales.json')) if d.get('v') == 1 and d.get('days')]
     olds.sort(key=lambda d: d['at'], reverse=True)
 
-    price, fx, have = {}, {c: {} for c in CUR}, set()
+    price, ext, fx, have = {}, {}, {c: {} for c in CUR}, set()
     for d in reversed(olds):
+        ext.update({r[0]: v for r, v in zip(d['days'], d.get('ext') or []) if v})
         for r in d['days']:
             price[r[0]] = r[1]
             fxs = dict(zip(d['cur'], r[2:]))
@@ -322,7 +348,7 @@ def main():
             if len(got['plex']) < 5:
                 raise ValueError(f'{len(got["plex"])} PLEX packs on the page')
             found, reading = {'at': stamp, **got}, got
-            for k in ('plex', 'oc'):
+            for k in ('plex', 'oc', 'xc'):
                 for n, (full, _) in got[k].items():
                     if full != LIST[k][-1][1][n]:
                         print(f'store: {k} {n} is ${full} without a sale, the list says ${LIST[k][-1][1][n]}', file=sys.stderr)
@@ -358,11 +384,18 @@ def main():
             last = max(day(d) for d in price)
         except Exception as e:   # noqa: BLE001
             print(f'ESI: {e!r}', file=sys.stderr)
-    for d in [d for d in wanted(every, last) if d.isoformat() not in price][-FILL:]:
+    if any(d.isoformat() not in ext for d in wanted(every, last)):
         try:
-            v = everef(d)
+            ext.update(esi(FORGE, EXTRACTOR))
+        except Exception as e:   # noqa: BLE001
+            print(f'ESI, Skill Extractor: {e!r}', file=sys.stderr)
+    for d in [d for d in wanted(every, last) if d.isoformat() not in price or d.isoformat() not in ext][-args.fill:]:
+        try:
+            v, x = everef(d)
             if v:
-                price[d.isoformat()] = v
+                price.setdefault(d.isoformat(), v)
+            if x:
+                ext.setdefault(d.isoformat(), x)
         except Exception as e:   # noqa: BLE001 - one day less
             print(f'EVE Ref {d}: {e!r}', file=sys.stderr)
     days = [d for d in wanted(every, last) if d.isoformat() in price]
@@ -378,7 +411,8 @@ def main():
 
     sources = {}
     doc = {'fxAt': sources, 'v': 1, 'at': stamp, 'cur': CUR, 'list': LIST, 'sales': every,
-           'days': [[d.isoformat(), price[d.isoformat()]] + [rate(fx[c], d, sources, c) for c in CUR] for d in days]}
+           'days': [[d.isoformat(), price[d.isoformat()]] + [rate(fx[c], d, sources, c) for c in CUR] for d in days],
+           'ext': [ext.get(d.isoformat(), 0) for d in days]}
     if found:
         doc['shop'] = found
     if pipe['log']:

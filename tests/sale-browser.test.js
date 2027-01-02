@@ -1,4 +1,4 @@
-// PLEX and Omega sales (app/sale.js) in Chrome, wide in Korean and on a phone in German, with made-up sales: the currency of
+// PLEX, Omega and Skill Extractor sales (app/sale.js) in Chrome, wide in Korean and on a phone in German, with made-up sales: the currency of
 // the language, packs and terms, the marks of the chart with the pointer and the keys, the order of the list, and what is kept.
 'use strict';
 const test = require('node:test');
@@ -13,10 +13,11 @@ const chrome = ['/usr/bin/google-chrome', '/opt/google/chrome/chrome'].find((f) 
 
 // days around today, so that one sale is on
 const DAY = 864e5, back = (n) => new Date(Date.now() - n * DAY).toISOString().slice(0, 10);
-const SALES = { v: 1, at: back(0) + 'T00:00', cur: ['KRW', 'EUR'], list: { plex: [[back(400), { 1000: 50, 500: 25 }]], oc: [[back(400), { 12: 144 }]], op: [[back(400), { 12: 3600 }]] },
+const SALES = { v: 1, at: back(0) + 'T00:00', cur: ['KRW', 'EUR'], list: { plex: [[back(400), { 1000: 50, 500: 25 }]], oc: [[back(400), { 12: 144 }]], op: [[back(400), { 12: 3600 }]], xc: [[back(150), { 1: 4, 10: 35, 50: 165 }]], xp: [[back(400), { 10: 1200 }]] }, ext: [4e8, 4e8, 4e8, 5e8, 5e8],
   days: [[back(400), 5e6, 1000, 0.5], [back(300), 5e6, 1000, 0.5], [back(200), 4e6, 2000, 0.5], [back(100), 8e6, 1000, 0.5], [back(2), 5e6, 1000, 0.5]],
   sales: [{ k: 'plex', s: back(2), e: back(-5), p: { 1000: 20 }, n: 'now-on' }, { k: 'plex', s: back(100), e: back(95), p: { 1000: 20, 500: 10 }, n: 'cheapest' }, { k: 'plex', s: back(200), e: back(195), p: { 1000: 20 }, n: 'dear-dollar' },
-    { k: 'plex', s: back(300), e: back(295), p: { 1000: 90 }, n: '', u: 1 }, { k: 'op', s: back(100), e: back(95), p: { 12: 2700 }, n: 'omega' }],
+    { k: 'plex', s: back(300), e: back(295), p: { 1000: 90 }, n: '', u: 1 }, { k: 'op', s: back(100), e: back(95), p: { 12: 2700 }, n: 'omega' },
+    { k: 'xc', s: back(100), e: back(95), p: { 1: 50, 10: 50, 50: 50 }, n: 'two-for-one' }, { k: 'xp', s: back(200), e: back(195), p: { 10: 800 }, n: 'nes-extractors' }],
   steam: { at: back(0) + 'T00:00', log: [[back(1), { KRW: { plex: { 1000: [49000, 39200] }, oc: { 12: [141120, 141120] } }, EUR: { plex: { 1000: [50, 45] }, oc: { 12: [144, 144] } } }]] } };
 
 // n confirmed sales at 5M and 1,000 won, the discount of each by its number; now 20% off
@@ -94,6 +95,13 @@ function parentPage() {
     check(all('.sl-else li').length === 3, 'three places'); check(d.documentElement.scrollWidth <= w.innerWidth, 'nothing past the edge');
     step = 'PLEX ahead'; const box = q('#slEarly'); check(!box.open && !q('#slEarly table'), 'an option, closed at first'); q('#slEarly summary').click(); await until(() => q('#slEarly tbody tr'), 'the pairs');
     check(saved().ahead === true && /cheapest|PLEX/.test(q('#slEarly').textContent) && new RegExp(ko ? '₩9,000' : '9,00\\s€').test(q('#slEarly tbody').textContent), q('#slEarly tbody').textContent); put('[data-sale="stock"]', '500'); check(saved().stock === 500 && q('#slEarly').open && d.activeElement === q('[data-sale="stock"]'), 'stays open'); check(d.documentElement.scrollWidth <= w.innerWidth, 'nothing past the edge');
+    // 35 dollars for 10 now; two for one came to 1.75 dollars each, and sold at 500M to 3.50 dollars for 1B ISK
+    step = 'extractors'; q('[data-saleview="ext"]').click(); check(saved().view === 'ext' && first() === 'two-for-one,nes-extractors' && all('.sl-ch rect').length === 1 && all('.sl-ch circle:not(.e)').length === 1, first());
+    check(new RegExp(ko ? '₩1,750' : '1,75\\s€').test(q('#slTable tbody').textContent) && new RegExp(ko ? '₩3,500' : '3,50\\s€').test(q('#slTable tbody').textContent) && all('#slTable thead th').length === all('#slTable tbody tr')[0].cells.length, q('#slTable tbody').textContent);
+    check(all('.sl-else li').length === 3 && q('.sl-sell') && !q('#slEarly'), 'EVE Store, NES and Jita: ' + q('.sl-else').textContent); check(d.documentElement.scrollWidth <= w.innerWidth, 'nothing past the edge');
+    // a New Eden Store sale from before the store had this pack for money is still inside the chart
+    { const box = q('.sl-ch').getBoundingClientRect(); check(all('.sl-ch rect, .sl-ch circle').every((e) => { const r = e.getBoundingClientRect(); return r.left >= box.left + 20 && r.right <= box.right + 1; }), 'every mark inside the chart'); }
+    put('[data-sale="ext"]', '1'); check(saved().ext === 1 && first() === 'two-for-one' && all('.sl-else li').length === 2, 'single ones: ' + first());
     check(!errors.length, errors.join(', '));
     out.textContent = 'SALE_RESULT PASS';
   })().catch((e) => { out.textContent = 'SALE_RESULT FAIL ' + e.message + ' ' + errors.join(', '); });

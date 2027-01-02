@@ -3441,7 +3441,7 @@ html.cw-root, .cw-body { height: auto; min-height: 100%; overflow: auto; backgro
 #apBody > .ht-dl { margin: 4px 0; }
 .mtabs .ct { margin-left: 6px; color: var(--dim); font-weight: 400; font-variant-numeric: tabular-nums; }
 @media (pointer: coarse) { .ap-set .check { min-height: 36px; } .ap-range { min-height: 32px; } }
-/* PLEX and Omega sales (app/sale.js): the answer first (.sl-hero), everything behind it below. The four colours of its chart
+/* PLEX, Omega and Skill Extractor sales (app/sale.js): the answer first (.sl-hero), everything behind it below. The four colours of its chart
    are told apart by colour-blind eyes on every theme's cards: a sale and the price, b New Eden Store, c PLEX, d exchange rate */
 .util-page[data-page="sale"] { max-width: 1120px; }
 .sl { --sl-a: #3f86ea; --sl-b: #ce871b; --sl-c: #c4447a; --sl-d: #27b0b0; }
@@ -3490,6 +3490,7 @@ html[data-theme="light"] .sl { --sl-a: #2c68c8; --sl-b: #a55b00; --sl-c: #8f204f
 .sl-else small { color: var(--muted); font-size: calc(12px * var(--fz)); }
 .sl-else small:nth-of-type(2) { text-align: end; }
 .sl-else small:only-of-type { grid-column: 1 / -1; }
+.sl .sl-sell { margin: 0; padding: 9px 16px; border-top: 1px solid var(--line); color: var(--text); font-size: calc(13px * var(--fz)); }
 .sl-fil { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 16px; margin: 4px 0 8px; }
 .sl-fil button { display: inline-flex; align-items: center; gap: 6px; min-height: 26px; }
 .sl-fil [aria-pressed="true"] { border-color: var(--ln, var(--accent)); color: var(--ink); }
@@ -3554,7 +3555,7 @@ html[data-theme="light"] .sl { --sl-a: #2c68c8; --sl-b: #a55b00; --sl-c: #8f204f
   .sl-where { padding: 14px; }
   .sl-big span { display: block; margin: 0 0 2px; }
   .sl-else { border-inline-start: 0; border-top: 1px solid var(--line); }
-  .sl-else li { padding: 9px 14px; }
+  .sl-else li, .sl .sl-sell { padding: 9px 14px; }
   .sl-cal { border-spacing: 1px; font-size: calc(11px * var(--fz)); }
   .sl-cal tr > :first-child { width: 32px; }
 }

@@ -2744,3 +2744,12 @@ Owner: "codex로 시킬만한 작업 더 있니?", then "추천순서대로 전�
 - Changed: tests/map-browser.test.js only, commit `24be93a` on the branch claude/eager-cori-lnp1bk. No page or shell file, so no version and no patch note.
 - Branch tests 53257210723 passed: 1,799 Node tests, one skipped, and both desktop smoke checks. This test took 12.6 s there; the last seven runs with the old wait took 8.0 to 17.2 s.
 - Merged into main on the owner's "main에 합치기" (2027-01-02). Only the tests run for it: no site build, no release.
+
+### 2027-01-02 — Claude — Skill Extractor sales in "What sales were worth" (no version yet, 5.30.0 live)
+- Owner: "그 주사기 할인도 환산체감가 넣었으면하는데", "nes할인도 잊지말고". On the branch claude/amazing-carson-lyuoks, not released. It needs a version and a patch note before it goes to main.
+- A third view beside PLEX and Omega (`app/sale.js`, `view: 'ext'`): money for one extractor in packs of 1, 10 and 50. It compares the EVE Store, the New Eden Store (PLEX at the cheapest store price) and the Jita market. The list also gives the money for 1B ISK when those extractors are sold in Jita, with PLEX of the same day under it.
+- New kinds in `tools/sales.json`: `xc` (EVE Store, percent off) and `xp` (New Eden Store, PLEX asked). 2 for 1 counts as half price, 3 for 2 as a third off. 15 sales from May 2022 to April 2026; seven have `u: 1`, because no notice gives the discount or the price of that day, and are not ranked.
+- `tools/build_sales.py`: price lists `xc` and `xp` with their evidence in the comment, the store's extractor packs (a 2 for 1 shows as "10+10" or a doubled count at the same price), and the extractor's average price in The Forge per day (`ext`, one number for every line of `days`; ESI, EVE Ref for older days). `data/sales.json` keeps its snapshot of 26 December; only the extractor parts were added. A page with an older file shows an empty extractor view and works otherwise.
+- What came out: 2 for 1 in the EVE Store was by far the cheapest way to ISK (10 pack: 3.57 to 5.54 dollars for 1B ISK, PLEX on the same days 7.58 to 12.35). The New Eden Store at 20% off in 2024 was about level with PLEX or dearer.
+- Not confirmed: the price of extractors in the New Eden Store today and since July 2024 (1,190 and 5,600 PLEX assumed), and the EVE Store's price list between October 2022 and November 2023. A look into the game settles the first.
+- Fixed on the way: a mark older than the first listed price of its pack was drawn outside the chart.
