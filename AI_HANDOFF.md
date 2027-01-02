@@ -2742,4 +2742,5 @@ Owner: "codex로 시킬만한 작업 더 있니?", then "추천순서대로 전�
 - `until` still looks at most 80 times, but from the second look on it also waits for `/wait` of the test's server, which answers after 20 to 140 ms by the clock: about 10 s in all. More looks alone are no cure: 500 of them ran over the budget of 4,500 ms, and a missing element then ended as `missing test result`. Do the same in another test that waits for something other than a request.
 - Checked in Chromium 159: passes with the file read held up for 0.5, 3, 4 and 8 s; a missing element fails after 11 s with the same message, at the log reader and at the last wait; six runs each took 3.6 s before and after.
 - Changed: tests/map-browser.test.js only, commit `24be93a` on the branch claude/eager-cori-lnp1bk. No page or shell file, so no version and no patch note.
-- Branch tests 53257210723 passed: 1,799 Node tests, one skipped, and both desktop smoke checks. This test took 12.6 s there; the last seven runs with the old wait took 8.0 to 17.2 s. Not merged into main yet.
+- Branch tests 53257210723 passed: 1,799 Node tests, one skipped, and both desktop smoke checks. This test took 12.6 s there; the last seven runs with the old wait took 8.0 to 17.2 s.
+- Merged into main on the owner's "main에 합치기" (2027-01-02). Only the tests run for it: no site build, no release.
