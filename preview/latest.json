@@ -1,30 +1,51 @@
 {
  "app": "catseye-preview",
- "version": "0.5.2",
- "file": "CatsEyePreview-Setup-0.5.2.exe",
- "size": 419355,
- "sha256": "2a85782fe60014536b506ee0cebd6602cad91f0a832abe0e4c0eb320f9a9d584",
+ "version": "0.5.3",
+ "file": "CatsEyePreview-Setup-0.5.3.exe",
+ "size": 423421,
+ "sha256": "14de0f85b5f4c3468772806d8c13aa20ff5dbeb382c581e0bae597c6b2d8db3b",
  "notes": [
-  "다 점프하거나 플릿워프로 갔는데 혼자 남은 캐릭을 알려줘요. 처음부터 경보로 켜져 있고, 정찰 캐릭은 미리보기 우클릭에서 뺄 수 있어요."
+  "사격 멈춤 알림도 정한 시간이 지나면 저절로 꺼져요(처음 값 60초). 다시 쏘다 멈추거나 다음 전투가 시작되면 또 알려줘요.",
+  "미리보기 아래 줄을 자리가 되는 만큼 칸으로 나눴어요. 사격 상태, 뉴트·웦스 같은 알림, 맞는 딜이 나란히 떠요. 맞는 딜 숫자가 화면을 가리지 않고, 경보 색은 그 알림 칸에만 칠해져요.",
+  "설정 화면의 긴 설명을 ? 표시 뒤로 넣었어요. 마우스를 올리면 보이고, 누르면 펼쳐져요.",
+  "컴퓨터가 잠깐 버벅일 때 미리보기를 끌면 옮겨지지 않고 메뉴가 뜨던 문제를 고쳤어요."
  ],
  "notesIn": {
   "en": [
-   "Tells you which character was left behind when the others have jumped or gone in a fleet warp. It rings from the start; a scout can be left out by right click on its preview."
+   "The guns stopped alarm now goes out by itself after a time you choose (60 s at first). It comes back when the character has fired and stopped again, or with the next fight.",
+   "The line below a preview is split into columns where there is room: whether it shoots, alarms such as neuts and scrams, and the damage you take, side by side. The damage no longer covers the picture, and an alarm colours only its own column.",
+   "The long explanations in the settings are behind a question mark now. Rest the mouse on it to read, or click to lay it open.",
+   "Fixed: on a computer that was busy for a moment, dragging a preview could open its menu instead of moving it."
   ],
   "ru": [
-   "Показывает, кто отстал, когда остальные прыгнули или ушли варпом флота. Тревога включена сразу; разведчика можно исключить правым щелчком по его превью."
+   "Оповещение «Огонь прекращён» теперь гаснет само через выбранное время (сначала 60 с). Оно появится снова, если персонаж стрелял и опять замолчал, или в следующем бою.",
+   "Строка под превью делится на столбцы, если хватает места: стреляет ли персонаж, оповещения вроде нейтов и скрамблов и получаемый урон стоят рядом. Урон больше не закрывает картинку, а тревога окрашивает только свой столбец.",
+   "Длинные пояснения в настройках убраны под знак вопроса. Наведите мышь, чтобы прочитать, или щёлкните, чтобы раскрыть.",
+   "Исправлено: если компьютер ненадолго подвисал, при перетаскивании превью вместо перемещения могло открыться меню."
   ],
   "ja": [
-   "ほかのキャラがジャンプやフリートワープで移動したのに、残っているキャラを知らせます。最初からアラームがオンです。偵察役はプレビューの右クリックで外せます。"
+   "攻撃停止のアラームも、決めた時間が過ぎると自動で消えるようになりました(初期値60秒)。また撃ってから止まったときや、次の戦闘で再び知らせます。",
+   "プレビューの下の行を、幅があれば欄に分けました。攻撃の状態、ニュートやスクランブルなどのアラーム、受けているダメージが並びます。ダメージの数字が映像を隠さなくなり、警報の色はその欄だけに付きます。",
+   "設定の長い説明を「?」にまとめました。マウスを乗せると読め、クリックすると開きます。",
+   "パソコンが一瞬重くなったときにプレビューをドラッグすると、動かずにメニューが開くことがある問題を直しました。"
   ],
   "de": [
-   "Sagt, wer zurückgeblieben ist, wenn die anderen gesprungen oder im Flotten-Warp weg sind. Der Alarm ist von Anfang an an; ein Späher lässt sich per Rechtsklick auf seine Vorschau ausnehmen."
+   "Der Alarm „Feuer eingestellt“ erlischt jetzt nach einer einstellbaren Zeit von selbst (anfangs 60 s). Er kommt wieder, wenn danach geschossen und erneut aufgehört wurde oder der nächste Kampf beginnt.",
+   "Die Zeile unter einer Vorschau ist in Spalten geteilt, wo Platz ist: ob geschossen wird, Alarme wie Neuts und Scrambler und der erlittene Schaden stehen nebeneinander. Der Schaden verdeckt das Bild nicht mehr, und ein Alarm färbt nur seine eigene Spalte.",
+   "Die langen Erklärungen in den Einstellungen stehen jetzt hinter einem Fragezeichen. Maus darauf halten zum Lesen, klicken zum Aufklappen.",
+   "Behoben: War der Computer kurz ausgelastet, konnte sich beim Ziehen einer Vorschau ihr Menü öffnen, statt dass sie sich bewegte."
   ],
   "es": [
-   "Avisa de quién se quedó atrás cuando los demás han saltado o se han ido en un warpeo de flota. Suena desde el principio; a un explorador se le excluye con clic derecho en su vista previa."
+   "La alarma «Dejó de disparar» ahora se apaga sola tras el tiempo que elijas (60 s al principio). Vuelve si el personaje disparó y paró otra vez, o en el siguiente combate.",
+   "La línea bajo la vista previa se divide en columnas si hay sitio: si dispara, alarmas como neuts y scrams, y el daño que recibes, uno al lado del otro. El daño ya no tapa la imagen y cada alarma colorea solo su columna.",
+   "Las explicaciones largas de los ajustes están ahora tras un signo de interrogación. Pasa el ratón para leerlas o haz clic para desplegarlas.",
+   "Corregido: si el ordenador se atascaba un momento, al arrastrar una vista previa podía abrirse su menú en lugar de moverse."
   ],
   "fr": [
-   "Signale qui est resté en arrière quand les autres ont sauté ou sont partis en warp de flotte. L’alarme est active dès le début ; un éclaireur s’exclut par clic droit sur son aperçu."
+   "L’alarme « Tir arrêté » s’éteint maintenant d’elle-même après la durée choisie (60 s au départ). Elle revient si le personnage a tiré puis s’est arrêté de nouveau, ou au combat suivant.",
+   "La ligne sous l’aperçu est divisée en colonnes quand il y a la place : le tir, les alarmes comme les neuts et les scrams, et les dégâts subis, côte à côte. Les dégâts ne cachent plus l’image, et une alarme ne colore que sa colonne.",
+   "Les longues explications des réglages se trouvent maintenant derrière un point d’interrogation. Passez la souris dessus pour lire, ou cliquez pour les déplier.",
+   "Corrigé : si l’ordinateur ramait un instant, glisser un aperçu pouvait ouvrir son menu au lieu de le déplacer."
   ]
  }
 }
