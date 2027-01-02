@@ -2697,11 +2697,11 @@ Owner: "codex로 시킬만한 작업 더 있니?", then "추천순서대로 전�
 - Released `9e26c95`, `cd00503` and `14065a6` (v5.29.0). A rebuild from CCP build 3857798 changed no catalogue file. 1,791 Node tests, two skipped. Branch tests 53143395349 and main 53143836567, Pages 53143836529, desktop 53143836610 and the Preview release 53143836586 passed. Verified on the public site: v5.29.0, the entry in the Tools tab in Korean at 1300 px and English at 390 px. Discord delivery is done (job 164569101788, do not resend).
 - On Windows, Preview 0.1.0 found 0.4.0 at the public address and updated with one click. The icon with the old name stays drawn on the desktop until it is refreshed (F5), though its file is gone; corrected for the next Preview version.
 
-### 2027-01-02 — Claude — A pilot's security status was up to a day old in the analysis (branch `claude/brave-ptolemy-utf6th`, not released)
+### 2027-01-02 — Claude — A pilot's security status was up to a day old in the analysis (5.29.1)
 - Reported on Discord (2027-01-02, 09:40 KST): the analysis showed -5.3 for a pilot who had gone down to -9.0 the evening before; the owner confirmed it was the analysis. At 09:53 zKillboard's own page said -9.
 - Cause: the report took `info.secStatus` from zKillboard's stats, and zKillboard reads a pilot's record from ESI once a day (`lastApiUpdate` 09:46:56 KST that day, `nextApiUpdate` 24 hours later). ESI's record had last changed at 21:51 KST the evening before.
 - `fetchReport()` in app/opintel.js now asks ESI for the pilot's record at the start and takes its `security_status`. The first view does not wait for it, and without an answer zKillboard's value stays. Corporation, alliance and birthday still come from zKillboard.
 - ESI lets a browser keep that record for a day, so this one read is made with `cache: 'no-cache'`: new second argument `fresh` of `WCNet.publicJson` (app/net.js) and of `esiGet` (app/map.js, app/dscan-page.js).
 - Not changed: a report saved earlier the same day is shown again as it was read, until the reset at 11:00 UTC.
 - Tests: tests/opintel.test.js and tests/v4-regression.test.js; 1,791 passed, two skipped. In Chromium with live zKillboard and ESI, and zKillboard's value set back to -5.3, the report of that pilot said -9 in the first view and in the whole report. Not tried: the page after a real login, the installed app, Safari, a phone.
-- Page files only, no shell change. For the release: one patch step, the seven-language patch entry and READMEs, as in CONTRIBUTING.md.
+- Page files only, no shell change. Released on the owner's "5.29.1로 배포" (2027-01-02). A rebuild from CCP build 3857798 changed no catalogue file (`data/map_live.js` from a build without `--killers` has no kills in it: do not commit that).

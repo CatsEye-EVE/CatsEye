@@ -7,9 +7,9 @@
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.29.0 · Cat's Eye Preview rejoint l’adhésion](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.29.0)**
+**[5.29.1 · L’analyse d’un pilote affiche le statut de sécurité actuel](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.29.1)**
 
-- L’onglet Outils propose maintenant Cat's Eye Preview : un programme Windows qui montre vos clients EVE côte à côte en aperçus en direct. Changez d’un clic ou d’un raccourci et soyez averti quand un personnage cesse de tirer, subit des neuts ou est tacklé. Il fait partie de Ruby et d’Obsidian, parle sept langues et se télécharge aussi depuis la comparaison des adhésions.
+- Le statut de sécurité dans l’analyse d’un pilote pouvait dater d’un jour. Il est maintenant lu sur le serveur d’EVE à chaque nouvelle analyse, et non plus sur zKillboard, qui ne l’actualise qu’une fois par jour. Une analyse déjà enregistrée aujourd’hui garde l’ancienne valeur quand on la rouvre.
 <!-- release:end -->
 
 Carte et planificateur d’itinéraires gratuits pour EVE Online, dans le navigateur ou en app de bureau. Un itinéraire montre tout de suite les gatecamps et les gangs en roaming sur son chemin. Les sauts de capitaux s’arrêtent là où l’on peut docker, Thera et Turnur proposent le chemin court quand il existe, et les cinq hubs commerciaux se comparent côte à côte avant un transport.

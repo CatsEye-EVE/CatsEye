@@ -7,9 +7,9 @@
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.29.0 · Cat's Eye Preview se suma a la membresía](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.29.0)**
+**[5.29.1 · El análisis de pilotos muestra el estado de seguridad actual](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.29.1)**
 
-- En la pestaña Herramientas está ahora Cat's Eye Preview: un programa para Windows que muestra tus clientes de EVE lado a lado en vistas previas en vivo. Cambia con un clic o un atajo y recibe un aviso cuando un personaje deja de disparar o sufre neuts o tackle. Está incluido en Ruby y Obsidian, habla siete idiomas y también se descarga desde la comparación de membresías.
+- El estado de seguridad en el análisis de pilotos podía tener hasta un día de retraso. Ahora se lee del servidor de EVE en cada análisis nuevo, en vez de zKillboard, que solo lo actualiza una vez al día. Un análisis ya guardado hoy sigue mostrando el valor anterior al volver a abrirlo.
 <!-- release:end -->
 
 Mapa y planificador de rutas gratuito para EVE Online, en el navegador o como app de escritorio. Al trazar una ruta ves los gatecamps y gangs en roaming que hay en ella. Los saltos de capitales paran donde puedes atracar, Thera y Turnur ofrecen el camino corto cuando lo hay, y antes de transportar comparas los cinco hubs comerciales lado a lado.
