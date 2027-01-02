@@ -1,72 +1,79 @@
 {
  "app": "catseye-preview",
- "version": "0.4.0",
- "file": "CatsEyePreview-Setup-0.4.0.exe",
- "size": 391589,
- "sha256": "ef6c50cba79bb09de3875737019447a2f76588fff5da1155723e418bb6ebf6fe",
+ "version": "0.5.1",
+ "file": "CatsEyePreview-Setup-0.5.1.exe",
+ "size": 415870,
+ "sha256": "6f3f600547ec1491ce247b30af27fca00bb7119fac252d64d1413d659e39f71a",
  "notes": [
-  "영어, 한국어, 러시아어, 일본어, 독일어, 스페인어, 프랑스어로 쓸 수 있어요. 설정창 왼쪽 아래에서 바꿔요.",
-  "이름이 Cat's Eye Preview로 바뀌었어요. 설정은 그대로예요.",
-  "캐릭마다 태그를 달 수 있어요. 미리보기 맨 위에 색깔로 크게 떠요.",
-  "배치를 이름 붙여 저장하고 언제든 불러와요.",
-  "로그아웃해도 미리보기가 자리를 지켜요. 로그인 화면인 클라만 넘기는 단축키도 생겼어요.",
-  "여러 캐릭에 같은 단축키를 쓸 수 있어요.",
-  "경보 테두리 색을 알림마다 고르고, 너비는 숫자로 입력해요."
+  "뉴트와 노스를 따로 알려주고, 초당 몇 GJ가 빠지는지도 보여줘요.",
+  "웦스와 웦디를 따로 알려주고, 걸린 뒤 몇 초 지났는지도 보여줘요. 점프하거나 전투가 끝나거나 정해둔 최대 시간이 지나면 꺼져요. 먼저 풀렸으면 미리보기 오른쪽 클릭으로 바로 끌 수 있어요.",
+  "맞기 시작하면 미리보기 위쪽에 10초마다 봉이 하나씩 생겨 흘러가요. 빨간 봉이 높을수록 DPS가 크고, 로지 수리가 더 많으면 파란 봉이 아래로 내려가요.",
+  "알림을 한 번에 전부 껐다 켤 수 있어요. 설정의 알림 탭 맨 위, 미리보기나 트레이 아이콘 우클릭에 있고, 하나하나 정해둔 건 그대로 남아요.",
+  "알림 기준 숫자를 직접 입력할 수 있어요. '많이 맞음'은 1부터 99,999 dps까지 원하는 값으로 정하세요.",
+  "이름 옆에 현재 성계가 떠요. 이브 설정에서 채팅 로그 저장이 켜져 있어야 하고, 설정에서 끌 수 있어요.",
+  "자리·크기를 잠근 상태에서도 Ctrl을 누른 채 오른쪽 버튼으로 끌면 그 화면의 미리보기가 통째로 움직여요. 크기를 바꿔도 줄과 간격이 그대로예요.",
+  "대형 뉴트를 맞는데 알림이 중간에 꺼지던 문제를 고쳤어요."
  ],
  "notesIn": {
   "en": [
-   "In English, Korean, Russian, Japanese, German, Spanish and French. Choose at the bottom left of the settings.",
-   "The name is now Cat's Eye Preview. Your settings stay as they are.",
-   "Tags for characters, large and in colour at the top of the preview.",
-   "Layouts can be saved under a name and loaded at any time.",
-   "A preview keeps its place after logging out, and a hotkey goes round the clients at the login screen.",
-   "Several characters may share one hotkey.",
-   "Each alarm has its own edge colour, and the width can be typed."
+   "Neutralizers and nosferatus are separate alarms, each with the GJ per second it takes.",
+   "Scramblers and disruptors are separate alarms and show the seconds since you were caught. They go out with a jump, the end of the fight or the longest time you set; if you are free sooner, right-click the preview.",
+   "When a character is being hit, a bar every 10 seconds flows along the top of its preview: the higher the red, the more DPS; blue goes down when logi repairs more.",
+   "All alarms can be switched off and on at once: at the top of the Alarms page, or by right click on a preview or the tray icon. What you set for each of them stays.",
+   "The numbers of the alarms can be typed in. 'Heavy damage' takes any limit from 1 to 99,999 dps.",
+   "The current system stands beside the name. EVE's settings must have chat logs switched on; it can be turned off in the settings.",
+   "With place and size locked, hold Ctrl and drag with the right button to move all previews of that screen together. Rows and gaps also stay as they are when the size changes.",
+   "Fixed: the alarm for a large neutralizer went out between two cycles."
   ],
   "ru": [
-   "На английском, корейском, русском, японском, немецком, испанском и французском. Язык выбирается слева внизу в настройках.",
-   "Программа теперь называется Cat's Eye Preview. Ваши настройки сохранены.",
-   "Метки персонажей: крупно и в цвете вверху превью.",
-   "Раскладки можно сохранять под именем и загружать в любой момент.",
-   "После выхода из игры превью остаётся на месте, а отдельная клавиша переключает клиенты на экране входа.",
-   "Одну клавишу можно дать нескольким персонажам.",
-   "У каждого оповещения свой цвет рамки, а ширину можно ввести числом."
+   "Нейтрализаторы и носферату теперь отдельные оповещения, и видно, сколько ГДж в секунду они забирают.",
+   "Скрамблер и дизраптор теперь отдельные оповещения и показывают, сколько секунд прошло. Они гаснут после прыжка, конца боя или заданного вами наибольшего времени; если отпустило раньше, щёлкните превью правой кнопкой.",
+   "Когда по персонажу бьют, вверху превью каждые 10 секунд появляется столбик: чем выше красный, тем больше DPS; синий уходит вниз, когда логисты чинят больше.",
+   "Все оповещения можно выключить и включить разом: вверху страницы «Оповещения» или правым щелчком по превью либо значку в трее. Настройки каждого сохраняются.",
+   "Числа в оповещениях можно вводить вручную. Для «Сильный урон» подходит любой порог от 1 до 99 999 dps.",
+   "Рядом с именем видна текущая система. В настройках EVE должна быть включена запись журналов чата; показ можно отключить.",
+   "При закреплённых месте и размере удерживайте Ctrl и тащите правой кнопкой, чтобы сдвинуть все превью этого экрана вместе. Ряды и промежутки сохраняются и при смене размера.",
+   "Исправлено: оповещение о большом нейтрализаторе гасло между циклами."
   ],
   "ja": [
-   "英語、韓国語、ロシア語、日本語、ドイツ語、スペイン語、フランス語で使えます。設定画面の左下で選べます。",
-   "名前がCat's Eye Previewになりました。設定はそのまま残ります。",
-   "キャラクターにタグを付けられます。プレビューの一番上に色付きで大きく表示されます。",
-   "配置を名前を付けて保存し、いつでも読み込めます。",
-   "ログアウトしてもプレビューは同じ場所に残ります。ログイン画面のクライアントだけを回るホットキーも追加しました。",
-   "複数のキャラクターに同じホットキーを使えます。",
-   "枠の色をアラームごとに選べ、幅は数字で入力できます。"
+   "ニュートラライザーとノスフェラトゥを別々に知らせ、1秒あたり何GJ減るかも表示します。",
+   "スクランブラーとワープ妨害器を別々に知らせ、掛けられてからの秒数も出ます。ジャンプ、戦闘の終わり、または設定した最長時間で消えます。先に外れたときは、プレビューの右クリックで消せます。",
+   "撃たれ始めると、プレビューの上に10秒ごとに棒が1本ずつ出て流れていきます。赤が高いほどDPSが大きく、ロジのリペアのほうが多いと青が下に伸びます。",
+   "すべてのアラームを一度にオン・オフできます。アラームのページの一番上、またはプレビューやトレイアイコンの右クリックから。個別の設定はそのまま残ります。",
+   "アラームの数値を直接入力できます。「大ダメージ」は1から99,999 dpsまで自由に決められます。",
+   "名前の横に現在の星系が出ます。EVEの設定でチャットログの保存をオンにしておく必要があり、表示は設定で消せます。",
+   "位置とサイズを固定していても、Ctrlを押しながら右ボタンでドラッグするとその画面のプレビューがまとめて動きます。サイズを変えても並びと間隔はそのままです。",
+   "大型ニュートラライザーのアラームがサイクルの途中で消える問題を直しました。"
   ],
   "de": [
-   "Auf Englisch, Koreanisch, Russisch, Japanisch, Deutsch, Spanisch und Französisch. Die Sprache wählst du unten links in den Einstellungen.",
-   "Der Name ist jetzt Cat's Eye Preview. Deine Einstellungen bleiben, wie sie sind.",
-   "Tags für Charaktere, groß und farbig oben auf der Vorschau.",
-   "Anordnungen lassen sich unter einem Namen speichern und jederzeit laden.",
-   "Nach dem Ausloggen behält die Vorschau ihren Platz, und eine Taste geht reihum durch die Clients am Anmeldebildschirm.",
-   "Mehrere Charaktere dürfen dieselbe Taste haben.",
-   "Jeder Alarm hat seine eigene Randfarbe, und die Breite lässt sich eintippen."
+   "Neutralisierer und Nosferatus sind jetzt getrennte Alarme und zeigen, wie viele GJ pro Sekunde sie nehmen.",
+   "Scrambler und Disruptor sind jetzt getrennte Alarme und zeigen die Sekunden, seit du erwischt wurdest. Sie erlöschen nach einem Sprung, dem Ende des Kampfes oder der längsten Zeit, die du einstellst; bist du früher frei, hilft ein Rechtsklick auf die Vorschau.",
+   "Wird ein Charakter getroffen, läuft oben in seiner Vorschau alle 10 Sekunden ein Balken ein: je höher das Rot, desto mehr DPS; Blau geht nach unten, wenn die Logis mehr reparieren.",
+   "Alle Alarme lassen sich auf einmal aus- und einschalten: oben auf der Seite Alarme oder per Rechtsklick auf eine Vorschau oder das Symbol in der Taskleiste. Die einzelnen Einstellungen bleiben.",
+   "Die Zahlen der Alarme lassen sich eintippen. „Hoher Schaden“ nimmt jede Grenze von 1 bis 99.999 dps.",
+   "Neben dem Namen steht das aktuelle System. In den EVE-Einstellungen müssen Chat-Logs eingeschaltet sein; die Anzeige lässt sich abschalten.",
+   "Sind Platz und Größe gesperrt, bewegt Ziehen mit Strg und der rechten Taste alle Vorschauen dieses Bildschirms zusammen. Reihen und Abstände bleiben auch bei anderer Größe erhalten.",
+   "Behoben: Der Alarm bei einem großen Neutralisierer ging zwischen zwei Zyklen aus."
   ],
   "es": [
-   "En inglés, coreano, ruso, japonés, alemán, español y francés. El idioma se elige abajo a la izquierda en los ajustes.",
-   "Ahora se llama Cat's Eye Preview. Tus ajustes se conservan.",
-   "Etiquetas para los personajes, grandes y en color arriba en la vista previa.",
-   "Las distribuciones se guardan con un nombre y se cargan cuando quieras.",
-   "Al salir del juego la vista previa conserva su sitio, y un atajo recorre los clientes en la pantalla de inicio.",
-   "Varios personajes pueden compartir un atajo.",
-   "Cada alarma tiene su color de borde, y la anchura se puede escribir."
+   "Neutralizadores y nosferatus son alarmas separadas, y se ve cuántos GJ por segundo quitan.",
+   "Distorsionador y disruptor son alarmas separadas y muestran los segundos desde que te atraparon. Se apagan con un salto, al acabar el combate o tras el tiempo máximo que fijes; si te sueltan antes, clic derecho en la vista previa.",
+   "Cuando atacan a un personaje, arriba en su vista previa aparece una barra cada 10 segundos: cuanto más alto el rojo, más DPS; el azul baja cuando los logi reparan más.",
+   "Todas las alarmas se pueden desactivar y activar de una vez: arriba en la página Alarmas, o con clic derecho en una vista previa o en el icono de la bandeja. Los ajustes de cada una se conservan.",
+   "Los números de las alarmas se pueden escribir. «Daño alto» admite cualquier límite de 1 a 99 999 dps.",
+   "Junto al nombre aparece el sistema actual. En los ajustes de EVE deben estar activados los registros de chat; se puede desactivar.",
+   "Con posición y tamaño bloqueados, mantén Ctrl y arrastra con el botón derecho para mover juntas todas las vistas previas de esa pantalla. Las filas y los espacios se mantienen también al cambiar el tamaño.",
+   "Corregido: la alarma de un neutralizador pesado se apagaba entre dos ciclos."
   ],
   "fr": [
-   "En anglais, coréen, russe, japonais, allemand, espagnol et français. La langue se choisit en bas à gauche des réglages.",
-   "Le programme s’appelle désormais Cat's Eye Preview. Vos réglages sont conservés.",
-   "Des étiquettes pour les personnages, en grand et en couleur en haut de l’aperçu.",
-   "Les dispositions s’enregistrent sous un nom et se chargent à tout moment.",
-   "Après la déconnexion, l’aperçu garde sa place, et un raccourci fait le tour des clients à l’écran de connexion.",
-   "Plusieurs personnages peuvent partager un raccourci.",
-   "Chaque alarme a sa couleur de bord, et la largeur peut être saisie."
+   "Neutraliseurs et nosferatus sont des alarmes séparées, avec les GJ par seconde qu’ils prennent.",
+   "Inhibiteur et perturbateur sont des alarmes séparées et affichent les secondes écoulées depuis la prise. Elles s’éteignent après un saut, à la fin du combat ou après la durée maximale que vous fixez ; si vous êtes libre plus tôt, clic droit sur l’aperçu.",
+   "Quand un personnage est touché, une barre toutes les 10 secondes défile en haut de son aperçu : plus le rouge est haut, plus il y a de DPS ; le bleu descend quand les logis réparent plus.",
+   "Toutes les alarmes se coupent et se rallument d’un coup : en haut de la page Alarmes, ou par clic droit sur un aperçu ou sur l’icône de la zone de notification. Les réglages de chacune sont conservés.",
+   "Les nombres des alarmes peuvent être saisis. « Gros dégâts » accepte toute limite de 1 à 99 999 dps.",
+   "Le système actuel s’affiche à côté du nom. Les journaux de chat doivent être activés dans les réglages d’EVE ; l’affichage peut être coupé.",
+   "Place et taille verrouillées, maintenez Ctrl et glissez avec le bouton droit pour déplacer ensemble tous les aperçus de cet écran. Les rangées et les écarts restent aussi quand la taille change.",
+   "Corrigé : l’alarme d’un neutraliseur lourd s’éteignait entre deux cycles."
   ]
  }
 }
