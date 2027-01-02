@@ -4315,7 +4315,7 @@
   function opiCtx() {
     return { t: t, lang: function () { return lang; }, nameLang: nl, num: num, isk: iskB, when: when, ago: agoText,
       load: load, save: save, zk: zkApi, esiPost: function (path, body) { return esiPost(path, body); }, loadShips: loadShips, loadScript: loadScript,
-      esiGet: function (path) { return window.WCNet.publicJson(ESI_INTEL + path + ESI_DATE); },
+      esiGet: function (path, fresh) { return window.WCNet.publicJson(ESI_INTEL + path + ESI_DATE, fresh); },
       // an item's name in the client's language (abyssal modules are in no table here); this ESI call has no dated route
       typeName: function (id, l) { return window.WCNet.publicJson(ESI_INTEL + '/latest/universe/types/' + (+id) + '/?datasource=tranquility&language=' + l).then(function (x) { return x && x.name; }); },
       // how many slots a hull has: [high, mid, low, rig] (ESI dogma attributes)

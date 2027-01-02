@@ -161,6 +161,24 @@ test('one big battle is one fight: 60 tags in it do not outweigh ten small fight
   assert.ok(h.fights.hours && h.hours.tot === 21, 'one count per fight in the hours');
 });
 
+test('the security status is the one ESI has now, not the one zKillboard read up to a day ago', async () => {
+  const st = JSON.parse(JSON.stringify(STATS)); st.info.secStatus = -5.3;
+  const run = async (answer, kind) => {
+    const asked = [];
+    const c = { t: (k) => k, esiPost: () => Promise.resolve([]), esiGet: (p, fresh) => { asked.push([p, fresh]); return p === '/characters/' + ME + '/' ? answer() : Promise.reject(new Error('down')); },
+      zk: (u) => Promise.resolve(/\/api\/stats\//.test(u) ? st : KMS) };
+    return { r: await O.fetchReport(c, { kind: kind || 'character', id: ME, name: 'X' }), asked };
+  };
+  const now = await run(() => Promise.resolve({ name: 'Test Pilot', security_status: -9 }));
+  assert.strictEqual(now.r.sec, -9);
+  deq(now.asked[0], ['/characters/' + ME + '/', true], 'past the copy the browser may keep for a day');
+  assert.strictEqual((await run(() => Promise.resolve({ name: 'Test Pilot', security_status: 0 }))).r.sec, 0, 'zero is a value');
+  assert.strictEqual((await run(() => new Promise((ok) => setTimeout(() => ok({ security_status: -9 }), 50)))).r.sec, -9, 'a late answer is in the whole report');
+  assert.strictEqual((await run(() => Promise.reject(new Error('ESI 503')))).r.sec, -5.3, 'without ESI the value of zKillboard stays');
+  assert.strictEqual((await run(() => Promise.resolve({ name: 'Test Pilot' }))).r.sec, -5.3);
+  assert.ok(!(await run(() => Promise.resolve({}), 'corporation')).asked.some((x) => x[1]), 'a group has none');
+});
+
 test('older pages are read for a pilot whose newest page is mostly big battles, and only then', async () => {
   const big = (n) => Array.from({ length: n }, (_, i) => ({ character_id: 6000 + i, corporation_id: 60, ship_type_id: 11393 }));
   const page = (from, att) => Array.from({ length: 200 }, (_, i) => km(from + i, new Date(Date.UTC(2026, 11, 19) - (from + i) * 36e5).toISOString(), { character_id: 9000 + i, corporation_id: 90, ship_type_id: 11393 },

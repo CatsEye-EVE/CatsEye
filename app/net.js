@@ -29,7 +29,7 @@
       timer = setTimeout(function () { reject(new Error('timeout')); if (ctl) ctl.abort(); }, TIMEOUT_MS);
     });
     try {
-      var r = await Promise.race([root.fetch(job.url, ctl ? { signal: ctl.signal } : {}), timeout]);
+      var r = await Promise.race([root.fetch(job.url, Object.assign(ctl ? { signal: ctl.signal } : {}, job.fresh ? { cache: 'no-cache' } : null)), timeout]);
       if (r.status === 429 || r.status === 420) defer(job.bucket, r);
       if (!r.ok) throw new Error('ESI ' + r.status);
       return await Promise.race([r.json(), timeout]);
@@ -39,15 +39,16 @@
     while (active < 4 && jobs.length) {
       let job = jobs.shift();
       active++;
-      read(job).finally(function () { pending.delete(job.url); active--; drain(); }).then(job.ok, job.fail);
+      read(job).finally(function () { pending.delete(job.key); active--; drain(); }).then(job.ok, job.fail);
     }
   }
-  function publicJson(url) {
-    var u = new URL(url);
+  // fresh: ask the server whether the browser's copy still holds. ESI lets a pilot's public record be kept for a day
+  function publicJson(url, fresh) {
+    var u = new URL(url), key = (fresh ? 'fresh ' : '') + url;
     if ((u.origin !== 'https://esi.evetech.net' && u.origin !== SDE) || u.username || u.password) return Promise.reject(new Error('unexpected origin'));
-    if (pending.has(url)) return pending.get(url);
-    var p = new Promise(function (ok, fail) { jobs.push({ url: url, bucket: u.pathname.split('/')[1], ok: ok, fail: fail }); });
-    pending.set(url, p);
+    if (pending.has(key)) return pending.get(key);
+    var p = new Promise(function (ok, fail) { jobs.push({ url: url, key: key, fresh: fresh === true, bucket: u.pathname.split('/')[1], ok: ok, fail: fail }); });
+    pending.set(key, p);
     drain();
     return p;
   }
